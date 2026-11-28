@@ -8,7 +8,7 @@ import { el, layersEditor, loadsEditor, addUserLoads } from "./ui.js"
 import { palette } from "./draw.js"
 import { skPileSection } from "./sketch.js"
 import { soilFields, soilBadge } from "./deep.js"
-import { WIRES, GUY_WIRES, wireOf, guyOf, applyPreset, poleH, wireSets, spans, poleCases, guyGeom, pileModel, analyzePole, TF, FT, KG } from "./pole.js"
+import { WIRES, GUY_WIRES, wireOf, guyOf, applyPreset, poleH, wireSets, spans, poleCases, guyGeom, pileModel, analyzePole, stubCases, poleReact, toGround, TF, FT, KG } from "./pole.js"
 import { skPole, skSpan, skGuy, skPoleSoil, poleElevation, polePlan } from "./pole_draw.js"
 
 export const id = "pole"
@@ -29,7 +29,7 @@ export function defaults() {
     ds: 219.1, ts: 8.18, helices: [350, 400, 450], zTip: 9, ratio: 3, Kt: 10, T: 0, plateCap: 0, shaft: false,
     layers: [{ h: 4, type: "clay", g: 16, cu: 15, phi: 0, nh: 0 }, { h: 8, type: "clay", g: 17, cu: 35, phi: 0, nh: 0 }, { h: 20, type: "sand", g: 19, cu: 0, phi: 32, nh: 0 }], gwt: 1,
     fsC: 2.5, fsT: 3.0, fsL: 2.5, fsTa: 2.0, yAllow: 25, thAllow: 1.0, tempFac: 1, minQa: 5 * TF, minEmb: 40 * FT,
-    lsrc: "calc", loads: [],
+    lsrc: "calc", rRef: "ground", loads: [],
   }, "A")
 }
 const gradeOpts = () => ({ ...Object.fromEntries(Object.entries(GRADES).map(([k, g]) => [k, `${g.nm} (Fy ${g.fy})`])), custom: L("Lainnya (isi Fy)", "Other (enter Fy)") })
@@ -38,6 +38,30 @@ const guyOpts = () => ({ ...Object.fromEntries(Object.entries(GUY_WIRES).map(([k
 const POLE_LOADS = () => ({ D: L("D — berat (pole, kawat, peralatan)", "D — weight (pole, wires, equipment)"), Do: L("Do — tegangan kawat (sudut / dead-end)", "Do — wire tension (angle / dead-end)"),
   Wx: L("Wx — angin transversal (X)", "Wx — transverse wind (X)"), Wy: L("Wy — angin longitudinal (Y)", "Wy — longitudinal wind (Y)"), Ex: L("Ex — gempa arah X", "Ex — seismic X"), Ey: L("Ey — gempa arah Y", "Ey — seismic Y") })
 export const PTYPES = () => ({ A: L("Type A — tangen", "Type A — tangent"), C: L("Type C — sudut, 2 cross-arm", "Type C — angle, 2 cross-arms"), D: L("Type D — dead-end", "Type D — dead-end"), TP: L("Type D + TP (terminasi)", "Type D + TP (termination)") })
+
+// ---------------------------------------------------------------- reaksi beban: otomatis (kawat & angin) atau manual (reaksi pole)
+// lastWind: data angin dari perhitungan terakhir halaman ini (untuk tombol "isi dari hasil otomatis")
+let lastWind = null
+const W0 = { V: 32, exp: "C", Kzt: 1, Kd: 0.95, G: 0.85 }
+export const LSRC = () => ({ calc: L("Otomatis (kawat, span & angin)", "Automatic (wires, spans & wind)"), both: L("Otomatis + beban tambahan manual", "Automatic + manual additional loads"), react: L("Manual (input reaksi pole)", "Manual (pole reaction input)") })
+// baris input manual dari hasil hitung otomatis (kasus D, Do, Wx, Wy) di muka tanah atau di dasar pole
+export function autoRows(st, w, ref) {
+  const R = poleReact(poleCases(st, w || W0), st.hs, ref)
+  return ["D", "Do", "Wx", "Wy"].filter((k) => R[k].some((x) => Math.abs(x) > 1e-9)).map((k) => { const v = R[k]; return { k, ped: 0, P: v[0], Vx: v[1], Vy: v[2], Mx: v[3], My: v[4] } })
+}
+function copyAuto(st, oc) {
+  const box = el("div", "pj-row pj-soilbar"), has = (st.loads || []).length > 0
+  const lab0 = has ? L("⧉ Timpa dengan hasil hitung otomatis", "⧉ Overwrite with automatic results") : L("⧉ Isi dari hasil hitung otomatis", "⧉ Fill from automatic results")
+  const b = el("button", "dz-add ghost", lab0); b.type = "button"
+  let armed = 0
+  b.onclick = () => {
+    if (has && !armed) { armed = setTimeout(() => { armed = 0; b.classList.remove("warn"); b.textContent = lab0 }, 3500); b.classList.add("warn"); b.textContent = L("Ketuk lagi: timpa input manual", "Tap again: overwrite manual input"); return }
+    clearTimeout(armed); armed = 0
+    st.loads = autoRows(st, lastWind, st.rRef === "base" ? "base" : "ground"); oc(true)
+  }
+  box.append(b, el("span", "hint pj-soilinfo", L("Berat, tegangan kawat & angin hasil hitung app menjadi titik awal — ubah sesuai reaksi dari perhitungan pole/vendor.", "The app's weight, wire tension & wind results become the starting point — edit them to the reactions from the pole/vendor calculation.")))
+  return box
+}
 
 // info tegangan & andongan kawat (diperbarui saat %RTS diubah)
 function wireInfo(st) {
@@ -75,7 +99,18 @@ export function form(s) {
       { k: "zR", lab: L("Tinggi riser dari tanah", "Riser height above grade"), u: "m", lo: 0.5, hi: 40, show: (x) => x.nR > 0 },
       { k: "wR", lab: L("Berat conduit + kabel per conduit", "Conduit + cable weight per conduit"), u: "kg/m", lo: 0, hi: 200, show: (x) => x.nR > 0 },
     ] },
-    { id: "span", sketch: skSpan, icon: "📐", t: L("Kawat, jarak span & angin", "Wires, spans & wind"), badge: `Lw ${nf(spans(s).Lw, 1)} m`,
+    { id: "loads", icon: "⬇️", t: L("Reaksi beban pole: otomatis atau manual", "Pole load reactions: automatic or manual"), badge: s.lsrc === "react" ? "MANUAL" : s.lsrc === "both" ? L("OTOMATIS + MANUAL", "AUTO + MANUAL") : L("OTOMATIS", "AUTOMATIC"),
+      note: s.lsrc === "react" ? L("<b>Manual:</b> isi reaksi pole per kasus dasar — D = berat · Do = tegangan kawat · Wx/Wy = angin (ultimit ASCE 7; kombinasi ASD memakai 0,6W) · Ex/Ey = gempa. Mx = momen dari gaya arah Y (ΣVy·z), My = dari gaya arah X. Data kawat & span di bawah tidak dipakai. Guy (bila ada) tetap dihitung dari momen yang diisi. Kasus kawat putus hanya tersedia pada mode otomatis.",
+        "<b>Manual:</b> enter the pole reactions per basic case — D = weight · Do = wire tension · Wx/Wy = wind (ASCE 7 ultimate; ASD combinations use 0.6W) · Ex/Ey = seismic. Mx = moment from Y forces (ΣVy·z), My = from X forces. The wire & span data below are not used. Guys (if any) are still solved from the entered moments. The broken-wire case is only available in automatic mode.")
+        : s.lsrc === "both" ? L("<b>Otomatis + tambahan:</b> beban dari kawat, span, sudut & angin dihitung app, lalu baris di bawah <i>ditambahkan</i> (mis. peralatan tambahan, kabel lain).", "<b>Automatic + additional:</b> loads from wires, spans, angle & wind are computed by the app, then the rows below are <i>added</i> (e.g. extra equipment, other cables).")
+        : L("<b>Otomatis:</b> reaksi dihitung dari berat pole & peralatan, tegangan kawat (span, sudut, dead-end) dan angin — tidak perlu data reaksi. Hasil per kasus ada di tabel <i>Kasus beban dasar di muka tanah</i>. Pilih <i>Manual</i> bila punya reaksi dari perhitungan pole/vendor.", "<b>Automatic:</b> reactions are computed from pole & equipment weight, wire tension (spans, angle, dead-end) and wind — no reaction data needed. Per-case results are in the <i>Basic load cases at ground line</i> table. Choose <i>Manual</i> when you have reactions from a pole/vendor calculation."), fields: [
+      { k: "lsrc", type: "seg", lab: L("Sumber reaksi beban", "Load reaction source"), opts: LSRC(), wide: true },
+      { k: "rRef", type: "seg", lab: L("Titik reaksi yang diinput", "Location of entered reactions"), opts: { ground: L("Muka tanah (z = 0)", "Ground line (z = 0)"), base: L("Dasar pole / puncak stub (z = hs)", "Pole base / top of stub (z = hs)") }, wide: true, show: (x) => x.lsrc !== "calc",
+        help: L("Dasar pole: app memindahkan ke muka tanah (M + V·hs) dan menambah berat & angin stub.", "Pole base: the app moves them to the ground line (M + V·hs) and adds the stub weight & wind.") },
+      { type: "custom", render: (st, oc) => copyAuto(st, oc), show: (x) => x.lsrc === "react" },
+      { type: "loads", render: (st, oc) => loadsEditor(st, "loads", ["Pole"], oc, { defKey: "D", labels: POLE_LOADS() }), show: (x) => x.lsrc !== "calc" },
+    ] },
+    { id: "span", sketch: skSpan, icon: "📐", t: L("Kawat, jarak span & angin", "Wires, spans & wind"), badge: s.lsrc === "react" ? L("TIDAK DIPAKAI (MANUAL)", "NOT USED (MANUAL)") : `Lw ${nf(spans(s).Lw, 1)} m`,
       note: L("Beban kawat dari jarak span: span angin Lw = (L1 + L2)/2 (dead-end: L1/2), span berat Lv (0 = sama dengan Lw). Tegangan horizontal desain T = %RTS × RTS — ambil dari tabel sag-tension proyek (kondisi beban maksimum). Angin: V, eksposur, Kzt, Kd di kartu <b>Data proyek</b> di atas (ASCE 7, kecepatan ultimit → ASD × 0,6).",
         "Wire loads from spans: wind span Lw = (L1 + L2)/2 (dead-end: L1/2), weight span Lv (0 = same as Lw). Design horizontal tension T = %RTS × RTS — take it from the project sag-tension table (maximum loading). Wind: V, exposure, Kzt, Kd in the <b>Project data</b> card above (ASCE 7, ultimate speed → ASD × 0.6)."), fields: [
       { k: "L1", lab: L("Span belakang L1", "Back span L1"), u: "m", lo: 5, hi: 500, struct: true },
@@ -158,12 +193,6 @@ export function form(s) {
       { k: "gwt", lab: L("Muka air tanah zw", "Groundwater zw"), u: "m", lo: 0, hi: 99, show: (x) => x.soilSrc === "manual" },
       { type: "layers", render: (st, oc) => layersEditor(st, "layers", oc), show: (x) => x.soilSrc === "manual" },
     ] },
-    { id: "loads", icon: "⬇️", t: L("Beban & reaksi tambahan (opsional)", "Additional loads & reactions (optional)"), open: s.lsrc !== "calc",
-      note: L("Beban di muka tanah (z = 0) per kasus dasar: D = berat · Do = tegangan kawat · Wx/Wy = angin (ultimit ASCE 7). Mx = ΣHy·z, My = ΣHx·z. Pilih <i>Input reaksi pole saja</i> bila memakai reaksi dari analisis pole/vendor.",
-        "Ground-line (z = 0) loads per basic case: D = weight · Do = wire tension · Wx/Wy = wind (ASCE 7 ultimate). Mx = ΣHy·z, My = ΣHx·z. Choose <i>Pole reactions only</i> when using reactions from a pole/vendor analysis."), fields: [
-      { k: "lsrc", type: "seg", lab: L("Sumber beban", "Load source"), opts: { calc: L("Hitung dari kawat & angin", "Computed from wires & wind"), both: L("Hitung + beban tambahan", "Computed + additional loads"), react: L("Input reaksi pole saja", "Pole reactions only") }, wide: true },
-      { type: "loads", render: (st, oc) => loadsEditor(st, "loads", ["Pole"], oc, { defKey: "D", labels: POLE_LOADS() }), show: (x) => x.lsrc !== "calc" },
-    ] },
     { id: "crit", icon: "✅", t: L("Kriteria keamanan & syarat proyek", "Safety criteria & project requirements"), open: false, fields: [
       { k: "fsC", lab: L("FS tekan", "FS compression"), u: "", lo: 1.5, hi: 4 }, { k: "fsT", lab: L("FS tarik (tiang & angkur pipa)", "FS tension (pile & pipe anchor)"), u: "", lo: 1.5, hi: 5 },
       { k: "fsL", lab: L("FS lateral (Broms)", "FS lateral (Broms)"), u: "", lo: 1.5, hi: 4 }, { k: "fsTa", lab: L("FS angkur helical", "FS helical anchor"), u: "", lo: 1.5, hi: 4 },
@@ -180,11 +209,16 @@ export function form(s) {
 const F = (v, d = 1) => `${nf(toDisp("F", v), d)} ${uName("F")}`, Mo = (v, d = 1) => `${nf(toDisp("M", v), d)} ${uName("M")}`, Qk = (v, d = 1) => `${nf(toDisp("Q", v), d)} ${uName("Q")}`, m = (v, d = 2) => `${nf(v, d)} m`
 export function run(s, ctx) {
   const w = ctx.wind, isH = s.type === "helical"
+  lastWind = w
   const pc = poleCases(s, w)
-  const zero = () => [0, 0, 0, 0, 0], cases = {}
-  for (const k of ["D", "Do", "Wx", "Wy"]) cases[k] = s.lsrc === "react" ? zero() : pc.C[k].slice()
-  addUserLoads(cases, s.lsrc === "calc" ? [] : s.loads, 1)
-  const B = s.lsrc === "react" ? zero() : pc.C.B
+  const zero = () => [0, 0, 0, 0, 0], cases = {}, react = s.lsrc === "react", atBase = s.lsrc !== "calc" && s.rRef === "base"
+  // otomatis: kasus dari kawat & angin; manual: nol (+ berat & angin stub bila reaksi di dasar pole)
+  const stub = stubCases(pc)
+  for (const k of ["D", "Do", "Wx", "Wy"]) cases[k] = react ? (atBase ? stub[k].slice() : zero()) : pc.C[k].slice()
+  // input manual / tambahan: dipindah ke muka tanah bila diinput di dasar pole (M + V·hs)
+  const uc = addUserLoads({}, s.lsrc === "calc" ? [] : s.loads, 1)
+  for (const [k, v] of Object.entries(uc)) { const g = atBase ? toGround(v, s.hs) : v; cases[k] = (cases[k] || zero()).map((x, i) => x + g[i]) }
+  const B = react ? zero() : pc.C.B
   const combos = expandCombos(cases, 5, ctx.cmbOpts)
   const hasB = B.some((x) => Math.abs(x) > 1e-9)
   if (hasB) {
@@ -215,7 +249,7 @@ export function run(s, ctx) {
       an = { type: "pipe", ax: axA, pm: pileModel({ Dmm: s.aD, tmm: Math.max(s.at - s.ca, 0.5), Fy: s.Fy, Lp: s.aL, layers, gwt }) }
     }
   }
-  const R = analyzePole({ s, combos, pm, ax, guy, I, poleSec, gw, an, Wdist: s.lsrc === "react" ? 0 : pc.Wdist })
+  const R = analyzePole({ s, combos, pm, ax, guy, I, poleSec, gw, an, Wdist: Math.min(pc.Wdist, Math.max(cases.D[0], 0)) })
   R.pm = pm
   const H = poleH(s), sp = pc.sp, sets = pc.sets, uF = uName("F"), uM = uName("M"), uQ = uName("Q")
   // profil untuk gambar: defleksi layan (penentu defleksi) & momen LRFD (penentu struktur)
@@ -238,7 +272,7 @@ export function run(s, ctx) {
   const FN = { tangent: L("tangen", "tangent"), angle: L("sudut", "angle"), deadend: "dead-end" }
   const GT = { none: L("tanpa guy", "no guy"), dead: L("guy dead-end", "dead-end guy"), angle: L("2 guy searah kawat", "2 line guys"), bisect: L("guy garis bagi", "bisector guy") }
   const kv = [
-    { title: L("Pole & geometri", "Pole & geometry"), rows: [[L("Tipe", "Type"), `${s.ptype ? "Type " + s.ptype + " · " : ""}${FN[s.fn]}${sp.dead ? "" : ` · θ ${nf(sp.th, 1)}°`}`], [L("Tinggi di atas tanah H", "Height above grade H"), H, "m", 2],
+    { title: L("Pole & geometri", "Pole & geometry"), rows: [[L("Sumber reaksi beban", "Load reaction source"), LSRC()[s.lsrc] + (s.lsrc !== "calc" ? ` · ${atBase ? L("diinput di dasar pole (z = hs)", "entered at pole base (z = hs)") : L("diinput di muka tanah", "entered at ground line")}` : "")], [L("Tipe", "Type"), `${s.ptype ? "Type " + s.ptype + " · " : ""}${FN[s.fn]}${sp.dead ? "" : ` · θ ${nf(sp.th, 1)}°`}`], [L("Tinggi di atas tanah H", "Height above grade H"), H, "m", 2],
       [L("Stub tiang di atas tanah", "Pile stub above grade"), s.hs, "m", 2], [L("Pole", "Pole"), `Ø${nf(s.Dp, 1)} × ${nf(s.tp, 2)} mm · ${nf(s.Lpole, 2)} m`], [L("Konduktor / cross-arm", "Conductors / cross-arm"), s.zPh, "m", 2],
       [L("Berat kepala + aksesoris", "Head + accessories weight"), `${F(s.Wtop, 2)} + ${F(s.Wacc, 2)}`], ["Cf·A x / y", `${nf(s.CfAx, 2)} / ${nf(s.CfAy, 2)} m²`],
       ...(s.nR > 0 ? [[L("Riser kabel", "Cable riser"), `${s.nR} × Ø${nf(s.dR, 1)} mm · ${nf(s.zR, 2)} m · ${nf(s.wR, 1)} kg/m`]] : []), ["Fy · " + L("korosi", "corrosion"), `${nf(s.Fy, 0)} MPa · ${nf(s.ca, 1)} mm`]] },
@@ -266,10 +300,11 @@ export function run(s, ctx) {
       rows: sets.map((x) => [`${x.lab} — ${x.w.nm}`, x.n, x.w.d, x.w.w, toDisp("F", x.w.rts), x.pct, toDisp("F", x.T), x.z, sp.Lw, sp.Lv, sag(x)]), dec: [null, 0, 2, 4, 1, 0, 2, 2, 1, 1, 2], align: ["l", "r", "r", "r", "r", "r", "r", "r", "r", "r", "r"],
       note: L("Andongan f = w·g·L²/(8T) pada span terpanjang (kawat tanpa angin). Tegangan desain dari tabel sag-tension proyek.", "Sag f = w·g·L²/(8T) on the longest span (bare wire). Design tension from the project sag-tension table.") },
     { title: L("Rincian beban per komponen (muka tanah, tanpa guy)", "Load breakdown per component (ground line, without guy)"), cols: [L("Kasus", "Case"), L("Komponen", "Component"), "z (m)", `P (${uF})`, `Hx (${uF})`, `Hy (${uF})`, `M (${uM})`],
-      rows: s.lsrc === "react" ? [] : pc.items.map((it) => [it.k, it.lab, it.z, toDisp("F", it.P), toDisp("F", it.Hx), toDisp("F", it.Hy), toDisp("M", Math.hypot(it.Hx, it.Hy) * it.z)]), dec: [null, null, 2, 2, 3, 3, 2], align: ["l", "l", "r", "r", "r", "r", "r"] },
+      rows: pc.items.filter((it) => !react || (atBase && it.stub)).map((it) => [it.k, it.lab, it.z, toDisp("F", it.P), toDisp("F", it.Hx), toDisp("F", it.Hy), toDisp("M", Math.hypot(it.Hx, it.Hy) * it.z)]), dec: [null, null, 2, 2, 3, 3, 2], align: ["l", "l", "r", "r", "r", "r", "r"] },
     { title: L("Kasus beban dasar di muka tanah", "Basic load cases at ground line"), cols: [L("Kasus", "Case"), `P (${uF})`, `Hx (${uF})`, `Hy (${uF})`, `Mx (${uM})`, `My (${uM})`],
       rows: Object.entries(C5).filter(([, v]) => v.some((x) => Math.abs(x) > 1e-12)).map(([k, v]) => [caseLab[k] || k, toDisp("F", v[0]), toDisp("F", v[1]), toDisp("F", v[2]), toDisp("M", v[3]), toDisp("M", v[4])]), dec: [null, 2, 2, 2, 2, 2], align: ["l", "r", "r", "r", "r", "r"],
-      note: L("Mx = ΣHy·z (momen dari beban arah Y), My = ΣHx·z. Angin = ultimit ASCE 7 (kombinasi ASD memakai 0,6W).", "Mx = ΣHy·z (moment from Y loads), My = ΣHx·z. Wind = ASCE 7 ultimate (ASD combinations use 0.6W).") },
+      note: L("Mx = ΣHy·z (momen dari beban arah Y), My = ΣHx·z. Angin = ultimit ASCE 7 (kombinasi ASD memakai 0,6W).", "Mx = ΣHy·z (moment from Y loads), My = ΣHx·z. Wind = ASCE 7 ultimate (ASD combinations use 0.6W).")
+        + (s.lsrc === "calc" ? "" : " " + (atBase ? L(`Input manual di dasar pole dipindah ke muka tanah: M = M_dasar + V·hs (hs = ${nf(s.hs, 2)} m), ditambah berat & angin stub.`, `Manual input at the pole base moved to the ground line: M = M_base + V·hs (hs = ${nf(s.hs, 2)} m), plus stub weight & wind.`) : L("Input manual dipakai langsung di muka tanah.", "Manual input used directly at the ground line."))) },
     { title: L("Kombinasi ASD — reaksi pondasi, guy & lateral", "ASD combinations — foundation reactions, guy & lateral"), cols: [L("Kode", "Code"), L("Rumus", "Formula"), `P (${uF})`, `H (${uF})`, `M (${uM})`, "e (m)", `Ha (${uF})`, "y (mm)", "θ (°)", `T guy (${uF})`, "Status"],
       rows: R.asd.map((r) => ({ cells: [r.c.id, r.c.formula, toDisp("F", r.g.P), toDisp("F", r.H), toDisp("M", r.M), r.e >= 199 ? "∞" : r.e, toDisp("F", r.Ha * r.fac), r.y, r.th, guy.on ? toDisp("F", r.g.Tg) : "–", r.ok ? "OK" : "NOT OK"], cls: r.ok ? "" : "bad" })),
       dec: [null, null, 1, 2, 1, 2, 2, 1, 3, 1, null], align: ["l", "l", "r", "r", "r", "r", "r", "r", "r", "r", "l"] },
@@ -312,7 +347,8 @@ export function run(s, ctx) {
   // ---- alur perhitungan
   const grpOk = (k) => { const c = R.checks.filter((x) => x.grp.startsWith(k) && !x.info); return c.length ? c.every((x) => x.ok) : null }
   const flow = [
-    { ic: "ruler", t: L("Kawat & span", "Wires & spans"), v: `Lw ${nf(sp.Lw, 1)} m`, f: "T = %RTS·RTS ; Lw = (L1 + L2)/2", sub: `${sets.length} ${L("set kawat", "wire sets")} · ΣT ${F(sets.reduce((a, x) => a + x.n * x.T, 0))}` },
+    react ? { ic: "loads", t: L("Reaksi pole (manual)", "Pole reactions (manual)"), v: `${(s.loads || []).length} ${L("baris", "rows")}`, f: atBase ? "M = M_dasar + V·hs" : "z = 0", sub: atBase ? L("di dasar pole + stub", "at pole base + stub") : L("di muka tanah", "at ground line") }
+      : { ic: "ruler", t: L("Kawat & span", "Wires & spans"), v: `Lw ${nf(sp.Lw, 1)} m`, f: "T = %RTS·RTS ; Lw = (L1 + L2)/2", sub: `${sets.length} ${L("set kawat", "wire sets")} · ΣT ${F(sets.reduce((a, x) => a + x.n * x.T, 0))}${s.lsrc === "both" ? " + " + L("tambahan", "additional") : ""}` },
     { ic: "wind", t: L("Beban muka tanah", "Ground-line loads"), v: gL ? Mo(gL.M) : "–", f: "M = Σ H·z", sub: gL ? `${gL.c.id} · H ${F(gL.H, 2)}` : "" },
     ...(guy.on && R.an ? [{ ic: "link", t: "Guy wire", v: F(R.an.Tmax), f: "F = M/hG ; T = F·u/sinβ", sub: `${guy.n} guy · ψ ${nf(guy.psi, 1)}°`, ok: R.checks.filter((c) => /guy/i.test(c.item) && /RBS/.test(c.item)).every((c) => c.ok) }] : []),
     { ic: "pile", t: L("Kapasitas aksial", "Axial capacity"), v: `Qa ${F(R.Qac, 0)}`, f: "Qa = Qu/FS", sub: R.wP ? `P ${F(R.wP.g.P)} · ${R.wP.c.id}` : "", ok: R.checks.filter((c) => /aksial|axial/i.test(c.item)).every((c) => c.ok) },
@@ -322,6 +358,7 @@ export function run(s, ctx) {
   ]
   // ---- catatan
   const notes = [
+    ...(react ? [L(`Reaksi beban diisi manual (${atBase ? "di dasar pole, dipindah ke muka tanah M + V·hs, ditambah berat & angin stub" : "di muka tanah"}); data kawat & span tidak dipakai.`, `Load reactions entered manually (${atBase ? "at the pole base, moved to the ground line M + V·hs, plus stub weight & wind" : "at the ground line"}); wire & span data are not used.`)] : []),
     L("Beban kawat: berat = w·g·Lv; resultan sudut = 2T·sin(θ/2) (garis bagi); dead-end = T penuh arah kawat; angin kawat = qz·Kd·Gw·Cf·d·Lw·cos(θ/2) pada tinggi tambat (konservatif terhadap tinggi efektif kawat).", "Wire loads: weight = w·g·Lv; angle resultant = 2T·sin(θ/2) (bisector); dead-end = full T along the line; wire wind = qz·Kd·Gw·Cf·d·Lw·cos(θ/2) at the attachment height (conservative vs. the effective wire height)."),
     L("Angin pole/stub/riser: pias 0,5 m, qz(z)·Kd·G·Cf·D; peralatan kepala: qz(zPh)·G·CfA. Kecepatan V adalah ultimit (ASCE 7), kombinasi ASD memakai 0,6W, LRFD 1,0W. Tegangan kawat diperlakukan seperti beban mati (faktor sama dengan D).", "Pole/stub/riser wind: 0.5 m strips, qz(z)·Kd·G·Cf·D; head equipment: qz(zPh)·G·CfA. V is the ultimate speed (ASCE 7), ASD combinations use 0.6W, LRFD 1.0W. Wire tension is treated like dead load (same factor as D)."),
     L("Guy: pole bersendi di dasar untuk momen yang dipikul guy; guy tarik-saja diselesaikan 2 arah (denah), T ≥ pre-tension; komponen vertikal guy menambah tekan tiang. Arah yang tidak tertahan guy → momen ke tiang (kantilever).", "Guys: the pole is pinned at the base for the moment carried by guys; tension-only guys solved in 2 plan directions, T ≥ pre-tension; the guy vertical component adds pile compression. Directions not restrained by guys → moment to the pile (cantilever)."),
