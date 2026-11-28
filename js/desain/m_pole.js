@@ -25,7 +25,7 @@ export function defaults() {
     Gw: 0.9, Cfw: 1.0, Cfp: 0.9, Gs: 0.85, dR: 114.3, zR: 9.75, wR: 25,
     beta: 45, gWire: "ehs12", gRbs: 119.7, Tpre: 10, fsG: 2.0,
     aType: "pipe", aE: 1.5 * FT, aDs: 88.9, aTs: 7.6, aHel: [250, 300, 350], aZ: 6, aRatio: 3, aKt: 30, aT: 0,
-    type: "pipe", grade: "A252_2", Fy: 241, ca: 1, open: true,
+    type: "pipe", grade: "A252_2", Fy: 241, ca: 1, open: true, wType: "cjp", wE: 6, wS: 8, FEXX: 483,
     ds: 219.1, ts: 8.18, helices: [350, 400, 450], zTip: 9, ratio: 3, Kt: 10, T: 0, plateCap: 0, shaft: false,
     layers: [{ h: 4, type: "clay", g: 16, cu: 15, phi: 0, nh: 0 }, { h: 8, type: "clay", g: 17, cu: 35, phi: 0, nh: 0 }, { h: 20, type: "sand", g: 19, cu: 0, phi: 32, nh: 0 }], gwt: 1,
     fsC: 2.5, fsT: 3.0, fsL: 2.5, fsTa: 2.0, yAllow: 25, thAllow: 1.0, tempFac: 1, minQa: 5 * TF, minEmb: 40 * FT,
@@ -81,7 +81,8 @@ export function form(s) {
       { k: "ptype", type: "seg", lab: L("Tipe pole (isi preset gambar)", "Pole type (load drawing preset)"), opts: PTYPES(), wide: true, on: (st, v) => applyPreset(st, v) },
       { k: "fn", type: "seg", lab: L("Fungsi pole", "Pole function"), opts: { tangent: L("Tangen", "Tangent"), angle: L("Sudut", "Angle"), deadend: "Dead-end" }, wide: true },
       { k: "theta", lab: L("Sudut lintasan θ (deviasi)", "Line angle θ (deviation)"), u: "°", lo: 0, hi: 120, show: notDead, struct: true },
-      { k: "hs", lab: L("Stub tiang di atas tanah hs", "Pile stub above grade hs"), u: "m", lo: 0, hi: 8, struct: true },
+      { k: "hs", lab: L("Kepala tiang (stub) di atas tanah hs", "Pile head (stub) above grade hs"), u: "m", lo: 0, hi: 8, struct: true,
+        help: L("Gambar: 8'-6\" = 2,59 m dari as jalan / finish grade sampai las butt. Tinggi total H = hs + panjang pole — bila hs diubah dan H tetap, sesuaikan panjang pole.", "Drawing: 8'-6\" = 2.59 m from road centre / finish grade to the butt weld. Total height H = hs + pole length — if hs changes with H kept, adjust the pole length.") },
       { k: "Lpole", lab: L("Panjang pole (di atas stub)", "Pole length (above stub)"), u: "m", lo: 3, hi: 40, struct: true },
       { k: "Dp", lab: L("Diameter luar pole Dp", "Pole outer diameter Dp"), u: "mm", lo: 60, hi: 1500 },
       { k: "tp", lab: L("Tebal pole tp", "Pole wall tp"), u: "mm", lo: 3, hi: 40 },
@@ -89,6 +90,12 @@ export function form(s) {
       { k: "grade", type: "sel", lab: L("Mutu baja pole & tiang", "Pole & pile steel grade"), opts: gradeOpts(), on: setGrade, help: L("Catatan gambar: min. ASTM A252 atau setara.", "Drawing note: min. ASTM A252 or equivalent.") },
       { k: "Fy", lab: "Fy", u: "MPa", lo: 200, hi: 700, struct: true },
       { k: "ca", lab: L("Korosi (dikurangi dari t)", "Corrosion (deducted from t)"), u: "mm", lo: 0, hi: 6 },
+      { type: "hr", lab: L("Las sambungan pole – kepala tiang", "Pole – pile head weld") },
+      { k: "wType", type: "seg", lab: L("Jenis las", "Weld type"), opts: { cjp: L("Tumpul penuh CJP (butt, RT/UT)", "CJP butt (RT/UT)"), pjp: L("Tumpul sebagian PJP", "PJP groove"), fillet: L("Las sudut keliling", "All-round fillet") }, wide: true,
+        help: L("Gambar: butt weld, semua las diperiksa radiografi / UT (catatan no. 22) → CJP. Las sudut untuk pole di atas pelat penutup / selongsong.", "Drawing: butt weld, all welds inspected by radiography / UT (note 22) → CJP. Fillet for a pole on a cap plate / sleeve.") },
+      { k: "wE", lab: L("Throat efektif PJP E", "PJP effective throat E"), u: "mm", lo: 2, hi: 40, show: (x) => x.wType === "pjp" },
+      { k: "wS", lab: L("Ukuran las sudut w", "Fillet weld size w"), u: "mm", lo: 3, hi: 30, show: (x) => x.wType === "fillet" },
+      { k: "FEXX", lab: L("Kuat tarik elektroda FEXX", "Electrode strength FEXX"), u: "MPa", lo: 400, hi: 700, show: (x) => x.wType !== "cjp", help: L("E70XX = 483 MPa (E7018).", "E70XX = 483 MPa (E7018).") },
       { k: "Wtop", lab: L("Berat cross-arm, isolator & peralatan kepala", "Cross-arm, insulator & head equipment weight"), u: "F", lo: 0, hi: 200 },
       { k: "Wacc", lab: L("Berat aksesoris pole (step, cap, klem)", "Pole accessories weight (steps, cap, clamps)"), u: "F", lo: 0, hi: 50 },
       { k: "CfAx", lab: L("Cf·A peralatan kepala arah X", "Head equipment Cf·A, X direction"), u: "m²", lo: 0, hi: 20, help: L("Luas proyeksi × Cf cross-arm, isolator, cut-out, LA, terminasi.", "Projected area × Cf of cross-arm, insulators, cut-outs, LA, terminations.") },
@@ -205,6 +212,8 @@ export function form(s) {
   ]
 }
 
+// diameter kepala tiang di sambungan (pipa: D; helical: shaft ds)
+const o2 = (R) => R.pileD
 // ---------------------------------------------------------------- hitung
 const F = (v, d = 1) => `${nf(toDisp("F", v), d)} ${uName("F")}`, Mo = (v, d = 1) => `${nf(toDisp("M", v), d)} ${uName("M")}`, Qk = (v, d = 1) => `${nf(toDisp("Q", v), d)} ${uName("Q")}`, m = (v, d = 2) => `${nf(v, d)} m`
 export function run(s, ctx) {
@@ -250,7 +259,7 @@ export function run(s, ctx) {
     }
   }
   const R = analyzePole({ s, combos, pm, ax, guy, I, poleSec, gw, an, Wdist: Math.min(pc.Wdist, Math.max(cases.D[0], 0)) })
-  R.pm = pm
+  R.pm = pm; R.pileD = Dmm
   const H = poleH(s), sp = pc.sp, sets = pc.sets, uF = uName("F"), uM = uName("M"), uQ = uName("Q")
   // profil untuk gambar: defleksi layan (penentu defleksi) & momen LRFD (penentu struktur)
   const wy = R.wY, wm = R.wS
@@ -273,7 +282,7 @@ export function run(s, ctx) {
   const GT = { none: L("tanpa guy", "no guy"), dead: L("guy dead-end", "dead-end guy"), angle: L("2 guy searah kawat", "2 line guys"), bisect: L("guy garis bagi", "bisector guy") }
   const kv = [
     { title: L("Pole & geometri", "Pole & geometry"), rows: [[L("Sumber reaksi beban", "Load reaction source"), LSRC()[s.lsrc] + (s.lsrc !== "calc" ? ` · ${atBase ? L("diinput di dasar pole (z = hs)", "entered at pole base (z = hs)") : L("diinput di muka tanah", "entered at ground line")}` : "")], [L("Tipe", "Type"), `${s.ptype ? "Type " + s.ptype + " · " : ""}${FN[s.fn]}${sp.dead ? "" : ` · θ ${nf(sp.th, 1)}°`}`], [L("Tinggi di atas tanah H", "Height above grade H"), H, "m", 2],
-      [L("Stub tiang di atas tanah", "Pile stub above grade"), s.hs, "m", 2], [L("Pole", "Pole"), `Ø${nf(s.Dp, 1)} × ${nf(s.tp, 2)} mm · ${nf(s.Lpole, 2)} m`], [L("Konduktor / cross-arm", "Conductors / cross-arm"), s.zPh, "m", 2],
+      [L("Kepala tiang (stub) di atas tanah", "Pile head (stub) above grade"), s.hs, "m", 2], [L("Las pole – kepala tiang", "Pole – pile head weld"), R.WN[R.W.type]], [L("Pole", "Pole"), `Ø${nf(s.Dp, 1)} × ${nf(s.tp, 2)} mm · ${nf(s.Lpole, 2)} m`], [L("Konduktor / cross-arm", "Conductors / cross-arm"), s.zPh, "m", 2],
       [L("Berat kepala + aksesoris", "Head + accessories weight"), `${F(s.Wtop, 2)} + ${F(s.Wacc, 2)}`], ["Cf·A x / y", `${nf(s.CfAx, 2)} / ${nf(s.CfAy, 2)} m²`],
       ...(s.nR > 0 ? [[L("Riser kabel", "Cable riser"), `${s.nR} × Ø${nf(s.dR, 1)} mm · ${nf(s.zR, 2)} m · ${nf(s.wR, 1)} kg/m`]] : []), ["Fy · " + L("korosi", "corrosion"), `${nf(s.Fy, 0)} MPa · ${nf(s.ca, 1)} mm`]] },
     { title: L("Kawat & span", "Wires & spans"), rows: [[L("Span L1 / L2", "Span L1 / L2"), sp.dead ? `${nf(s.L1, 1)} m (${L("satu sisi", "one side")})` : `${nf(s.L1, 1)} / ${nf(s.L2, 1)} m`], [L("Span angin / berat", "Wind / weight span"), `${nf(sp.Lw, 2)} / ${nf(sp.Lv, 2)} m`],
@@ -329,6 +338,18 @@ export function run(s, ctx) {
     [L("φPn / φMn pole", "Pole φPn / φMn"), `${F(R.capP.phiPn, 0)} / ${Mo(R.capP.phiMn)}`, `AISC E3, F8 (${R.capP.fclass})`], ["φVn " + L("tiang", "pile"), F(R.capS.phiVn, 0), "AISC G5"],
     ...(R.top ? [[L("Defleksi puncak pole (info)", "Pole top deflection (info)"), `${nf(R.top.d * 1000, 0)} mm = ${nf(R.top.pct, 2)}% H`, `${R.top.c.id}: y0 + θ·H + ${L("lentur", "bending")} ${nf(R.top.dFlex * 1000, 0)} mm`]] : []),
   ], align: ["l", "r", "l"] })
+  if (R.wWd) {
+    const W = R.W, x = R.wWd, wd = x.weld, MPa = (v) => `${nf(v, 1)} MPa`
+    tables.push({ title: L(`Las sambungan pole – kepala tiang (z = ${nf(s.hs, 2)} m)`, `Pole – pile head weld (z = ${nf(s.hs, 2)} m)`), cols: [L("Besaran", "Quantity"), L("Nilai", "Value"), L("Keterangan", "Note")], rows: [
+      [L("Jenis las", "Weld type"), R.WN[W.type], W.type === "cjp" ? L("kekuatan = logam dasar (AISC J2.5); RT/UT 100%", "strength = base metal (AISC J2.5); 100% RT/UT") : `FEXX ${nf(W.FEXX, 0)} MPa`],
+      [L("Pole / tiang di sambungan", "Pole / pile at joint"), `Ø${nf(s.Dp, 1)} × ${nf(W.tp, 2)} / Ø${nf(o2(R), 1)} × ${nf(W.tk, 2)} mm`, L("tebal efektif setelah korosi", "effective thickness after corrosion")],
+      [L("Gaya desain (penentu)", "Design forces (governing)"), `Pu ${F(x.Pu)} · Vu ${F(x.H, 2)} · Mu ${Mo(x.B1 * x.Mw)}`, `${x.c.id} · B1 ${nf(x.B1, 3)}`],
+      ...(W.type === "cjp" ? [[L("Tegangan normal / geser", "Normal / shear stress"), `${MPa(wd.fn)} / ${MPa(wd.fv)}`, `φFn ${MPa(wd.cn)} (0,9Fy) · φFv ${MPa(wd.cv)} (0,6Fy)`]]
+        : W.type === "pjp" ? [[L("Luas & modulus las", "Weld area & modulus"), `Aw ${nf(W.Aw, 0)} mm² · Sw ${nf(W.Sw / 1e3, 1)}×10³ mm³`, `Dw ${nf(W.Dw, 1)} mm`], [L("Tarik normal / geser las", "Weld normal tension / shear"), `${MPa(wd.fn)} / ${MPa(wd.fv)}`, `φ0,80·0,6FEXX ${MPa(wd.cn)} · φ0,75·0,6FEXX ${MPa(wd.cv)}`], [L("Logam dasar", "Base metal"), MPa(wd.fb), `0,9Fy ${MPa(wd.cb)}`]]
+        : [[L("Luas & modulus las (throat 0,707w)", "Weld area & modulus (throat 0.707w)"), `Aw ${nf(W.Aw, 0)} mm² · Sw ${nf(W.Sw / 1e3, 1)}×10³ mm³`, `Dw ${nf(W.Dw, 1)} mm`], [L("Tegangan resultan las", "Resultant weld stress"), `√(${nf(wd.fn, 1)}² + ${nf(wd.fv, 1)}²) = ${MPa(wd.fr)}`, `φ0,75·0,6FEXX ${MPa(wd.cn)}`]]),
+      ["UR", nf(wd.ur, 3), wd.ur <= 1 ? "OK" : "NOT OK"],
+    ], align: ["l", "r", "l"] })
+  }
   if (guy.on && R.an) {
     const a = R.an
     tables.push({ title: L("Guy wire & angkur", "Guy wire & anchor"), cols: [L("Besaran", "Quantity"), L("Nilai", "Value"), L("Keterangan", "Note")], rows: [
@@ -353,7 +374,7 @@ export function run(s, ctx) {
     ...(guy.on && R.an ? [{ ic: "link", t: "Guy wire", v: F(R.an.Tmax), f: "F = M/hG ; T = F·u/sinβ", sub: `${guy.n} guy · ψ ${nf(guy.psi, 1)}°`, ok: R.checks.filter((c) => /guy/i.test(c.item) && /RBS/.test(c.item)).every((c) => c.ok) }] : []),
     { ic: "pile", t: L("Kapasitas aksial", "Axial capacity"), v: `Qa ${F(R.Qac, 0)}`, f: "Qa = Qu/FS", sub: R.wP ? `P ${F(R.wP.g.P)} · ${R.wP.c.id}` : "", ok: R.checks.filter((c) => /aksial|axial/i.test(c.item)).every((c) => c.ok) },
     { ic: "chart", t: L("Lateral (Broms + Winkler)", "Lateral (Broms + Winkler)"), v: R.wY ? `y ${nf(R.wY.y, 1)} mm` : "–", f: "Ha = Hu/FS ; y, θ (Winkler)", sub: R.wR ? `θ ${nf(R.wR.th, 2)}°` : "", ok: R.checks.filter((c) => /Lateral muka|Ground-line lateral|Defleksi tiang|Pile deflection|Rotasi tiang|Pile rotation/.test(c.item)).every((c) => c.ok) },
-    { ic: "bolt", t: L("Struktur AISC", "AISC structure"), v: R.wS ? `UR ${nf(R.wS.urS, 2)}` : "–", f: "H1-1 · B1 P-Δ", sub: R.wPw ? `${L("pole", "pole")} UR ${nf(R.wPw.urW, 2)}` : "", ok: grpOk(L("Struktur", "Pile & pole")) },
+    { ic: "bolt", t: L("Struktur AISC", "AISC structure"), v: R.wS ? `UR ${nf(R.wS.urS, 2)}` : "–", f: "H1-1 · B1 P-Δ", sub: [R.wPw ? `${L("pole", "pole")} UR ${nf(R.wPw.urW, 2)}` : "", R.wWd ? `${L("las", "weld")} UR ${nf(R.wWd.weld.ur, 2)}` : ""].filter(Boolean).join(" · "), ok: grpOk(L("Struktur", "Pile & pole")) },
     ...(guy.on && R.an ? [{ ic: "found", t: L("Angkur guy", "Guy anchor"), v: R.an.type === "helical" ? "helical" : `V ${F(R.an.V)}`, f: R.an.type === "helical" ? "T ≤ Qu/FS" : "V ≤ Qt/FS ; H ≤ Hu/FS", sub: R.an.type === "helical" ? `Qa ${F(R.an.Qa)}` : `H ${F(R.an.H)}`, ok: R.checks.filter((c) => /angkur|anchor/i.test(c.item)).every((c) => c.ok) }] : []),
   ]
   // ---- catatan
@@ -432,6 +453,24 @@ function poleSteps(s, w, pc, R, o) {
     ws ? [L("Interaksi tiang H1-1", "Pile H1-1 interaction"), "Pr/Pc + 8/9·B1·Mr/Mc ≤ 1", `Mu ${Mo(ws.Mu)} (${L("maks muka tanah / bawah tanah", "max of ground / below ground")})`, nf(ws.urS, 3)] : null,
     R.wPw ? [L("Pole di las stub", "Pole at stub weld"), "M(hs) = M − H·hs ; H1-1", `Mu ${Mo(R.wPw.Mw)} · ${R.wPw.c.id}`, nf(R.wPw.urW, 3)] : null,
   ])
+  if (R.wWd) {
+    const W = R.W, x = R.wWd, wd = x.weld, MPa = (v) => `${nf(v, 1)} MPa`, Mu = x.B1 * x.Mw
+    sec(L(`Las sambungan pole – kepala tiang (z = hs = ${nf(s.hs, 2)} m)`, `Pole – pile head weld (z = hs = ${nf(s.hs, 2)} m)`), [
+      [L("Momen di sambungan", "Moment at joint"), "Mu = B1·|M − H·hs|", `B1 ${nf(x.B1, 3)} · M ${Mo(x.M)} · H ${F(x.H, 2)} · ${x.c.id}`, Mo(Mu)],
+      ...(W.type === "cjp" ? [
+        [L("Penampang las = pipa tertipis", "Weld section = thinner pipe"), "A = π/4·(D² − Di²) ; S = π(D⁴ − Di⁴)/(32D)", `D ${nf(W.D, 1)} · t ${nf(W.tmin, 2)} mm`, `A ${nf(W.base.A, 0)} mm² · S ${nf(W.base.S / 1e3, 1)}×10³ mm³`],
+        [L("Tegangan normal", "Normal stress"), "f = Pu/A + Mu/S ≤ 0,9·Fy", "", `${MPa(wd.fn)} ≤ ${MPa(wd.cn)}`],
+        [L("Tegangan geser", "Shear stress"), "v = 2Vu/A ≤ 1,0·0,6·Fy", "", `${MPa(wd.fv)} ≤ ${MPa(wd.cv)}`]]
+      : W.type === "pjp" ? [
+        [L("Cincin las PJP", "PJP weld ring"), "Aw = π·Dw·E ; Sw = π·Dw²·E/4", `Dw ${nf(W.Dw, 1)} · E ${nf(W.te, 1)} mm`, `${nf(W.Aw, 0)} mm² · ${nf(W.Sw / 1e3, 1)}×10³ mm³`],
+        [L("Tarik normal las (tekan ditumpu)", "Weld normal tension (compression by bearing)"), "f = Mu/Sw − Pu/Aw ≤ 0,80·0,6·FEXX", "", `${MPa(wd.fn)} ≤ ${MPa(wd.cn)}`],
+        [L("Geser las", "Weld shear"), "v = 2Vu/Aw ≤ 0,75·0,6·FEXX", "", `${MPa(wd.fv)} ≤ ${MPa(wd.cv)}`]]
+      : [
+        [L("Cincin las sudut", "Fillet weld ring"), "te = 0,707w ; Aw = π·Dw·te ; Sw = π·Dw²·te/4", `w ${nf(s.wS, 0)} mm · Dw ${nf(W.Dw, 1)} mm`, `${nf(W.Aw, 0)} mm² · ${nf(W.Sw / 1e3, 1)}×10³ mm³`],
+        [L("Tegangan resultan", "Resultant stress"), "fr = √((Pu/Aw + Mu/Sw)² + (2Vu/Aw)²) ≤ 0,75·0,6·FEXX", "", `${MPa(wd.fr)} ≤ ${MPa(wd.cn)}`]]),
+      ["UR", "", "", nf(wd.ur, 3)],
+    ])
+  }
   if (o.guy.on && R.an) {
     const a = R.an
     if (a.type === "helical") sec(L("Angkur helical searah guy", "Helical anchor in line with guy"), [

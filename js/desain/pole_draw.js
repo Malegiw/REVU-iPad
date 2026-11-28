@@ -29,7 +29,7 @@ export function skPole(st) {
   R(s, x - 6, Y(st.hs), 12, st.hs * k, P.steel, null)                                   // stub
   R(s, x - 4.5, Y(H), 9, st.Lpole * k, P.steel, null)                                   // pole
   s.append(sv("line", { x1: x - 11, y1: Y(st.hs), x2: x + 11, y2: Y(st.hs), stroke: P.bad, "stroke-width": 2 }))
-  T(s, x + 14, Y(st.hs) + 4, L("las butt", "butt weld"), { c: P.mut, fs: 10 })
+  T(s, x + 14, Y(st.hs) + 4, ({ cjp: L("las butt CJP", "CJP butt weld"), pjp: L("las PJP", "PJP weld"), fillet: L("las sudut", "fillet weld") })[st.wType || "cjp"], { c: P.mut, fs: 10 })
   R(s, x - 6, gy, 12, 46, P.steel, null, { op: 0.55 }); path(s, `M${x - 12},${gy + 40} l8,-5 l8,9 l8,-5`, { stroke: P.ink, "stroke-width": 1.5 })
   const strain = st.fn !== "tangent", ya = Y(st.zPh)
   s.append(sv("line", { x1: x - 62, y1: ya, x2: x + 62, y2: ya, stroke: P.steel, "stroke-width": 5, "stroke-linecap": "round" }))

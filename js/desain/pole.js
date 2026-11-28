@@ -4,7 +4,7 @@
 // serta tiang angkur guy (pipa vertikal atau helical searah guy) dan kawat guy. Satuan: kN, m, kPa (penampang mm, MPa).
 // Arah: X = transversal (garis bagi sudut lintasan, + ke arah resultan tegangan kawat), Y = longitudinal (+ ke arah tarikan dead-end / kawat putus).
 // Vektor beban di muka tanah: [P (tekan), Hx, Hy, Mx (= ΣHy·z), My (= ΣHx·z)].
-import { L, GAMMA_S, rad, deg, qz, kdF, chk } from "./core.js"
+import { L, nf, GAMMA_S, rad, deg, qz, kdF, chk } from "./core.js"
 import { pipeCapacity, pipeProps, h1, E_STEEL } from "./steel.js"
 import { winkler, bromsGeneral, nhAuto, topZone, profile } from "./pile.js"
 
@@ -189,6 +189,37 @@ export function guySolve(v, g) {
   return r
 }
 
+// ---------------------------------------------------------------- las sambungan pole – kepala tiang (puncak stub, z = hs) — AISC 360-16 §J2
+// wType: cjp (tumpul penetrasi penuh, gambar: butt weld + RT/UT) | pjp (tumpul penetrasi sebagian, throat efektif E) | fillet (las sudut keliling pole, ukuran w;
+// mis. pole di atas pelat penutup / selongsong). Gaya LRFD di sambungan: Pu, Vu, Mu (sudah termasuk B1). Tegangan pada cincin las tipis:
+// A = π·Dw·te, S = π·Dw²·te/4, geser maks = 2V/A.
+export const minPJP = (t) => (t <= 6 ? 3 : t <= 13 ? 5 : t <= 19 ? 6 : t <= 38 ? 8 : t <= 57 ? 10 : 13)        // AISC Tabel J2.3
+export const minFillet = (t) => (t <= 6 ? 3 : t <= 13 ? 5 : t <= 19 ? 6 : 8)                                // AISC Tabel J2.4
+export function weldGeom(s, Dpile, tpile) {
+  const tp = Math.max(s.tp - s.ca, 0.5), tk = Math.max(tpile, 0.5), tmin = Math.min(tp, tk), D = Math.min(s.Dp, Dpile)
+  const type = s.wType || "cjp", FEXX = s.FEXX || 483, Fy = s.Fy
+  const base = pipeProps(D, tmin)
+  let te, Dw
+  if (type === "pjp") { te = Math.min(s.wE || 6, tmin); Dw = D - te }
+  else if (type === "fillet") { te = 0.707 * (s.wS || 8); Dw = s.Dp + te }
+  else { te = tmin; Dw = D - tmin }
+  return { type, tp, tk, tmin, D, Dw, te, Aw: Math.PI * Dw * te, Sw: Math.PI * Dw * Dw * te / 4, base, FEXX, Fy, sameOD: Math.abs(s.Dp - Dpile) <= 2, dt: Math.abs(tp - tk) }
+}
+export function weldUR(W, Pu, Vu, Mu) {
+  const P = Pu * 1000, V = Vu * 1000, M = Mu * 1e6
+  if (W.type === "cjp") {                                   // J2.5: CJP = kekuatan logam dasar (pipa tertipis)
+    const fn = P / W.base.A + M / W.base.S, fv = 2 * V / W.base.A, cn = 0.9 * W.Fy, cv = 1.0 * 0.6 * W.Fy
+    return { fn, fv, cn, cv, ur: Math.max(fn / cn, fv / cv) }
+  }
+  if (W.type === "pjp") {                                   // J2.5: tarik normal φ0,80·0,6FEXX; tekan dianggap ditumpu (finished to bear); geser φ0,75·0,6FEXX
+    const fn = Math.max(M / W.Sw - P / W.Aw, 0), fv = 2 * V / W.Aw, cn = 0.8 * 0.6 * W.FEXX, cv = 0.75 * 0.6 * W.FEXX
+    const fb = P / W.base.A + M / W.base.S, cb = 0.9 * W.Fy
+    return { fn, fv, cn, cv, fb, cb, ur: Math.max(fn / cn, fv / cv, fb / cb) }
+  }
+  const fn = P / W.Aw + M / W.Sw, fv = 2 * V / W.Aw, fr = Math.hypot(fn, fv), cn = 0.75 * 0.6 * W.FEXX      // J2.4 las sudut, resultan (tanpa kenaikan arah)
+  return { fn, fv, fr, cn, cv: cn, ur: fr / cn }
+}
+
 // ---------------------------------------------------------------- tiang tunggal (pipa atau shaft helical) di bawah pole
 // I: { Dmm, tmm (efektif), Fy, Lp, layers, gwt, fsC, fsT, fsL, tempFac, yAllow, thAllow }, ax: { Qc, Qt } kapasitas ultimit aksial
 export function kOf(layers, gwt) {
@@ -249,7 +280,8 @@ export function analyzePole(o) {
   const Pe = Math.PI ** 2 * EImin / (Kc * Lc) ** 2
   const capS = pipeCapacity(o.I.Dmm, o.I.tmm, o.I.Fy, Kc * Lc * 1000, Math.max(pm.Lf, 0.5) * 1000)
   const capP = pipeCapacity(s.Dp, Math.max(s.tp - s.ca, 0.5), s.Fy, Kc * Lc * 1000, Math.max(H - s.hs, 0.5) * 1000)
-  let wS = null, wPw = null, wV = null
+  let wS = null, wPw = null, wV = null, wWd = null
+  const W = weldGeom(s, o.I.Dmm, o.I.tmm)
   lrfd.forEach((r) => {
     // P-Δ: berat terdistribusi sepanjang pole setara ±0,315 kali beban di puncak (kolom kantilever, Timoshenko) → Peff = Pu − 0,685·fD·Wdist
     const Pu = Math.max(r.g.P, 0), Peff = Math.max(Pu - 0.685 * (r.c.fD || 0) * (o.Wdist || 0), 0), B1 = Peff < Pe ? 1 / (1 - Peff / Pe) : Infinity
@@ -260,12 +292,28 @@ export function analyzePole(o) {
     const Mw = Math.abs(r.M - r.H * s.hs), urw = h1(Pu, capP.phiPn, B1 * Mw, capP.phiMn)
     r.Mw = Mw; r.urW = urw
     if (!wPw || urw > wPw.urW) wPw = r
+    r.weld = weldUR(W, Pu, r.H, B1 * Mw)
+    if (!wWd || r.weld.ur > wWd.weld.ur) wWd = r
     if (!wV || r.H > wV.H) wV = r
   })
   checks.push(chk(gS, L(`Kelangsingan tiang D/t ≤ 0,45E/Fy (${capS.fclass})`, `Pile slenderness D/t ≤ 0.45E/Fy (${capS.fclass})`), "AISC 360-16 Tabel B4.1", capS.lam, 0.45 * E_STEEL / o.I.Fy, "", { d: 1 }))
   if (wS) checks.push(chk(gS, L("Tiang: tekan + lentur maks (H1-1, B1 P-Δ)", "Pile: compression + max flexure (H1-1, B1 P-Δ)"), "AISC 360-16 §H1, Lamp. 8", wS.urS, 1, "", { note: wS.c.id, d: 3 }))
   if (wV) checks.push(chk(gS, L("Tiang: geser Vu ≤ φVn", "Pile: shear Vu ≤ φVn"), "AISC 360-16 §G5", wV.H, capS.phiVn, "F", { note: wV.c.id, d: 2 }))
   if (wPw) checks.push(chk(gS, L(`Pole di sambungan las stub (z = ${s.hs.toFixed(2)} m): H1-1`, `Pole at stub butt weld (z = ${s.hs.toFixed(2)} m): H1-1`), "AISC 360-16 §H1", wPw.urW, 1, "", { note: wPw.c.id, d: 3 }))
+  // ---- las sambungan pole – kepala tiang
+  const gWd = L("Las sambungan pole – kepala tiang (LRFD, AISC 360 J2)", "Pole – pile head weld (LRFD, AISC 360 J2)")
+  const WN = { cjp: L("las tumpul penetrasi penuh (CJP)", "complete-joint-penetration groove weld (CJP)"), pjp: L(`las tumpul penetrasi sebagian (PJP, E ${nf(W.te, 1)} mm)`, `partial-joint-penetration groove weld (PJP, E ${nf(W.te, 1)} mm)`), fillet: L(`las sudut keliling w ${nf(s.wS || 8, 0)} mm`, `all-round fillet weld w ${nf(s.wS || 8, 0)} mm`) }
+  if (W.type === "cjp") {
+    checks.push(chk(gWd, L("CJP butt: diameter luar pole = tiang (selisih ≤ 2 mm; bila beda pakai reducer / pelat + las sudut)", "CJP butt: pole OD = pile OD (≤ 2 mm difference; otherwise use a reducer / plate + fillet weld)"), "AWS D1.1 / AISC 360 J2", W.sameOD, true, "", { mode: "bool" }))
+    if (W.dt > 3) checks.push(chk(gWd, L(`Beda tebal ${nf(W.dt, 1)} mm > 3 mm: buat transisi miring ≤ 1:2,5 pada pelat yang lebih tebal`, `Thickness offset ${nf(W.dt, 1)} mm > 3 mm: taper the thicker wall ≤ 1:2.5`), "AWS D1.1 §5 (transisi tebal)", W.dt, 3, "mm", { info: true, d: 1 }))
+  }
+  if (W.type === "pjp") checks.push(chk(gWd, L("PJP: throat efektif E ≥ minimum (tebal tertipis)", "PJP: effective throat E ≥ minimum (thinner part)"), "AISC 360-16 Tabel J2.3", W.te, minPJP(W.tmin), "mm", { mode: "ge", d: 1 }))
+  if (W.type === "fillet") checks.push(chk(gWd, L("Las sudut: ukuran w ≥ minimum (tebal tertipis)", "Fillet weld: size w ≥ minimum (thinner part)"), "AISC 360-16 Tabel J2.4", s.wS || 8, minFillet(W.tmin), "mm", { mode: "ge", d: 0 }))
+  const WF = { cjp: [L("Las CJP (= logam dasar, tegangan elastis): f = Pu/A + Mu/S ≤ 0,9Fy ; v = 2Vu/A ≤ 0,6Fy", "CJP weld (= base metal, elastic stress): f = Pu/A + Mu/S ≤ 0.9Fy ; v = 2Vu/A ≤ 0.6Fy")],
+    pjp: [L(`Las PJP E ${nf(W.te, 1)} mm: tarik Mu/Sw − Pu/Aw ≤ 0,80·0,6FEXX ; geser ≤ 0,75·0,6FEXX ; logam dasar ≤ 0,9Fy`, `PJP weld E ${nf(W.te, 1)} mm: tension Mu/Sw − Pu/Aw ≤ 0.80·0.6FEXX ; shear ≤ 0.75·0.6FEXX ; base metal ≤ 0.9Fy`)],
+    fillet: [L(`Las sudut keliling w ${nf(s.wS || 8, 0)} mm: fr = √(fn² + fv²) ≤ 0,75·0,6FEXX`, `All-round fillet weld w ${nf(s.wS || 8, 0)} mm: fr = √(fn² + fv²) ≤ 0.75·0.6FEXX`)] }
+  if (wWd) checks.push(chk(gWd, WF[W.type][0], W.type === "cjp" ? "AISC 360-16 Tabel J2.5 (logam dasar, J4)" : W.type === "pjp" ? "AISC 360-16 Tabel J2.5" : "AISC 360-16 §J2.4", wWd.weld.ur, 1, "", { note: wWd.c.id, d: 3 }))
+
   // ---- syarat proyek (catatan gambar standar)
   if (s.minQa > 0) checks.push(chk(gP, L("Kapasitas izin tiang ≥ syarat (catatan gambar: min. 5 T)", "Allowable pile capacity ≥ requirement (drawing note: min. 5 T)"), L("Catatan gambar standar", "Standard drawing note"), Qac, s.minQa, "F", { mode: "ge", d: 1 }))
   if (s.minEmb > 0 && s.type !== "helical") checks.push(chk(gP, L("Kedalaman tertanam tiang ≥ syarat (catatan gambar: min. 40 ft)", "Pile embedment ≥ requirement (drawing note: min. 40 ft)"), L("Catatan gambar standar", "Standard drawing note"), s.L, s.minEmb, "m", { mode: "ge", d: 2 }))
@@ -290,7 +338,7 @@ export function analyzePole(o) {
     top = { c: sv.c, y0: sv.y / 1000, th: rad(sv.th), dFlex, d: sv.y / 1000 + rad(sv.th) * H + dFlex }
     top.pct = top.d / H * 100
   }
-  return { rows, asd, lrfd, Qac, Qat, capS, capP, Pe, Kc, Lc, wS, wPw, wV, wP, wL, wY, wR, checks, warn, an, top }
+  return { rows, asd, lrfd, Qac, Qat, capS, capP, Pe, Kc, Lc, wS, wPw, wV, wP, wL, wY, wR, checks, warn, an, top, W, wWd, WN }
 }
 
 // ---------------------------------------------------------------- angkur guy: tiang pipa vertikal (guy di atas tanah setinggi aE) atau helical searah guy
