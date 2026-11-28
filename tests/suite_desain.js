@@ -19,6 +19,8 @@ import * as mVessel from "../js/desain/m_vessel.js"
 import * as mTrafo from "../js/desain/m_trafo.js"
 import * as mTangki from "../js/desain/m_tangki.js"
 import * as mDinamis from "../js/desain/m_dinamis.js"
+import * as mPole from "../js/desain/m_pole.js"
+import * as po from "../js/desain/pole.js"
 import { hashText, sentences, stageTexts } from "../js/voice.js"
 import * as sim from "../js/simpan.js"
 
@@ -192,6 +194,52 @@ export async function run({ check }) {
   const nOf = (o) => Number(String(o.flow[2].v).replace(/\D/g, ""))
   truthy("trafo dalam: jarak maks tiang lebih besar → tiang tidak bertambah", nOf(runM(mTrafo, { fdType: "deep", psMax: 5 })) <= nOf(runM(mTrafo, { fdType: "deep" })))
   truthy("tangki dalam: denah tiang radial", /radial/.test(runM(mTangki, { fdType: "deep" }).flow[2].sub))
+
+  // ---- power pole: beban kawat dari span, guy tarik-saja, superposisi Winkler, modul lengkap (Type A/C/D/TP, pipa & helical)
+  {
+    const w = sc.wind, sA = po.applyPreset({ ...mPole.defaults() }, "A"), th = sA.theta * Math.PI / 180
+    const setsA = po.wireSets(sA), ph = setsA.find((x) => x.id === "ph")
+    near("pole: T = %RTS × RTS (ACSR Linnet 15%)", ph.T, 0.15 * 62.7, 1e-12)
+    truthy("pole: span angin tangen = (L1 + L2)/2, dead-end = L1/2", po.spans({ ...sA, L1: 80, L2: 120 }).Lw === 100 && po.spans({ ...sA, fn: "deadend", L1: 80 }).Lw === 40)
+    const cA = po.poleCases(sA, w)
+    near("pole tangen: Hx tegangan = Σ n·2T·sin(θ/2)", cA.C.Do[1], setsA.reduce((a, x) => a + x.n * 2 * x.T * Math.sin(th / 2), 0), 1e-12)
+    near("pole tangen: My tegangan = Σ n·2T·sin(θ/2)·z", cA.C.Do[4], setsA.reduce((a, x) => a + x.n * 2 * x.T * Math.sin(th / 2) * x.z, 0), 1e-12)
+    const fw = ph.n * core.qz(w.V, ph.z, w) * core.kdF(w) * sA.Gw * sA.Cfw * ph.w.d / 1000 * po.spans(sA).Lw * Math.cos(th / 2)
+    near("pole: angin konduktor = n·qz·Kd·Gw·Cf·d·Lw·cos(θ/2)", cA.items.find((it) => it.k === "Wx" && it.z === ph.z && it.Hx > 0 && /Konduktor|Phase/.test(it.lab)).Hx, fw, 1e-12)
+    near("pole: berat kawat = n·w·g·Lv", cA.items.filter((it) => it.k === "D" && it.z === ph.z && /×/.test(it.lab)).reduce((a, it) => a + it.P, 0), ph.n * ph.w.w * po.KG * po.spans(sA).Lv, 1e-12)
+    const sD = po.applyPreset({ ...mPole.defaults() }, "D"), cD = po.poleCases(sD, w), setsD = po.wireSets(sD)
+    truthy("pole dead-end: tarikan penuh Σ n·T arah Y, tanpa resultan X", Math.abs(cD.C.Do[2] - setsD.reduce((a, x) => a + x.n * x.T, 0)) < 1e-9 && Math.abs(cD.C.Do[1]) < 1e-12)
+    // guy dead-end ψ = 0: F = Mx/hG, T = F/sinβ, pondasi tanpa momen arah Y, P bertambah T·cosβ
+    const gD = po.guyGeom(sD), v = [10, 0, 30, 400, 0], r1 = po.guySolve(v, gD), F1 = 400 / sD.hG
+    near("guy dead-end: T = (Mx/hG)/sinβ", r1.Tg, F1 / Math.sin(Math.PI / 4), 1e-12)
+    truthy("guy dead-end: Mx pondasi = 0, Hy = Hy − F, P = P + T·cosβ", Math.abs(r1.Mx) < 1e-9 && Math.abs(r1.Hy - (30 - F1)) < 1e-9 && Math.abs(r1.P - (10 + r1.Tg * Math.cos(Math.PI / 4))) < 1e-9)
+    const r2 = po.guySolve([10, 0, -5, -60, 0], gD)
+    truthy("guy tarik-saja: beban berbalik → guy kendur (pre-tension), momen ke tiang", r2.slack && Math.abs(r2.Tg - sD.Tpre) < 1e-12 && Math.abs(r2.Mx + 60) < 1e-9)
+    // 2 guy searah kawat (Type C): beban simetris X dibagi rata; tarikan satu sisi → satu guy, sisa = F·sin δ·hG
+    const sC = po.applyPreset({ ...mPole.defaults() }, "C"), gC = po.guyGeom(sC), psi = (90 - sC.theta / 2 - sC.gOff) * Math.PI / 180
+    const r3 = po.guySolve([0, 20, 0, 0, 200], gC)
+    truthy("guy sudut: resultan X dibagi 2 guy, Th = F/(2cosψ), tanpa sisa momen", Math.abs(r3.guys[0].Th - 200 / sC.hG / (2 * Math.cos(psi))) < 1e-9 && Math.abs(r3.guys[1].Th - r3.guys[0].Th) < 1e-9 && Math.hypot(r3.Mx, r3.My) < 1e-9)
+    const d1 = [Math.sin(sC.theta / 2 * Math.PI / 180), Math.cos(sC.theta / 2 * Math.PI / 180)], Fm = 300 / sC.hG
+    const r4 = po.guySolve([0, 0, 0, Fm * d1[1] * sC.hG, Fm * d1[0] * sC.hG], gC)
+    near("guy sudut, tarikan satu sisi: satu guy memikul F·cos δ, sisa momen F·sin δ·hG ke tiang", Math.hypot(r4.Mx, r4.My), Fm * Math.sin(sC.gOff * Math.PI / 180) * sC.hG, 1e-9)
+    const cC = po.poleCases({ ...sC, bwMode: "all" }, w), setsC = po.wireSets(sC), thC = sC.theta * Math.PI / 180
+    truthy("kasus satu sisi: B = Σ n·T·(−sin θ/2, cos θ/2)", Math.abs(cC.C.B[1] + setsC.reduce((a, x) => a + x.n * x.T * Math.sin(thC / 2), 0)) < 1e-9 && Math.abs(cC.C.B[2] - setsC.reduce((a, x) => a + x.n * x.T * Math.cos(thC / 2), 0)) < 1e-9)
+    // Winkler: respons H & M di muka tanah = tiang dengan panjang bebas e (H di atas tanah)
+    const lay = [{ h: 3, type: "sand", g: 17, cu: 0, phi: 30, nh: 0 }, { h: 30, type: "sand", g: 19, cu: 0, phi: 34, nh: 0 }]       // pasir: kD(0) = 0 → diskretisasi muka tanah identik
+    const pmd = po.pileModel({ Dmm: 219.1, tmm: 7.18, Fy: 241, Lp: 12, layers: lay, gwt: 1 }), we = pl.winkler(pmd.EI, 2, 12, pmd.kD, "free", 1, 0, 140)
+    near("Winkler: y(H, M = H·e) superposisi = tiang dengan panjang bebas e", pmd.resp(1, 2).y, we.y[we.z.findIndex((z) => Math.abs(z) < 1e-9)], 1e-6)
+    // modul lengkap
+    const pA = runM(mPole, {}), pC = runM(mPole, po.applyPreset({ ...mPole.defaults() }, "C")), pTP = runM(mPole, po.applyPreset({ ...mPole.defaults() }, "TP"))
+    truthy("modul pole Type A: tanpa guy, alur 5 langkah, ada cek syarat gambar (40 ft, 5 T, sudut ≤ 3°)", pA.flow.length === 5 && !pA.checks.some((c) => /guy/i.test(c.item)) && pA.checks.filter((c) => /40 ft|5 T|3°/.test(c.item)).length === 3, pA.flow.length + "")
+    truthy("modul pole Type C: 2 guy searah kawat + kasus satu sisi (AB/UB) + cek angkur", pC.flow.length === 7 && pC.combos.some((c) => c.id === "AB") && pC.checks.some((c) => /angkur|anchor/i.test(c.item)) && pC.R.rows[0].g.guys.length === 2)
+    truthy("modul pole TP: riser menambah berat & angin", pTP.tables[1].rows.some((r) => /riser/i.test(r[1])))
+    truthy("Type A dengan sudut 5° → cek sudut tangen tidak OK", runM(mPole, { theta: 5 }).checks.some((c) => /3°/.test(c.item) && !c.ok))
+    const pH = runM(mPole, { ...po.applyPreset({ ...mPole.defaults() }, "D"), type: "helical", ds: 323.9, ts: 9.53, aType: "helical", fsC: 2, fsT: 2 })
+    truthy("modul pole helical: tiang & angkur helical, cek 12D angkur, tanpa cek 40 ft", pH.checks.some((c) => /12D/.test(c.item)) && !pH.checks.some((c) => /40 ft/.test(c.item)) && pH.tables.some((t) => /helical/i.test(t.title)))
+    truthy("modul pole: kombinasi ASD ± angin X/Y lengkap", ["A4 +x", "A4 −x", "A4 +y", "A4 −y"].every((id) => pA.combos.some((c) => c.id === id)))
+    const rx = runM(mPole, { lsrc: "react", loads: [{ k: "D", P: 20 }, { k: "Wx", Vx: 8, My: 100 }] })
+    truthy("modul pole: input reaksi langsung dipakai apa adanya (P 20, H 0,6×8)", Math.abs(rx.R.asd.find((r) => r.c.id === "A4 +x").g.P - 20) < 1e-9 && Math.abs(rx.R.asd.find((r) => r.c.id === "A4 +x").H - 4.8) < 1e-9)
+  }
 
   // ---- pedestal: luas sesuai bentuk, tulangan minimum ρmin·Ag (0,5 %), heksagon
   const F0 = 2.0, prc0 = { fc: 30, fy: 420, db: 19, cover: 50, tie: 10 }

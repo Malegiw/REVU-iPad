@@ -15,8 +15,8 @@ export function mountHome(app, ctx) {
   const tx = el("div", "hm-tx")
   const h1 = el("h1"); h1.innerHTML = `YMD<i>-CAL</i>`
   tx.append(el("span", "hm-kicker", L("Kalkulator desain sipil migas · offline", "Oil & gas civil design calculator · offline")), h1,
-    el("p", null, L("Satu proyek, satu alur: data tanah (N-SPT/CPT) → parameter gempa → desain pondasi dangkal atau dalam (tiang, tangki, vessel, peralatan dinamis, trafo) → penurunan → laporan Excel & PDF.",
-      "One project, one flow: soil data (SPT/CPT) → seismic parameters → shallow or deep foundation design (piles, tanks, vessels, dynamic equipment, transformers) → settlement → Excel & PDF report.")))
+    el("p", null, L("Satu proyek, satu alur: data tanah (N-SPT/CPT) → parameter gempa → desain pondasi dangkal atau dalam (tiang, tangki, vessel, peralatan dinamis, trafo, power pole) → penurunan → laporan Excel & PDF.",
+      "One project, one flow: soil data (SPT/CPT) → seismic parameters → shallow or deep foundation design (piles, tanks, vessels, dynamic equipment, transformers, power poles) → settlement → Excel & PDF report.")))
   const cta = el("div", "hm-cta")
   const a1 = el("a", "hm-btn pri", L("Mulai dari data tanah →", "Start with soil data →")); a1.href = "#/tanah"
   const a3 = el("a", "hm-btn", L("Desain", "Design")); a3.href = "#/desain"
