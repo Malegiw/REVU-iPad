@@ -160,7 +160,7 @@ export function loadsEditor(st, key, peds, onChange, opts = {}) {
     st[key].forEach((r, i) => {
       const tr = el("tr")
       const tdK = el("td"), sel = el("select")
-      Object.entries(LOAD_LABEL()).forEach(([k, v]) => { const o = el("option", null, v); o.value = k; if (r.k === k) o.selected = true; sel.append(o) })
+      Object.entries(opts.labels || LOAD_LABEL()).forEach(([k, v]) => { const o = el("option", null, v); o.value = k; if (r.k === k) o.selected = true; sel.append(o) })
       sel.onchange = () => { r.k = sel.value; onChange(false) }
       tdK.append(sel); tr.append(tdK)
       if (peds.length > 1) { const td = el("td"), s2 = el("select"); peds.forEach((p, j) => { const o = el("option", null, p); o.value = j; if ((r.ped || 0) === j) o.selected = true; s2.append(o) }); s2.onchange = () => { r.ped = Number(s2.value); onChange(false) }; td.append(s2); tr.append(td) }
