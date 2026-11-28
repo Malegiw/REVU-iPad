@@ -238,6 +238,13 @@ export async function run({ check }) {
     truthy("modul pole helical: tiang & angkur helical, cek 12D angkur, tanpa cek 40 ft", pH.checks.some((c) => /12D/.test(c.item)) && !pH.checks.some((c) => /40 ft/.test(c.item)) && pH.tables.some((t) => /helical/i.test(t.title)))
     truthy("modul pole: kombinasi ASD ± angin X/Y lengkap", ["A4 +x", "A4 −x", "A4 +y", "A4 −y"].every((id) => pA.combos.some((c) => c.id === id)))
     const rx = runM(mPole, { lsrc: "react", loads: [{ k: "D", P: 20 }, { k: "Wx", Vx: 8, My: 100 }] })
+    // reaksi manual di dasar pole → muka tanah: M = M_dasar + V·hs, ditambah berat & angin stub; isi otomatis → hasil sama dengan mode otomatis
+    const sBase = { lsrc: "react", rRef: "base", loads: [{ k: "D", P: 20 }, { k: "Wx", Vx: 8, My: 100 }] }, rb = runM(mPole, sBase), stA = po.stubCases(po.poleCases({ ...mPole.defaults(), ...sBase }, w))
+    truthy("reaksi manual di dasar pole: My tanah = My + Vx·hs + angin stub, P = P + berat stub", Math.abs(rb.cases.Wx[4] - (100 + 8 * mPole.defaults().hs + stA.Wx[4])) < 1e-9 && Math.abs(rb.cases.D[0] - (20 + stA.D[0])) < 1e-9)
+    const aM = (o) => o.R.asd.find((r) => r.c.id === "A4 +x").M
+    const fillG = runM(mPole, { lsrc: "react", rRef: "ground", loads: mPole.autoRows(mPole.defaults(), w, "ground") }), fillB = runM(mPole, { lsrc: "react", rRef: "base", loads: mPole.autoRows(mPole.defaults(), w, "base") })
+    truthy("isi dari hasil otomatis (muka tanah / dasar pole) → momen muka tanah sama dengan mode otomatis", Math.abs(aM(fillG) - aM(pA)) < 1e-6 && Math.abs(aM(fillB) - aM(pA)) < 1e-6, `${aM(fillG)} ${aM(fillB)} ${aM(pA)}`)
+    truthy("isi dari hasil otomatis → UR struktur (B1 P-Δ) sama dengan mode otomatis", Math.abs(fillG.R.wS.urS - pA.R.wS.urS) < 1e-6 && Math.abs(fillB.R.wS.urS - pA.R.wS.urS) < 1e-6)
     truthy("modul pole: input reaksi langsung dipakai apa adanya (P 20, H 0,6×8)", Math.abs(rx.R.asd.find((r) => r.c.id === "A4 +x").g.P - 20) < 1e-9 && Math.abs(rx.R.asd.find((r) => r.c.id === "A4 +x").H - 4.8) < 1e-9)
   }
 

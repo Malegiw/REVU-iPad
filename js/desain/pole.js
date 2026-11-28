@@ -76,13 +76,13 @@ export function poleCases(s, w) {
   const z = () => [0, 0, 0, 0, 0]
   const C = { D: z(), Do: z(), Wx: z(), Wy: z(), B: z() }
   const items = []                          // { case, lab, z, P, Hx, Hy }
-  const add = (k, lab, zz, P, Hx, Hy) => { const v = C[k]; v[0] += P; v[1] += Hx; v[2] += Hy; v[3] += Hy * zz; v[4] += Hx * zz; items.push({ k, lab, z: zz, P, Hx, Hy }) }
+  const add = (k, lab, zz, P, Hx, Hy, stub) => { const v = C[k]; v[0] += P; v[1] += Hx; v[2] += Hy; v[3] += Hy * zz; v[4] += Hx * zz; items.push({ k, lab, z: zz, P, Hx, Hy, stub: !!stub }) }
   const sets = wireSets(s)
   // --- berat sendiri (D)
   const pp = pipeProps(s.Dp, s.tp), pk = pipeProps(s.D, s.t)
   const Wpole = GAMMA_S * pp.A * 1e-6 * s.Lpole, Wstub = GAMMA_S * pk.A * 1e-6 * s.hs
   add("D", L("Pole (pipa) di atas stub", "Pole (pipe) above stub"), s.hs + s.Lpole / 2, Wpole, 0, 0)
-  add("D", L("Stub tiang di atas tanah", "Pile stub above grade"), s.hs / 2, Wstub, 0, 0)
+  add("D", L("Stub tiang di atas tanah", "Pile stub above grade"), s.hs / 2, Wstub, 0, 0, true)
   if (s.Wacc > 0) add("D", L("Aksesoris pole (step, cap, klem)", "Pole accessories (steps, cap, clamps)"), H / 2, s.Wacc, 0, 0)
   if (s.Wtop > 0) add("D", L("Cross-arm, isolator & peralatan kepala", "Cross-arm, insulators & head equipment"), s.zPh, s.Wtop, 0, 0)
   const nR = Math.max(0, Math.round(s.nR || 0))
@@ -100,14 +100,14 @@ export function poleCases(s, w) {
     add("Wx", `${st.lab} ${st.n} × q·Gw·Cf·d·Lw${sp.dead ? "" : "·cos(θ/2)"}`, st.z, 0, st.n * fx, 0)
     if (!sp.dead && th > 0) add("Wy", `${st.lab} ${st.n} × q·Gw·Cf·d·Lw·sin(θ/2)`, st.z, 0, 0, st.n * qw(st.z) * s.Gw * s.Cfw * st.w.d / 1000 * sp.Lw * Math.sin(th / 2))
   }
-  const body = (lab, b, z0, h, Cf) => {
+  const body = (lab, b, z0, h, Cf, stub) => {
     if (h <= 0 || b <= 0) return
     const n = Math.max(6, Math.ceil(h / 0.5)), dz = h / n
     let F = 0, M = 0
     for (let i = 0; i < n; i++) { const zc = z0 + (i + 0.5) * dz, f = qw(zc) * G * Cf * b * dz; F += f; M += f * zc }
-    add("Wx", lab, M / F, 0, F, 0); add("Wy", lab, M / F, 0, 0, F)
+    add("Wx", lab, M / F, 0, F, 0, stub); add("Wy", lab, M / F, 0, 0, F, stub)
   }
-  body(L("Angin pada stub tiang", "Wind on pile stub"), s.D / 1000, 0, s.hs, s.Cfp)
+  body(L("Angin pada stub tiang", "Wind on pile stub"), s.D / 1000, 0, s.hs, s.Cfp, true)
   body(L("Angin pada pole", "Wind on pole"), s.Dp / 1000, s.hs, s.Lpole, s.Cfp)
   if (nR > 0) body(L(`Angin pada riser ${nR} conduit`, `Wind on ${nR} riser conduit(s)`), nR * (s.dR || 0) / 1000, 0, s.zR, 1.2)
   const qe = qw(s.zPh) * G
@@ -123,6 +123,26 @@ export function poleCases(s, w) {
   const Wdist = Wpole + Wstub + (s.Wacc > 0 ? s.Wacc : 0) + (nR > 0 ? nR * (s.wR || 0) * KG * s.zR : 0)
   return { C, items, sets, sp, Wpole, Wstub, Wdist, H, qe }
 }
+
+// ---------------------------------------------------------------- reaksi pole: muka tanah ↔ dasar pole (puncak stub, z = hs)
+// stubCases: berat & angin stub saja (di bawah dasar pole). poleReact: reaksi kasus dasar D/Do/Wx/Wy di muka tanah atau di dasar pole
+// (dasar: tanpa stub, momen dipindah M_b = M − V·hs). toGround: reaksi di dasar pole → muka tanah (M = M_b + V·hs).
+const KEYS4 = ["D", "Do", "Wx", "Wy"]
+export function stubCases(pc) {
+  const C = Object.fromEntries(KEYS4.map((k) => [k, [0, 0, 0, 0, 0]]))
+  pc.items.filter((it) => it.stub && C[it.k]).forEach((it) => { const v = C[it.k]; v[0] += it.P; v[1] += it.Hx; v[2] += it.Hy; v[3] += it.Hy * it.z; v[4] += it.Hx * it.z })
+  return C
+}
+export function poleReact(pc, hs, ref) {
+  const st = stubCases(pc), out = {}
+  for (const k of KEYS4) {
+    const v = pc.C[k].slice()
+    if (ref === "base") { for (let i = 0; i < 5; i++) v[i] -= st[k][i]; v[3] -= v[2] * hs; v[4] -= v[1] * hs }
+    out[k] = v
+  }
+  return out
+}
+export const toGround = (v, hs) => [v[0], v[1], v[2], v[3] + v[2] * hs, v[4] + v[1] * hs]
 
 // ---------------------------------------------------------------- sistem guy wire
 // gType: none | dead (guy berlawanan tarikan dead-end, arah +Y) | angle (2 guy berlawanan arah masing-masing kawat, diputar "offset" ke arah garis bagi —
