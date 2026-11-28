@@ -245,6 +245,16 @@ export async function run({ check }) {
     const fillG = runM(mPole, { lsrc: "react", rRef: "ground", loads: mPole.autoRows(mPole.defaults(), w, "ground") }), fillB = runM(mPole, { lsrc: "react", rRef: "base", loads: mPole.autoRows(mPole.defaults(), w, "base") })
     truthy("isi dari hasil otomatis (muka tanah / dasar pole) → momen muka tanah sama dengan mode otomatis", Math.abs(aM(fillG) - aM(pA)) < 1e-6 && Math.abs(aM(fillB) - aM(pA)) < 1e-6, `${aM(fillG)} ${aM(fillB)} ${aM(pA)}`)
     truthy("isi dari hasil otomatis → UR struktur (B1 P-Δ) sama dengan mode otomatis", Math.abs(fillG.R.wS.urS - pA.R.wS.urS) < 1e-6 && Math.abs(fillB.R.wS.urS - pA.R.wS.urS) < 1e-6)
+    // las sambungan pole – kepala tiang: CJP = logam dasar; PJP & las sudut pada cincin las tipis
+    const Wc = po.weldGeom({ ...sA, wType: "cjp" }, 219.1, 7.18), wc = po.weldUR(Wc, 12, 7, 90)
+    near("las CJP: f = Pu/A + Mu/S pipa tertipis, kapasitas 0,9Fy", wc.fn, 12000 / Wc.base.A + 90e6 / Wc.base.S, 1e-12)
+    const Wf = po.weldGeom({ ...sA, wType: "fillet", wS: 8, FEXX: 483 }, 219.1, 7.18), wf = po.weldUR(Wf, 12, 7, 90), te = 0.707 * 8, Dw = sA.Dp + te
+    near("las sudut keliling: fr = √((P/Aw + M/Sw)² + (2V/Aw)²), Aw = π·Dw·0,707w", wf.fr, Math.hypot(12000 / (Math.PI * Dw * te) + 90e6 / (Math.PI * Dw * Dw * te / 4), 2 * 7000 / (Math.PI * Dw * te)), 1e-12)
+    const Wp = po.weldGeom({ ...sA, wType: "pjp", wE: 5, FEXX: 483 }, 219.1, 7.18), wpp = po.weldUR(Wp, 12, 7, 90)
+    near("las PJP: tarik normal = M/Sw − P/Aw ≤ 0,80·0,6FEXX", wpp.fn / wpp.cn, (90e6 / Wp.Sw - 12000 / Wp.Aw) / (0.8 * 0.6 * 483), 1e-12)
+    truthy("las: minimum PJP (J2.3) & las sudut (J2.4) menurut tebal tertipis", po.minPJP(7.18) === 5 && po.minFillet(7.18) === 5 && po.minFillet(12) === 5 && po.minFillet(14) === 6)
+    truthy("modul pole: cek las CJP (OD sama) ada, OD beda → CJP tidak OK", pA.checks.some((c) => /CJP/.test(c.item) && c.ok) && runM(mPole, { D: 323.9, t: 9.53 }).checks.some((c) => /CJP butt/.test(c.item) && !c.ok))
+    truthy("modul pole: kepala tiang 1 m di atas tanah → momen di las lebih besar dari stub 2,59 m", runM(mPole, { hs: 1, Lpole: 14.39 }).R.wWd.Mw > pA.R.wWd.Mw)
     truthy("modul pole: input reaksi langsung dipakai apa adanya (P 20, H 0,6×8)", Math.abs(rx.R.asd.find((r) => r.c.id === "A4 +x").g.P - 20) < 1e-9 && Math.abs(rx.R.asd.find((r) => r.c.id === "A4 +x").H - 4.8) < 1e-9)
   }
 
