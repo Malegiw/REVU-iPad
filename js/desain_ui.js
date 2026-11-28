@@ -8,12 +8,13 @@ import * as vessel from "./desain/m_vessel.js"
 import * as dinamis from "./desain/m_dinamis.js"
 import * as trafo from "./desain/m_trafo.js"
 import * as pole from "./desain/m_pole.js"
+import * as pipesup from "./desain/m_pipesup.js"
 import { projLoad, projSave, soilDS, soilDSOf, seisSite, stepper, modSoil } from "./project.js"
 import { ico, MOD_ICO } from "./icons.js"
 import { QA_METHOD } from "./desain/soil.js"
 import { saveButton } from "./simpan.js"
 
-export const MODS = [tiang, tangki, vessel, dinamis, trafo, pole]
+export const MODS = [tiang, tangki, vessel, dinamis, trafo, pole, pipesup]
 const CMB0 = () => ({ en: {}, fx: {}, ortho: false, wp: 0.5 })
 function defaults() {
   return {
@@ -64,7 +65,7 @@ export function loadDesign() {
   for (const m of MODS) {
     const o = raw && raw.m && raw.m[m.id]
     if (!o) continue
-    if (m.id === "pole") continue
+    if (m.id === "pole" || m.id === "pipesup") continue
     if (o.qaSrc === undefined && o.qa !== undefined && m.id !== "tiang") S.m[m.id].qaSrc = "manual"
     if (m.id === "tiang" && o.soilSrc === undefined && o.layers) S.m[m.id].soilSrc = "manual"
     // sebelum tulangan pedestal otomatis (ρmin·Ag): pertahankan jumlah tulangan pedestal yang sudah diisi pengguna
@@ -174,8 +175,8 @@ function hub(root, S) {
   hero.innerHTML = `<div class="dz-hero-bg" aria-hidden="true"><i></i><i></i><i></i></div>`
   const h = el("div", "dz-hero-tx")
   h.append(el("span", "dz-kicker", L("Desain pondasi fasilitas migas", "Oil & gas facility foundation design")), el("h1", null, L("Desain Pondasi · Paket Lengkap", "Foundation Design · Complete Package")),
-    el("p", null, L("Enam kalkulator desain, termasuk pondasi power pole (tiang pipa/helical + guy wire). Pondasi peralatan bisa DANGKAL (telapak/mat, qa dari tab Tanah: N-SPT, CPT atau Vesic) atau DALAM (tiang pipa/bor, kapasitas dari tab Tanah). Gempa dari tab Gempa, penurunan otomatis ke tab Penurunan, kombinasi SNI 1727/ASCE 7 + PIP, pemeriksaan SNI 2847/ACI 318, AISC 360, API 650, ACI 351.3R, ekspor Excel & PDF — offline di iPad.",
-      "Six design calculators, including power pole foundations (pipe/helical pile + guy wire). Equipment foundations can be SHALLOW (footing/mat, qa from the Soil tab: N-SPT, CPT or Vesic) or DEEP (pipe/bored piles, capacity from the Soil tab). Seismic from the Seismic tab, settlement feeds the Settlement tab, SNI 1727/ASCE 7 + PIP combinations, SNI 2847/ACI 318, AISC 360, API 650, ACI 351.3R checks, Excel & PDF export — offline on the iPad.")))
+    el("p", null, L("Tujuh kalkulator desain, termasuk pondasi power pole (tiang pipa/helical + guy wire) dan pipe support (stanchion & goal post). Pondasi peralatan bisa DANGKAL (telapak/mat, qa dari tab Tanah: N-SPT, CPT atau Vesic) atau DALAM (tiang pipa/bor, kapasitas dari tab Tanah). Gempa dari tab Gempa, penurunan otomatis ke tab Penurunan, kombinasi SNI 1727/ASCE 7 + PIP, pemeriksaan SNI 2847/ACI 318, AISC 360, API 650, ACI 351.3R, ekspor Excel & PDF — offline di iPad.",
+      "Seven design calculators, including power pole foundations (pipe/helical pile + guy wire) and pipe supports (stanchions & goal posts). Equipment foundations can be SHALLOW (footing/mat, qa from the Soil tab: N-SPT, CPT or Vesic) or DEEP (pipe/bored piles, capacity from the Soil tab). Seismic from the Seismic tab, settlement feeds the Settlement tab, SNI 1727/ASCE 7 + PIP combinations, SNI 2847/ACI 318, AISC 360, API 650, ACI 351.3R checks, Excel & PDF export — offline on the iPad.")))
   const chips = el("div", "dz-chips")
   ;[windCode(), aciCode(), "AISC 360-22", "SNI 1726:2019 · 8460:2017", "API 650 · RP 2GEO", "ACI 351.3R", "PIP", "Excel · PDF"].forEach((c) => chips.append(el("span", "dz-chip", c)))
   h.append(chips)
