@@ -14,7 +14,7 @@ const isCpt = (so) => so.test === "cpt"
 export const dsOf = (P, so) => (so === P.soil ? soilDS(P) : soilDSOf(so, P))
 
 // ---------------------------------------------------------------- pemakaian titik oleh modul Desain & kasus manual penurunan
-const MOD_T = () => ({ tiang: L("Tiang", "Piles"), tangki: L("Tangki", "Tank"), vessel: "Vessel", dinamis: L("Mesin", "Machine"), trafo: L("Trafo", "Transformer"), pole: "Power pole" })
+const MOD_T = () => ({ tiang: L("Tiang", "Piles"), tangki: L("Tangki", "Tank"), vessel: "Vessel", dinamis: L("Mesin", "Machine"), trafo: L("Trafo", "Transformer"), pole: "Power pole", pipesup: "Pipe support" })
 const VES = { gasboot: "Gas Boot", iar: "IA Receiver", sep: "Separator" }
 export function usage(P) {
   const u = new Map(), add = (id, t) => { if (!u.has(id)) u.set(id, []); u.get(id).push(t) }

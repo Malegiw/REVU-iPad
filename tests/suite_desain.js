@@ -21,6 +21,8 @@ import * as mTangki from "../js/desain/m_tangki.js"
 import * as mDinamis from "../js/desain/m_dinamis.js"
 import * as mPole from "../js/desain/m_pole.js"
 import * as po from "../js/desain/pole.js"
+import * as mPs from "../js/desain/m_pipesup.js"
+import * as psu from "../js/desain/pipesup.js"
 import { hashText, sentences, stageTexts } from "../js/voice.js"
 import * as sim from "../js/simpan.js"
 
@@ -256,6 +258,47 @@ export async function run({ check }) {
     truthy("modul pole: cek las CJP (OD sama) ada, OD beda → CJP tidak OK", pA.checks.some((c) => /CJP/.test(c.item) && c.ok) && runM(mPole, { D: 323.9, t: 9.53 }).checks.some((c) => /CJP butt/.test(c.item) && !c.ok))
     truthy("modul pole: kepala tiang 1 m di atas tanah → momen di las lebih besar dari stub 2,59 m", runM(mPole, { hs: 1, Lpole: 14.39 }).R.wWd.Mw > pA.R.wWd.Mw)
     truthy("modul pole: input reaksi langsung dipakai apa adanya (P 20, H 0,6×8)", Math.abs(rx.R.asd.find((r) => r.c.id === "A4 +x").g.P - 20) < 1e-9 && Math.abs(rx.R.asd.find((r) => r.c.id === "A4 +x").H - 4.8) < 1e-9)
+  }
+
+  // ---- pipe support: rangka 2D (hitungan tangan), beban pipa, kapasitas AISC, base plate, modul lengkap
+  {
+    const col = psu.secOf("H150"), bm = psu.secOf("WF200")
+    const mkF = (kind, o = {}) => { const G = { kind, H: 3, H1: 2, tiers: 1, S: 2.4, ov: 0.4, aL: 0, aR: 0, zb: 0, col: { sec: col, p: psu.props(col) }, beam: { sec: bm, p: psu.props(bm) }, colAxis: "x", conn: "rigid", base: "fixed", pipes: [], ...o }; const M = psu.buildModel(G); return { G, M, fr: psu.frame2d(M.nodes, M.elems, M.supports) } }
+    const a = mkF("stanchion"), va = psu.caseVectors(a.M, a.G, { A: { n: [{ x: 0, z: 3, fx: 10, fz: -20 }], y: [{ x: 0, z: 3, fy: 5 }] } }, a.fr)
+    const v0 = va.vec.A, top = a.M.cols[0].ids[a.M.cols[0].ids.length - 1]
+    truthy("pipe support stanchion: P = 20, Vx = 10, My = F·H = 30, Vy = 5, Mx = 15", [[v0[0], 20], [v0[1], 10], [v0[4], 30], [v0[2], 5], [v0[3], 15]].every(([g, w]) => Math.abs(g - w) < 1e-9))
+    near("pipe support stanchion: lendutan puncak = PL³/3EI", va.vec.A[va.lay.disp + 2 * top], 10 * 27 / (3 * 200000 * psu.props(col).Ix * 1e-9), 1e-9)
+    const g = mkF("goalpost"), vg = psu.caseVectors(g.M, g.G, { V: { n: [{ x: -0.6, z: 3, fz: -30 }, { x: 0.6, z: 3, fz: -30 }], y: [] }, H: { n: [{ x: 0, z: 3, fx: 10 }], y: [] } }, g.fr)
+    truthy("goal post: beban simetris terbagi rata (P1 = P2 = 30), ΣVx = F lateral, ΣP = 0 akibat lateral", Math.abs(vg.vec.V[0] - 30) < 1e-9 && Math.abs(vg.vec.V[5] - 30) < 1e-9 && Math.abs(vg.vec.H[1] + vg.vec.H[6] - 10) < 1e-9 && Math.abs(vg.vec.H[0] + vg.vec.H[5]) < 1e-9)
+    const gp = mkF("goalpost", { conn: "pinned", pipes: [{ x: -0.6 }, { x: 0.6 }] }), vp = psu.caseVectors(gp.M, gp.G, { V: { n: [{ x: -0.6, z: 3, fz: -30 }, { x: 0.6, z: 3, fz: -30 }], y: [] } }, gp.fr)
+    near("goal post sambungan sendi: momen balok = balok sederhana P·a = 30 × 0,6", psu.memberForces(gp.M, vp.lay, vp.vec.V, "b1").M, 18, 1e-9)
+    truthy("goal post sambungan sendi: dasar jepit tanpa momen akibat beban vertikal simetris", Math.abs(vp.vec.V[4]) < 1e-9)
+    near("momen arah Y balok: beban di tengah → F·S/4", psu.beamMy([-1.2, 1.2], 0, 0, 10), 6, 1e-12)
+    near("momen arah Y balok: beban di overhang 0,4 m → −F·0,4 di kolom", psu.beamMy([-1.2, 1.2], 1.2, 1.6, 10), -4, 1e-12)
+    const pl = psu.pipeLoads({ OD: 219.1, t: 8.18, rho: 850, ti: 50, rhoI: 150, L: 6 }), ID = (219.1 - 2 * 8.18) / 1000
+    near("beban pipa: isi = ρ·g·π/4·ID²·L", pl.PDo, 850 * 9.80665 / 1000 * Math.PI / 4 * ID * ID * 6, 1e-12)
+    near("beban pipa: baja = 77·π/4·(OD² − ID²)·L (+ isolasi)", pl.PD, (77 * Math.PI / 4 * (0.2191 ** 2 - ID * ID) + 150 * 9.80665 / 1000 * Math.PI / 4 * (0.3191 ** 2 - 0.2191 ** 2)) * 6, 1e-12)
+    const pc = psu.props(col), cap = psu.memberCap(col, pc, 250, { KLx: 6300, KLy: 6300, Lb: 3000, Cb: 1 })
+    const Mp = 250 * pc.Zx, Mltb = Mp - (Mp - 0.7 * 250 * pc.Sx) * (3000 - cap.Lp) / (cap.Lr - cap.Lp)
+    near("AISC F2: Lp < Lb ≤ Lr → Mn = Cb[Mp − (Mp − 0,7FySx)(Lb − Lp)/(Lr − Lp)]", cap.phiMnx, 0.9 * Mltb / 1e6, 1e-12)
+    const Fe = Math.PI ** 2 * 200000 / (6300 / pc.ry) ** 2
+    near("AISC E3: φPn = 0,9·Fcr·A, Fcr = 0,877Fe bila Fy/Fe > 2,25 (KL/r = 168, sumbu lemah)", cap.phiPn, 0.9 * (250 / Fe > 2.25 ? 0.877 * Fe : Math.pow(0.658, 250 / Fe) * 250) * pc.A / 1000, 1e-12)
+    const capS = psu.memberCap(col, pc, 250, { KLx: 2000, KLy: 2000, Lb: 1000, Cb: 1 }), FeS = Math.PI ** 2 * 200000 / (2000 / pc.ry) ** 2
+    near("AISC E3: inelastis Fy/Fe ≤ 2,25 → Fcr = 0,658^(Fy/Fe)·Fy", capS.phiPn, 0.9 * Math.pow(0.658, 250 / FeS) * 250 * pc.A / 1000, 1e-12)
+    truthy("H1-1 biaksial: Pr/Pc ≥ 0,2 dan < 0,2", Math.abs(psu.h1b(50, 100, 10, 40, 5, 20) - (0.5 + 8 / 9 * 0.5)) < 1e-12 && Math.abs(psu.h1b(10, 100, 10, 40, 5, 20) - (0.05 + 0.5)) < 1e-12)
+    const bpr = psu.basePlate({ X: 300, Y: 300, t: 20, Fy: 250, nb: 4, bd: 20, bg: "F1554_36", gX: 200, gY: 200, fc: 25, A2: 250000 }, pc, "x", [10, 2, 1, 4, 8])
+    near("base plate: Tu = |My|/gX/(n/2) + |Mx|/gY/(n/2) − P/n", bpr.Tu, 8e3 / 200 / 2 + 4e3 / 200 / 2 - 10 / 4, 1e-12)
+    const r1 = runM(mPs, {}), bad1 = r1.checks.filter((c) => !c.ok && !c.info)
+    truthy("modul pipe support goal post + telapak: semua pemeriksaan OK", !bad1.length, bad1.map((c) => c.item).join("; "))
+    truthy("pipe support: kombinasi gesek (A3/U3) & uji hidro (A10/U8) ikut", ["A3", "U3", "A10", "U8"].every((b) => r1.combos.some((c) => c.base === b)))
+    const r2 = runM(mPs, { fdn: "pile", colSec: "P8S" })
+    truthy("pipe support kaki tiang: rangka dijepit di −Lf, ada cek Broms/Winkler kaki", r2.R.pileRows && r2.checks.some((c) => /Broms/.test(c.item)) && r2.fdType === "deep")
+    const r3 = runM(mPs, { kind: "stanchion", aL: 0.5, aR: 0.5, pipes: [mPs.pipeRow("6", -0.4), mPs.pipeRow("4", 0.4)], R: 1.25 })
+    truthy("stanchion kepala T dengan 2 pipa: kolom + lengan dicek, alur ≥ 6 langkah", r3.R.wB && r3.R.wC && r3.flow.length >= 6)
+    const r4 = runM(mPs, { tiers: 2, pipes: [mPs.pipeRow("8", -0.4), mPs.pipeRow("6", 0.4, { tier: 2 })] })
+    truthy("goal post 2 tingkat: dua balok dianalisis", new Set(r4.R.beamRows.map((r) => r.tier)).size === 2)
+    const r5 = runM(mPs, { kind: "stanchion", aL: 0, aR: 0, fdType: "deep" })
+    truthy("stanchion di atas pile cap (pondasi dalam): ada cek tiang", r5.fdType === "deep" && r5.checks.some((c) => /tiang|pile/i.test(c.grp)))
   }
 
   // ---- pedestal: luas sesuai bentuk, tulangan minimum ρmin·Ag (0,5 %), heksagon

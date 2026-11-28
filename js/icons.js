@@ -8,6 +8,7 @@ const P = {
   design: '<circle cx="12" cy="5.5" r="2"/><path d="M11 7.3 6 20.5M13 7.3l5 13.2"/><path d="M8 15.2h8"/>',
   settle: '<path d="M3 20.5h18"/><rect x="6" y="8.5" width="12" height="4.5" rx="1"/><path d="M12 2.5v4m-2-2 2 2 2-2"/><path d="M5 16.8c2 .9 4.3 1.3 7 1.3s5-.4 7-1.3"/>',
   report: '<path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14.5 3v4.5H19"/><path d="M9 12h7M9 15.5h7M9 8.5h3"/>',
+  pipesup: '<path d="M5 21V8M19 21V8"/><path d="M3.5 8h17"/><circle cx="9" cy="5.2" r="2.2"/><circle cx="15.5" cy="5.6" r="1.8"/><path d="M3 21h4M17 21h4"/>',
   pole: '<path d="M12 2.5v19"/><path d="M5 6.5h14"/><path d="M7 6.5V9M12 6.5V9M17 6.5V9"/><path d="M12 11.5 6 21.5"/><path d="M8.5 21.5h7"/>',
   pile: '<rect x="3.5" y="5.5" width="17" height="4.5" rx="1.2"/><path d="M10 5.5V2.5h4v3"/><path d="M7 10v11M12 10v11M17 10v11"/>',
   tank: '<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6"/><path d="M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/>',
@@ -69,4 +70,4 @@ export function ico(x, cls) {
   return s
 }
 // ikon modul Desain (dipakai kartu, tab modul, dashboard)
-export const MOD_ICO = { tiang: "pile", tangki: "tank", vessel: "vessel", dinamis: "pump", trafo: "trafo", pole: "pole" }
+export const MOD_ICO = { tiang: "pile", tangki: "tank", vessel: "vessel", dinamis: "pump", trafo: "trafo", pole: "pole", pipesup: "pipesup" }
