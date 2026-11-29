@@ -3,6 +3,7 @@
 import { L, lang, units, UNITS, uName, uFac, nf, toDisp, COMBOS, comboName, comboFormula, LOAD_KEYS, copyright, stamp, AUTHOR, govern, seismicParams, SITES } from "./core.js"
 import { buildXlsx, ST } from "./xlsx.js"
 import { reportPdf } from "./pdf.js"
+import { mtoTables } from "./mto.js"
 import { ico } from "../icons.js"
 
 export const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e }
@@ -414,6 +415,7 @@ function pdfSections(o, imgs, prefix = "") {
   imgs.forEach((im, i) => sec.push({ h: i === 0 ? H(L("Gambar", "Drawings")) : "", img: im }))
   ;(o.steps || []).forEach((st, i) => sec.push({ h: i === 0 ? H(L("Lembar perhitungan", "Calculation sheet")) : "", note: st.h, table: { cols: [L("Besaran", "Quantity"), L("Rumus", "Formula"), L("Substitusi", "Substitution"), L("Hasil", "Result")], rows: st.rows, w: [24, 32, 28, 16], align: ["l", "l", "l", "r"], fs: 6.9 } }))
   for (const t of o.tables) sec.push({ h: H(t.title), note: t.note, table: { cols: t.cols, rows: t.rows.map((r) => (r.cells || r).map((c, j) => cellStr(c, t.dec && t.dec[j]))), align: t.align ? t.align.map((a) => (a === "r" ? "r" : "l")) : undefined } })
+  ;(o.mtoExtra || []).concat(mtoTables(o.mto, o.mtoW)).forEach((t) => sec.push({ h: H(t.title), note: t.note, table: { cols: t.cols, rows: t.rows.map((r) => (r.cells || r).map((c, j) => cellStr(c, t.dec && t.dec[j]))), align: t.align, w: t.cols.length === 8 ? [4, 12, 28, 26, 8, 7, 7, 8] : undefined, fs: t.cols.length === 8 ? 6.6 : undefined } }))
   if (o.checks.length) sec.push({ h: H(L("Pemeriksaan (rasio pemanfaatan UR = demand/kapasitas)", "Checks (utilisation ratio UR = demand/capacity)")), checks: o.checks.map((c) => ({ ...c, ...fmtCheck(c), item: `${c.item}`, note: c.note, ref: c.ref })) })
   if (o.notes && o.notes.length) sec.push({ h: H(L("Catatan & batasan", "Notes & limitations")), text: o.notes })
   return sec.filter((s) => s.h !== "" || s.img)
@@ -458,6 +460,20 @@ function xlsxFrom(o, S, now) {
     stS.push([])
   }
   stS.push(cp)
+  const mtT = [...(o.mtoExtra || []), ...mtoTables(o.mto, o.mtoW)]
+  const mtoSheet = (ts, title) => {
+    const rows = [[{ v: title, s: ST.title }], [{ v: L("Kuantitas bersih dari geometri desain; total = bersih × (1 + susut %).", "Net quantities from the design geometry; total = net × (1 + waste %)."), s: ST.sub }], []]
+    for (const t of ts) {
+      rows.push([{ v: t.title, s: ST.sec }, ...t.cols.slice(1).map(() => ({ v: "", s: ST.sec }))])
+      rows.push(t.cols.map((c) => ({ v: c, s: ST.head })))
+      t.rows.forEach((r) => rows.push((r.cells || r).map((c, j) => (typeof c === "number" ? { v: c, s: (t.dec && t.dec[j]) === 0 ? ST.n0 : (t.dec && t.dec[j]) === 1 ? ST.n1 : (t.dec && t.dec[j]) >= 3 ? ST.n3 : ST.n2 } : { v: c ?? "", s: ST.text }))))
+      if (t.note) rows.push([{ v: t.note, s: ST.sub }])
+      rows.push([])
+    }
+    rows.push(cp)
+    return rows
+  }
+  const mtSum = mtT.filter((t) => t.cols.length !== 8), mtDet = mtT.filter((t) => t.cols.length === 8)
   const wTab = Math.max(...o.tables.map((t) => t.cols.length), 3)
   return buildXlsx([
     { name: L("Ringkasan", "Summary"), rows: sum, widths: [34, 44], merges: ["A1:B1", "A2:B2", "A3:B3"], head, foot },
@@ -465,6 +481,8 @@ function xlsxFrom(o, S, now) {
     { name: L("Langkah perhitungan", "Calculation steps"), rows: stS, widths: [34, 46, 46, 22], head, foot },
     { name: L("Beban & hasil", "Loads & results"), rows: tabS, widths: Array.from({ length: wTab }, (_, i) => (i === 0 ? 16 : i === 1 ? 30 : 13)), head, foot },
     { name: L("Pemeriksaan", "Checks"), rows: ck, widths: [5, 22, 56, 22, 12, 12, 9, 9, 10, 20], head, foot },
+    ...(mtSum.length ? [{ name: L("MTO ringkasan", "MTO summary"), rows: mtoSheet(mtSum, L("Material Take-Off (MTO) — ringkasan", "Material Take-Off (MTO) — summary")), widths: [40, 14, 14, 16, 12, 12], head, foot }] : []),
+    ...(mtDet.length ? [{ name: L("MTO rincian", "MTO detail"), rows: mtoSheet(mtDet, L("Material Take-Off (MTO) — rincian", "Material Take-Off (MTO) — breakdown")), widths: [6, 22, 52, 44, 12, 8, 9, 12], head, foot }] : []),
   ], { title: o.title, author: AUTHOR, rights: copyright(now) })
 }
 

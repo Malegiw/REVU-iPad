@@ -4,6 +4,9 @@ import { PRESETS, tankLoads, tankCases, analyzeTank } from "./tank.js"
 import { palette, tankDraw } from "./draw.js"
 import { skTank, skTankFound } from "./sketch.js"
 import { tankSteps } from "./steps.js"
+import { mtoBag, layerLen, lapAdd, barKgM, offArea, pileMto, pileOf, MTO_NOTE } from "./mto.js"
+import { rhoTS, pickBars } from "./rc.js"
+import { planPoly } from "./footing.js"
 import { DEEP0, fdSection, qaFor, qaNote, isDeep, settleOf, settleTable, deepTables, deepKv, pilePlan, pileSection, effPile, flowDeep, flowShallow, flowStep, maxLoad, soilSection } from "./deep.js"
 
 export const id = "tangki"
@@ -133,7 +136,52 @@ export function run(s, ctx) {
       rebar: `${L("atas", "top")} ${Rr.top.txt} · ${L("bawah", "bottom")} ${Rr.bot.txt}`, rebarSub: L("dua arah", "both ways"), checks: out.checks, settle })
     : flowShallow({ q: qs, P: ml.P, M: ml.M, cP: ml.cP, loadSub, A: ring ? Math.PI * I.D * Math.max(I.rbf || 0, I.rb) : Rr.geo.A, size: ring ? `Ringwall ${nf(I.rb, 2)} × ${nf(I.rh, 2)} m${I.rbf > I.rb ? ` · ${L("telapak", "footing")} ${nf(I.rbf, 2)} m` : ""}` : `${L("pelat", "slab")} Ø${nf(Rr.Ds, 2)} × ${nf(I.sh, 2)} m`, sizeNote: L("ukuran dari diameter tangki", "size from tank diameter"),
       rebar: ring ? `hoop ${Rr.nb} D${I.dbH}` : `${L("bawah", "bottom")} ${Rr.bot.txt} · ${L("atas", "top")} ${Rr.top.txt}`, rebarSub: "", checks: out.checks, settle })
-  return { file: I.preset === "wash" ? "Pondasi_WashTank" : "Pondasi_SurgeTank", title: `${L("Desain Pondasi", "Foundation Design")} ${I.preset === "wash" ? "Wash Tank" : "Surge Tank"} — ${ring ? "Ringwall" : piled ? L("Pelat di atas Tiang", "Slab on Piles") : L("Pelat Penuh", "Full Slab")}`,
+  // ---- MTO
+  const mto = tankMto(I, Rr, ring, piled)
+  return { mto, file: I.preset === "wash" ? "Pondasi_WashTank" : "Pondasi_SurgeTank", title: `${L("Desain Pondasi", "Foundation Design")} ${I.preset === "wash" ? "Wash Tank" : "Surge Tank"} — ${ring ? "Ringwall" : piled ? L("Pelat di atas Tiang", "Slab on Piles") : L("Pelat Penuh", "Full Slab")}`,
     sub: `Ø${nf(I.D, 2)} × ${nf(I.Hs, 2)} m · SG ${nf(I.SG, 2)} · ${I.anchored ? L("diangkur", "anchored") : L("tanpa angkur", "unanchored")}`, refs: codes, metrics, checks: out.checks, kv, tables: tables.filter(Boolean), notes,
     drawings, cases, combos, out, settle, fdType: piled ? "deep" : "shallow", flow, steps: [flowStep(flow), ...(qs && qs.r ? [{ h: L("Daya dukung izin dari data tanah", "Allowable bearing from soil data"), rows: qs.r.rows }] : []), ...tankSteps(I, T, out)] }
+}
+
+// ---------------------------------------------------------------- MTO pondasi tangki: ringwall (hoop + sengkang, telapak, pad dalam) / pelat penuh / pelat di atas tiang
+function tankMto(I, Rr, ring, piled) {
+  const mto = mtoBag(), o = mto.o, cF = o.coverF, hk = (db) => o.hook * db / 1000, fc = `fc' ${nf(I.fc, 0)} MPa`
+  const slabBars = (Ds, t, bot, top, nm) => {
+    const poly = planPoly("circle", Ds)
+    for (const [lay, b] of [[L("bawah", "bottom"), bot], [L("atas", "top"), top]]) if (b) for (const ax of ["x", "y"]) {
+      const q = layerLen(poly, ax, b.s / 1000, cF, hk(b.db)), each = q.n ? q.len / q.n : 0
+      mto.add("rebar", `${L("Tulangan", "Bars")} ${nm} ${lay} ${L("arah", "dir.")} ${ax.toUpperCase()} D${b.db}`, `${b.txt} · ${q.n} ${L("btg", "bars")}`, barKgM(b.db) * (q.len + q.n * lapAdd(each, b.db, o)), "kg", { n: q.n, db: b.db })
+    }
+  }
+  if (ring) {
+    const b = I.rb, h = I.rh, Lc = Math.PI * I.D, bf = Math.max(I.rbf || 0, b), tf = bf > b ? I.rtf : 0, cP = 0.05
+    mto.add("conc", `Ringwall ${fc}`, `b ${nf(b, 2)} × h ${nf(h, 2)} m · ${L("keliling as", "centreline")} π·${nf(I.D, 2)} = ${nf(Lc, 2)} m`, Lc * b * h, "m³")
+    if (tf > 0) mto.add("conc", `${L("Telapak ringwall", "Ringwall footing")} ${fc}`, `${nf(bf, 2)} × ${nf(tf, 2)} m`, Lc * (bf - b) * tf, "m³")
+    mto.add("lean", `${L("Lantai kerja", "Lean concrete")} ${nf(o.lean * 1000, 0)} mm`, L("melebar 100 mm tiap sisi", "100 mm wider each side"), Lc * (bf + 0.2) * o.lean, "m³")
+    mto.add("form", L("Bekisting ringwall (muka dalam & luar)", "Ringwall formwork (inner & outer faces)"), "", 2 * Lc * h, "m²")
+    const each = Lc, lapH = lapAdd(Lc, I.dbH, o)
+    mto.add("rebar", `${L("Tulangan hoop", "Hoop bars")} D${I.dbH}`, `${Rr.nb} ${L("btg melingkar", "circular bars")} × ${nf(each + lapH, 2)} m (${L("+ lewatan", "+ laps")})`, barKgM(I.dbH) * Rr.nb * (each + lapH), "kg", { n: Rr.nb, db: I.dbH })
+    const AsV = rhoTS(I.fy) * b * 1e6, sv = pickBars(AsV / 2, 300, 13), nS = Math.ceil(Lc / (sv.s / 1000)), Ls = 2 * (b - 2 * cP) + 2 * (h - 2 * cP) + 2 * Math.max(6 * sv.db, 75) / 1000
+    mto.add("rebar", `${L("Sengkang/vertikal ringwall", "Ringwall stirrups/verticals")} D${sv.db}`, `${sv.txt} · ${nS} ${L("bh", "pcs")} × ${nf(Ls, 2)} m`, barKgM(sv.db) * nS * Ls, "kg", { n: nS, db: sv.db })
+    if (Rr.foot) { const fb = Rr.foot.bars, nF = Math.ceil(Lc / (fb.s / 1000)), Lf = bf - 2 * cF + 2 * hk(fb.db); mto.add("rebar", `${L("Tulangan telapak ringwall", "Ringwall footing bars")} D${fb.db}`, `${fb.txt} · ${nF} ${L("btg", "bars")} × ${nf(Lf, 2)} m`, barKgM(fb.db) * nF * Lf, "kg", { n: nF, db: fb.db }) }
+    mto.add("misc", L("Timbunan pad di dalam ringwall (dipadatkan)", "Compacted pad fill inside ringwall"), `${L("tebal", "thickness")} ${nf(I.hpad, 2)} m`, Math.PI / 4 * Math.max(I.D - b, 0) ** 2 * I.hpad, "m³")
+    const dEx = Math.max(h - (I.z0 || 0), 0) + o.lean, Vex = Lc * (bf + 2 * o.ws) * dEx, below = Lc * (b * Math.max(h - (I.z0 || 0), 0) + (bf - b) * tf + (bf + 0.2) * o.lean)
+    mto.add("earth", L("Galian parit ringwall", "Ringwall trench excavation"), `${L("lebar", "width")} ${nf(bf + 2 * o.ws, 2)} m × ${nf(dEx, 2)} m`, Vex, "m³")
+    mto.add("earth", L("Urugan kembali dipadatkan", "Compacted backfill"), "", Math.max(Vex - below, 0), "m³", { tag: "fill" })
+    if (Rr.pad) { const pd = Rr.pad, n = I.nCol || 0, q = layerLen(planPoly("rect", pd.B, pd.B), "x", pd.bars.s / 1000, cF, hk(pd.bars.db))
+      mto.add("conc", `${L("Pad kolom atap", "Roof-column pads")} ${fc}`, `${nf(pd.B, 2)} × ${nf(pd.B, 2)} × ${nf(pd.t, 2)} m × ${n}`, pd.B * pd.B * pd.t * n, "m³", { n })
+      mto.add("rebar", `${L("Tulangan pad kolom", "Column pad bars")} D${pd.bars.db}`, `${pd.bars.txt} ${L("dua arah", "both ways")} × ${n}`, barKgM(pd.bars.db) * 2 * q.len * n, "kg", { db: pd.bars.db }) }
+  } else {
+    const Ds = Rr.Ds, t = I.sh, A = Math.PI / 4 * Ds * Ds, P = Math.PI * Ds, nm = piled ? L("pelat di atas tiang", "slab on piles") : L("pelat", "slab")
+    mto.add("conc", `${piled ? L("Pelat di atas tiang", "Slab on piles") : L("Pelat penuh", "Full slab")} ${fc}`, `Ø${nf(Ds, 2)} × ${nf(t, 2)} m`, A * t, "m³")
+    mto.add("lean", `${L("Lantai kerja", "Lean concrete")} ${nf(o.lean * 1000, 0)} mm`, L("melebar 100 mm tiap sisi", "100 mm wider each side"), offArea(A, P, 0.1) * o.lean, "m³")
+    mto.add("form", L("Bekisting tepi pelat", "Slab edge formwork"), "", P * t, "m²")
+    slabBars(Ds, t, Rr.bot, Rr.top, nm)
+    const Vex = offArea(A, P, o.ws) * (t + o.lean)
+    mto.add("earth", L("Galian tanah", "Excavation"), `${L("kedalaman", "depth")} ${nf(t + o.lean, 2)} m`, Vex, "m³")
+    mto.add("earth", L("Urugan kembali dipadatkan", "Compacted backfill"), "", Math.max(Vex - A * t - offArea(A, P, 0.1) * o.lean, 0), "m³", { tag: "fill" })
+    if (piled) pileMto(mto, pileOf(I), Rr.n)
+  }
+  mto.notes.push(MTO_NOTE(), L("Tangki: material shell, pelat dasar tangki dan baut angkur tangki tidak termasuk (lingkup mekanikal).", "Tank: shell, tank bottom plates and tank anchor bolts are excluded (mechanical scope)."))
+  return mto
 }

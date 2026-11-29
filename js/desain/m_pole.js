@@ -10,6 +10,7 @@ import { skPileSection } from "./sketch.js"
 import { soilFields, soilBadge } from "./deep.js"
 import { WIRES, GUY_WIRES, wireOf, guyOf, applyPreset, poleH, wireSets, spans, poleCases, guyGeom, pileModel, analyzePole, stubCases, poleReact, toGround, TF, FT, KG } from "./pole.js"
 import { skPole, skSpan, skGuy, skPoleSoil, poleElevation, polePlan } from "./pole_draw.js"
+import { mtoBag, pileMto, steelMember, weldMto, pipeKgM, MTO_NOTE } from "./mto.js"
 
 export const id = "pole"
 export const icon = "pole"
@@ -387,7 +388,23 @@ export function run(s, ctx) {
     L("Batas: tanpa analisis sag-tension, p-y nonlinear, torsi pole, gempa (kecil untuk pole ringan), likuefaksi dan pemancangan. Defleksi puncak pole hanya informasi. Verifikasi dengan desain pole/vendor dan uji tiang sesuai SNI 8460:2017.", "Limits: no sag-tension analysis, nonlinear p-y, pole torsion, seismic (small for light poles), liquefaction or driveability. Pole top deflection is information only. Verify with the pole/vendor design and pile tests per SNI 8460:2017."),
     ...R.warn,
   ]
-  return { file: "Pondasi_Power_Pole", title: L("Desain Pondasi Power Pole (Tiang & Guy Wire)", "Power Pole Foundation Design (Pile & Guy Wire)"),
+  // ---- MTO: pole, tiang (stub + tertanam), las, guy wire & angkur, cat
+  const mto = mtoBag()
+  {
+    steelMember(mto, L("Pole pipa baja", "Steel pipe pole"), `Ø${nf(s.Dp, 1)} × ${nf(s.tp, 2)} mm`, pipeKgM(s.Dp, s.tp), s.Lpole, 1, Math.PI * s.Dp / 1000)
+    pileMto(mto, isH ? { kind: "helical", ds: s.ds, ts: s.ts, L: s.zTip + s.hs, helices: s.helices } : { kind: "pipe", D: s.D, t: s.t, L: s.L + s.hs }, 1, "", L("Tiang pondasi (tertanam + stub)", "Foundation pile (embedded + stub)"))
+    mto.add("misc", L("Luas cat / coating — stub di atas tanah", "Paint / coating area — stub above grade"), L("keliling × hs", "perimeter × hs"), Math.PI * Dmm / 1000 * s.hs, "m²")
+    weldMto(mto, L("pole – kepala tiang", "pole – pile head"), Math.PI * s.Dp, s.wType === "fillet" ? s.wS : 0, 1)
+    if (guy.on) {
+      const n = guy.n, cb = Math.cos(guy.beta * Math.PI / 180), Lg = Math.max(s.hG - (s.aType === "helical" ? 0 : s.aE), 0.5) / Math.max(cb, 0.2) + 1.5
+      mto.add("misc", `${L("Kawat guy", "Guy wire")} ${gw.nm || ""}`.trim(), `${n} × ${nf(Lg, 2)} m (${L("+ 1,5 m terminasi", "+ 1.5 m terminations")})`, n * Lg, "m", { n })
+      mto.add("misc", L("Perlengkapan guy (preformed grip, thimble, shackle, guy guard)", "Guy fittings (preformed grips, thimbles, shackles, guy guard)"), L("per guy", "per guy"), n, "set", { n })
+      if (s.aType === "helical") pileMto(mto, { kind: "helical", ds: s.aDs, ts: s.aTs, L: s.aZ / Math.max(cb, 0.2) + 0.5, helices: s.aHel }, n, "", L("Angkur guy", "Guy anchor"))
+      else pileMto(mto, { kind: "pipe", D: s.aD, t: s.at, L: s.aL + s.aE + 0.15 }, n, "", L("Angkur guy", "Guy anchor"))
+    }
+    mto.notes.push(MTO_NOTE(), L("Power pole: cross-arm, isolator, kawat konduktor dan perlengkapan listrik tidak termasuk. Tiang = panjang tertanam + stub hs; angkur pipa = tertanam + aE + 0,15 m.", "Power pole: cross-arms, insulators, conductors and electrical hardware are excluded. Pile = embedded length + stub hs; pipe anchor = embedded + aE + 0.15 m."))
+  }
+  return { mto, file: "Pondasi_Power_Pole", title: L("Desain Pondasi Power Pole (Tiang & Guy Wire)", "Power Pole Foundation Design (Pile & Guy Wire)"),
     sub: `${s.ptype ? "Type " + s.ptype + " · " : ""}${FN[s.fn]} · H ${nf(H, 2)} m · ${pipeTxt}${guy.on ? " · " + GT[s.gType] : ""}`, refs: codes + " · SNI 1727:2020",
     metrics, checks: R.checks, kv, tables, notes, drawings, cases, combos, R, settle: null, fdType: "deep", flow, draw,
     steps: poleSteps(s, w, pc, R, { isH, ax, axS, guy, gw, an, tmm, Lp, Dmm }) }

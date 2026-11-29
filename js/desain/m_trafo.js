@@ -6,6 +6,7 @@ import { palette, trafoDraw, footingPlan } from "./draw.js"
 import { skTrafo } from "./sketch.js"
 import { trafoSteps } from "./steps.js"
 import { footFrom } from "./settle.js"
+import { mtoBag, mtoFooting, pileOf, MTO_NOTE } from "./mto.js"
 import { DEEP0, fdSection, qaFor, qaNote, isDeep, deepBundle, shallowSettle, effPile, autoCap, autoFoot, singlePile, flowDeep, flowShallow, flowStep, maxLoad, soilSection } from "./deep.js"
 
 export const id = "trafo"
@@ -119,6 +120,15 @@ export function run(s, ctx) {
   const flow = deep ? flowDeep({ sp1, I, P: ml.P, M: ml.M, cP: ml.cP, loadSub, n: DB.g0.n, nAx: ml.P / sp1.Qad, layout: `${auto ? auto.nx : DB.g0.nx} × ${auto ? auto.ny : DB.g0.ny} ${L("tiang", "piles")}`, auto: !!auto, gov: auto ? auto.gov : "",
       cap: `${nf(I.Lf, 2)} × ${nf(I.B, 2)} × ${nf(I.t, 2)} m`, capSub: `s = ${nf(I.psx, 2)} m · ce = ${nf(I.pce, 2)} m · ${L("≥ bak oli", "≥ oil pit")} ${nf(I.Lpit, 1)} × ${nf(I.Bpit, 1)} m`, rebar: `X ${r.reinf.x.bot.txt} · Y ${r.reinf.y.bot.txt}`, rebarSub: L("tulangan bawah pile cap", "pile cap bottom bars"), checks: out.checks, settle })
     : flowShallow({ q: qs, P: ml.P, M: ml.M, cP: ml.cP, loadSub, A: r.geo.A, size: `${nf(I.Lf, 2)} × ${nf(I.B, 2)} × ${nf(I.t, 2)} m`, auto: !!sizing, gov: sizing ? sizing.gov : "", rebar: `X ${r.reinf.x.bot.txt} · Y ${r.reinf.y.bot.txt}`, rebarSub: `d = ${nf(r.d, 0)} mm`, checks: out.checks, settle })
-  return { file: "Pondasi_Trafo", title: L("Desain Pondasi Trafo Daya", "Power Transformer Foundation Design"), sub: `${deep ? L("Pondasi tiang · ", "Piled · ") : ""}${nf(I.mva, 0)} MVA · ${nf(toDisp("F", I.W), 0)} ${uF} · plinth ${nf(I.Lp, 2)} × ${nf(I.Bp, 2)} m · ${L("telapak", "footing")} ${nf(I.Lf, 2)} × ${nf(I.B, 2)} m`, refs: codes, metrics, checks: out.checks, kv, tables: tables.filter(Boolean), notes,
+  // ---- MTO: telapak/pile cap + plinth, dinding & kerikil bak oli
+  const mto = mtoBag()
+  mtoFooting(mto, out.m, r, { fc: I.fc, nBars: I.nBars, dbP: I.dbP, pedName: "Plinth", pile: deep ? pileOf(I) : null })
+  const tw = 0.2, Vw = ((I.Lpit + 2 * tw) * (I.Bpit + 2 * tw) - I.Lpit * I.Bpit) * I.hpit
+  mto.add("conc", `${L("Dinding bak oli (tebal 0,20 m)", "Oil pit wall (0.20 m thick)")} fc' ${nf(I.fc, 0)} MPa`, `${nf(I.Lpit, 2)} × ${nf(I.Bpit, 2)} × h ${nf(I.hpit, 2)} m`, Vw, "m³")
+  mto.add("rebar", L("Tulangan dinding bak oli (estimasi ρ 0,25% dua arah)", "Oil pit wall bars (estimate ρ 0.25% both ways)"), L("dua arah", "both ways"), 2 * 0.0025 * Vw * 7850, "kg")
+  mto.add("form", L("Bekisting dinding bak oli (2 muka)", "Oil pit wall formwork (2 faces)"), "", 2 * 2 * (I.Lpit + I.Bpit + 2 * tw) * I.hpit, "m²")
+  mto.add("misc", L("Kerikil bak oli", "Oil pit gravel"), `${L("tebal", "thickness")} ${nf(I.hg, 2)} m · n ${nf(I.por, 2)}`, Math.max(I.Lpit * I.Bpit - I.Lp * I.Bp, 0) * I.hg, "m³")
+  mto.notes.push(MTO_NOTE(), L("Dinding bak oli diasumsikan tebal 0,20 m dengan tulangan minimum; sesuaikan dengan gambar.", "The oil pit wall is assumed 0.20 m thick with minimum reinforcement; adjust to the drawings."))
+  return { mto, file: "Pondasi_Trafo", title: L("Desain Pondasi Trafo Daya", "Power Transformer Foundation Design"), sub: `${deep ? L("Pondasi tiang · ", "Piled · ") : ""}${nf(I.mva, 0)} MVA · ${nf(toDisp("F", I.W), 0)} ${uF} · plinth ${nf(I.Lp, 2)} × ${nf(I.Bp, 2)} m · ${L("telapak", "footing")} ${nf(I.Lf, 2)} × ${nf(I.B, 2)} m`, refs: codes, metrics, checks: out.checks, kv, tables: tables.filter(Boolean), notes,
     drawings, cases, combos, out, settle, fdType: deep ? "deep" : "shallow", flow, steps: [flowStep(flow), ...(!deep && qs && qs.r ? [{ h: L("Daya dukung izin dari data tanah", "Allowable bearing from soil data"), rows: qs.r.rows }] : []), ...trafoSteps(I, meta, out), ...(deep ? DB.steps : [])] }
 }

@@ -13,6 +13,7 @@ import { pileAxial, pileLayers, AXIAL_METHOD } from "./soil.js"
 import { pileModel } from "./pole.js"
 import * as ps from "./pipesup.js"
 import { skSupport, skPipes, skBase, skWeld, supportElev, supportSide, legProfile } from "./pipesup_draw.js"
+import { mtoBag, mtoFooting, pileOf, steelMember, weldMto, plateKg, MTO_NOTE } from "./mto.js"
 
 export const id = "pipesup"
 export const icon = "pipesup"
@@ -407,8 +408,23 @@ export function run(s0, ctx) {
     ...(pileT ? [] : [deep ? L("Pondasi dalam: telapak menjadi pile cap kaku; kapasitas tiang dari data tanah.", "Deep foundation: the footing acts as a rigid pile cap; pile capacity from the soil data.") : qaNote(qs)]),
     ...warn, ...A.warn,
   ]
+  // ---- MTO: kolom, balok, base plate, baut, grout, las, cat, pondasi (telapak/pile cap) atau kaki tiang
+  const mto = mtoBag()
+  {
+    const kgM = (sec) => ps.props(sec, 0).w * 1000 / 9.80665, per = (sec) => (sec.kind === "pipe" ? Math.PI * sec.D : 2 * sec.d + 4 * sec.bf - 2 * sec.tw) / 1000
+    if (pileT) steelMember(mto, L("Kolom + kaki tiang pipa (menerus)", "Column + pipe-pile leg (continuous)"), colSec.nm, kgM(colSec), s.H + s.lgL, nC, 0)
+    else steelMember(mto, L("Kolom", "Column"), colSec.nm, kgM(colSec), s.H, nC, per(colSec))
+    if (pileT) mto.add("misc", `${L("Luas cat / coating", "Paint / coating area")} — ${L("kolom di atas tanah", "columns above grade")}`, L("keliling × panjang", "perimeter × length"), per(colSec) * s.H * nC, "m²")
+    M.beams.forEach((b) => steelMember(mto, `${L("Balok", "Beam")}${M.beams.length > 1 ? " " + L("tingkat", "tier") + " " + b.tier : ""}`, beamSec.nm, kgM(beamSec), b.x1 - b.x0, 1, per(beamSec)))
+    if (!pileT) mto.add("steel", L("Base plate", "Base plates"), `${nf(s.bpX, 0)} × ${nf(s.bpY, 0)} × ${nf(s.bpT, 0)} mm × ${nC}`, plateKg(s.bpX, s.bpY, s.bpT) * nC, "kg", { n: nC })
+    const wg = new Map()
+    A.welds.items.forEach((it) => { const k = it.kind + "|" + (it.opt.type === "cjp" ? 0 : it.opt.w), o = wg.get(k) || { it, Lw: 0, n: 0 }; o.Lw += it.Wg.Lw; o.n++; wg.set(k, o) })
+    for (const { it, Lw, n } of wg.values()) weldMto(mto, it.kind === "bp" ? L("kolom – base plate", "column – base plate") : L("balok – kolom", "beam – column"), Lw / n, it.opt.type === "cjp" ? 0 : it.opt.w, n)
+    if (!pileT) FD.res.forEach(({ m, r }) => mtoFooting(mto, m, r, { fc: I.fc, nBars: I.nBars, dbP: I.dbP, bolts: { n: I.nb, d: s.bd, L: s.hef / 1000 + 0.15 + s.bpT / 1000, grade: ANCHOR[s.bg] ? ANCHOR[s.bg].nm : "" }, bp: { X: s.bpX, Y: s.bpY, grout: 25 }, pile: deep ? pileOf(I) : null }))
+    mto.notes.push(MTO_NOTE(), L("Pipe support: cap plate, stiffener, clamp/U-bolt pipa, shoe dan guide tidak termasuk. Berat profil dari penampang nominal (tanpa korosi).", "Pipe support: cap plates, stiffeners, pipe clamps/U-bolts, shoes and guides are excluded. Section weights from nominal sections (no corrosion)."))
+  }
   const steps = supportSteps(s, sl, A, M, G, pileT ? pile : null, { colSec, beamSec, pipes, colIn: colP.kind === "pipe" || G.colAxis !== "y" })
-  return { file: "Pipe_Support_" + (goal ? "GoalPost" : "Stanchion"), title: `${L("Desain Pipe Support", "Pipe Support Design")} — ${goal ? "Goal Post" : "Stanchion"}`,
+  return { mto, file: "Pipe_Support_" + (goal ? "GoalPost" : "Stanchion"), title: `${L("Desain Pipe Support", "Pipe Support Design")} — ${goal ? "Goal Post" : "Stanchion"}`,
     sub: `H ${nf(s.H, 2)} m${goal ? ` · S ${nf(s.S, 2)} m · ${tiers} ${L("tingkat", "tier(s)")}` : ""} · ${colSec.nm}${M.beams.length ? " / " + beamSec.nm : ""} · ${pipes.length} ${L("pipa", "pipe(s)")} · ${pileT ? L("kaki tiang pipa", "pipe-pile legs") : deep ? L("pile cap", "pile cap") : L("telapak", "footing")}`,
     refs: codes, metrics, checks, kv, tables, notes, drawings, cases, combos, R: A, settle, fdType: pileT || deep ? "deep" : "shallow", flow,
     steps: [flowStep(flow), ...(!pileT && !deep && qs && qs.r ? [{ h: L("Daya dukung izin dari data tanah", "Allowable bearing from soil data"), rows: qs.r.rows }] : []), ...steps, ...(deep && DB ? DB.steps : [])] }

@@ -13,6 +13,7 @@ import { projLoad, projSave, soilDS, soilDSOf, seisSite, stepper, modSoil } from
 import { ico, MOD_ICO } from "./icons.js"
 import { QA_METHOD } from "./desain/soil.js"
 import { saveButton } from "./simpan.js"
+import { W0, WLAB, mtoTables, mtoKey } from "./desain/mto.js"
 
 export const MODS = [tiang, tangki, vessel, dinamis, trafo, pole, pipesup]
 const CMB0 = () => ({ en: {}, fx: {}, ortho: false, wp: 0.5 })
@@ -20,7 +21,7 @@ function defaults() {
   return {
     units: "si", project: { name: "", client: "", doc: "", rev: "0", eng: AUTHOR, chk: "" },
     site: { V: 32, exp: "C", Kzt: 1, Kd: 0.95, Ss: 0.8, S1: 0.35, cls: "SD", TL: 8 },
-    m: Object.fromEntries(MODS.map((m) => [m.id, m.defaults()])), cmb: Object.fromEntries(MODS.map((m) => [m.id, CMB0()])),
+    m: Object.fromEntries(MODS.map((m) => [m.id, m.defaults()])), cmb: Object.fromEntries(MODS.map((m) => [m.id, CMB0()])), mto: { ...W0 },
   }
 }
 
@@ -33,7 +34,7 @@ export function designCtx(S, P, cmb, st) {
   const ms = modSoil(st, P), soil = ms.kind === "ref" ? soilDS(P) : soilDSOf(ms.so, P)
   const ss = seisSite(P, ms.kind === "ref" ? null : soil)
   const sc = siteCtx({ ...S.site, Ss: ss.Ss, S1: ss.S1, cls: ss.cls, TL: ss.TL })
-  return { ...sc, ss, soil, soilOwn: ms.kind === "own", soilPt: ms, bear: P.bear, settle: P.settle, pile: P.pile, cmbOpts: { SDS: sc.sp.SDS, wpFrac: cmb.wp, ortho: cmb.ortho, enabled: cmb.en, factors: cmb.fx } }
+  return { ...sc, ss, soil, soilOwn: ms.kind === "own", soilPt: ms, mtoW: { ...W0, ...((S && S.mto) || {}) }, bear: P.bear, settle: P.settle, pile: P.pile, cmbOpts: { SDS: sc.sp.SDS, wpFrac: cmb.wp, ortho: cmb.ortho, enabled: cmb.en, factors: cmb.fx } }
 }
 // teks sumber data tanah modul (ringkasan masukan, penurunan, laporan)
 export function soilSrcTxt(ms) {
@@ -55,10 +56,11 @@ function withSoil(m, out, st, c) {
     ...(f ? [[L("Timbunan / penurunan MAT", "Fill / groundwater lowering"), `H ${nf(f.H, 2)} m · ΔMAT ${nf(f.dGwt, 2)} m · ${f.meth === "conv" ? L("konvensional", "conventional") : L("terpadu Fellenius", "Fellenius unified")}`]] : [])] }, ...(out.kv || [])]
   return out
 }
-export const runMod = (m, st, c) => withSoil(m, relabel(m.run(st, c)), st, c)
+export const runMod = (m, st, c) => { const out = withSoil(m, relabel(m.run(st, c)), st, c); if (out && out.mto) out.mtoW = c.mtoW || { ...W0 }; return out }
 export function loadDesign() {
   const S = loadState(defaults)
   for (const m of MODS) S.cmb[m.id] = { ...CMB0(), ...(S.cmb[m.id] || {}) }
+  S.mto = { ...W0, ...(S.mto || {}) }
   // masukan lama (sebelum ada tab Tanah): pertahankan qa & lapisan manual yang sudah diisi pengguna
   let raw = null
   try { raw = JSON.parse(localStorage.getItem("ymd.desain.v1") || "null") } catch (e) { raw = null }
@@ -208,6 +210,25 @@ function flowView(flow) {
   box.append(h, row)
   return box
 }
+// kartu MTO: angka utama, faktor susut (berlaku untuk semua modul), ringkasan per material & rincian item
+let mtoWOpen = false
+function mtoCard(out, S, onW) {
+  const box = el("section", "dz-settle dz-mto dz-in")
+  const h = el("div", "dz-settle-h"); { const w = el("span", "dz-settle-ic"); w.append(ico("calc")); h.append(w) }
+  const tx = el("div"); tx.append(el("b", null, "MTO — Material Take-Off"), el("span", "hint", L(" · kuantitas dari geometri desain + susut · ikut ekspor PDF/Excel & Laporan Proyek", " · quantities from the design geometry + waste · included in PDF/Excel exports & the Project Report")))
+  h.append(tx); box.append(h)
+  const k = mtoKey(out.mto, out.mtoW), g = el("div", "dz-settle-g")
+  ;[[L("Beton (+ lantai kerja)", "Concrete (+ lean)"), k.conc, "m³", 2], [L("Tulangan", "Rebar"), k.rebar, "kg", 0], [L("Baja, tiang baja & baut", "Steel, steel piles & bolts"), k.steel, "kg", 0], [L("Las", "Welds"), k.weld, "m", 1], [L("Galian", "Excavation"), k.exc, "m³", 1]]
+    .filter(([, v]) => v > 1e-9).forEach(([a, v, u, d]) => { const m = el("div", "dz-sm"); m.append(el("span", null, a), el("b", null, `${nf(v, d)} ${u}`)); if (u === "kg" && v >= 1000) m.append(el("small", "hint", `≈ ${nf(v / 1000, 2)} ton`)); g.append(m) })
+  box.append(g)
+  const ws = el("details", "dz-tdet"); ws.open = mtoWOpen; ws.addEventListener("toggle", () => { mtoWOpen = ws.open })
+  ws.append(el("summary", null, L("Faktor susut / cadangan (%) — berlaku untuk semua modul", "Waste / contingency factors (%) — applies to all modules")))
+  const gw = el("div", "dz-grid")
+  Object.entries(WLAB()).forEach(([kk, lab]) => gw.append(field({ k: kk, lab, u: "%", lo: 0, hi: 50, struct: true, obj: S.mto }, S.mto, (x) => onW(x))))
+  ws.append(gw); box.append(ws)
+  mtoTables(out.mto, out.mtoW).forEach((t, i) => { const d = el("details", "dz-tdet"); d.open = i === 0; const sm = el("summary", null, t.title); sm.append(el("span", "dz-badge", `${t.rows.length}`)); d.append(sm, tableView({ ...t, title: "" })); box.append(d) })
+  return box
+}
 function settleCard(sb) {
   const c = el("div", "dz-settle dz-in")
   const h = el("div", "dz-settle-h")
@@ -252,7 +273,8 @@ function page(root, S, mod) {
   const cmbSum = el("summary"); { const w = el("span", "dz-ico"); w.append(ico("calc")); cmbSum.append(w, el("span", "dz-st", edLabel(L("Kombinasi beban (SNI 1727:2020 / ASCE 7-16 + PIP STC01015)", "Load combinations (SNI 1727:2020 / ASCE 7-16 + PIP STC01015)")))) }
   const cmbCount = el("span", "dz-badge"); cmbSum.append(cmbCount)
   const cmbBox = el("div"); cmbWrap.append(cmbSum, cmbBox)
-  ;[[L("Masukan", "Input"), formBox], [L("Kombinasi", "Combinations"), cmbWrap], [L("Hasil", "Results"), resBox], [L("Ekspor", "Export"), expBox]].forEach(([t, target]) => {
+  ;[[L("Masukan", "Input"), formBox], [L("Kombinasi", "Combinations"), cmbWrap], [L("Hasil", "Results"), resBox], ["MTO", null], [L("Ekspor", "Export"), expBox]].forEach(([t, target0]) => {
+    const target = target0 || { scrollIntoView: (o) => { const n = resBox.querySelector(".dz-mto"); (n || resBox).scrollIntoView(o) } }
     const b = el("button", "dz-jb", t); b.type = "button"; b.onclick = () => target.scrollIntoView({ behavior: "smooth", block: "start" }); nav.append(b)
   })
   const tr = el("div", "dz-tools-r"); tr.append(saveBtn(S, mod), unitsToggle(S, () => { drawForm(); compute(true) }))
@@ -330,6 +352,8 @@ function page(root, S, mod) {
     const cv = checksView(out.checks, mod.id, onlyBad)
     if (onlyBad && !cv.childNodes.length) cv.append(el("p", "dz-note", L("Tidak ada pemeriksaan yang gagal. 🎉", "No failing checks. 🎉")))
     resBox.append(cv)
+    // MTO
+    if (out.mto && out.mto.items.length) resBox.append(mtoCard(out, S, (x) => { saveState(S); if (x) { clearTimeout(timer); timer = setTimeout(() => compute(false), 60) } }))
     // tabel
     resBox.append(el("h3", "dz-h3", L("Rincian beban, kombinasi & perhitungan", "Load, combination & calculation details")))
     out.tables.forEach((t, i) => {

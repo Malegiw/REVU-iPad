@@ -7,6 +7,7 @@ import { siteClass, QA_METHOD } from "./desain/soil.js"
 import { initUnits, hero, card, footer } from "./pj_ui.js"
 import { palette } from "./desain/draw.js"
 import { ico, MOD_ICO } from "./icons.js"
+import { W0, mtoKey } from "./desain/mto.js"
 
 const OPT = { mods: {}, detail: "full", img: true, soils: "used" }
 export function mountLaporan(box, ctx) {
@@ -76,7 +77,7 @@ async function collect(P, lng) {
   const u = B.usage(P), used = new Set([P.soilRef, ...u.keys()])
   const pts = P.soils.map((so) => ({ so, users: u.get(so.id) || [], out: so === P.soil ? T.soilReport(P) : T.soilReport(P, so) }))
   const bank = P.soils.length > 1 ? { table: B.bankTable(P), plan: B.hasPlan(P) ? (m) => B.planDraw(P, palette(m)) : null, overlay: (m) => B.overlayDraw(P, palette(m)) } : null
-  return { soil: { ds, sc: siteClass(ds), out: pts.find((x) => x.so === P.soil).out, pts, used, bank }, seis: { ...seisSite(P), out: G.seisReport(P) }, mods: run.mods, settle: await S.settleReport(P, lng) }
+  return { soil: { ds, sc: siteClass(ds), out: pts.find((x) => x.so === P.soil).out, pts, used, bank }, seis: { ...seisSite(P), out: G.seisReport(P) }, mods: run.mods, mtoW: { ...W0, ...(run.S.mto || {}) }, settle: await S.settleReport(P, lng) }
 }
 const short = (t) => t.split(" (")[0].replace("Pondasi ", "").replace(" Foundation", "")
 function summaryOf(o) {
@@ -95,11 +96,19 @@ function compose(P, B) {
   const bankOut = B.soil.bank ? { title: "", metrics: [], checks: [], kv: [], tables: [B.soil.bank.table], steps: [], notes: [], drawings: [...(B.soil.bank.plan ? [{ make: B.soil.bank.plan, cap: L("Denah titik penyelidikan", "Investigation point plan"), maxH: 360 }] : []), { make: B.soil.bank.overlay, cap: L("Perbandingan N60 (bor) dan qc (sondir) semua titik", "N60 (boreholes) and qc (CPT) of all points"), maxH: 340 }] } : null
   const soilCh = [...(bankOut ? [{ title: L("Bank Data Tanah — Ringkasan Titik", "Soil Data Bank — Points Summary"), sub: L(`${P.soils.length} titik penyelidikan · titik acuan ★ ${P.soil.name}`, `${P.soils.length} investigation points · reference point ★ ${P.soil.name}`), out: bankOut, noImg: !OPT.img }] : []),
     ...pts.map((x) => ({ title: multi ? `${L("Data Tanah", "Soil Data")} — ${x.so.name}` : L("Data Tanah", "Soil Data"), sub: ptSub(x), out: x.out, noImg: !OPT.img }))]
+  // MTO proyek: gabungan item semua modul yang disertakan + tabel per modul
+  const W = B.mtoW || W0, withM = mods.filter(({ out }) => out.mto && out.mto.items.length)
+  const mtoAgg = { items: withM.flatMap(({ m, out }) => out.mto.items.map((it) => ({ ...it, item: `${short(m.title())} · ${it.item}` }))), notes: withM.length ? [withM[0].out.mto.notes[0]] : [] }
+  const kOf = withM.map(({ m, out }) => ({ nm: short(m.title()), k: mtoKey(out.mto, W) })), kT = kOf.reduce((a, { k }) => { for (const x in k) a[x] = (a[x] || 0) + k[x]; return a }, {})
+  const perMod = { title: L("MTO per modul (termasuk susut)", "MTO per module (incl. waste)"), cols: [L("Modul", "Module"), L("Beton m³", "Concrete m³"), L("Tulangan kg", "Rebar kg"), L("Baja kg", "Steel kg"), L("Las m", "Welds m"), L("Galian m³", "Excavation m³")],
+    rows: kOf.map(({ nm, k }) => [nm, k.conc, k.rebar, k.steel, k.weld, k.exc]).concat(kOf.length > 1 ? [{ cells: [L("TOTAL PROYEK", "PROJECT TOTAL"), kT.conc, kT.rebar, kT.steel, kT.weld, kT.exc], cls: "tot" }] : []), dec: [null, 2, 0, 0, 1, 1], align: ["l", "r", "r", "r", "r", "r"] }
+  const mtoOut = { title: "", metrics: [], checks: [], kv: [], tables: [], steps: [], notes: [], drawings: [], mto: mtoAgg, mtoW: W, mtoExtra: [perMod] }
   const chapters = [
     ...soilCh,
     { title: L("Parameter Gempa", "Seismic Parameters"), sub: B.seis.out.sub, out: B.seis.out, noImg: !OPT.img },
     { title: L("Ringkasan Desain Pondasi", "Foundation Design Summary"), sub: L("Status semua modul desain yang disertakan", "Status of all included design modules"), out: sumOut, noImg: true },
     ...mods.map(({ m, out }) => ({ title: out.title, sub: out.sub, out: OPT.detail === "sum" ? summaryOf(out) : out, noImg: !OPT.img })),
+    ...(withM.length ? [{ title: L("Material Take-Off (MTO) Proyek", "Project Material Take-Off (MTO)"), sub: L(`Gabungan ${withM.length} modul desain · susut beton ${W.c}% · tulangan ${W.r}% · baja ${W.s}% · las ${W.w}%`, `${withM.length} design modules combined · waste concrete ${W.c}% · rebar ${W.r}% · steel ${W.s}% · welds ${W.w}%`), out: mtoOut, noImg: true }] : []),
     { title: L("Penurunan Pondasi", "Foundation Settlement"), sub: B.settle.out.sub, out: { ...B.settle.out, drawings: [] }, noImg: true },
   ]
   const allChecks = mods.flatMap(({ m, out }) => out.checks.map((c) => ({ ...c, grp: `${short(m.title())} · ${c.grp}` })))
@@ -115,6 +124,6 @@ function compose(P, B) {
     tables: [...(bankOut ? bankOut.tables : []), ...pts.flatMap((x) => x.out.tables.map((t) => (multi ? { ...t, title: `${x.so.name} · ${t.title}` } : t))), ...B.seis.out.tables, sum, ...B.settle.out.tables],
     steps: [...pts.flatMap((x) => x.out.steps.map((t) => (multi ? { ...t, h: `${x.so.name} · ${t.h}` } : t))), ...B.seis.out.steps, ...mods.flatMap(({ out }) => out.steps || [])],
     notes: [L("Laporan ini disusun otomatis dari data proyek (tab Tanah, Gempa, Desain, Penurunan) pada saat ekspor. Verifikasi oleh engineer yang berwenang tetap diperlukan.", "This report is compiled automatically from the project data (Soil, Seismic, Design, Settlement tabs) at export time. Verification by a responsible engineer is still required.")],
-    drawings: [], chapters, combos: [], cases: {}, ok, g,
+    drawings: [], chapters, combos: [], cases: {}, ok, g, mto: mtoAgg, mtoW: W, mtoExtra: [perMod],
   }
 }
