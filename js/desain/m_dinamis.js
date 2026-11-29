@@ -144,6 +144,6 @@ export function run(s, ctx) {
   const mto = mtoBag()
   mtoFooting(mto, out.m, out.r, { fc: I.fc, name: L("Blok pondasi mesin", "Machine foundation block"), pile: deep ? pileOf(I) : null })
   mto.notes.push(MTO_NOTE(), L("Blok mesin: tulangan atas & bawah dari desain lentur; tulangan kulit sisi blok (ACI 351.3R) dan baut angkur mesin belum termasuk.", "Machine block: top & bottom bars from the flexural design; side skin bars (ACI 351.3R) and machine anchor bolts are not included."))
-  return { mto, file: "Pondasi_" + pre.replace(/\s+/g, ""), title: `${L("Desain Pondasi Dinamis", "Dynamic Foundation Design")} — ${pre}`, sub: `${deep ? L("Pondasi tiang · ", "Piled · ") : ""}${nf(I.rpm, 0)} rpm · ${L("blok", "block")} ${nf(I.Bx, 2)} × ${nf(I.By, 2)} × ${nf(I.H, 2)} m`, refs: codes, metrics, checks: out.checks, kv, tables: tables.filter(Boolean), notes,
+  return { mto, nSup: 1, file: "Pondasi_" + pre.replace(/\s+/g, ""), title: `${L("Desain Pondasi Dinamis", "Dynamic Foundation Design")} — ${pre}`, sub: `${deep ? L("Pondasi tiang · ", "Piled · ") : ""}${nf(I.rpm, 0)} rpm · ${L("blok", "block")} ${nf(I.Bx, 2)} × ${nf(I.By, 2)} × ${nf(I.H, 2)} m`, refs: codes, metrics, checks: out.checks, kv, tables: tables.filter(Boolean), notes,
     drawings, cases, combos, out: { ...out, Dy }, settle, fdType: deep ? "deep" : "shallow", flow, steps: [flowStep(flow), ...(!deep && qs && qs.r ? [{ h: L("Daya dukung izin dari data tanah", "Allowable bearing from soil data"), rows: qs.r.rows }] : []), ...dynSteps(I, Dy, out), ...(deep ? DB.steps : [])] }
 }

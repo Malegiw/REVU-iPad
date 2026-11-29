@@ -126,12 +126,13 @@ export function reportPdf(rep, lbl) {
   for (const ln of wrap(lbl.codes + ": " + rep.refs, W, 7.5, false)) { doc.text(M, y + 7, ln, { size: 7.5, color: C.mut }); y += 9.5 }
   y += 6
   // ringkasan status
-  const sh = 34
+  const gl = (rep.govLines || []).map((t) => wrap(t, W - 24, 7.4, false)[0]), sh = 34 + gl.length * 10.5
   const stc = rep.banner ? C.head : rep.ok ? C.ok : C.bad
   doc.rect(M, y, W, sh, rep.banner ? C.box : rep.ok ? C.okBg : C.badBg, stc, 0.8)
   doc.rect(M, y, 5, sh, stc)
   doc.text(M + 14, y + 14, rep.banner || (rep.ok ? lbl.allOk : lbl.notOk), { size: 11, bold: true, color: stc })
   doc.text(M + 14, y + 27, wrap(rep.gov, W - 24, 8, false)[0], { size: 8, color: C.ink })
+  gl.forEach((t, i) => doc.text(M + 14, y + 38 + i * 10.5, "• " + t, { size: 7.4, color: C.ink }))
   y += sh + 8
   if (rep.metrics && rep.metrics.length) {
     const n = Math.min(4, rep.metrics.length), mw = (W - (n - 1) * 6) / n

@@ -330,3 +330,26 @@ table.dz-res tr:hover td { background: color-mix(in srgb, var(--accent) 7%, tran
 .sv-b.open { background: linear-gradient(135deg, var(--btn1), var(--btn2)); color: #fff; border-color: transparent; }
 .sv-b.arm { background: var(--bad); color: #fff; border-color: transparent; }
 @media print { .dz-save, .dz-tools-r { display: none !important; } }
+
+/* kriteria penentu: tak terfaktor (ASD) vs terfaktor (LRFD) vs tanpa kombinasi */
+.dz-govk { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 14px 0 4px; }
+.dz-gk { text-align: left; font: inherit; color: var(--ink); cursor: pointer; background: var(--card); border: 1px solid var(--line); border-top: 5px solid var(--accent); border-radius: var(--dz-r); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 8px 22px rgba(var(--shadow), .08); }
+.dz-gk.asd { border-top-color: #2F7FA8; } .dz-gk.lrfd { border-top-color: var(--gold); } .dz-gk.none { border-top-color: var(--line); }
+.dz-gk.bad { border-color: var(--dz-bad); }
+.dz-gk-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.dz-gk-h b { font-size: .92rem; } .dz-gk-h small { color: var(--muted); font-size: .74rem; }
+.dz-gk-d { color: var(--muted); font-size: .74rem; }
+.dz-gk-it { font-weight: 700; font-size: .9rem; line-height: 1.3; }
+.dz-gk-c { font-size: .8rem; } .dz-gk-c code { font-family: inherit; font-weight: 800; padding: 1px 6px; border-radius: 6px; background: var(--field); }
+.dz-gk-row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.dz-kind { padding: 1px 7px; border-radius: 7px; font-weight: 800; font-size: .72rem; white-space: nowrap; }
+.dz-kind.k-ASD { background: color-mix(in srgb, #2F7FA8 16%, transparent); color: #2F7FA8; }
+.dz-kind.k-LRFD { background: color-mix(in srgb, var(--gold) 22%, transparent); color: #9a5b12; }
+.dz-kind.k-none { background: var(--field); color: var(--muted); }
+:root[data-theme="dark"] .dz-kind.k-ASD { color: #7CC7E8; } :root[data-theme="dark"] .dz-kind.k-LRFD { color: #F2C27B; }
+.dz-kseg { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.dz-kseg button { background: var(--field); border: 1px solid var(--line); color: var(--ink); padding: 0 12px; min-height: 36px; border-radius: 10px; font-size: .8rem; font-weight: 700; }
+.dz-kseg button.on { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 2px var(--dz-glow); }
+table.dz-res tr.gov td { background: color-mix(in srgb, var(--gold) 18%, transparent); font-weight: 700; }
+table.dz-cmb td.dz-gv { font-weight: 800; white-space: nowrap; }
+.dz-gk:hover, .dz-gk:focus-visible { border-color: var(--accent); }

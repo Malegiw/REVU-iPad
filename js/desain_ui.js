@@ -1,7 +1,8 @@
 // Halaman "Desain Pondasi": hub 5 kalkulator + halaman modul (formulir, beban, kombinasi, hasil beranimasi, ekspor Excel/PDF).
 // Rumus ada di js/desain/*.js (fungsi murni, diuji di tests/suite_desain.js). Teks dua bahasa lewat L(id, en).
 import { L, lang, units, nf, AUTHOR, govern, uName, setCode, relabel, edLabel, windCode, aciCode } from "./desain/core.js"
-import { el, loadState, saveState, siteCtx, renderForm, comboEditor, checksView, metricsView, tableView, exportBar, reveal, field, fmtCheck, urClass } from "./desain/ui.js"
+import { el, loadState, saveState, siteCtx, renderForm, comboEditor, comboGovMark, checksView, metricsView, tableView, exportBar, reveal, field, fmtCheck, urClass } from "./desain/ui.js"
+import { tagChecks, comboTables, governBy, KIND, KSHORT, KDESC, comboTxt } from "./desain/kombinasi.js"
 import * as tiang from "./desain/m_tiang.js"
 import * as tangki from "./desain/m_tangki.js"
 import * as vessel from "./desain/m_vessel.js"
@@ -56,7 +57,12 @@ function withSoil(m, out, st, c) {
     ...(f ? [[L("Timbunan / penurunan MAT", "Fill / groundwater lowering"), `H ${nf(f.H, 2)} m · ΔMAT ${nf(f.dGwt, 2)} m · ${f.meth === "conv" ? L("konvensional", "conventional") : L("terpadu Fellenius", "Fellenius unified")}`]] : [])] }, ...(out.kv || [])]
   return out
 }
-export const runMod = (m, st, c) => { const out = withSoil(m, relabel(m.run(st, c)), st, c); if (out && out.mto) out.mtoW = c.mtoW || { ...W0 }; return out }
+export const runMod = (m, st, c) => {
+  const out = withSoil(m, relabel(m.run(st, c)), st, c)
+  if (out && out.mto) out.mtoW = c.mtoW || { ...W0 }
+  if (out && out.checks) { tagChecks(out); out.cmbTables = comboTables(out) }
+  return out
+}
 export function loadDesign() {
   const S = loadState(defaults)
   for (const m of MODS) S.cmb[m.id] = { ...CMB0(), ...(S.cmb[m.id] || {}) }
@@ -210,6 +216,21 @@ function flowView(flow) {
   box.append(h, row)
   return box
 }
+// kartu kriteria penentu: tak terfaktor (ASD/layan) vs terfaktor (LRFD/kuat) vs tanpa kombinasi — pemeriksaan penentu, UR & kombinasinya
+function govCard(out, onPick) {
+  const G = governBy(out.checks, out.combos), K = KIND(), D = KDESC(), box = el("div", "dz-govk dz-in")
+  for (const k of ["ASD", "LRFD", "none"]) {
+    const x = G[k]; if (!x.n) continue
+    const c = el("button", `dz-gk ${k.toLowerCase()}${x.bad ? " bad" : ""}`); c.type = "button"; c.onclick = () => onPick(k)
+    const h = el("div", "dz-gk-h"); h.append(el("b", null, K[k]), el("small", null, `${x.n - x.bad}/${x.n} OK`)); c.append(h, el("span", "dz-gk-d", D[k]))
+    if (x.g) {
+      const f = fmtCheck(x.g), r = el("div", "dz-gk-row"); r.append(el("span", "dz-gk-it", x.g.item), el("span", "dz-ur " + urClass(x.g.ur), f.urTxt)); c.append(r)
+      if (k !== "none") { const cc = el("div", "dz-gk-c"); const code = el("code", null, x.g.combo || L("selubung", "envelope")); cc.append(L("Kombinasi ", "Combination "), code, document.createTextNode(x.cb ? ` ${x.cb.name} — ${x.cb.formula}` : "")); c.append(cc) }
+    }
+    box.append(c)
+  }
+  return box
+}
 // kartu MTO: angka utama, faktor susut (berlaku untuk semua modul), ringkasan per material & rincian item
 let mtoWOpen = false
 function mtoCard(out, S, onW) {
@@ -281,7 +302,7 @@ function page(root, S, mod) {
   tools.append(nav, tr)
   root.append(head, status, tools, projBox, formBox, cmbWrap, resBox, expBox, footer())
 
-  let last = null, timer = 0, onlyBad = false, drawIx = 0
+  let last = null, timer = 0, onlyBad = false, drawIx = 0, kindF = "all", cmbOpen = false
   const ctx = () => designCtx(S, PJ, cmb, st)
   const changed = (structural) => {
     saveState(S)
@@ -307,6 +328,7 @@ function page(root, S, mod) {
     cmbCount.textContent = `${out.combos.length} · ASD ${cnt.ASD} · LRFD ${cnt.LRFD}`
     if (redrawCmb || !cmbBox.childNodes.length) comboEditor(cmbBox, cmb, out.cases, out.combos, (x) => { saveState(S); clearTimeout(timer); timer = setTimeout(() => compute(true), 80) })
     renderResults(out)
+    comboGovMark(cmbBox, out)
     reveal(root)
   }
   function renderResults(out) {
@@ -316,12 +338,13 @@ function page(root, S, mod) {
     status.className = "dz-status " + (ok ? "ok" : "bad")
     status.textContent = ""
     const pill = el("span", "dz-pill " + (ok ? "ok" : "bad"), ok ? L("✓ SEMUA OK", "✓ ALL OK") : `✕ ${nBad} ${L("TIDAK OK", "NOT OK")}`)
-    const txt = el("span", "dz-gov", g ? `${L("Menentukan", "Governing")}: ${g.item} · UR ${gf.urTxt}${g.note ? " · " + g.note : ""}` : "")
+    const txt = el("span", "dz-gov", g ? `${L("Menentukan", "Governing")}: ${g.item} · UR ${gf.urTxt}${g.kind ? ` · ${KSHORT()[g.kind]}${g.combo ? " " + g.combo : g.env ? " · " + L("selubung", "envelope") : ""}` : g.note ? " · " + g.note : ""}` : "")
     const ur = el("span", "dz-ur " + (g ? urClass(g.ur) : "uok"), g ? gf.urTxt : "")
     status.append(pill, txt, ur)
     status.classList.remove("flash"); void status.offsetWidth; status.classList.add("flash")
     resBox.append(el("h2", "dz-h2", L("Hasil desain", "Design results")))
     if (out.flow && out.flow.length) resBox.append(flowView(out.flow))
+    if (out.checks.length && out.combos && out.combos.length) resBox.append(govCard(out, (k) => { kindF = k; renderResults(out); reveal(root); const n = resBox.querySelector(".dz-chkhead"); if (n) n.scrollIntoView({ behavior: "smooth", block: "start" }) }))
     // gambar + metrik
     const hero = el("div", "dz-hero2 dz-in")
     const figBox = el("div", "dz-fig")
@@ -349,9 +372,23 @@ function page(root, S, mod) {
     fb.onclick = () => { onlyBad = !onlyBad; renderResults(out); reveal(root) }
     ch.append(fb)
     resBox.append(ch)
-    const cv = checksView(out.checks, mod.id, onlyBad)
+    const ks = el("div", "dz-kseg"), cntK = (k) => out.checks.filter((c) => !c.info && (k === "all" || (c.kind || "none") === k)).length
+    ;[["all", L("Semua", "All")], ["ASD", KSHORT().ASD + " (ASD)"], ["LRFD", KSHORT().LRFD + " (LRFD)"], ["none", L("Tanpa kombinasi", "No combination")]].forEach(([k, t]) => {
+      const n = cntK(k); if (k !== "all" && !n) return
+      const b = el("button", kindF === k ? "on" : "", `${t} · ${n}`); b.type = "button"; b.onclick = () => { kindF = k; renderResults(out); reveal(root) }; ks.append(b)
+    })
+    resBox.append(ks)
+    const cv = checksView(out.checks, mod.id, onlyBad, kindF)
     if (onlyBad && !cv.childNodes.length) cv.append(el("p", "dz-note", L("Tidak ada pemeriksaan yang gagal. 🎉", "No failing checks. 🎉")))
     resBox.append(cv)
+    // rincian kombinasi: ringkasan kriteria penentu + tabel kombinasi tak terfaktor & terfaktor
+    if (out.cmbTables && out.cmbTables.length) {
+      const cd = el("details", "dz-steps dz-in dz-cmbres"); cd.open = cmbOpen; cd.addEventListener("toggle", () => { cmbOpen = cd.open })
+      const cs = el("summary"); const icC = el("span", "dz-ico"); icC.append(ico("calc")); cs.append(icC, el("span", null, L("Rincian kombinasi beban — tak terfaktor (ASD) & terfaktor (LRFD)", "Load combination breakdown — unfactored (ASD) & factored (LRFD)")), el("span", "dz-badge", `${out.combos.length}`))
+      cd.append(cs)
+      out.cmbTables.forEach((t, i) => { const d = el("details", "dz-tdet"); d.open = i === 0; const sm = el("summary", null, t.title); sm.append(el("span", "dz-badge", `${t.rows.length}`)); d.append(sm, tableView({ ...t, title: "" })); cd.append(d) })
+      resBox.append(cd)
+    }
     // MTO
     if (out.mto && out.mto.items.length) resBox.append(mtoCard(out, S, (x) => { saveState(S); if (x) { clearTimeout(timer); timer = setTimeout(() => compute(false), 60) } }))
     // tabel

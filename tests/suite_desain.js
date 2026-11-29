@@ -25,6 +25,7 @@ import * as mPs from "../js/desain/m_pipesup.js"
 import * as psu from "../js/desain/pipesup.js"
 import * as mt from "../js/desain/mto.js"
 import * as mTiang from "../js/desain/m_tiang.js"
+import * as kb from "../js/desain/kombinasi.js"
 import { planPoly as fPoly, pedArea as fPedA } from "../js/desain/footing.js"
 import { hashText, sentences, stageTexts } from "../js/voice.js"
 import * as sim from "../js/simpan.js"
@@ -370,6 +371,31 @@ export async function run({ check }) {
     near("MTO vessel: beton pedestal = Ag oktagon × hp", ov.mto.items.find((i) => /^Pedestal/.test(i.item)).qty, mv.peds.reduce((a, p) => a + fPedA(p) * p.h, 0), 1e-12)
     const op = runM(mPole, {})
     near("MTO pole: berat pole = 7850·π(Dp − tp)tp·Lpole", op.mto.items.find((i) => i.grp === "steel").qty, mt.pipeKgM(219.1, 8.18) * mPole.defaults().Lpole, 1e-9)
+  }
+
+  // ---- kombinasi: kriteria tak terfaktor (ASD) vs terfaktor (LRFD), kombinasi penentu, rincian per kombinasi
+  {
+    const ids = ["A10 +x", "A4 +x", "A1", "A4"]
+    truthy("kombinasi: kode terpanjang yang utuh di catatan (A4 +x · K1 → A4 +x; A10 +x bukan A1)", kb.comboIn("A4 +x · K1", ids) === "A4 +x" && kb.comboIn("A10 +x", ["A1"]) === null && kb.comboIn("se 0,1 mm", ids) === null)
+    const cmbs = [{ id: "A1", base: "A1", kind: "ASD", name: "Operasi", formula: "D + Do", fD: 1, vec: [10, 0, 0, 0, 0, 12, 1, 0, 0, 2] }, { id: "U1", base: "U1", kind: "LRFD", name: "1,4D", formula: "1,4D + 1,4Do", fD: 1.4, vec: [14, 0, 0, 0, 0, 16.8, 1.4, 0, 0, 2.8] }]
+    const ck = [core.chk("Geoteknik (ASD)", "q maks ≤ qa", "", 80, 100, "Q", { note: "A1" }), core.chk("Beton (LRFD)", "Lentur", "", 30, 100, "Mm", { note: "U1" }), core.chk("Penurunan", "Penurunan total ≤ izin", "", 20, 50, "mm", { note: "si 2 + sc 18 mm" }),
+      core.chk("Beton (LRFD)", "Geser satu arah", "", 60, 100, "W"), core.chk("Beton (LRFD)", "Tebal d ≥ 150 mm", "", 400, 150, "mm", { mode: "ge" })]
+    const oK = kb.tagChecks({ combos: cmbs, checks: ck, nSup: 2 })
+    truthy("kombinasi: jenis pemeriksaan dari kode (A1 → ASD, U1 → LRFD), penurunan → ASD A1, LRFD tanpa kode → selubung, syarat ≥ → tanpa kombinasi",
+      ck[0].kind === "ASD" && ck[0].combo === "A1" && ck[1].kind === "LRFD" && ck[1].combo === "U1" && ck[2].kind === "ASD" && ck[2].combo === "A1" && ck[3].kind === "LRFD" && ck[3].env && ck[4].kind === "none")
+    const Gk = kb.governBy(ck, cmbs)
+    truthy("kombinasi: penentu per jenis — ASD q 0,80 (A1), LRFD geser 0,60 (selubung)", Gk.ASD.g === ck[0] && Gk.ASD.cb === cmbs[0] && Gk.LRFD.g === ck[3] && Gk.none.g === ck[4])
+    const Tk = kb.comboTables(oK)
+    truthy("kombinasi: tabel ringkasan + ASD + LRFD; ★ pada kombinasi penentu tak terfaktor", Tk.length === 3 && Tk[1].rows[0].cells[0] === "A1 ★" && Tk[1].rows[0].cls === "gov")
+    near("kombinasi: ΣP dua tumpuan pada A1 = 10 + 12", Tk[1].rows[0].cells[4], 22, 1e-12)
+    near("kombinasi: momen maks antar tumpuan (My A1 = 2)", Tk[1].rows[0].cells[8], 2, 1e-12)
+    for (const [nm, M] of [["vessel", mVessel], ["pipe support", mPs], ["tangki", mTangki], ["pole", mPole], ["tiang", mTiang]]) {
+      const o = runM(M, {}); kb.tagChecks(o); const G = kb.governBy(o.checks, o.combos)
+      truthy(`kombinasi ${nm}: semua pemeriksaan berjenis; penentu ASD memakai kombinasi ASD, penentu LRFD kombinasi LRFD`, o.checks.every((c) => ["ASD", "LRFD", "none"].includes(c.kind)) && (!G.ASD.cb || G.ASD.cb.kind === "ASD") && (!G.LRFD.cb || G.LRFD.cb.kind === "LRFD") && kb.comboTables(o).length >= 2)
+    }
+    const op = runM(mPs, {}); kb.tagChecks(op)
+    const a1 = op.combos.find((c) => c.id === "A1"), rA1 = kb.comboTables(op)[1].rows.find((r) => r.cells[0].startsWith("A1"))
+    near("kombinasi pipe support: ΣP A1 = jumlah P dasar kedua kolom", rA1.cells[4], a1.vec[0] + a1.vec[5], 1e-9)
   }
 
   // ---- pedestal: luas sesuai bentuk, tulangan minimum ρmin·Ag (0,5 %), heksagon
