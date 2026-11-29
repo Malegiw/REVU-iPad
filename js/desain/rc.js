@@ -1,7 +1,7 @@
 // Beton bertulang: ACI 318-19 (default) atau SNI 2847:2019 (= ACI 318M-14) sesuai CODE.aci. Satuan: mm, MPa, N kecuali disebut lain
 // (momen kN·m, gaya kN di antarmuka fungsi). Perbedaan yang dihitung: geser satu arah (Tabel 22.5.5.1 dengan λs & ρw), faktor ukuran λs pada
 // geser dua arah (Tabel 22.6.5.2), panjang penyaluran kait (§25.4.3.1).
-import { barA, BARS, CODE } from "./core.js"
+import { barA, BARS, CODE, chk, L } from "./core.js"
 
 export const ES = 200000
 export const beta1 = (fc) => (fc <= 28 ? 0.85 : Math.max(0.65, 0.85 - 0.05 * (fc - 28) / 7))
@@ -40,6 +40,21 @@ export function pickBars(AsReq, smax, pref = 16) {
     s = Math.min(s, Math.floor(smax / 25) * 25)
     if (s >= 100 || db === BARS[BARS.length - 1]) { s = Math.max(s, 75); return { db, s, As: 1000 * ab / s, txt: `D${db}-${s}` } }
   }
+}
+
+// ---------------------------------------------------------------- penulangan manual (pengguna mengganti pilihan otomatis)
+// I.rbMan === "man": bx/by = tulangan bawah arah X/Y, tx/ty = atas (jarak 0 = tanpa). Masing-masing { db (mm), s (mm) } → { db, s, As (mm²/m), txt, man }
+export const barsOf = (db, s) => { db = Number(db); s = Number(s); return { db, s, As: 1000 * barA(db) / s, txt: `D${db}-${Math.round(s)}`, man: true } }
+export function manBars(I) {
+  if (!I || I.rbMan !== "man") return null
+  const b = (d, s) => (Number(s) > 0 && Number(d) > 0 ? barsOf(d, s) : null)
+  return { x: { bot: b(I.bxD, I.bxS), top: b(I.txD, I.txS) }, y: { bot: b(I.byD, I.byS), top: b(I.tyD, I.tyS) } }
+}
+// pemeriksaan tambahan tulangan manual: As ≥ As,min dan jarak s ≤ smax
+export function manChecks(grp, nm, b, asMin, smax) {
+  if (!b || !b.man) return []
+  return [chk(grp, L(`${nm} manual ${b.txt}: As ≥ As,min`, `${nm} manual ${b.txt}: As ≥ As,min`), "SNI 2847 §24.4.3.2 / §8.6.1.1", b.As, asMin, "mm²/m", { mode: "ge", d: 0 }),
+    chk(grp, L(`${nm} manual ${b.txt}: jarak s ≤ min(3h; 450 mm)`, `${nm} manual ${b.txt}: spacing s ≤ min(3h; 450 mm)`), "SNI 2847 §24.4.3.3 / §8.7.2.2", b.s, smax, "mm", { d: 0 })]
 }
 
 // ---------------------------------------------------------------- geser

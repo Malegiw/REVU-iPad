@@ -3,10 +3,10 @@
 import { L, nf, toDisp, uName, uFac, expandCombos, barA, chk } from "./core.js"
 import { GRADES, ANCHOR, ANCHOR_D } from "./steel.js"
 import { analyzeFooting, autoPedBars } from "./footing.js"
-import { ldh } from "./rc.js"
+import { ldh, manBars } from "./rc.js"
 import { el, layersEditor, loadsEditor, addUserLoads } from "./ui.js"
 import { footFrom } from "./settle.js"
-import { DEEP0, fdSection, qaFor, qaNote, isDeep, deepBundle, shallowSettle, effPile, autoCap, autoFoot, singlePile, flowDeep, flowShallow, flowStep, maxLoad, soilSection, soilFields, soilBadge, pileLayout } from "./deep.js"
+import { rebarFields, rbOf, DEEP0, fdSection, qaFor, qaNote, isDeep, deepBundle, shallowSettle, effPile, autoCap, autoFoot, singlePile, flowDeep, flowShallow, flowStep, maxLoad, soilSection, soilFields, soilBadge, pileLayout } from "./deep.js"
 import { palette, footingPlan } from "./draw.js"
 import { axialPipe } from "./pile.js"
 import { pileAxial, pileLayers, AXIAL_METHOD } from "./soil.js"
@@ -167,7 +167,7 @@ export function form(s) {
       { k: "fType", type: "seg", lab: L("Telapak goal post", "Goal post footing"), opts: { comb: L("Gabungan (satu telapak)", "Combined (one footing)"), iso: L("Terpisah per kolom", "Isolated per column") }, show: goal },
       { k: "B", lab: L("Telapak arah X, B", "Footing X, B"), u: "m", lo: 0.5, hi: 20 }, { k: "Lf", lab: L("Telapak arah Y, L", "Footing Y, L"), u: "m", lo: 0.5, hi: 20 },
       { k: "t", lab: L("Tebal telapak t", "Footing thickness t"), u: "m", lo: 0.2, hi: 2 }, { k: "Df", lab: L("Kedalaman dasar Df", "Base depth Df"), u: "m", lo: 0.3, hi: 4 },
-      { k: "fc", lab: "fc'", u: "MPa", lo: 17, hi: 60 }, { k: "fy", lab: "fy", u: "MPa", lo: 280, hi: 550 }, { k: "db", type: "sel", lab: L("Tulangan telapak", "Footing bars"), opts: BAR },
+      { k: "fc", lab: "fc'", u: "MPa", lo: 17, hi: 60 }, { k: "fy", lab: "fy", u: "MPa", lo: 280, hi: 550 }, { k: "db", type: "sel", lab: L("Tulangan telapak", "Footing bars"), opts: BAR }, ...rebarFields({ lab: L("Penulangan telapak / pile cap", "Footing / pile cap reinforcement") }),
       { k: "pBar", type: "seg", lab: L("Tulangan pedestal", "Pedestal bars"), opts: { auto: L("Otomatis (ρmin·Ag + angkur + P–M)", "Automatic (ρmin·Ag + anchors + P–M)"), manual: L("Manual", "Manual") }, wide: true },
       { k: "nBars", lab: L("Jumlah tulangan pedestal", "Pedestal bar count"), u: "", lo: 4, hi: 80, show: (x) => x.pBar === "manual" }, { k: "dbP", type: "sel", lab: L("Diameter tulangan pedestal", "Pedestal bar size"), opts: BAR },
     ] },
@@ -210,7 +210,7 @@ function analyzeFdn(I, combos, nC) {
   if (I.fdType === "deep" && !I.autoModels) models.forEach((m) => { m.piles = pileLayout(m.shape, m.B, m.L, I.psx, I.pce); m.pileD = I.pD / 1000 })
   const res = models.map((m) => {
     const cb = combos.map((c) => ({ ...c, vec: pick(c.vec, m.map) }))
-    const r = analyzeFooting(m, cb, { qa: I.qa, mu: I.muB }, I.crit, { fc: I.fc, fy: I.fy, cover: I.cover, db: I.db }, { fc: I.fc, fy: I.fy, n: I.nBars, db: I.dbP, cover: 50, tie: 10, rhoMin: I.rhoMin })
+    const r = analyzeFooting(m, cb, { qa: I.qa, mu: I.muB }, I.crit, { fc: I.fc, fy: I.fy, cover: I.cover, db: I.db, man: manBars(I) }, { fc: I.fc, fy: I.fy, n: I.nBars, db: I.dbP, cover: 50, tie: 10, rhoMin: I.rhoMin })
     return { m, r }
   })
   const checks = []
@@ -270,7 +270,7 @@ export function run(s0, ctx) {
     const pedsAll = fdModels(I, nC).flatMap((m) => m.peds).slice(0, nC).map((p, k) => ({ ...p, x: nC === 1 ? 0 : (k ? 1 : -1) * I.S / 2 }))
     const AsAnc = A.bpW ? Math.max(A.bpW.b.Tu, 0) * (I.nb / 2) * 1000 / (0.75 * I.fy) : 0
     if (s.pBar !== "manual") { pb = autoPedBars(pedsAll, combos, { fc: I.fc, fy: I.fy, db: I.dbP, cover: 50, tie: 10, rhoMin: I.rhoMin }, { nReq: 2 * Math.ceil(AsAnc / barA(I.dbP) - 1e-9) }); I.nBars = pb.n }
-    const rc = { fc: I.fc, fy: I.fy, cover: I.cover, db: I.db }, prc = { fc: I.fc, fy: I.fy, n: I.nBars, db: I.dbP, cover: 50, tie: 10, rhoMin: I.rhoMin }
+    const rc = { fc: I.fc, fy: I.fy, cover: I.cover, db: I.db, man: manBars(I) }, prc = { fc: I.fc, fy: I.fy, n: I.nBars, db: I.dbP, cover: 50, tie: 10, rhoMin: I.rhoMin }
     const hk = ldh(I.db, I.fy, I.fc) / 1000 + 0.075, r05 = (v) => Math.ceil(v * 20 - 1e-6) / 20
     const mins = () => (nC === 2 && I.fType === "comb" ? [r05(Math.max(I.S + I.pbx + 0.6, I.S + I.pbx + 2 * hk)), r05(Math.max(I.pby + 0.6, I.pby + 2 * hk))] : [r05(Math.max(I.pbx + 0.6, I.pbx + 2 * hk)), r05(Math.max(I.pby + 0.6, I.pby + 2 * hk))])
     const cbOf = (m) => combos.map((c) => ({ ...c, vec: pick(c.vec, m.map) }))
@@ -424,7 +424,7 @@ export function run(s0, ctx) {
     mto.notes.push(MTO_NOTE(), L("Pipe support: cap plate, stiffener, clamp/U-bolt pipa, shoe dan guide tidak termasuk. Berat profil dari penampang nominal (tanpa korosi).", "Pipe support: cap plates, stiffeners, pipe clamps/U-bolts, shoes and guides are excluded. Section weights from nominal sections (no corrosion)."))
   }
   const steps = supportSteps(s, sl, A, M, G, pileT ? pile : null, { colSec, beamSec, pipes, colIn: colP.kind === "pipe" || G.colAxis !== "y" })
-  return { mto, nSup: nC, cmbNote: L("Gaya = beban kombinasi di dasar kolom (puncak pedestal / muka tanah); ΣP & ΣV semua kolom, momen maks satu kolom; P tekan +.", "Forces = combined loads at the column base (pedestal top / grade); ΣP & ΣV over columns, max moment of one column; P compression +."), file: "Pipe_Support_" + (goal ? "GoalPost" : "Stanchion"), title: `${L("Desain Pipe Support", "Pipe Support Design")} — ${goal ? "Goal Post" : "Stanchion"}`,
+  return { mto, nSup: nC, rbAuto: pileT ? null : rbOf(FD.res[0].r.reinf), cmbNote: L("Gaya = beban kombinasi di dasar kolom (puncak pedestal / muka tanah); ΣP & ΣV semua kolom, momen maks satu kolom; P tekan +.", "Forces = combined loads at the column base (pedestal top / grade); ΣP & ΣV over columns, max moment of one column; P compression +."), file: "Pipe_Support_" + (goal ? "GoalPost" : "Stanchion"), title: `${L("Desain Pipe Support", "Pipe Support Design")} — ${goal ? "Goal Post" : "Stanchion"}`,
     sub: `H ${nf(s.H, 2)} m${goal ? ` · S ${nf(s.S, 2)} m · ${tiers} ${L("tingkat", "tier(s)")}` : ""} · ${colSec.nm}${M.beams.length ? " / " + beamSec.nm : ""} · ${pipes.length} ${L("pipa", "pipe(s)")} · ${pileT ? L("kaki tiang pipa", "pipe-pile legs") : deep ? L("pile cap", "pile cap") : L("telapak", "footing")}`,
     refs: codes, metrics, checks, kv, tables, notes, drawings, cases, combos, R: A, settle, fdType: pileT || deep ? "deep" : "shallow", flow,
     steps: [flowStep(flow), ...(!pileT && !deep && qs && qs.r ? [{ h: L("Daya dukung izin dari data tanah", "Allowable bearing from soil data"), rows: qs.r.rows }] : []), ...steps, ...(deep && DB ? DB.steps : [])] }

@@ -3,10 +3,10 @@ import { L, nf, toDisp, uName, expandCombos, seismicCoef } from "./core.js"
 import { PRESETS, vesselCases, analyzeVessel, vesselModels, pick, anchorNeed } from "./vessel.js"
 import { autoPedBars, pedExt, pedSq, PED_NAME, RHO_PED } from "./footing.js"
 import { ANCHOR, ANCHOR_D } from "./steel.js"
-import { pmCurve, ldh } from "./rc.js"
+import { pmCurve, ldh, manBars } from "./rc.js"
 import { loadsEditor, addUserLoads } from "./ui.js"
 import { footFrom } from "./settle.js"
-import { DEEP0, fdSection, qaFor, qaNote, isDeep, deepBundle, shallowSettle, effPile, autoCap, autoFoot, singlePile, flowDeep, flowShallow, flowStep, maxLoad, soilSection } from "./deep.js"
+import { rebarFields, rbOf, DEEP0, fdSection, qaFor, qaNote, isDeep, deepBundle, shallowSettle, effPile, autoCap, autoFoot, singlePile, flowDeep, flowShallow, flowStep, maxLoad, soilSection } from "./deep.js"
 import { palette, vesselDraw, footingPlan, pmChart } from "./draw.js"
 import { skVessel, skVesselFound } from "./sketch.js"
 import { vesselSteps } from "./steps.js"
@@ -49,7 +49,7 @@ export function form(s) {
       { k: "Lf", lab: L("Telapak arah Y, L", "Footing Y, L"), u: "m", lo: 0.8, hi: 30, show: (x) => h(x) || x.fShape === "rect" },
       { k: "t", lab: L("Tebal telapak t", "Footing thickness t"), u: "m", lo: 0.25, hi: 3 }, { k: "Df", lab: L("Kedalaman dasar Df dari tanah", "Base depth Df below grade"), u: "m", lo: 0.3, hi: 5 },
       { k: "fc", lab: "fc'", u: "MPa", lo: 17, hi: 60 }, { k: "fy", lab: "fy", u: "MPa", lo: 280, hi: 550 }, { k: "cover", lab: L("Selimut bawah", "Bottom cover"), u: "mm", lo: 50, hi: 100 },
-      { k: "db", type: "sel", lab: L("Tulangan telapak", "Footing bars"), opts: BAR },
+      { k: "db", type: "sel", lab: L("Tulangan telapak", "Footing bars"), opts: BAR }, ...rebarFields({ lab: L("Penulangan telapak / pile cap", "Footing / pile cap reinforcement") }),
       { k: "pBar", type: "seg", lab: L("Tulangan pedestal", "Pedestal bars"), opts: { auto: L("Otomatis (ρmin·Ag + P–M)", "Automatic (ρmin·Ag + P–M)"), manual: L("Manual", "Manual") }, wide: true,
         help: L("Otomatis: jumlah tulangan = maks(ρmin·Ag/Ab, tulangan angkur, P–M ≤ 1), dibulatkan ke kelipatan sudut (oktagon 8, heksagon 6, persegi 4). Ag = luas penampang sesuai bentuk pedestal.", "Automatic: bar count = max(ρmin·Ag/Ab, anchor reinforcement, P–M ≤ 1), rounded to a multiple of the corners (octagon 8, hexagon 6, square 4). Ag = cross-section area of the actual pedestal shape.") },
       { k: "nBars", lab: L("Jumlah tulangan pedestal", "Pedestal bar count"), u: "", lo: 4, hi: 200, show: (x) => x.pBar === "manual" }, { k: "dbP", type: "sel", lab: L("Diameter tulangan pedestal", "Pedestal bar size"), opts: BAR },
@@ -96,7 +96,7 @@ export function run(s, ctx) {
     pb = autoPedBars(pedsAll, combos, { fc: I.fc, fy: I.fy, db: I.dbP, cover: 50, tie: 10, rhoMin: I.rhoMin }, { nReq: 2 * Math.ceil(anchorNeed(I, combos) / (Math.PI * I.dbP * I.dbP / 4) - 1e-9) })
     I.nBars = pb.n
   }
-  const rc = { fc: I.fc, fy: I.fy, cover: I.cover, db: I.db }, prc = { fc: I.fc, fy: I.fy, n: I.nBars, db: I.dbP, cover: 50, tie: 10, rhoMin: I.rhoMin }
+  const rc = { fc: I.fc, fy: I.fy, cover: I.cover, db: I.db, man: manBars(I) }, prc = { fc: I.fc, fy: I.fy, n: I.nBars, db: I.dbP, cover: 50, tie: 10, rhoMin: I.rhoMin }
   // ukuran minimum telapak/pile cap: pedestal + 300 mm tiap sisi, dan cukup untuk kait standar tulangan bawah (ldh + selimut 75 mm dari muka
   // pedestal setara bujur sangkar yang dipakai analisis) — berlaku untuk semua bentuk pedestal; dibulatkan ke atas 0,05 m
   const ex = I.kind === "v" ? pedExt(pedsAll[0]) : [I.bx, I.by], sq = I.kind === "v" ? pedSq(pedsAll[0]) : [I.bx, I.by]
@@ -191,7 +191,7 @@ export function run(s, ctx) {
   const mto = mtoBag()
   out.res.forEach(({ m, r }) => mtoFooting(mto, m, r, { fc: I.fc, nBars: I.nBars, dbP: I.dbP, pedName: I.kind === "v" ? L("Pedestal", "Pedestal") : L("Pedestal saddle", "Saddle pedestal"), bolts: { n: I.nb, d: I.bd, L: I.hef / 1000 + 0.2, grade: ANCHOR[I.bg] ? ANCHOR[I.bg].nm : "" }, pile: deep ? pileOf(I) : null }))
   mto.notes.push(MTO_NOTE(), L("Baut angkur: panjang = hef + 200 mm (tonjolan di atas beton).", "Anchor bolts: length = hef + 200 mm (projection above concrete)."))
-  return { mto, nSup: nP, file: "Pondasi_" + nm.replace(/\s+/g, ""), title: `${L("Desain Pondasi", "Foundation Design")} ${nm}`, sub: (deep ? `${L("Pondasi tiang", "Piled")} · ` : "") + (I.kind === "v" ? `Ø${nf(I.D, 2)} × ${nf(I.H, 2)} m · ${L("pedestal", "pedestal")} ${PED_NAME()[I.pedShape] || I.pedShape} ${I.nBars} D${I.dbP} · ${L("telapak", "footing")} ${I.fShape}` : `Ø${nf(I.D, 2)} × ${nf(I.Ltt, 2)} m T/T · Ls ${nf(I.Ls, 2)} m · ${I.fType === "comb" ? L("telapak gabungan", "combined footing") : L("telapak terpisah", "isolated footings")}`),
+  return { mto, nSup: nP, rbAuto: rbOf(r0.reinf), file: "Pondasi_" + nm.replace(/\s+/g, ""), title: `${L("Desain Pondasi", "Foundation Design")} ${nm}`, sub: (deep ? `${L("Pondasi tiang", "Piled")} · ` : "") + (I.kind === "v" ? `Ø${nf(I.D, 2)} × ${nf(I.H, 2)} m · ${L("pedestal", "pedestal")} ${PED_NAME()[I.pedShape] || I.pedShape} ${I.nBars} D${I.dbP} · ${L("telapak", "footing")} ${I.fShape}` : `Ø${nf(I.D, 2)} × ${nf(I.Ltt, 2)} m T/T · Ls ${nf(I.Ls, 2)} m · ${I.fType === "comb" ? L("telapak gabungan", "combined footing") : L("telapak terpisah", "isolated footings")}`),
     refs: codes, metrics, checks: out.checks, kv, tables, notes: [...notes, deep ? L("Pondasi dalam: telapak menjadi pile cap kaku; reaksi tiang Pi = P/n ± M·x/Σx²; kapasitas dari data tanah; cap didesain dengan reaksi tiang sebagai beban titik (§13.4.2.5).", "Deep foundation: the footing acts as a rigid pile cap; pile reactions Pi = P/n ± M·x/Σx²; capacity from the soil data; cap designed with pile reactions as point loads (§13.4.2.5).") : qaNote(qs)],
     drawings, cases, combos, out, settle, fdType: deep ? "deep" : "shallow", flow, steps: [flowStep(flow), ...(deep ? [] : qs && qs.r ? [{ h: L("Daya dukung izin dari data tanah", "Allowable bearing from soil data"), rows: qs.r.rows }] : []), ...vesselSteps(I, meta, out), ...(deep ? DB.steps : [])] }
 }

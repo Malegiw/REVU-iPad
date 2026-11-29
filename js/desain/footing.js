@@ -3,7 +3,7 @@
 // lentur, geser satu arah, geser pons dengan transfer momen, penyaluran, serta pedestal (interaksi P–M serat, geser). SNI 2847:2019 = ACI 318M-14.
 // Konvensi: x ke kanan, y ke atas (denah). Mx menambah tekanan ke arah +y, My ke arah +x. Gaya horizontal di puncak pedestal setinggi (t + h) dari dasar.
 import { GAMMA_C, L, chk, nf, CODE } from "./core.js"
-import { asFlex, pickBars, phiMn, rhoTS, vcOne, vcTwo, gammaV, Jc, ld, ldh, pmCapacity, rectPoly, octPoly, hexPoly, circlePoly, polyArea, barsOnCircle, barsRect, barsAlong, sqfc } from "./rc.js"
+import { manChecks, asFlex, pickBars, phiMn, rhoTS, vcOne, vcTwo, gammaV, Jc, ld, ldh, pmCapacity, rectPoly, octPoly, hexPoly, circlePoly, polyArea, barsOnCircle, barsRect, barsAlong, sqfc } from "./rc.js"
 import { barA } from "./core.js"
 
 // ---------------------------------------------------------------- geometri denah (m)
@@ -248,7 +248,8 @@ export function analyzeFooting(m, combos, soil, crit, rc, prc) {
     asd.push({ c, R, pr, qa, fsOT, fsSL, reqOT, reqSL, reqC, ok })
   }
   // ---- LRFD: desain beton
-  const h = m.t * 1000, d = h - rc.cover - rc.db, dm = d / 1000
+  const man = rc.man || null, dbUsed = man ? Math.max((man.x.bot || {}).db || rc.db, (man.y.bot || {}).db || rc.db) : rc.db
+  const h = m.t * 1000, d = h - rc.cover - dbUsed, dm = d / 1000
   const wS = (x, y) => { for (const p of m.peds) { const [a, b] = pedSq(p); if (Math.abs(x - p.x) <= a / 2 && Math.abs(y - p.y) <= b / 2) return m.t * (m.gc ?? GAMMA_C) } return m.t * (m.gc ?? GAMMA_C) + W.cover * (m.gs ?? 18) }
   const { X, Y, dA } = geo, N = X.length
   const wself = new Float64Array(N); for (let i = 0; i < N; i++) wself[i] = wS(X[i], Y[i])
@@ -335,9 +336,10 @@ export function analyzeFooting(m, combos, soil, crit, rc, prc) {
   for (const ax of ["x", "y"]) {
     const e = env[ax], Mpos = e.pos ? Math.max(e.pos.val, 0) : 0, Mneg = e.neg ? Math.min(e.neg.val, 0) : 0
     const fb = asFlex(Mpos, 1000, d, rc.fc, rc.fy), ft = asFlex(Mneg, 1000, d, rc.fc, rc.fy)
-    const bot = pickBars(Math.max(fb.As || 0, asMin), smax, rc.db)
-    const top = Mneg < -1e-6 ? pickBars(Math.max(ft.As || 0, asMin * 0.5), smax, rc.dbTop || rc.db) : null
-    reinf[ax] = { Mpos, Mneg, posAt: e.pos, negAt: e.neg, fb, ft, bot, top, phiMnB: phiMn(bot.As, 1000, d, rc.fc, rc.fy), phiMnT: top ? phiMn(top.As, 1000, d, rc.fc, rc.fy) : 0, Vu: e.v ? e.v.val : 0, vAt: e.v,
+    const mb = man && man[ax]
+    const bot = (mb && mb.bot) || pickBars(Math.max(fb.As || 0, asMin), smax, rc.db)
+    const top = mb ? mb.top : Mneg < -1e-6 ? pickBars(Math.max(ft.As || 0, asMin * 0.5), smax, rc.dbTop || rc.db) : null
+    reinf[ax] = { man: !!mb, asMin, smax, Mpos, Mneg, posAt: e.pos, negAt: e.neg, fb, ft, bot, top, phiMnB: phiMn(bot.As, 1000, d, rc.fc, rc.fy), phiMnT: top ? phiMn(top.As, 1000, d, rc.fc, rc.fy) : 0, Vu: e.v ? e.v.val : 0, vAt: e.v,
       phiVc: 0.75 * vcOne(rc.fc, 1, bot.As / (1000 * d), d) * d, rhoW: bot.As / (1000 * d) }
   }
   // panjang penyaluran: jarak muka pedestal ke tepi footing dikurangi selimut 75 mm
@@ -375,7 +377,8 @@ export function analyzeFooting(m, combos, soil, crit, rc, prc) {
   for (const ax of ["x", "y"]) {
     const r = reinf[ax], AX = ax.toUpperCase()
     checks.push(chk(gS, L(`Lentur bawah arah ${AX}: Mu ≤ φMn (${r.bot.txt})`, `Bottom flexure ${AX}-dir: Mu ≤ φMn (${r.bot.txt})`), "SNI 2847 §13.2.7, §22.3", r.Mpos, r.phiMnB, "Mm", { note: r.posAt ? r.posAt.combo : "", d: 1 }))
-    if (r.top) checks.push(chk(gS, L(`Lentur atas arah ${AX}: |Mu| ≤ φMn (${r.top.txt})`, `Top flexure ${AX}-dir: |Mu| ≤ φMn (${r.top.txt})`), "SNI 2847 §22.3", -r.Mneg, r.phiMnT, "Mm", { note: r.negAt ? r.negAt.combo : "", d: 1 }))
+    if (r.top || (r.man && r.Mneg < -1e-6)) checks.push(chk(gS, L(`Lentur atas arah ${AX}: |Mu| ≤ φMn (${r.top ? r.top.txt : "tanpa tulangan atas"})`, `Top flexure ${AX}-dir: |Mu| ≤ φMn (${r.top ? r.top.txt : "no top bars"})`), "SNI 2847 §22.3", -r.Mneg, r.phiMnT, "Mm", { note: r.negAt ? r.negAt.combo : "", d: 1 }))
+    checks.push(...manChecks(gS, L(`Tulangan bawah ${AX}`, `Bottom bars ${AX}`), r.bot, r.asMin, r.smax), ...manChecks(gS, L(`Tulangan atas ${AX}`, `Top bars ${AX}`), r.top, r.asMin * 0.5, r.smax))
     checks.push(chk(gS, L(`Geser satu arah ${AX} (pada d dari muka)`, `One-way shear ${AX} (at d from face)`), "SNI 2847 §13.2.7.2, §22.5", r.Vu, r.phiVc, "W", { note: r.vAt ? r.vAt.combo : "", d: 1 }))
   }
   punch.forEach((p, k) => {
@@ -400,7 +403,7 @@ export function analyzeFooting(m, combos, soil, crit, rc, prc) {
   })
   const badL = lrfd.filter((r) => !r.valid)
   if (badL.length) checks.push(chk(gS, L("Resultan terfaktor di dalam footing (semua kombinasi LRFD)", "Factored resultant within footing (all LRFD combos)"), "SNI 2847 §13.2", false, 0, "", { mode: "bool", note: badL.map((r) => r.c.id).join(", ") }))
-  return { geo, W, asd, lrfd, reinf, punch, pedRes, d, h, ldv, ldhv, avail, checks, piled, pg }
+  return { geo, W, asd, lrfd, reinf, punch, pedRes, d, h, dbUsed, ldv, ldhv, avail, checks, piled, pg }
 }
 
 // ---------------------------------------------------------------- kelompok tiang di bawah telapak (pile cap kaku)

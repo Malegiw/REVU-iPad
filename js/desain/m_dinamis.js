@@ -5,9 +5,10 @@ import { palette, dynDraw, footingPlan } from "./draw.js"
 import { skDyn } from "./sketch.js"
 import { dynSteps } from "./steps.js"
 import { footFrom } from "./settle.js"
-import { DEEP0, fdSection, qaFor, qaNote, isDeep, deepBundle, shallowSettle, groupStiffness, pileLayout, effPile, autoCap, singlePile, flowDeep, flowShallow, flowStep, maxLoad, soilSection } from "./deep.js"
+import { rebarFields, rbOf, DEEP0, fdSection, qaFor, qaNote, isDeep, deepBundle, shallowSettle, groupStiffness, pileLayout, effPile, autoCap, singlePile, flowDeep, flowShallow, flowStep, maxLoad, soilSection } from "./deep.js"
 import { avgOver } from "./soil.js"
 import { mtoBag, mtoFooting, pileOf, MTO_NOTE } from "./mto.js"
+import { manBars } from "./rc.js"
 
 export const id = "dinamis"
 export const icon = "⚙️"
@@ -38,7 +39,7 @@ export function form(s) {
     { id: "blk", icon: "🧊", t: L("Blok pondasi", "Foundation block"), fields: [
       { k: "Bx", lab: L("Panjang blok Bx (sumbu poros)", "Block length Bx (shaft axis)"), u: "m", lo: 0.8, hi: 30 }, { k: "By", lab: L("Lebar blok By", "Block width By"), u: "m", lo: 0.8, hi: 20 },
       { k: "H", lab: L("Tebal blok H", "Block depth H"), u: "m", lo: 0.4, hi: 5 }, { k: "emb", lab: L("Kedalaman tertanam De", "Embedment depth De"), u: "m", lo: 0, hi: 5 },
-      { k: "fc", lab: "fc'", u: "MPa", lo: 17, hi: 50 }, { k: "fy", lab: "fy", u: "MPa", lo: 280, hi: 550 }, { k: "db", type: "sel", lab: L("Tulangan", "Bars"), opts: BAR },
+      { k: "fc", lab: "fc'", u: "MPa", lo: 17, hi: 50 }, { k: "fy", lab: "fy", u: "MPa", lo: 280, hi: 550 }, { k: "db", type: "sel", lab: L("Tulangan", "Bars"), opts: BAR }, ...rebarFields({ lab: L("Penulangan blok", "Block reinforcement") }),
     ] },
     soilSection(s),
     fdSection(s, { block: true }),
@@ -80,7 +81,7 @@ export function run(s, ctx) {
     let mB
     if (I.pLay !== "grid") {
       const Dy0 = dynamics(I), cb0 = expandCombos(dynCases(I, Dy0).cases, 5, { ...ctx.cmbOpts, labels: { Dyn1: "v", Dyn2: "h", Ex: "x", Ey: "y" } })
-      auto = autoCap({ m0: dynModel(I), combos: cb0, I, ctx, crit: I.crit, rc: { fc: I.fc, fy: I.fy, cover: I.cover, db: I.db }, prc: { fc: I.fc, fy: I.fy, n: 8, db: 16, cover: 50 }, fixB: I.Bx, fixL: I.By, minB: I.Bx, minL: I.By, tAuto: false })
+      auto = autoCap({ m0: dynModel(I), combos: cb0, I, ctx, crit: I.crit, rc: { fc: I.fc, fy: I.fy, cover: I.cover, db: I.db, man: manBars(I) }, prc: { fc: I.fc, fy: I.fy, n: 8, db: 16, cover: 50 }, fixB: I.Bx, fixL: I.By, minB: I.Bx, minL: I.By, tAuto: false })
       I.autoModel = auto.m; I.psx = auto.smin; I.pce = auto.ce
       mB = auto.m
     } else mB = { shape: "rect", B: I.Bx, L: I.By, Df: I.emb, piles: pileLayout("rect", I.Bx, I.By, I.psx, I.pce) }
@@ -144,6 +145,6 @@ export function run(s, ctx) {
   const mto = mtoBag()
   mtoFooting(mto, out.m, out.r, { fc: I.fc, name: L("Blok pondasi mesin", "Machine foundation block"), pile: deep ? pileOf(I) : null })
   mto.notes.push(MTO_NOTE(), L("Blok mesin: tulangan atas & bawah dari desain lentur; tulangan kulit sisi blok (ACI 351.3R) dan baut angkur mesin belum termasuk.", "Machine block: top & bottom bars from the flexural design; side skin bars (ACI 351.3R) and machine anchor bolts are not included."))
-  return { mto, nSup: 1, file: "Pondasi_" + pre.replace(/\s+/g, ""), title: `${L("Desain Pondasi Dinamis", "Dynamic Foundation Design")} — ${pre}`, sub: `${deep ? L("Pondasi tiang · ", "Piled · ") : ""}${nf(I.rpm, 0)} rpm · ${L("blok", "block")} ${nf(I.Bx, 2)} × ${nf(I.By, 2)} × ${nf(I.H, 2)} m`, refs: codes, metrics, checks: out.checks, kv, tables: tables.filter(Boolean), notes,
+  return { mto, nSup: 1, rbAuto: rbOf(out.r.reinf), file: "Pondasi_" + pre.replace(/\s+/g, ""), title: `${L("Desain Pondasi Dinamis", "Dynamic Foundation Design")} — ${pre}`, sub: `${deep ? L("Pondasi tiang · ", "Piled · ") : ""}${nf(I.rpm, 0)} rpm · ${L("blok", "block")} ${nf(I.Bx, 2)} × ${nf(I.By, 2)} × ${nf(I.H, 2)} m`, refs: codes, metrics, checks: out.checks, kv, tables: tables.filter(Boolean), notes,
     drawings, cases, combos, out: { ...out, Dy }, settle, fdType: deep ? "deep" : "shallow", flow, steps: [flowStep(flow), ...(!deep && qs && qs.r ? [{ h: L("Daya dukung izin dari data tanah", "Allowable bearing from soil data"), rows: qs.r.rows }] : []), ...dynSteps(I, Dy, out), ...(deep ? DB.steps : [])] }
 }

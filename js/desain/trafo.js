@@ -4,7 +4,7 @@
 import { L, chk, windOnBody, cfSquare, seismicCoef } from "./core.js"
 import { analyzeFooting } from "./footing.js"
 import { pileLayout } from "./deep.js"
-import { phiBearing, vcTwo } from "./rc.js"
+import { phiBearing, vcTwo, manBars } from "./rc.js"
 
 export const PRESET = { mva: 30, W: 520, Voil: 14000, Lt: 5.2, Bt: 3.2, Ht: 4.0, hcg: 1.9, Bp: 4.2, Lp: 6.0, hp: 0.5, B: 7.0, Lf: 9.0, t: 0.6, Df: 1.0,
   Lpit: 9.5, Bpit: 7.5, hpit: 1.0, hg: 0.3, por: 0.35, rain: 100, fireW: 10, nJack: 4, jackB: 0.3, muT: 0.3 }
@@ -24,7 +24,7 @@ export const trafoModel = (I) => ({ shape: "rect", B: I.Lf, L: I.B, t: I.t, Df: 
 export function analyzeTrafo(I, combos, meta) {
   const m = I.autoModel ? { ...I.autoModel, grid: undefined } : trafoModel(I)
   if (I.fdType === "deep" && !I.autoModel) { m.piles = pileLayout("rect", m.B, m.L, I.psx, I.pce); m.pileD = I.pD / 1000 }
-  const r = analyzeFooting(m, combos, { qa: I.qa, mu: I.muB }, I.crit, { fc: I.fc, fy: I.fy, cover: I.cover, db: I.db }, { fc: I.fc, fy: I.fy, n: I.nBars, db: I.dbP, cover: 50, tie: 10 })
+  const r = analyzeFooting(m, combos, { qa: I.qa, mu: I.muB }, I.crit, { fc: I.fc, fy: I.fy, cover: I.cover, db: I.db, man: manBars(I) }, { fc: I.fc, fy: I.fy, n: I.nBars, db: I.dbP, cover: 50, tie: 10 })
   const checks = [...r.checks]
   const gO = L("Bak oli & instalasi", "Oil pit & installation")
   // bak penampung oli: volume bebas di atas kerikil + pori kerikil, dikurangi plinth

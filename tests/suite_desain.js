@@ -398,6 +398,29 @@ export async function run({ check }) {
     near("kombinasi pipe support: ΣP A1 = jumlah P dasar kedua kolom", rA1.cells[4], a1.vec[0] + a1.vec[5], 1e-9)
   }
 
+  // ---- penulangan manual: menggantikan pilihan otomatis, dicek ulang (lentur, As,min, jarak maks)
+  {
+    near("tulangan manual D19-200: As = 1000·π/4·19²/200", rc.barsOf(19, 200).As, 1000 * Math.PI / 4 * 361 / 200, 1e-12)
+    truthy("manBars: otomatis → null; manual atas jarak 0 → tanpa tulangan atas", rc.manBars({ rbMan: "auto" }) === null && rc.manBars({ rbMan: "man", bxD: 19, bxS: 200, byD: 16, byS: 250, txD: 16, txS: 0, tyD: 16, tyS: 300 }).x.top === null)
+    const vA = runM(mVessel, {}), vM = runM(mVessel, { rbMan: "man", bxD: 19, bxS: 200, byD: 16, byS: 275, txD: 16, txS: 450, tyD: 16, tyS: 450 })
+    const rA = vA.out.res[0].r, rM = vM.out.res[0].r
+    truthy("vessel manual: tulangan bawah X = D19-200 dipakai di desain & pemeriksaan lentur", rM.reinf.x.bot.txt === "D19-200" && rM.reinf.x.bot.man && vM.checks.some((c) => /Lentur bawah arah X.*D19-200/.test(c.item)))
+    near("vessel manual: d = h − selimut − db manual (19 mm)", rM.d, rM.h - 75 - 19, 1e-9)
+    near("vessel manual: φMn bawah X = φMn(As D19-200, d)", rM.reinf.x.phiMnB, rc.phiMn(rc.barsOf(19, 200).As, 1000, rM.d, 30, 420), 1e-9)
+    truthy("vessel manual: cek As ≥ As,min & jarak s ≤ min(3h; 450) ditambahkan, semua OK", vM.checks.filter((c) => /manual/.test(c.item)).length === 8 && vM.checks.filter((c) => /manual/.test(c.item)).every((c) => c.ok))
+    truthy("vessel otomatis: tanpa cek tulangan manual", !vA.checks.some((c) => /manual/.test(c.item)) && rA.reinf.x.bot.txt !== "D19-200")
+    const vS = runM(mVessel, { rbMan: "man", bxD: 13, bxS: 500, byD: 16, byS: 275, txD: 16, txS: 0, tyD: 16, tyS: 450 })
+    truthy("tulangan manual terlalu jarang (D13-500): As,min & jarak maks TIDAK OK", vS.checks.some((c) => /D13-500: As ≥ As,min/.test(c.item) && !c.ok) && vS.checks.some((c) => /D13-500: jarak/.test(c.item) && !c.ok))
+    truthy("tulangan atas manual dikosongkan padahal ada momen negatif → lentur atas TIDAK OK", vS.checks.some((c) => /Lentur atas arah X.*tanpa tulangan atas/.test(c.item) && !c.ok))
+    const tM = runM(mTiang, { rbMan: "man", bxD: 22, bxS: 150, byD: 19, byS: 200 })
+    truthy("tiang: pile cap manual D22-150 / D19-200 dipakai", tM.R.capd.bx.txt === "D22-150" && tM.R.capd.by.txt === "D19-200" && tM.checks.some((c) => /D22-150/.test(c.item)))
+    const kM = runM(mTangki, { D: 8, rbMan: "man", bxD: 19, bxS: 200, txD: 16, txS: 250 })
+    truthy("tangki pelat penuh: manual bawah D19-200 & atas D16-250 dua arah", kM.out.R.bot.txt === "D19-200" && kM.out.R.top.txt === "D16-250")
+    const stP = { ...mVessel.defaults(), rbAuto: { bx: { db: 16, s: 275 }, by: { db: 16, s: 275 }, tx: { db: 16, s: 450 }, ty: null } }
+    mVessel.form(stP, () => {}).flatMap((x) => x.fields || []).find((f) => f.k === "rbMan").on(stP, "man")
+    truthy("beralih ke manual: isian diisi dari hasil otomatis (D16-275, atas 450, atas Y tanpa)", stP.bxD === 16 && stP.bxS === 275 && stP.txS === 450 && stP.tyS === 0)
+  }
+
   // ---- pedestal: luas sesuai bentuk, tulangan minimum ρmin·Ag (0,5 %), heksagon
   const F0 = 2.0, prc0 = { fc: 30, fy: 420, db: 19, cover: 50, tie: 10 }
   near("pedestal oktagon: Ag = 2(√2−1)·F²", ft.pedSection({ shape: "oct", bx: F0 }, prc0, 8).Ag, 2 * (Math.SQRT2 - 1) * 4e6, 1e-9)

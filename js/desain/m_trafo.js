@@ -7,7 +7,8 @@ import { skTrafo } from "./sketch.js"
 import { trafoSteps } from "./steps.js"
 import { footFrom } from "./settle.js"
 import { mtoBag, mtoFooting, pileOf, MTO_NOTE } from "./mto.js"
-import { DEEP0, fdSection, qaFor, qaNote, isDeep, deepBundle, shallowSettle, effPile, autoCap, autoFoot, singlePile, flowDeep, flowShallow, flowStep, maxLoad, soilSection } from "./deep.js"
+import { rebarFields, rbOf, DEEP0, fdSection, qaFor, qaNote, isDeep, deepBundle, shallowSettle, effPile, autoCap, autoFoot, singlePile, flowDeep, flowShallow, flowStep, maxLoad, soilSection } from "./deep.js"
+import { manBars } from "./rc.js"
 
 export const id = "trafo"
 export const icon = "⚡"
@@ -31,7 +32,7 @@ export function form(s) {
       { k: "Lp", lab: L("Plinth arah X, Lp", "Plinth X, Lp"), u: "m", lo: 0.5, hi: 20 }, { k: "Bp", lab: L("Plinth arah Y, Bp", "Plinth Y, Bp"), u: "m", lo: 0.5, hi: 15 }, { k: "hp", lab: L("Tinggi plinth hp", "Plinth height hp"), u: "m", lo: 0.2, hi: 3 },
       { k: "Lf", lab: L("Telapak arah X, Lf", "Footing X, Lf"), u: "m", lo: 1, hi: 30 }, { k: "B", lab: L("Telapak arah Y, B", "Footing Y, B"), u: "m", lo: 1, hi: 30 }, { k: "t", lab: L("Tebal telapak t", "Footing thickness t"), u: "m", lo: 0.25, hi: 3 },
       { k: "Df", lab: L("Kedalaman dasar Df", "Base depth Df"), u: "m", lo: 0.3, hi: 5 }, { k: "fc", lab: "fc'", u: "MPa", lo: 17, hi: 60 }, { k: "fy", lab: "fy", u: "MPa", lo: 280, hi: 550 },
-      { k: "db", type: "sel", lab: L("Tulangan telapak", "Footing bars"), opts: BAR },
+      { k: "db", type: "sel", lab: L("Tulangan telapak", "Footing bars"), opts: BAR }, ...rebarFields({ lab: L("Penulangan telapak / pile cap", "Footing / pile cap reinforcement") }),
     ] },
     soilSection(s),
     fdSection(s, { autoShallow: true }),
@@ -64,7 +65,7 @@ export function run(s, ctx) {
   addUserLoads(cases, s.extra, 1)
   const combos = expandCombos(cases, 5, ctx.cmbOpts)
   // ---- alur desain: kapasitas → beban → ukuran pondasi (otomatis, ≥ bak oli & plinth) → tebal & tulangan
-  const rc = { fc: I.fc, fy: I.fy, cover: I.cover, db: I.db }, prc = { fc: I.fc, fy: I.fy, n: I.nBars, db: I.dbP, cover: 50, tie: 10 }
+  const rc = { fc: I.fc, fy: I.fy, cover: I.cover, db: I.db, man: manBars(I) }, prc = { fc: I.fc, fy: I.fy, n: I.nBars, db: I.dbP, cover: 50, tie: 10 }
   const minB = Math.max(I.Lpit + 0.4, I.Lp + 0.6), minL = Math.max(I.Bpit + 0.4, I.Bp + 0.6)
   let auto = null, sizing = null
   if (deep && I.pLay !== "grid") {
@@ -129,6 +130,6 @@ export function run(s, ctx) {
   mto.add("form", L("Bekisting dinding bak oli (2 muka)", "Oil pit wall formwork (2 faces)"), "", 2 * 2 * (I.Lpit + I.Bpit + 2 * tw) * I.hpit, "m²")
   mto.add("misc", L("Kerikil bak oli", "Oil pit gravel"), `${L("tebal", "thickness")} ${nf(I.hg, 2)} m · n ${nf(I.por, 2)}`, Math.max(I.Lpit * I.Bpit - I.Lp * I.Bp, 0) * I.hg, "m³")
   mto.notes.push(MTO_NOTE(), L("Dinding bak oli diasumsikan tebal 0,20 m dengan tulangan minimum; sesuaikan dengan gambar.", "The oil pit wall is assumed 0.20 m thick with minimum reinforcement; adjust to the drawings."))
-  return { mto, nSup: 1, file: "Pondasi_Trafo", title: L("Desain Pondasi Trafo Daya", "Power Transformer Foundation Design"), sub: `${deep ? L("Pondasi tiang · ", "Piled · ") : ""}${nf(I.mva, 0)} MVA · ${nf(toDisp("F", I.W), 0)} ${uF} · plinth ${nf(I.Lp, 2)} × ${nf(I.Bp, 2)} m · ${L("telapak", "footing")} ${nf(I.Lf, 2)} × ${nf(I.B, 2)} m`, refs: codes, metrics, checks: out.checks, kv, tables: tables.filter(Boolean), notes,
+  return { mto, nSup: 1, rbAuto: rbOf(r.reinf), file: "Pondasi_Trafo", title: L("Desain Pondasi Trafo Daya", "Power Transformer Foundation Design"), sub: `${deep ? L("Pondasi tiang · ", "Piled · ") : ""}${nf(I.mva, 0)} MVA · ${nf(toDisp("F", I.W), 0)} ${uF} · plinth ${nf(I.Lp, 2)} × ${nf(I.Bp, 2)} m · ${L("telapak", "footing")} ${nf(I.Lf, 2)} × ${nf(I.B, 2)} m`, refs: codes, metrics, checks: out.checks, kv, tables: tables.filter(Boolean), notes,
     drawings, cases, combos, out, settle, fdType: deep ? "deep" : "shallow", flow, steps: [flowStep(flow), ...(!deep && qs && qs.r ? [{ h: L("Daya dukung izin dari data tanah", "Allowable bearing from soil data"), rows: qs.r.rows }] : []), ...trafoSteps(I, meta, out), ...(deep ? DB.steps : [])] }
 }

@@ -9,7 +9,7 @@ import { palette, pileElevation, pileConnection, pmChart } from "./draw.js"
 import { pileSteps } from "./steps.js"
 import { skPileSection, skPileSoil, skPileGroup, skPileConn } from "./sketch.js"
 import { pileAxial, pileLayers, AXIAL_METHOD, typeName, fillName, settleGroup, nsfModel } from "./soil.js"
-import { settleOf, settleTable, soilFields, soilBadge } from "./deep.js"
+import { settleOf, settleTable, soilFields, soilBadge, rebarFields, RB0 } from "./deep.js"
 import { E_STEEL, pipeCapacity } from "./steel.js"
 import { mtoBag, mtoFooting, pileMto, barKgM, MTO_NOTE } from "./mto.js"
 import { planPoly } from "./footing.js"
@@ -28,7 +28,7 @@ export function defaults() {
     layers: [{ h: 3, type: "clay", g: 17, cu: 30, phi: 0, nh: 0 }, { h: 7, type: "sand", g: 19, cu: 0, phi: 32, nh: 0 }, { h: 16, type: "clay", g: 18, cu: 110, phi: 0, nh: 0 }], gwt: 1.5,
     nx: 2, ny: 2, sx: 1.25, sy: 1.25, ce: 0.5, hc: 1.0, hs: 0.5, gs: 18, cx: 0.8, cy: 0.8, fcc: 30, fyc: 420, dbc: 19,
     fsC: 2.5, fsT: 3.0, fsL: 2.5, yAllow: 12, useEg: true, tempFac: 1,
-    conn: "fixed", emb: 100, Lp: 1200, fcp: 30, nd: 8, dbd: 19, fyd: 420, hook: true, mu: 1.0,
+    ...RB0, bxD: 19, byD: 19, conn: "fixed", emb: 100, Lp: 1200, fcp: 30, nd: 8, dbd: 19, fyd: 420, hook: true, mu: 1.0,
     loads: [{ k: "D", P: 800 }, { k: "Do", P: 300 }, { k: "L", P: 100 }, { k: "Wx", Vx: 30, My: 60 }, { k: "Wy", Vy: 30, Mx: 60 }, { k: "Ex", Vx: 80, My: 200 }, { k: "Ey", Vy: 80, Mx: 200 }],
   }
 }
@@ -76,7 +76,7 @@ export function form(s, onChange) {
       { k: "ce", lab: L("Pusat tiang ke tepi cap ce", "Pile centre to cap edge ce"), u: "m", lo: 0.15, hi: 3 }, { k: "hc", lab: L("Tebal pile cap hc", "Cap thickness hc"), u: "m", lo: 0.3, hi: 4 },
       { k: "cx", lab: L("Kolom/pedestal cx", "Column/pedestal cx"), u: "m", lo: 0.2, hi: 6 }, { k: "cy", lab: L("Kolom/pedestal cy", "Column/pedestal cy"), u: "m", lo: 0.2, hi: 6 },
       { k: "hs", lab: L("Tanah urug di atas cap hs", "Backfill above cap hs"), u: "m", lo: 0, hi: 5 }, { k: "gs", lab: L("γ tanah urug", "Backfill γ"), u: "G", lo: 10, hi: 25 },
-      { k: "fcc", lab: "fc' cap", u: "MPa", lo: 17, hi: 60 }, { k: "fyc", lab: "fy", u: "MPa", lo: 280, hi: 550 }, { k: "dbc", type: "sel", lab: L("Tulangan cap", "Cap bars"), opts: { 13: "D13", 16: "D16", 19: "D19", 22: "D22", 25: "D25", 29: "D29", 32: "D32" } },
+      { k: "fcc", lab: "fc' cap", u: "MPa", lo: 17, hi: 60 }, { k: "fyc", lab: "fy", u: "MPa", lo: 280, hi: 550 }, { k: "dbc", type: "sel", lab: L("Tulangan cap", "Cap bars"), opts: { 13: "D13", 16: "D16", 19: "D19", 22: "D22", 25: "D25", 29: "D29", 32: "D32" } }, ...rebarFields({ lab: L("Penulangan pile cap", "Pile cap reinforcement"), rows: [["bx", L("Bawah arah X", "Bottom X")], ["by", L("Bawah arah Y", "Bottom Y")]] }),
     ] },
     { id: "conn", sketch: skPileConn, icon: "🔗", t: L("Kepala tiang & sambungan ke pile cap", "Pile head & cap connection"), note: L("Perlakuan kepala tiang: potong rata pada elevasi cut-off, bersihkan bagian dalam, pasang penyumbat dasar, cor <b>beton isi</b> bersama dowel (rangkaian tulangan) yang diteruskan ke pile cap.", "Pile head treatment: cut square at cut-off level, clean the inside, fit a base plug, cast <b>infill concrete</b> with a dowel cage extended into the cap."), fields: [
       { k: "conn", type: "seg", lab: L("Jenis sambungan", "Connection type"), opts: { fixed: L("Jepit (fixed)", "Fixed"), pinned: L("Sendi (pinned)", "Pinned") }, wide: true },
@@ -226,7 +226,7 @@ export function run(s, ctx) {
     }
     mto.notes.push(MTO_NOTE(), L("Tiang: panjang sesuai masukan (helical = kedalaman helix terbawah + 0,5 m kepala); sepatu tiang, pelat penutup dan sambungan las tiang belum termasuk.", "Piles: length as entered (helical = lead helix depth + 0.5 m head); pile shoes, cover plates and pile splices are not included."))
   }
-  return { mto, nSup: 1, cmbNote: L("Gaya = beban kombinasi di pusat pile cap (masukan pengguna, tanpa berat cap); P tekan +.", "Forces = combined loads at the pile-cap centre (user input, excluding cap weight); P compression +."), file: R.isH ? "Tiang_Helical" : "Tiang_Pipa", title: R.isH ? L("Desain Tiang Helical & Sambungan Pile Cap", "Helical Pile & Pile-Cap Connection Design") : L("Desain Tiang Pipa Baja & Sambungan Pile Cap", "Steel Pipe Pile & Pile-Cap Connection Design"),
+  return { mto, nSup: 1, rbAuto: { bx: { db: R.capd.bx.db, s: R.capd.bx.s }, by: { db: R.capd.by.db, s: R.capd.by.s } }, cmbNote: L("Gaya = beban kombinasi di pusat pile cap (masukan pengguna, tanpa berat cap); P tekan +.", "Forces = combined loads at the pile-cap centre (user input, excluding cap weight); P compression +."), file: R.isH ? "Tiang_Helical" : "Tiang_Pipa", title: R.isH ? L("Desain Tiang Helical & Sambungan Pile Cap", "Helical Pile & Pile-Cap Connection Design") : L("Desain Tiang Pipa Baja & Sambungan Pile Cap", "Steel Pipe Pile & Pile-Cap Connection Design"),
     sub: `${pileTxt} · ${I.nx}×${I.ny} · ${I.conn === "fixed" ? L("kepala jepit, beton isi bertulang", "fixed head, reinforced infill") : L("kepala sendi", "pinned head")}`, refs: codes + " · SNI 1727:2020 · SNI 1726:2019",
     metrics, checks: R.checks, kv, tables, notes, drawings, cases, combos, R, settle, fdType: "deep", steps: [...pileSteps(I, R), ...(axS ? [{ h: `${L("Kapasitas aksial dari data tanah", "Axial capacity from soil data")} — ${AXIAL_METHOD()[s.ameth]}`, rows: [
       [L("Kepala / ujung tiang", "Pile head / tip"), "z0 = zh ; zt = zh + L", `${nf(s.zHead, 2)} + ${nf(s.L, 2)}`, `${nf(axS.tip.z, 2)} m`],
