@@ -3,7 +3,7 @@
 import { L, nf, uName, toDisp } from "./core.js"
 import { sv } from "./ui.js"
 import { palette, root, T, R, path, arrow, dim } from "./draw.js"
-import { secOf, NPS } from "./pipesup.js"
+import { secOf, NPS, armsOf, weldGroup, props } from "./pipesup.js"
 
 const W = 620, m2 = (v) => `${nf(v, 2)} m`
 function dl(s, x1, y1, x2, y2, label, P, o = {}) {
@@ -21,8 +21,9 @@ const pipeR = (p) => (p.OD + 2 * (p.ti || 0)) / 2000
 function pipeGlyph(s, cx, cy, rOut, rIn, P) { if (rOut > rIn + 0.5) s.append(sv("circle", { cx, cy, r: rOut, fill: P.fillS, stroke: P.mut, "stroke-width": 1 })); s.append(sv("circle", { cx, cy, r: rIn, fill: P.steel, stroke: P.ink, "stroke-width": 1 })); s.append(sv("circle", { cx, cy, r: Math.max(rIn - 3, 1), fill: P.liqT, opacity: 0.7 })) }
 
 // ---------------------------------------------------------------- sketsa: geometri rangka & pipa
-export function skSupport(st) {
-  const P = palette("screen"), s = base(380, P, st.kind === "stanchion" ? L("Stanchion: kolom, kepala & pipa", "Stanchion: column, head & pipes") : L("Goal post: kolom, balok & pipa", "Goal post: columns, beam & pipes"))
+export function skSupport(st0) {
+  const st = { ...st0, ...armsOf(st0) }
+  const P = palette("screen"), s = base(380, P, st.kind === "stanchion" ? L("Stanchion: kolom, balok kepala & pipa", "Stanchion: column, head beam & pipes") : L("Goal post: kolom, balok & pipa", "Goal post: columns, beam & pipes"))
   const goal = st.kind === "goalpost", gy = 300, Hm = Math.max(st.H, 0.5), span = goal ? st.S + 2 * (st.ov || 0) : Math.max((st.aL || 0) + (st.aR || 0), 1)
   const k = Math.min(210 / Hm, 330 / Math.max(span, 0.8)), cx = 270, X = (x) => cx + x * k, Y = (z) => gy - z * k
   ground(s, gy, P, 40, 500)
@@ -34,11 +35,48 @@ export function skSupport(st) {
   ;(st.pipes || []).forEach((p, i) => { const z = levels.length === 2 && p.tier === 2 ? levels[1] : levels[0], x = !goal && !(st.aL > 0 || st.aR > 0) ? 0 : p.x, r = Math.max(pipeR(p) * k, 6); pipeGlyph(s, X(x), Y(z) - 4 - r, r, Math.max(p.OD / 2000 * k, 5), P); T(s, X(x), Y(z) - 8 - 2 * r, `${i + 1}`, { c: P.ink, fs: 10.5, b: true, a: "middle" }) })
   dl(s, 70, Y(st.H), 70, gy, `H = ${m2(st.H)}`, P)
   if (goal) { dl(s, X(-st.S / 2), gy + 22, X(st.S / 2), gy + 22, `S = ${m2(st.S)}`, P, { below: true }); if (st.tiers === 2) dl(s, 120, Y(st.H1), 120, gy, `H1 = ${m2(st.H1)}`, P); if (st.ov > 0) dl(s, X(st.S / 2), Y(st.H) - 34, X(st.S / 2 + st.ov), Y(st.H) - 34, "ov", P) }
-  else { if (st.aL > 0) dl(s, X(-st.aL), Y(st.H) - 34, X(0), Y(st.H) - 34, `aL = ${m2(st.aL)}`, P); if (st.aR > 0) dl(s, X(0), Y(st.H) - 52, X(st.aR), Y(st.H) - 52, `aR = ${m2(st.aR)}`, P) }
+  else {
+    const yd = Y(st.H) + 20
+    if (st.aL > 0) { dl(s, X(-st.aL), yd, X(0), yd, "", P); T(s, X(-st.aL) - 8, yd + 5, `aL = ${m2(st.aL)}`, { c: P.acc, fs: 11.5, b: true, a: "end" }) }
+    if (st.aR > 0) { dl(s, X(0), yd, X(st.aR), yd, "", P); T(s, X(st.aR) + 8, yd + 5, `${st0.head === "L" ? "a" : "aR"} = ${m2(st.aR)}`, { c: P.acc, fs: 11.5, b: true }) }
+  }
   T(s, 510, 70, L("Kolom", "Column"), { c: P.ink, fs: 11.5, b: true }); T(s, 510, 88, secOf(st.colSec, { D: st.cD, t: st.cT }).nm, { c: P.acc, fs: 10.5, b: true })
-  T(s, 510, 112, L("Balok", "Beam"), { c: P.ink, fs: 11.5, b: true }); T(s, 510, 130, secOf(st.beamSec, { D: st.bD, t: st.bT }).nm, { c: P.acc, fs: 10.5, b: true })
+  const hasB = goal || st.aL > 0 || st.aR > 0
+  T(s, 510, 112, L("Balok", "Beam"), { c: P.ink, fs: 11.5, b: true }); T(s, 510, 130, hasB ? secOf(st.beamSec, { D: st.bD, t: st.bT }).nm : L("– (tanpa balok)", "– (no beam)"), { c: P.acc, fs: 10.5, b: true })
   T(s, 510, 154, pile ? L("kaki = tiang pipa", "legs = pipe piles") : L("di atas pedestal", "on pedestals"), { c: P.mut, fs: 10.5 })
   T(s, 40, gy + 66, L("x pipa diukur dari sumbu rangka (kiri −, kanan +); tingkat 1 = balok atas", "pipe x measured from the frame centreline (left −, right +); tier 1 = top beam"), { c: P.mut, fs: 10.5 })
+  return s
+}
+// sketsa detail las balok–kolom: (a) balok menerus di atas kolom, ujung kolom dilas ke sayap bawah balok; (b) ujung balok dilas ke muka kolom; + kelompok las
+const fw = (s, pts, P) => s.append(sv("polygon", { points: pts.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" "), fill: P.bad }))
+export function skWeld(st) {
+  const P = palette("screen"), s = base(330, P, L("Las sambungan balok–kolom & kolom–base plate", "Beam–column & column–base plate welds"))
+  const goal = st.kind === "goalpost", a = armsOf(st), hasB = goal || a.aL > 0 || a.aR > 0, det = goal && st.conn === "pinned" ? "top" : st.jDet === "side" ? "side" : "top"
+  const panel = (x0, ttl, on) => { R(s, x0, 40, 200, 250, on ? P.fill : "none", on ? P.acc : P.line, { rx: 10, sw: on ? 2.5 : 1 }); T(s, x0 + 100, 62, ttl, { c: on ? P.acc : P.mut, fs: 11, b: true, a: "middle" }) }
+  // (a) top
+  panel(14, L("(a) balok di atas kolom", "(a) beam on top of column"), hasB && det === "top")
+  R(s, 34, 100, 160, 22, P.steel, null); R(s, 99, 122, 30, 110, P.steel, null, { op: 0.85 })
+  fw(s, [[99, 122], [91, 122], [99, 130]], P); fw(s, [[129, 122], [137, 122], [129, 130]], P)
+  T(s, 114, 116, L("balok", "beam"), { c: P.fill, fs: 10, a: "middle" })
+  T(s, 114, 252, L("las keliling", "all-round weld"), { c: P.bad, fs: 10.5, b: true, a: "middle" }); T(s, 114, 268, L("ujung kolom", "column end"), { c: P.bad, fs: 10.5, b: true, a: "middle" })
+  // (b) side
+  panel(224, L("(b) ujung balok di muka kolom", "(b) beam end at column face"), hasB && det === "side")
+  R(s, 244, 80, 30, 192, P.steel, null, { op: 0.85 }); R(s, 274, 110, 130, 22, P.steel, null)
+  fw(s, [[274, 110], [274, 102], [282, 110]], P); fw(s, [[274, 132], [274, 140], [282, 132]], P)
+  T(s, 340, 126, L("balok", "beam"), { c: P.fill, fs: 10, a: "middle" })
+  T(s, 290, 166, st.conn === "pinned" && goal ? L("badan saja (geser)", "web only (shear)") : L("las keliling", "all-round"), { c: P.bad, fs: 10.5, b: true }); T(s, 290, 180, L("ujung balok", "beam end"), { c: P.bad, fs: 10.5, b: true })
+  // kelompok las penampang yang dipotong
+  const top = det === "top" || !hasB, key = top ? st.colSec : st.beamSec, sec = secOf(key, top ? { D: st.cD, t: st.cT } : { D: st.bD, t: st.bT }), Wg = weldGroup(sec, props(sec), !top && goal && st.conn === "pinned" ? "web" : "all")
+  const cx = 530, cy = 165, k = 150 / Math.max(sec.kind === "pipe" ? sec.D : Math.max(sec.d, sec.bf), 1)
+  T(s, cx, 62, L("kelompok las", "weld group"), { c: P.ink, fs: 11.5, b: true, a: "middle" }); T(s, cx, 80, sec.nm, { c: P.mut, fs: 10, a: "middle" })
+  if (Wg.ring) { s.append(sv("circle", { cx, cy, r: Wg.R * k, fill: "none", stroke: P.steel, "stroke-width": Math.max(sec.t * k, 2) })); s.append(sv("circle", { cx, cy, r: Wg.R * k + 3, fill: "none", stroke: P.bad, "stroke-width": 3 })) }
+  else {
+    R(s, cx - sec.bf * k / 2, cy - sec.d * k / 2, sec.bf * k, sec.tf * k, P.steel, null, { op: 0.45 }); R(s, cx - sec.bf * k / 2, cy + sec.d * k / 2 - sec.tf * k, sec.bf * k, sec.tf * k, P.steel, null, { op: 0.45 })
+    R(s, cx - sec.tw * k / 2, cy - sec.d * k / 2, sec.tw * k, sec.d * k, P.steel, null, { op: 0.45 })
+    Wg.lines.forEach(([x0, y0, x1, y1]) => s.append(sv("line", { x1: cx + x0 * k, y1: cy - y0 * k, x2: cx + x1 * k, y2: cy - y1 * k, stroke: P.bad, "stroke-width": 3, "stroke-linecap": "round" })))
+  }
+  T(s, cx, 268, `Lw ${nf(Wg.Lw, 0)} mm · Ix ${nf(Wg.Ix / 1e6, 2)}×10⁶ mm³`, { c: P.acc, fs: 10.5, b: true, a: "middle" })
+  T(s, 14, 314, st.wType === "cjp" ? L("CJP: kekuatan = logam dasar (Tabel J2.5); base plate tetap las sudut", "CJP: strength = base metal (Table J2.5); base plate still fillet-welded") : L(`las sudut w ${nf(st.wS, 0)} mm, E${Math.round((st.FEXX || 483) / 6.895)}XX — metode elastis AISC Manual Bag. 8`, `fillet w ${nf(st.wS, 0)} mm, E${Math.round((st.FEXX || 483) / 6.895)}XX — AISC Manual Part 8 elastic method`), { c: P.mut, fs: 10.5 })
   return s
 }
 export function skPipes(st) {
@@ -131,7 +169,17 @@ export function supportElev(st, out, P) {
   }
   // pipa
   const levels = M.levels
-  ;(st.pipes || []).forEach((p, i) => { const z = levels.length === 2 && p.tier === 2 ? levels[1] : levels[0], x = !goal && !(st.aL > 0 || st.aR > 0) ? 0 : p.x, r = Math.max(pipeR(p) * k, 7); pipeGlyph(s, X(x), Y(z) - 4 - r, r, Math.max(p.OD / 2000 * k, 6), P); T(s, X(x), Y(z) - 10 - 2 * r, `${i + 1}`, { c: P.ink, fs: 11, b: true, a: "middle" }) })
+  ;(st.pipes || []).forEach((p, i) => { const z = levels.length === 2 && p.tier === 2 ? levels[1] : levels[0], x = !goal && !(G.aL > 0 || G.aR > 0) ? 0 : p.x, r = Math.max(pipeR(p) * k, 7); pipeGlyph(s, X(x), Y(z) - 4 - r, r, Math.max(p.OD / 2000 * k, 6), P); T(s, X(x), Y(z) - 10 - 2 * r, `${i + 1}`, { c: P.ink, fs: 11, b: true, a: "middle" }) })
+  // penanda las sambungan
+  const wl = out.draw.welds || []
+  wl.forEach((it) => {
+    const c = M.cols[it.ci], z = it.kind === "bp" ? 0 : it.tier === 2 && M.levels.length === 2 ? M.levels[1] : M.levels[0], x = X(c.x), y = Y(z)
+    const tri = (cx, cy, dx, dy) => fw(s, [[cx, cy], [cx + dx, cy], [cx, cy + dy]], P)
+    if (it.kind === "bp") { tri(x - 5, y, -8, -8); tri(x + 5, y, 8, -8) }
+    else if (it.det === "top") { tri(x - 5, y + 4, -8, 8); tri(x + 5, y + 4, 8, 8) }
+    else { const sx = it.side || 1; tri(x + sx * 5, y - 4, sx * 8, -8); tri(x + sx * 5, y + 4, sx * 8, 8) }
+  })
+  if (wl.length) { fw(s, [[Wd - 250, Hd - 20], [Wd - 240, Hd - 20], [Wd - 250, Hd - 30]], P); T(s, Wd - 234, Hd - 17, L("las sambungan (lihat tabel Las)", "welded joints (see Welds table)"), { c: P.bad, fs: 11, b: true }) }
   dim(s, 30, Y(G.H), 30, Y(0), `H = ${nf(G.H, 2)} m`, P, 0, true)
   if (goal) dim(s, X(-G.S / 2), Y(-0.05) + (pile ? 0 : 0), X(G.S / 2), Y(-0.05), `S = ${nf(G.S, 2)} m`, P, 18)
   T(s, 20, Hd - 12, pile ? L("kaki tiang diteruskan ke titik jepit Lf (Davisson–Robinson) dalam model rangka", "pile legs extended to the fixity depth Lf (Davisson–Robinson) in the frame model") : L("dasar kolom di puncak pedestal (z = 0)", "column base at pedestal top (z = 0)"), { c: P.mut, fs: 11 })
