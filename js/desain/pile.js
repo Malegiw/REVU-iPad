@@ -4,7 +4,7 @@
 // (jepit/sendi). FS geoteknik mengikuti kebiasaan SNI 8460:2017. Satuan: kN, m, kPa (penampang mm, MPa).
 import { L, chk, GAMMA_W, GAMMA_S, GAMMA_C, rad, interp, barA, nf } from "./core.js"
 import { pipeCapacity, h1, E_STEEL } from "./steel.js"
-import { pmCapacity, circlePoly, barsOnCircle, ld, ldh, phiBearing, phiShearFriction, vcTwo, vcOne, asFlex, pickBars, phiMn, rhoTS, sqfc } from "./rc.js"
+import { pmCapacity, circlePoly, barsOnCircle, ld, ldh, phiBearing, phiShearFriction, vcTwo, vcOne, asFlex, pickBars, phiMn, rhoTS, sqfc, manBars, manChecks } from "./rc.js"
 
 // ---------------------------------------------------------------- profil tanah (kedalaman diukur dari kepala tiang / dasar pile cap)
 // layers: [{h, type: "clay" | "sand", g (kN/m³ total), cu (kPa), phi (°), nh (kN/m³, 0 = otomatis)}]
@@ -368,7 +368,9 @@ function pileCap(I, piles, lrfd, Bc, Lc, D) {
   }
   const smax = Math.min(3 * h, 450), asMin = rhoTS(I.fyc) * 1000 * h
   const fx = asFlex(Mx, 1000, d, I.fcc, I.fyc), fy = asFlex(My, 1000, d, I.fcc, I.fyc)
-  const bx = pickBars(Math.max(fx.As || 0, asMin), smax, I.dbc), by = pickBars(Math.max(fy.As || 0, asMin), smax, I.dbc)
+  const mbC = manBars(I)
+  const bx = (mbC && mbC.x.bot) || pickBars(Math.max(fx.As || 0, asMin), smax, I.dbc), by = (mbC && mbC.y.bot) || pickBars(Math.max(fy.As || 0, asMin), smax, I.dbc)
+  out.push(...manChecks("", L("Tulangan bawah X", "Bottom bars X"), bx, asMin, smax), ...manChecks("", L("Tulangan bawah Y", "Bottom bars Y"), by, asMin, smax))
   const phiVcX = 0.75 * vcOne(I.fcc, 1, bx.As / (1000 * d), d) * d, phiVcY = 0.75 * vcOne(I.fcc, 1, by.As / (1000 * d), d) * d   // kN/m
   out.push(chk("", L(`Lentur arah X di muka kolom (${bx.txt})`, `X-direction flexure at column face (${bx.txt})`), "SNI 2847 §13.2.7.1", Mx, phiMn(bx.As, 1000, d, I.fcc, I.fyc), "Mm", { note: cMx, d: 1 }))
   out.push(chk("", L(`Lentur arah Y di muka kolom (${by.txt})`, `Y-direction flexure at column face (${by.txt})`), "SNI 2847 §13.2.7.1", My, phiMn(by.As, 1000, d, I.fcc, I.fyc), "Mm", { note: cMy, d: 1 }))

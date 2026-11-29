@@ -4,7 +4,7 @@
 // - Pelat penuh: pelat lingkaran kaku (tekanan tanpa tarik), lentur kantilever dan interior (Timoshenko: pelat lingkaran sendi), geser satu arah, pons kolom atap.
 // Gaya API 650 Annex E bertaraf ASD; kasus E disimpan sebagai E = gaya API / 0,7 supaya kombinasi 0,7E mengembalikan nilai API.
 import { L, chk, GAMMA_W, GAMMA_C, GAMMA_S, windOnBody, cfRound, qz, kdF, rad } from "./core.js"
-import { asFlex, pickBars, phiMn, rhoTS, vcOne, vcTwo } from "./rc.js"
+import { asFlex, pickBars, phiMn, rhoTS, vcOne, vcTwo, manBars, manChecks } from "./rc.js"
 import { makeGeo, planPoly, pressure, contactChecks } from "./footing.js"
 import { piledSlab } from "./deep.js"
 
@@ -143,7 +143,8 @@ function ringwall(I, T, combos) {
       const m = qu * proj * proj / 2, v = qu * Math.max(proj - d / 1000, 0)
       if (m > Mu) { Mu = m; Vu = v; cm = c.id }
     }
-    const f = asFlex(Mu, 1000, d, I.fc, I.fy), bars = pickBars(Math.max(f.As || 0, rhoTS(I.fy) * 1000 * tf * 1000), Math.min(3 * tf * 1000, 450), I.db)
+    const f = asFlex(Mu, 1000, d, I.fc, I.fy), mbR = manBars(I), bars = (mbR && mbR.x.bot) || pickBars(Math.max(f.As || 0, rhoTS(I.fy) * 1000 * tf * 1000), Math.min(3 * tf * 1000, 450), I.db)
+    out.push(...manChecks("S", L("Tulangan telapak ringwall", "Ringwall footing bars"), bars, rhoTS(I.fy) * 1000 * tf * 1000, Math.min(3 * tf * 1000, 450)))
     foot = { d, proj, Mu, Vu, bars }
     out.push(chk("S", L(`Lentur telapak ringwall (${bars.txt})`, `Ringwall footing flexure (${bars.txt})`), "SNI 2847 §13.2.7", Mu, phiMn(bars.As, 1000, d, I.fc, I.fy), "Mm", { note: cm, d: 1 }))
     out.push(chk("S", L("Geser satu arah telapak ringwall", "Ringwall footing one-way shear"), "SNI 2847 §22.5", Vu, 0.75 * vcOne(I.fc, 1, bars.As / (1000 * d), d) * d, "W", { note: cm, d: 1 }))
@@ -236,8 +237,10 @@ function slab(I, T, combos) {
   }
   const smax = Math.min(3 * h * 1000, 450), half = 0.5 * rhoTS(I.fy) * 1000 * h * 1000
   const Mb = Math.max(Mc, Mbi)
-  const bot = pickBars(Math.max(asFlex(Mb, 1000, d, I.fc, I.fy).As || 0, half), smax, I.db)
-  const top = pickBars(Math.max(asFlex(Mt, 1000, d, I.fc, I.fy).As || 0, half), smax, I.db)
+  const mbS = manBars(I)
+  const bot = (mbS && mbS.x.bot) || pickBars(Math.max(asFlex(Mb, 1000, d, I.fc, I.fy).As || 0, half), smax, I.db)
+  const top = (mbS && mbS.x.top) || pickBars(Math.max(asFlex(Mt, 1000, d, I.fc, I.fy).As || 0, half), smax, I.db)
+  out.push(...manChecks("S", L("Tulangan bawah pelat (dua arah)", "Slab bottom bars (both ways)"), bot, half, smax), ...manChecks("S", L("Tulangan atas pelat (dua arah)", "Slab top bars (both ways)"), top, half, smax))
   out.push(chk("S", L(`Lentur bawah (kantilever di luar shell & interior) (${bot.txt} dua arah)`, `Bottom flexure (cantilever outside shell & interior) (${bot.txt} both ways)`), "SNI 2847 §22.3; Timoshenko", Mb, phiMn(bot.As, 1000, d, I.fc, I.fy), "Mm", { note: cMc, d: 1 }))
   out.push(chk("S", L(`Lentur atas interior (${top.txt} dua arah)`, `Top flexure, interior (${top.txt} both ways)`), "SNI 2847 §22.3; Timoshenko", Mt, phiMn(top.As, 1000, d, I.fc, I.fy), "Mm", { note: cMt, d: 1 }))
   out.push(chk("S", L("Geser satu arah pada d di luar shell (kantilever)", "One-way shear at d outside shell (cantilever)"), "SNI 2847 §22.5", Vc, 0.75 * vcOne(I.fc, 1, bot.As / (1000 * d), d) * d, "W", { note: cVc, d: 1 }))

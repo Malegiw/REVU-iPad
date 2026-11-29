@@ -5,6 +5,7 @@
 import { L, chk, G, GAMMA_C, seismicCoef, interp } from "./core.js"
 import { analyzeFooting } from "./footing.js"
 import { pileLayout } from "./deep.js"
+import { manBars } from "./rc.js"
 
 export const PRESETS = {
   wip: { nm: "Water Injection Pump", type: "rot", Wm: 120, Wr: 9, rpm: 2980, kW: 450, Gq: 2.5, hs: 0.9, hcg: 0.7, Lb: 4.2, Bb: 1.3, Bx: 5.0, By: 3.3, H: 1.2, emb: 1.0 },
@@ -107,7 +108,7 @@ export function analyzeDynamic(I, combos) {
   const qfac = I.type === "rec" ? I.qRec : I.qRot
   const m = I.autoModel ? { ...I.autoModel, grid: undefined } : dynModel(I)
   if (I.fdType === "deep" && !I.autoModel) { m.piles = pileLayout("rect", m.B, m.L, I.psx, I.pce); m.pileD = I.pD / 1000 }
-  const r = analyzeFooting(m, combos, { qa: I.qa * qfac, mu: I.muB }, I.crit, { fc: I.fc, fy: I.fy, cover: I.cover, db: I.db }, { fc: I.fc, fy: I.fy, n: 8, db: 16, cover: 50 })
+  const r = analyzeFooting(m, combos, { qa: I.qa * qfac, mu: I.muB }, I.crit, { fc: I.fc, fy: I.fy, cover: I.cover, db: I.db, man: manBars(I) }, { fc: I.fc, fy: I.fy, n: 8, db: 16, cover: 50 })
   r.checks.filter((c) => !/pedestal/i.test(c.item) || /pons|punching/i.test(c.item)).forEach((c) => checks.push(c))
   return { Dy, r, checks, qfac, m }
 }

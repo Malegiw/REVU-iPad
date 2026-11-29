@@ -324,6 +324,7 @@ function page(root, S, mod) {
       return
     }
     last = out
+    if (out.rbAuto && st.rbMan !== "man") st.rbAuto = out.rbAuto
     const cnt = { ASD: 0, LRFD: 0 }; out.combos.forEach((c) => cnt[c.kind]++)
     cmbCount.textContent = `${out.combos.length} · ASD ${cnt.ASD} · LRFD ${cnt.LRFD}`
     if (redrawCmb || !cmbBox.childNodes.length) comboEditor(cmbBox, cmb, out.cases, out.combos, (x) => { saveState(S); clearTimeout(timer); timer = setTimeout(() => compute(true), 80) })

@@ -47,14 +47,16 @@ export function footingSteps(md, r, rc, prc, label = "") {
     ]))
   }
   const h = r.h, d = r.d
-  const rows = [[L("Tinggi efektif", "Effective depth"), "d = t − selimut − db", `${nf(h, 0)} − ${rc.cover} − ${rc.db}`, `${nf(d, 0)} mm`]]
+  const rows = [[L("Tinggi efektif", "Effective depth"), "d = t − selimut − db", `${nf(h, 0)} − ${rc.cover} − ${r.dbUsed ?? rc.db}`, `${nf(d, 0)} mm`]]
   for (const ax of ["x", "y"]) {
     const q = r.reinf[ax], AX = ax.toUpperCase(), Mu = q.Mpos * 1e6, Rn = Mu / (0.9 * 1000 * d * d)
     rows.push([`Mu ${AX} (${L("muka pedestal", "pedestal face")})`, r.piled ? L("Mu = Σ Ri·dist − Σ wu·dist·dA / lebar (reaksi tiang)", "Mu = Σ Ri·dist − Σ wu·dist·dA / width (pile reactions)") : L("Mu = Σ(qu − wu)·dist·dA / lebar", "Mu = Σ(qu − wu)·dist·dA / width"), q.posAt ? `${q.posAt.combo} · ${q.posAt.at}` : "", Mm(q.Mpos)])
     rows.push([`Rn ${AX}`, "Rn = Mu/(φ·b·d²)", `${nf(Mu / 1e6, 1)}e6 / (0,9 × 1000 × ${nf(d, 0)}²)`, `${nf(Rn, 3)} MPa`])
     rows.push([`As ${AX} ${L("perlu", "req.")}`, "As = 0,85fc'/fy·[1 − √(1 − 2Rn/(0,85fc'))]·b·d", `fc' ${rc.fc}, fy ${rc.fy}`, `${nf(q.fb.As || 0, 0)} mm²/m`])
     rows.push([`As,min`, "As,min = ρts·b·h", `${rhoTS(rc.fy)} × 1000 × ${nf(h, 0)}`, `${nf(rhoTS(rc.fy) * 1000 * h, 0)} mm²/m`])
-    rows.push([`${L("Tulangan bawah", "Bottom bars")} ${AX}`, "φMn = φ·As·fy·(d − a/2)", `${q.bot.txt} → As = ${nf(q.bot.As, 0)} mm²/m`, Mm(q.phiMnB)])
+    rows.push([`${L("Tulangan bawah", "Bottom bars")} ${AX}${q.bot.man ? " (manual)" : ""}`, "φMn = φ·As·fy·(d − a/2)", `${q.bot.txt} → As = ${nf(q.bot.As, 0)} mm²/m`, Mm(q.phiMnB)])
+    if (q.bot.man) rows.push([`${L("Jarak maks", "Max spacing")} ${AX}`, "s ≤ min(3h; 450 mm)", `${L("pasang", "provided")} ${nf(q.bot.s, 0)} mm`, `${nf(q.smax, 0)} mm`])
+    if (q.top) rows.push([`${L("Tulangan atas", "Top bars")} ${AX}${q.top.man ? " (manual)" : ""}`, "|Mu−| ≤ φMn", `${Mm(-q.Mneg)} · ${q.top.txt} → As = ${nf(q.top.As, 0)} mm²/m`, Mm(q.phiMnT)])
     rows.push(vcRow(`${L("Geser satu arah", "One-way shear")} ${AX}`, rc.fc, d, q.rhoW ?? q.bot.As / (1000 * d), q.phiVc, q.Vu, Wl))
   }
   r.punch.forEach((p, k) => {

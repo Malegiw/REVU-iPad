@@ -6,7 +6,7 @@ import { L, chk, nf, toDisp, uName, barA, GAMMA_C, clamp, govern } from "./core.
 import { pileAxial, pileLayers, settleGroup, settleShallow, shallowQa, AXIAL_METHOD, QA_METHOD, soilBlocks, nsfModel, fillName, layerAt } from "./soil.js"
 import { winkler, bromsGeneral, nhAuto, profile, pmGroup, convLab, topZone } from "./pile.js"
 import { pipeCapacity, h1, E_STEEL } from "./steel.js"
-import { pmCapacity, circlePoly, barsOnCircle, vcTwo, vcOne, asFlex, pickBars, phiMn, rhoTS } from "./rc.js"
+import { pmCapacity, circlePoly, barsOnCircle, vcTwo, vcOne, asFlex, pickBars, phiMn, rhoTS, manBars, manChecks } from "./rc.js"
 import { inside, planPoly, weights, resultant, pileGroup, pileReact, analyzeFooting, pedPoly } from "./footing.js"
 import { root, T, R as Rect, dim, palette } from "./draw.js"
 import { projLoad, projSave, soilDS, soilDSOf, soilCopy, modSoil, ptLabel, addSoil } from "../project.js"
@@ -16,11 +16,29 @@ import { siteClass } from "./soil.js"
 
 // pSrc: "proj" = tiang rencana dari tab Tanah (acuan kapasitas) | "own" = diatur di modul; pLay: "auto" = jumlah tiang & ukuran cap dari kebutuhan
 // beban | "grid" = tata letak manual (s, ce) di telapak yang diisi; psD/pceD: jarak tiang & tepi dalam kelipatan D; tAuto: tebal cap/pelat dari geser & pons
-export const DEEP0 = { soilSrc: "project", soilPt: "", soilOwn: null, fdType: "shallow", qaSrc: "soil", fSize: "auto", pSrc: "proj", pLay: "auto", psD: 3, pceD: 1, psMax: 0, tAuto: true,
+export const DEEP0 = { rbMan: "auto", bxD: 16, bxS: 200, byD: 16, byS: 200, txD: 16, txS: 0, tyD: 16, tyS: 0, soilSrc: "project", soilPt: "", soilOwn: null, fdType: "shallow", qaSrc: "soil", fSize: "auto", pSrc: "proj", pLay: "auto", psD: 3, pceD: 1, psMax: 0, tAuto: true,
   pk: "pipe", pD: 406.4, pt: 12.7, popen: true, pFy: 310, pL: 18, pmeth: "api", psx: 1.25, pce: 0.5,
   pfc: 30, pn: 8, pdb: 19, pfsC: 2.5, pfsT: 3.0, pfsL: 2.5, pyAllow: 12, sAllow: 0 }
 const BAR = { 13: "D13", 16: "D16", 19: "D19", 22: "D22", 25: "D25", 29: "D29", 32: "D32" }
 export const isDeep = (s) => s.fdType === "deep"
+// ---------------------------------------------------------------- formulir penulangan: otomatis (hasil desain) atau manual (diameter & jarak per lapis);
+// saat beralih ke manual, isian diisi dari hasil otomatis terakhir (st.rbAuto) supaya cukup mengubah yang perlu
+const RBB = { 10: "D10", 13: "D13", 16: "D16", 19: "D19", 22: "D22", 25: "D25", 29: "D29", 32: "D32" }
+export const RB0 = { rbMan: "auto", bxD: 16, bxS: 200, byD: 16, byS: 200, txD: 16, txS: 0, tyD: 16, tyS: 0 }
+export function rebarFields(o = {}) {
+  const rows = o.rows || [["bx", L("Bawah arah X", "Bottom X")], ["by", L("Bawah arah Y", "Bottom Y")], ["tx", L("Atas arah X", "Top X")], ["ty", L("Atas arah Y", "Top Y")]]
+  const on = (x) => !o.show || o.show(x), man = (x) => on(x) && x.rbMan === "man"
+  return [
+    { k: "rbMan", type: "seg", lab: o.lab || L("Penulangan", "Reinforcement"), opts: { auto: L("Otomatis (hasil desain)", "Automatic (design result)"), man: L("Manual — isi diameter & jarak sendiri", "Manual — enter bar size & spacing") }, wide: true, show: on,
+      help: L("Manual: isian awal = hasil otomatis terakhir; ubah yang perlu (mis. D19-450 → D19-200). Lentur, geser, As,min & jarak maks dicek ulang dengan tulangan ini.", "Manual: prefilled with the last automatic result; change what you need (e.g. D19-450 → D19-200). Flexure, shear, As,min & max spacing are rechecked with these bars."),
+      on: (st, v) => { if (v === "man" && st.rbAuto) rows.forEach(([k]) => { const b = st.rbAuto[k]; if (b) { st[k + "D"] = b.db; st[k + "S"] = b.s } else if (k[0] === "t") st[k + "S"] = 0 }) } },
+    ...rows.flatMap(([k, lab]) => [
+      { k: k + "D", type: "sel", lab: `${lab} — ${L("diameter", "bar size")}`, opts: RBB, show: man },
+      { k: k + "S", lab: `${lab} — ${L("jarak s", "spacing s")}${k[0] === "t" && !o.topReq ? L(" (0 = tanpa)", " (0 = none)") : ""}`, u: "mm", lo: k[0] === "t" && !o.topReq ? 0 : 50, hi: 600, show: man, struct: true },
+    ]),
+  ]
+}
+export const rbOf = (rf) => { const f = (b) => (b ? { db: b.db, s: b.s } : null); return rf ? { bx: f(rf.x && rf.x.bot), by: f(rf.y && rf.y.bot), tx: f(rf.x && rf.x.top), ty: f(rf.y && rf.y.top) } : null }
 
 // ---------------------------------------------------------------- formulir bersama: sumber data tanah
 // "project" = bank data tanah tab Tanah: soilPt = id titik (BH-1…, S-1…), "" = titik acuan proyek ★ | "own" = data tanah diisi di modul ini.
@@ -488,13 +506,15 @@ export function piledSlab(I, Tk, combos, tot, ctx) {
   const wu = Rm / (s * s), Mo = wu * s * ln * ln / 8
   const Mneg = 0.65 * 0.75 * Mo / (s / 2), Mpos = 0.35 * 0.6 * Mo / (s / 2)
   const smax = Math.min(3 * h, 450), half = 0.5 * rhoTS(I.fy) * 1000 * h
-  const top = pickBars(Math.max(asFlex(Mneg, 1000, d, I.fc, I.fy).As || 0, half), smax, I.db), bot = pickBars(Math.max(asFlex(Mpos, 1000, d, I.fc, I.fy).As || 0, half), smax, I.db)
+  const mbP = manBars(I)
+  const top = (mbP && mbP.x.top) || pickBars(Math.max(asFlex(Mneg, 1000, d, I.fc, I.fy).As || 0, half), smax, I.db), bot = (mbP && mbP.x.bot) || pickBars(Math.max(asFlex(Mpos, 1000, d, I.fc, I.fy).As || 0, half), smax, I.db)
   const Vu = wu * Math.max(s / 2 - D / 2 - d / 1000, 0)
   const gS = L("Pelat di atas tiang (LRFD)", "Slab on piles (LRFD)")
   out.checks.push(chk(gS, L(`Lentur negatif di atas tiang (atas, ${top.txt} dua arah)`, `Negative moment over piles (top, ${top.txt} both ways)`), L("SNI 2847 §8.10 (metode desain langsung)", "SNI 2847 §8.10 (direct design)"), Mneg, phiMn(top.As, 1000, d, I.fc, I.fy), "Mm", { note: cR, d: 1 }))
   out.checks.push(chk(gS, L(`Lentur positif lapangan (bawah, ${bot.txt} dua arah)`, `Positive span moment (bottom, ${bot.txt} both ways)`), L("SNI 2847 §8.10", "SNI 2847 §8.10"), Mpos, phiMn(bot.As, 1000, d, I.fc, I.fy), "Mm", { note: cR, d: 1 }))
   out.checks.push(chk(gS, L("Geser satu arah pada d dari muka tiang", "One-way shear at d from pile face"), "SNI 2847 §22.5", Vu, 0.75 * vcOne(I.fc, 1, top.As / (1000 * d), d) * d, "W", { note: cR, d: 1 }))
   out.checks.push(chk(gS, L("Tebal pelat d ≥ 300 mm (pile cap)", "Slab depth d ≥ 300 mm (pile cap)"), "SNI 2847 §13.4.2.1", d, 300, "mm", { mode: "ge", d: 0 }))
+  out.checks.push(...manChecks(gS, L("Tulangan atas (dua arah)", "Top bars (both ways)"), top, half, smax), ...manChecks(gS, L("Tulangan bawah (dua arah)", "Bottom bars (both ways)"), bot, half, smax))
   return { ...out, kind: "piled", m, asd, lrfd, Ds, d, top, bot, Mneg, Mpos, Vu, wu, geo: { A: Math.PI * Ds * Ds / 4 }, Wsl: Math.PI * Ds * Ds / 4 * I.sh * GAMMA_C }
 }
 

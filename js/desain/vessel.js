@@ -6,6 +6,7 @@ import { analyzeFooting } from "./footing.js"
 import { pileLayout } from "./deep.js"
 import { anchorCheck, ANCHOR } from "./steel.js"
 import { barA } from "./core.js"
+import { manBars } from "./rc.js"
 
 export const PRESETS = {
   gasboot: { kind: "v", D: 1.2, H: 10.0, Dadd: 0.6, We: 60, Wo: 45, Wt: 115, Lp: 5, hcg: 4.8, Tp: 4, Tm: 6, nb: 8, bd: 24, BCD: 1.40, pedShape: "oct", Dp: 2.0, hp: 0.6, fShape: "oct", B: 4.2, Lf: 4.2, t: 0.6, Df: 1.5, nBars: 32, dbP: 19 },
@@ -65,7 +66,7 @@ export function analyzeVessel(I, combos) {
   if (I.fdType === "deep" && !I.autoModels) models.forEach((m) => { m.piles = pileLayout(m.shape, m.B, m.L, I.psx, I.pce); m.pileD = I.pD / 1000 })
   const res = models.map((m) => {
     const cb = combos.map((c) => ({ ...c, vec: pick(c.vec, m.map) }))
-    const r = analyzeFooting(m, cb, { qa: I.qa, mu: I.muB }, I.crit, { fc: I.fc, fy: I.fy, cover: I.cover, db: I.db }, { fc: I.fc, fy: I.fy, n: I.nBars, db: I.dbP, cover: 50, tie: 10, rhoMin: I.rhoMin })
+    const r = analyzeFooting(m, cb, { qa: I.qa, mu: I.muB }, I.crit, { fc: I.fc, fy: I.fy, cover: I.cover, db: I.db, man: manBars(I) }, { fc: I.fc, fy: I.fy, n: I.nBars, db: I.dbP, cover: 50, tie: 10, rhoMin: I.rhoMin })
     return { m, r }
   })
   const checks = []

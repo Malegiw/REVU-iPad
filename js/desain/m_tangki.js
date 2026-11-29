@@ -7,7 +7,7 @@ import { tankSteps } from "./steps.js"
 import { mtoBag, layerLen, lapAdd, barKgM, offArea, pileMto, pileOf, MTO_NOTE } from "./mto.js"
 import { rhoTS, pickBars } from "./rc.js"
 import { planPoly } from "./footing.js"
-import { DEEP0, fdSection, qaFor, qaNote, isDeep, settleOf, settleTable, deepTables, deepKv, pilePlan, pileSection, effPile, flowDeep, flowShallow, flowStep, maxLoad, soilSection } from "./deep.js"
+import { rebarFields, DEEP0, fdSection, qaFor, qaNote, isDeep, settleOf, settleTable, deepTables, deepKv, pilePlan, pileSection, effPile, flowDeep, flowShallow, flowStep, maxLoad, soilSection } from "./deep.js"
 
 export const id = "tangki"
 export const icon = "🛢️"
@@ -52,7 +52,7 @@ export function form(s) {
       { k: "hpad", lab: L("Tebal urugan/pad hpad", "Pad/fill thickness hpad"), u: "m", lo: 0, hi: 3 }, { k: "gpad", lab: L("γ urugan", "Fill γ"), u: "G", lo: 15, hi: 23 },
       { k: "padB", lab: L("Pad kolom atap (sisi)", "Roof-column pad (side)"), u: "m", lo: 0.5, hi: 4, show: (x) => ring(x) && x.roof === "col" }, { k: "padT", lab: L("Tebal pad kolom", "Column pad thickness"), u: "m", lo: 0.25, hi: 1.5, show: (x) => ring(x) && x.roof === "col" },
       { k: "fc", lab: "fc'", u: "MPa", lo: 17, hi: 60 }, { k: "fy", lab: "fy", u: "MPa", lo: 280, hi: 550 }, { k: "cover", lab: L("Selimut", "Cover"), u: "mm", lo: 40, hi: 100 },
-      { k: "db", type: "sel", lab: L("Tulangan pelat/telapak", "Slab/footing bars"), opts: BAR }, { k: "dbH", type: "sel", lab: L("Tulangan hoop", "Hoop bars"), opts: BAR, show: ring },
+      { k: "db", type: "sel", lab: L("Tulangan pelat/telapak", "Slab/footing bars"), opts: BAR }, ...rebarFields({ lab: L("Penulangan pelat / telapak ringwall", "Slab / ringwall footing reinforcement"), topReq: true, rows: ring(s) ? [["bx", L("Telapak ringwall (melintang)", "Ringwall footing (transverse)")]] : [["bx", L("Bawah (dua arah)", "Bottom (both ways)")], ["tx", L("Atas (dua arah)", "Top (both ways)")]] }), { k: "dbH", type: "sel", lab: L("Tulangan hoop", "Hoop bars"), opts: BAR, show: ring },
     ] },
     { id: "soil", icon: "✅", t: L("Kriteria", "Criteria"), fields: [
       { k: "tempFac", lab: L("Pengali qa beban sementara", "qa multiplier, temporary loads"), u: "", lo: 1, hi: 1.5, help: L("SNI 1727 ASD (0,6W; 0,7E) umumnya tanpa kenaikan (1,0).", "SNI 1727 ASD (0.6W; 0.7E) normally without increase (1.0).") },
@@ -138,7 +138,7 @@ export function run(s, ctx) {
       rebar: ring ? `hoop ${Rr.nb} D${I.dbH}` : `${L("bawah", "bottom")} ${Rr.bot.txt} · ${L("atas", "top")} ${Rr.top.txt}`, rebarSub: "", checks: out.checks, settle })
   // ---- MTO
   const mto = tankMto(I, Rr, ring, piled)
-  return { mto, cmbView: { cols: [L("w shell", "w shell"), L("M ring", "M ring"), L("M pelat", "M slab"), "V", L("p cairan", "p liquid"), L("P kolom", "P column")], units: ["W", "M", "M", "F", "Q", "F"], f: (v) => v.slice(0, 6) }, cmbNote: L("Gaya = beban kombinasi tangki: beban garis shell, momen guling ringwall/pelat, geser dasar, tekanan cairan, beban kolom atap.", "Forces = combined tank loads: shell line load, ringwall/slab overturning moment, base shear, liquid pressure, roof-column load."), file: I.preset === "wash" ? "Pondasi_WashTank" : "Pondasi_SurgeTank", title: `${L("Desain Pondasi", "Foundation Design")} ${I.preset === "wash" ? "Wash Tank" : "Surge Tank"} — ${ring ? "Ringwall" : piled ? L("Pelat di atas Tiang", "Slab on Piles") : L("Pelat Penuh", "Full Slab")}`,
+  return { mto, rbAuto: ring ? { bx: Rr.foot ? { db: Rr.foot.bars.db, s: Rr.foot.bars.s } : null } : { bx: { db: Rr.bot.db, s: Rr.bot.s }, tx: { db: Rr.top.db, s: Rr.top.s } }, cmbView: { cols: [L("w shell", "w shell"), L("M ring", "M ring"), L("M pelat", "M slab"), "V", L("p cairan", "p liquid"), L("P kolom", "P column")], units: ["W", "M", "M", "F", "Q", "F"], f: (v) => v.slice(0, 6) }, cmbNote: L("Gaya = beban kombinasi tangki: beban garis shell, momen guling ringwall/pelat, geser dasar, tekanan cairan, beban kolom atap.", "Forces = combined tank loads: shell line load, ringwall/slab overturning moment, base shear, liquid pressure, roof-column load."), file: I.preset === "wash" ? "Pondasi_WashTank" : "Pondasi_SurgeTank", title: `${L("Desain Pondasi", "Foundation Design")} ${I.preset === "wash" ? "Wash Tank" : "Surge Tank"} — ${ring ? "Ringwall" : piled ? L("Pelat di atas Tiang", "Slab on Piles") : L("Pelat Penuh", "Full Slab")}`,
     sub: `Ø${nf(I.D, 2)} × ${nf(I.Hs, 2)} m · SG ${nf(I.SG, 2)} · ${I.anchored ? L("diangkur", "anchored") : L("tanpa angkur", "unanchored")}`, refs: codes, metrics, checks: out.checks, kv, tables: tables.filter(Boolean), notes,
     drawings, cases, combos, out, settle, fdType: piled ? "deep" : "shallow", flow, steps: [flowStep(flow), ...(qs && qs.r ? [{ h: L("Daya dukung izin dari data tanah", "Allowable bearing from soil data"), rows: qs.r.rows }] : []), ...tankSteps(I, T, out)] }
 }
