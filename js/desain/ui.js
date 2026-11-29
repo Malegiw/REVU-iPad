@@ -4,6 +4,7 @@ import { L, lang, units, UNITS, uName, uFac, nf, toDisp, COMBOS, comboName, comb
 import { buildXlsx, ST } from "./xlsx.js"
 import { reportPdf } from "./pdf.js"
 import { mtoTables } from "./mto.js"
+import { KSHORT, kindNote, comboTables, governBy, govLines, comboTxt } from "./kombinasi.js"
 import { ico } from "../icons.js"
 
 export const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e }
@@ -207,7 +208,7 @@ export function comboEditor(box, cmb, cases, out, onChange, opts = {}) {
   g.append(field({ k: "wp", lab: L("Fraksi angin saat uji (Wp/W)", "Wind fraction during test (Wp/W)"), u: "", lo: 0, hi: 1, help: L("PIP STC01015: angin parsial selama uji hidrostatik.", "PIP STC01015: partial wind during hydrotest.") }, cmb, onChange))
   box.append(g)
   const tw = el("div", "dz-tw"), tb = el("table", "dz-cmb")
-  const hd = el("tr"); [L("Aktif", "On"), L("Kode", "Code"), L("Kombinasi", "Combination"), L("Faktor (dapat diubah)", "Factors (editable)"), L("Acuan", "Ref."), L("Varian", "Variants")].forEach((h) => hd.append(el("th", null, h)))
+  const hd = el("tr"); [L("Aktif", "On"), L("Kode", "Code"), L("Jenis", "Type"), L("Kombinasi", "Combination"), L("Faktor (dapat diubah)", "Factors (editable)"), L("Acuan", "Ref."), L("Varian", "Variants"), L("Menentukan", "Governs")].forEach((h) => hd.append(el("th", null, h)))
   tb.append(hd)
   const has = (k) => (k === "W" || k === "Wp" ? ["Wx", "Wy"] : k === "E" ? ["Ex", "Ey"] : k === "Dyn" ? ["Dyn1", "Dyn2"] : [k]).some((q) => cases[q] && cases[q].some((x) => Math.abs(x) > 1e-12))
   for (const tpl of COMBOS) {
@@ -217,7 +218,8 @@ export function comboEditor(box, cmb, cases, out, onChange, opts = {}) {
     const td0 = el("td"), c = el("input"); c.type = "checkbox"; c.checked = cmb.en[tpl.id] !== false
     c.onchange = () => { cmb.en[tpl.id] = c.checked; onChange(true) }
     td0.append(c); tr.append(td0)
-    tr.append(el("td", "dz-code", tpl.id), el("td", null, comboName(tpl)))
+    const tdK = el("td"); tdK.append(el("span", "dz-kind k-" + tpl.kind, tpl.kind === "ASD" ? L("tak terfaktor", "unfactored") : L("terfaktor", "factored")))
+    tr.append(el("td", "dz-code", tpl.id), tdK, el("td", null, comboName(tpl)))
     const tdF = el("td", "dz-fac")
     const f = { ...tpl.f, ...(cmb.fx[tpl.id] || {}) }
     for (const k of LOAD_KEYS) {
@@ -227,13 +229,28 @@ export function comboEditor(box, cmb, cases, out, onChange, opts = {}) {
       lab.append(inp, el("span", null, k)); tdF.append(lab)
     }
     if (tpl.ev) tdF.append(el("span", "dz-ev", `${tpl.ev > 0 ? "+" : "−"}${nf(Math.abs(tpl.ev), 3)}SDS·D`))
-    tr.append(tdF, el("td", "dz-ref", tpl.ref), el("td", "dz-n", String(out.filter((o) => o.base === tpl.id).length)))
+    const gv = el("td", "dz-gv"); gv.dataset.base = tpl.id
+    tr.append(tdF, el("td", "dz-ref", tpl.ref), el("td", "dz-n", String(out.filter((o) => o.base === tpl.id).length)), gv)
     tb.append(tr)
   }
   tw.append(tb); box.append(tw)
   const rs = el("button", "dz-add", L("↺ Kembalikan faktor bawaan", "↺ Reset default factors")); rs.type = "button"
   rs.onclick = () => { cmb.en = {}; cmb.fx = {}; onChange(true) }
   box.append(rs)
+}
+
+// kolom "Menentukan" editor kombinasi: jumlah pemeriksaan yang ditentukan varian kombinasi ini, UR maks, ★ = penentu jenisnya (ASD / LRFD)
+export function comboGovMark(box, res) {
+  if (!box || !res) return
+  const G = governBy(res.checks || [], res.combos || []), base = new Map((res.combos || []).map((c) => [c.id, c.base]))
+  box.querySelectorAll("td.dz-gv").forEach((td) => {
+    const b = td.dataset.base, cs = (res.checks || []).filter((c) => !c.info && c.combo && base.get(c.combo) === b)
+    const w = cs.reduce((a, c) => (!a || (isFinite(c.ur) ? c.ur : 99) > (isFinite(a.ur) ? a.ur : 99) ? c : a), null)
+    const star = ["ASD", "LRFD"].filter((k) => G[k].g && G[k].g.combo && base.get(G[k].g.combo) === b)
+    td.textContent = cs.length ? `${star.length ? "★ " : ""}${cs.length} ${L("cek", "chk")} · UR ${nf(w.ur, 2)}` : "–"
+    td.title = w ? `${w.item} (${w.combo})` : ""
+    td.className = "dz-gv" + (star.length ? " " + urClass(w.ur) : "")
+  })
 }
 
 // ---------------------------------------------------------------- tampilan hasil
@@ -246,7 +263,7 @@ export function fmtCheck(c) {
   return { dem: c.mode === "bool" ? (c.ok ? "✓" : "✗") : v(c.dem), cap: c.mode === "bool" ? "" : v(c.cap), unit, urTxt: c.info ? "–" : isFinite(c.ur) ? nf(c.ur, 3) : "∞" }
 }
 // Daftar pemeriksaan: satu kolom ke bawah, dikelompokkan; tiap baris = status | pemeriksaan (+ acuan, kombinasi) | demand / kapasitas | UR + batang
-export function checksView(checks, key, onlyBad) {
+export function checksView(checks, key, onlyBad, kindF) {
   const box = el("div", "dz-checks")
   const real = checks.filter((c) => !c.info), nBad = real.filter((c) => !c.ok).length
   const sum = el("div", "dz-csum dz-in")
@@ -257,7 +274,7 @@ export function checksView(checks, key, onlyBad) {
   for (const c of checks) { let g = groups.find((x) => x.n === c.grp); if (!g) groups.push(g = { n: c.grp, items: [] }); g.items.push(c) }
   let no = 0
   groups.forEach((g, gi) => {
-    const items = onlyBad ? g.items.filter((c) => !c.ok && !c.info) : g.items
+    const items = g.items.filter((c) => (!onlyBad || (!c.ok && !c.info)) && (!kindF || kindF === "all" || (c.kind || "none") === kindF))
     if (!items.length) { no += g.items.length; return }
     const sec = el("details", "dz-cgrp dz-in"); sec.open = true; sec.style.setProperty("--i", gi)
     const bad = g.items.filter((c) => !c.ok && !c.info).length
@@ -277,8 +294,9 @@ export function checksView(checks, key, onlyBad) {
       const it = el("div", "dz-it")
       it.append(el("span", "dz-item", c.item))
       const sub = el("span", "dz-sub2")
+      if (c.kind) sub.append(el("span", "dz-kind k-" + c.kind, `${KSHORT()[c.kind]}${c.combo ? " · " + c.combo : c.env ? " · " + L("selubung", "envelope") : ""}`))
       if (c.ref) sub.append(el("span", "dz-ref", c.ref))
-      if (c.note) sub.append(el("span", "dz-tag", c.note))
+      if (c.note && c.note !== c.combo) sub.append(el("span", "dz-tag", c.combo && c.note.startsWith(c.combo) ? c.note.slice(c.combo.length).replace(/^\s*·?\s*/, "") || c.note : c.note))
       it.append(sub)
       row.append(it, el("span", "dz-num", c.mode === "bool" ? f.dem : `${f.dem} / ${f.cap} ${f.unit}`))
       const urc = el("div", "dz-urc")
@@ -373,7 +391,7 @@ export function buildReport(out, S, now) {
   const gf = g ? fmtCheck(g) : null
   return { title: out.title, sub: out.sub, refs: out.refs, project: S.project, stamp: stamp(now), copy: copyright(now), author: AUTHOR, units: unitsTxt, ok,
     banner: out.checks.length ? null : (out.banner || L("RINGKASAN DATA PROYEK", "PROJECT DATA SUMMARY")),
-    gov: g ? `${L("Menentukan", "Governing")}: ${g.item} — UR ${gf.urTxt}${g.note ? " (" + g.note + ")" : ""}` : (out.govTxt || ""), metrics, g }
+    gov: g ? `${L("Menentukan", "Governing")}: ${g.item} — UR ${gf.urTxt}${g.kind ? " · " + KSHORT()[g.kind] + (comboTxt(g, out.combos) ? " " + comboTxt(g, out.combos) : "") : g.note ? " (" + g.note + ")" : ""}` : (out.govTxt || ""), govLines: out.checks.length ? govLines(out) : [], metrics, g }
 }
 export function exportBar(box, getOut, S) {
   box.textContent = ""
@@ -407,6 +425,8 @@ export function exportBar(box, getOut, S) {
   box.append(h, g, el("p", "dz-copy", `© ${AUTHOR} · ${L("cap waktu ditambahkan saat ekspor", "timestamp added on export")} (DD/MM/YYYY - HH:MM)`))
 }
 function kvRows(kv) { return kv.map(([a, b, u, d]) => [a, typeof b === "number" ? nf(b, d ?? 3) : String(b ?? ""), u || ""]) }
+// lebar kolom (%) tabel kombinasi PDF: kode, nama, rumus, faktor D, [gaya…], jumlah cek, UR, pemeriksaan kritis
+const cmbW = (n) => { const fx = [8, 12, 19, 6], tl = [6, 6, 15], nF = n - 7, rem = 100 - 72; return nF > 0 ? [...fx, ...Array(nF).fill(rem / nF), ...tl] : [...fx, ...tl].map((x) => x * 100 / 72) }
 function pdfSections(o, imgs, prefix = "") {
   const sec = []
   let n = 1
@@ -416,7 +436,8 @@ function pdfSections(o, imgs, prefix = "") {
   ;(o.steps || []).forEach((st, i) => sec.push({ h: i === 0 ? H(L("Lembar perhitungan", "Calculation sheet")) : "", note: st.h, table: { cols: [L("Besaran", "Quantity"), L("Rumus", "Formula"), L("Substitusi", "Substitution"), L("Hasil", "Result")], rows: st.rows, w: [24, 32, 28, 16], align: ["l", "l", "l", "r"], fs: 6.9 } }))
   for (const t of o.tables) sec.push({ h: H(t.title), note: t.note, table: { cols: t.cols, rows: t.rows.map((r) => (r.cells || r).map((c, j) => cellStr(c, t.dec && t.dec[j]))), align: t.align ? t.align.map((a) => (a === "r" ? "r" : "l")) : undefined } })
   ;(o.mtoExtra || []).concat(mtoTables(o.mto, o.mtoW)).forEach((t) => sec.push({ h: H(t.title), note: t.note, table: { cols: t.cols, rows: t.rows.map((r) => (r.cells || r).map((c, j) => cellStr(c, t.dec && t.dec[j]))), align: t.align, w: t.cols.length === 8 ? [4, 12, 28, 26, 8, 7, 7, 8] : undefined, fs: t.cols.length === 8 ? 6.6 : undefined } }))
-  if (o.checks.length) sec.push({ h: H(L("Pemeriksaan (rasio pemanfaatan UR = demand/kapasitas)", "Checks (utilisation ratio UR = demand/capacity)")), checks: o.checks.map((c) => ({ ...c, ...fmtCheck(c), item: `${c.item}`, note: c.note, ref: c.ref })) })
+  ;(o.cmbTables || []).forEach((t, i) => sec.push({ h: H(t.title), note: t.note, table: { cols: t.cols, rows: t.rows.map((r) => (r.cells || r).map((c, j) => cellStr(c, t.dec && t.dec[j]))), align: t.align, fs: i ? 6.0 : 6.9, w: t.kind ? cmbW(t.cols.length) : [22, 7, 28, 6, 11, 26] } }))
+  if (o.checks.length) sec.push({ h: H(L("Pemeriksaan (rasio pemanfaatan UR = demand/kapasitas)", "Checks (utilisation ratio UR = demand/capacity)")), checks: o.checks.map((c) => ({ ...c, ...fmtCheck(c), item: `${c.item}`, note: c.kind ? kindNote(c) : c.note, ref: c.ref })) })
   if (o.notes && o.notes.length) sec.push({ h: H(L("Catatan & batasan", "Notes & limitations")), text: o.notes })
   return sec.filter((s) => s.h !== "" || s.img)
 }
@@ -427,7 +448,7 @@ function xlsxFrom(o, S, now) {
   const P = S.project
   ;[[L("Proyek", "Project"), P.name], [L("Klien", "Client"), P.client], [L("No. dokumen", "Document no."), P.doc], ["Rev.", P.rev], [L("Dihitung", "Prepared"), P.eng], [L("Diperiksa", "Checked"), P.chk], [L("Tanggal", "Date"), stamp(now)], [L("Satuan", "Units"), rep.units]]
     .forEach(([a, b]) => sum.push([{ v: a, s: ST.lab }, { v: b || "–", s: ST.text }]))
-  sum.push([], [{ v: rep.banner || (rep.ok ? L("SEMUA PEMERIKSAAN OK", "ALL CHECKS OK") : L("ADA PEMERIKSAAN YANG TIDAK MEMENUHI", "SOME CHECKS NOT SATISFIED")), s: rep.banner ? ST.sec : rep.ok ? ST.ok : ST.bad }], [{ v: rep.gov, s: ST.text }], [])
+  sum.push([], [{ v: rep.banner || (rep.ok ? L("SEMUA PEMERIKSAAN OK", "ALL CHECKS OK") : L("ADA PEMERIKSAAN YANG TIDAK MEMENUHI", "SOME CHECKS NOT SATISFIED")), s: rep.banner ? ST.sec : rep.ok ? ST.ok : ST.bad }], [{ v: rep.gov, s: ST.text }], ...(rep.govLines || []).map((t) => [{ v: "• " + t, s: ST.text }]), [])
   sum.push([{ v: L("Ringkasan", "Summary"), s: ST.head }, { v: L("Nilai", "Value"), s: ST.head }])
   rep.metrics.forEach(([a, b]) => sum.push([{ v: a, s: ST.text }, { v: b, s: ST.text }]))
   sum.push([], cp)
@@ -444,11 +465,12 @@ function xlsxFrom(o, S, now) {
   }
   tabS.push(cp)
   const ck = [[{ v: L("Pemeriksaan desain", "Design checks"), s: ST.title }], [{ v: L("UR = demand / kapasitas (untuk syarat minimum: syarat / nilai). UR ≤ 1,0 memenuhi.", "UR = demand / capacity (for minimum requirements: required / provided). UR ≤ 1.0 passes."), s: ST.sub }], [],
-    ["#", L("Kelompok", "Group"), L("Pemeriksaan", "Check"), L("Acuan", "Reference"), "Demand", L("Kapasitas", "Capacity"), L("Satuan", "Unit"), "UR", "Status", L("Kombinasi/catatan", "Combination/note")].map((v) => ({ v, s: ST.head }))]
+    ["#", L("Kelompok", "Group"), L("Pemeriksaan", "Check"), L("Acuan", "Reference"), "Demand", L("Kapasitas", "Capacity"), L("Satuan", "Unit"), "UR", "Status", L("Jenis", "Type"), L("Kombinasi", "Combination"), L("Catatan", "Note")].map((v) => ({ v, s: ST.head }))]
   o.checks.forEach((c, i) => {
     const conv = isConv(c.unit), num = (x) => (typeof x === "number" ? { v: conv ? toDisp(c.unit, x) : x, s: c.d === 0 ? ST.n0 : c.d === 1 ? ST.n1 : c.d >= 3 ? ST.n3 : ST.n2 } : { v: String(x), s: ST.text })
     ck.push([{ v: i + 1, s: ST.n0 }, { v: c.grp, s: ST.text }, { v: c.item, s: ST.text }, { v: c.ref, s: ST.text }, c.mode === "bool" ? { v: c.ok ? "✓" : "✗", s: ST.text } : num(c.dem), c.mode === "bool" ? { v: "", s: ST.text } : num(c.cap),
-      { v: conv ? uName(c.unit) : c.unit, s: ST.text }, c.info ? { v: "–", s: ST.info } : { v: isFinite(c.ur) ? c.ur : "∞", s: ST.n3 }, { v: c.info ? "INFO" : c.ok ? "OK" : "NOT OK", s: c.info ? ST.info : c.ok ? ST.ok : ST.bad }, { v: c.note || "", s: ST.text }])
+      { v: conv ? uName(c.unit) : c.unit, s: ST.text }, c.info ? { v: "–", s: ST.info } : { v: isFinite(c.ur) ? c.ur : "∞", s: ST.n3 }, { v: c.info ? "INFO" : c.ok ? "OK" : "NOT OK", s: c.info ? ST.info : c.ok ? ST.ok : ST.bad },
+      { v: c.kind ? KSHORT()[c.kind] : "", s: ST.text }, { v: c.kind ? comboTxt(c, o.combos) : "", s: ST.text }, { v: c.note && c.note !== c.combo ? c.note : "", s: ST.text }])
   })
   ck.push([], cp)
   if (o.notes && o.notes.length) { ck.push([], [{ v: L("Catatan & batasan", "Notes & limitations"), s: ST.sec }]); o.notes.forEach((t) => ck.push([{ v: "• " + t, s: ST.sub }])) }
@@ -460,6 +482,15 @@ function xlsxFrom(o, S, now) {
     stS.push([])
   }
   stS.push(cp)
+  const cmbT = o.cmbTables || [], cmbS = [[{ v: L("Kombinasi beban — tak terfaktor (ASD) & terfaktor (LRFD)", "Load combinations — unfactored (ASD) & factored (LRFD)"), s: ST.title }], []]
+  for (const t of cmbT) {
+    cmbS.push([{ v: t.title, s: ST.sec }, ...t.cols.slice(1).map(() => ({ v: "", s: ST.sec }))])
+    cmbS.push(t.cols.map((c) => ({ v: c, s: ST.head })))
+    t.rows.forEach((r) => cmbS.push((r.cells || r).map((c, j) => (typeof c === "number" ? { v: c, s: (t.dec && t.dec[j]) === 0 ? ST.n0 : (t.dec && t.dec[j]) >= 3 ? ST.n3 : ST.n2 } : { v: c ?? "", s: (r.cls === "gov" && j === 0) ? ST.ok : ST.text }))))
+    if (t.note) cmbS.push([{ v: t.note, s: ST.sub }])
+    cmbS.push([])
+  }
+  cmbS.push(cp)
   const mtT = [...(o.mtoExtra || []), ...mtoTables(o.mto, o.mtoW)]
   const mtoSheet = (ts, title) => {
     const rows = [[{ v: title, s: ST.title }], [{ v: L("Kuantitas bersih dari geometri desain; total = bersih × (1 + susut %).", "Net quantities from the design geometry; total = net × (1 + waste %)."), s: ST.sub }], []]
@@ -480,7 +511,8 @@ function xlsxFrom(o, S, now) {
     { name: L("Masukan", "Inputs"), rows: kvS, widths: [46, 18, 14], head, foot },
     { name: L("Langkah perhitungan", "Calculation steps"), rows: stS, widths: [34, 46, 46, 22], head, foot },
     { name: L("Beban & hasil", "Loads & results"), rows: tabS, widths: Array.from({ length: wTab }, (_, i) => (i === 0 ? 16 : i === 1 ? 30 : 13)), head, foot },
-    { name: L("Pemeriksaan", "Checks"), rows: ck, widths: [5, 22, 56, 22, 12, 12, 9, 9, 10, 20], head, foot },
+    { name: L("Pemeriksaan", "Checks"), rows: ck, widths: [5, 22, 56, 22, 12, 12, 9, 9, 10, 14, 34, 20], head, foot },
+    ...(cmbT.length ? [{ name: L("Kombinasi", "Combinations"), rows: cmbS, widths: [16, 30, 40, 12, 12, 12, 12, 12, 12, 12, 10, 44], head, foot }] : []),
     ...(mtSum.length ? [{ name: L("MTO ringkasan", "MTO summary"), rows: mtoSheet(mtSum, L("Material Take-Off (MTO) — ringkasan", "Material Take-Off (MTO) — summary")), widths: [40, 14, 14, 16, 12, 12], head, foot }] : []),
     ...(mtDet.length ? [{ name: L("MTO rincian", "MTO detail"), rows: mtoSheet(mtDet, L("Material Take-Off (MTO) — rincian", "Material Take-Off (MTO) — breakdown")), widths: [6, 22, 52, 44, 12, 8, 9, 12], head, foot }] : []),
   ], { title: o.title, author: AUTHOR, rights: copyright(now) })

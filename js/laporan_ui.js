@@ -8,6 +8,7 @@ import { initUnits, hero, card, footer } from "./pj_ui.js"
 import { palette } from "./desain/draw.js"
 import { ico, MOD_ICO } from "./icons.js"
 import { W0, mtoKey } from "./desain/mto.js"
+import { governBy, comboTxt, KSHORT } from "./desain/kombinasi.js"
 
 const OPT = { mods: {}, detail: "full", img: true, soils: "used" }
 export function mountLaporan(box, ctx) {
@@ -85,10 +86,11 @@ function summaryOf(o) {
 }
 function compose(P, B) {
   const mods = B.mods.filter(({ m, out }) => out && OPT.mods[m.id] !== false)
-  const sum = { title: L("Ringkasan desain pondasi", "Foundation design summary"), cols: [L("Modul", "Module"), L("Tipe pondasi", "Foundation type"), L("Pemeriksaan", "Checks"), L("Menentukan", "Governing"), "UR", L("Penurunan", "Settlement"), "Status"],
-    rows: mods.map(({ m, out }) => { const g = govern(out.checks), bad = out.checks.filter((c) => !c.ok && !c.info).length, n = out.checks.filter((c) => !c.info).length
-      return { cells: [short(m.title()), out.fdType === "deep" ? L("Dalam (tiang)", "Deep (piles)") : L("Dangkal", "Shallow"), `${n - bad}/${n}`, g ? g.item : "–", g ? fmtCheck(g).urTxt : "–", out.settle && out.settle.s != null ? `${nf(out.settle.s, 1)} / ${nf(out.settle.allow, 0)} mm` : "–", bad ? "NOT OK" : "OK"], cls: bad ? "bad" : "" } }),
-    align: ["l", "l", "r", "l", "r", "r", "l"] }
+  const gTxt = (out, k) => { const G = governBy(out.checks, out.combos)[k]; if (!G.g) return "–"; const ct = comboTxt(G.g, out.combos, false); return `${G.g.item} · UR ${fmtCheck(G.g).urTxt}${ct ? " · " + ct : ""}` }
+  const sum = { title: L("Ringkasan desain pondasi — penentu tak terfaktor (ASD) & terfaktor (LRFD)", "Foundation design summary — governing unfactored (ASD) & factored (LRFD)"), cols: [L("Modul", "Module"), L("Tipe pondasi", "Foundation type"), L("Pemeriksaan", "Checks"), L("Penentu tak terfaktor (ASD / layan)", "Governing unfactored (ASD / service)"), L("Penentu terfaktor (LRFD / kuat)", "Governing factored (LRFD / strength)"), L("Penurunan", "Settlement"), "Status"],
+    rows: mods.map(({ m, out }) => { const bad = out.checks.filter((c) => !c.ok && !c.info).length, n = out.checks.filter((c) => !c.info).length
+      return { cells: [short(m.title()), out.fdType === "deep" ? L("Dalam (tiang)", "Deep (piles)") : L("Dangkal", "Shallow"), `${n - bad}/${n}`, gTxt(out, "ASD"), gTxt(out, "LRFD"), out.settle && out.settle.s != null ? `${nf(out.settle.s, 1)} / ${nf(out.settle.allow, 0)} mm` : "–", bad ? "NOT OK" : "OK"], cls: bad ? "bad" : "" } }),
+    align: ["l", "l", "r", "l", "l", "r", "l"], note: L("Penentu = pemeriksaan dengan UR terbesar pada jenis kriterianya, beserta kode kombinasinya (A… tak terfaktor, U… terfaktor). Rumus tiap kombinasi ada di bab modul (Rincian kombinasi).", "Governing = check with the largest UR in its criteria type, with its combination code (A… unfactored, U… factored). Each combination formula is in the module chapter (Combination breakdown).") }
   const sumOut = { title: "", metrics: [], checks: [], kv: [], tables: [sum], steps: [], notes: [], drawings: [] }
   // bab data tanah: ringkasan bank (bila > 1 titik) + lembar data tiap titik (yang dipakai / semua)
   const pts = B.soil.pts.filter((x) => OPT.soils === "all" || B.soil.used.has(x.so.id)), multi = P.soils.length > 1
@@ -125,5 +127,6 @@ function compose(P, B) {
     steps: [...pts.flatMap((x) => x.out.steps.map((t) => (multi ? { ...t, h: `${x.so.name} · ${t.h}` } : t))), ...B.seis.out.steps, ...mods.flatMap(({ out }) => out.steps || [])],
     notes: [L("Laporan ini disusun otomatis dari data proyek (tab Tanah, Gempa, Desain, Penurunan) pada saat ekspor. Verifikasi oleh engineer yang berwenang tetap diperlukan.", "This report is compiled automatically from the project data (Soil, Seismic, Design, Settlement tabs) at export time. Verification by a responsible engineer is still required.")],
     drawings: [], chapters, combos: [], cases: {}, ok, g, mto: mtoAgg, mtoW: W, mtoExtra: [perMod],
+    cmbTables: mods.flatMap(({ m, out }) => (out.cmbTables || []).map((t) => ({ ...t, kind: undefined, title: `${short(m.title())} · ${t.title}` }))),
   }
 }

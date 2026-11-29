@@ -226,7 +226,7 @@ export function run(s, ctx) {
     }
     mto.notes.push(MTO_NOTE(), L("Tiang: panjang sesuai masukan (helical = kedalaman helix terbawah + 0,5 m kepala); sepatu tiang, pelat penutup dan sambungan las tiang belum termasuk.", "Piles: length as entered (helical = lead helix depth + 0.5 m head); pile shoes, cover plates and pile splices are not included."))
   }
-  return { mto, file: R.isH ? "Tiang_Helical" : "Tiang_Pipa", title: R.isH ? L("Desain Tiang Helical & Sambungan Pile Cap", "Helical Pile & Pile-Cap Connection Design") : L("Desain Tiang Pipa Baja & Sambungan Pile Cap", "Steel Pipe Pile & Pile-Cap Connection Design"),
+  return { mto, nSup: 1, cmbNote: L("Gaya = beban kombinasi di pusat pile cap (masukan pengguna, tanpa berat cap); P tekan +.", "Forces = combined loads at the pile-cap centre (user input, excluding cap weight); P compression +."), file: R.isH ? "Tiang_Helical" : "Tiang_Pipa", title: R.isH ? L("Desain Tiang Helical & Sambungan Pile Cap", "Helical Pile & Pile-Cap Connection Design") : L("Desain Tiang Pipa Baja & Sambungan Pile Cap", "Steel Pipe Pile & Pile-Cap Connection Design"),
     sub: `${pileTxt} · ${I.nx}×${I.ny} · ${I.conn === "fixed" ? L("kepala jepit, beton isi bertulang", "fixed head, reinforced infill") : L("kepala sendi", "pinned head")}`, refs: codes + " · SNI 1727:2020 · SNI 1726:2019",
     metrics, checks: R.checks, kv, tables, notes, drawings, cases, combos, R, settle, fdType: "deep", steps: [...pileSteps(I, R), ...(axS ? [{ h: `${L("Kapasitas aksial dari data tanah", "Axial capacity from soil data")} — ${AXIAL_METHOD()[s.ameth]}`, rows: [
       [L("Kepala / ujung tiang", "Pile head / tip"), "z0 = zh ; zt = zh + L", `${nf(s.zHead, 2)} + ${nf(s.L, 2)}`, `${nf(axS.tip.z, 2)} m`],

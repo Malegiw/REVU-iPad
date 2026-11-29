@@ -404,7 +404,7 @@ export function run(s, ctx) {
     }
     mto.notes.push(MTO_NOTE(), L("Power pole: cross-arm, isolator, kawat konduktor dan perlengkapan listrik tidak termasuk. Tiang = panjang tertanam + stub hs; angkur pipa = tertanam + aE + 0,15 m.", "Power pole: cross-arms, insulators, conductors and electrical hardware are excluded. Pile = embedded length + stub hs; pipe anchor = embedded + aE + 0.15 m."))
   }
-  return { mto, file: "Pondasi_Power_Pole", title: L("Desain Pondasi Power Pole (Tiang & Guy Wire)", "Power Pole Foundation Design (Pile & Guy Wire)"),
+  return { mto, nSup: 1, cmbNote: L("Gaya = reaksi kombinasi pole di acuan kepala tiang / muka tanah (sebelum pembagian ke guy); P tekan +.", "Forces = combined pole reactions at the pile-head / grade reference (before sharing to guys); P compression +."), file: "Pondasi_Power_Pole", title: L("Desain Pondasi Power Pole (Tiang & Guy Wire)", "Power Pole Foundation Design (Pile & Guy Wire)"),
     sub: `${s.ptype ? "Type " + s.ptype + " · " : ""}${FN[s.fn]} · H ${nf(H, 2)} m · ${pipeTxt}${guy.on ? " · " + GT[s.gType] : ""}`, refs: codes + " · SNI 1727:2020",
     metrics, checks: R.checks, kv, tables, notes, drawings, cases, combos, R, settle: null, fdType: "deep", flow, draw,
     steps: poleSteps(s, w, pc, R, { isH, ax, axS, guy, gw, an, tmm, Lp, Dmm }) }
