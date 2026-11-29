@@ -299,6 +299,40 @@ export async function run({ check }) {
     truthy("goal post 2 tingkat: dua balok dianalisis", new Set(r4.R.beamRows.map((r) => r.tier)).size === 2)
     const r5 = runM(mPs, { kind: "stanchion", aL: 0, aR: 0, fdType: "deep" })
     truthy("stanchion di atas pile cap (pondasi dalam): ada cek tiang", r5.fdType === "deep" && r5.checks.some((c) => /tiang|pile/i.test(c.grp)))
+    // ---- las sambungan: kelompok las (metode elastis), batas logam dasar, cincin pipa, CJP
+    const sH = psu.secOf("H150"), pH = psu.props(sH), Wg = psu.weldGroup(sH, pH, "all"), hwW = 150 - 20 - 22, liW = (150 - 7) / 2 - 11
+    near("kelompok las H150 keliling: Lw = 2bf + 4((bf − tw)/2 − r) + 2(d − 2tf − 2r)", Wg.Lw, 2 * 150 + 4 * liW + 2 * hwW, 1e-12)
+    near("kelompok las H150: Ix = Σl·y² (sayap) + 2·hw³/12 (badan)", Wg.Ix, 2 * 150 * 75 ** 2 + 4 * liW * 65 ** 2 + 2 * hwW ** 3 / 12, 1e-12)
+    const wBig = psu.weldCheck(Wg, { N: 0, Vs: 0, Vw: 0, Ms: 5, Mw: 0, T: 0 }, { type: "fillet", w: 6, FEXX: 483, Fu: 5000, Fy: 250 })
+    near("las sudut: fn sayap luar = Ms·(d/2)/Ix ; φRn = 0,75·0,6·FEXX·0,707·w", wBig.fr / wBig.cap, 5e6 * 75 / Wg.Ix / (0.75 * 0.6 * 483 * 0.707 * 6), 1e-12)
+    const wBm = psu.weldCheck(Wg, { N: 0, Vs: 20, Vw: 0, Ms: 0, Mw: 0, T: 0 }, { type: "fillet", w: 6, FEXX: 483, Fu: 410, Fy: 250 })
+    near("las badan dua sisi: w,ef = Fu·tw/(2·0,707·FEXX) (pecah geser logam dasar J4.2)", wBm.capW, 0.75 * 0.6 * 410 * pH.tw / 2, 1e-12)
+    near("las badan saja memikul geser: fw = Vs/(2·hw)", wBm.fweb, 20000 / (2 * hwW), 1e-12)
+    const sP = psu.secOf("P8S"), pP = psu.props(sP), Wr = psu.weldGroup(sP, pP), Rr = 219.1 / 2, wr = psu.weldCheck(Wr, { N: 10, Vs: 0, Vw: 0, Ms: 10, Mw: 0, T: 0 }, { type: "fillet", w: 6, FEXX: 483, Fu: 5000, Fy: 250 })
+    near("las cincin pipa: fn = N/(2πR) + M·R/(πR³)", wr.fn, 1e4 / (2 * Math.PI * Rr) + 1e7 * Rr / (Math.PI * Rr ** 3), 1e-12)
+    const wc = psu.weldCheck(Wg, { N: 10, Vs: 20, Vw: 0, Ms: 5, Mw: 1, T: 0 }, { type: "cjp", Fy: 250, p: pH })
+    near("las CJP = logam dasar: f = N/A + Ms/Sx + Mw/Sy ≤ 0,9Fy", wc.fn, 1e4 / pH.A + 5e6 / pH.Sx + 1e6 / pH.Sy, 1e-12)
+    truthy("las sudut minimum Tabel J2.4: t ≤ 6 → 3, ≤ 13 → 5, ≤ 19 → 6, > 19 → 8", psu.minFillet(6) === 3 && psu.minFillet(9) === 5 && psu.minFillet(16) === 6 && psu.minFillet(25) === 8)
+    // ---- gaya di sambungan: stanchion kepala T (vertikal & arah pipa), goal post (geser arah Y)
+    const sT = mkF("stanchion", { aL: 0.6, aR: 0.6, pipes: [{ x: 0.5 }] }), vT = psu.caseVectors(sT.M, sT.G, { V: { n: [{ x: 0.5, z: 3, fz: -10 }], y: [] }, Y: { n: [], y: [{ x: 0.5, z: 3, fy: 4 }] } }, sT.fr)
+    const jo = vT.lay.jt, jV = vT.vec.V.slice(jo, jo + 15), jY = vT.vec.Y.slice(jo, jo + 15)
+    near("sambungan stanchion: momen ujung kolom = P·x (10 × 0,5)", Math.abs(jV[2]), 5, 1e-9)
+    truthy("sambungan stanchion: lengan kanan V = P, M = P·x; lengan kiri 0", Math.abs(Math.abs(jV[11]) - 10) < 1e-9 && Math.abs(Math.abs(jV[12]) - 5) < 1e-9 && Math.abs(jV[7]) < 1e-9)
+    truthy("sambungan stanchion arah pipa: Vy = F, torsi kolom T = F·x, momen lemah lengan = F·x", Math.abs(jY[3] - 4) < 1e-12 && Math.abs(jY[4] - 2) < 1e-12 && Math.abs(jY[13] - 4) < 1e-12 && Math.abs(Math.abs(jY[14]) - 2) < 1e-12 && Math.abs(jY[8]) < 1e-12)
+    const gY = mkF("goalpost", { pipes: [{ x: 0 }] }), vGY = psu.caseVectors(gY.M, gY.G, { Y: { n: [], y: [{ x: 0, z: 3, fy: 6 }] } }, gY.fr), jg = gY.M.joints.findIndex((j) => j.ci === 0), oG = vGY.lay.jt + 15 * jg
+    truthy("sambungan goal post arah pipa: geser balok di muka kolom = F/2, kolom menerima F/2", Math.abs(vGY.vec.Y[oG + 13] - 3) < 1e-12 && Math.abs(vGY.vec.Y[oG + 3] - 3) < 1e-12 && Math.abs(vGY.vec.Y[oG + 8]) < 1e-12)
+    // ---- modul: stanchion berbalok, jumlah pipa, jarak bersih, las
+    const stS = { ...mPs.defaults(), pipes: mPs.defaults().pipes.map((p) => ({ ...p })) }; stS.kind = "stanchion"; mPs.form(stS, () => {}).find((x) => x.id === "geo").fields.find((f) => f.k === "kind").on(stS, "stanchion")
+    truthy("pilih stanchion: kepala T dengan balok 0,4 m kiri/kanan, pipa disusun merata", stS.head === "T" && stS.aL === 0.4 && stS.aR === 0.4 && Math.abs(stS.pipes[0].x + 0.2) < 1e-12 && Math.abs(stS.pipes[1].x - 0.2) < 1e-12)
+    const r6 = mPs.run(stS, mctx), bad6 = r6.checks.filter((c) => !c.ok && !c.info)
+    truthy("stanchion kepala T default: balok dicek, las balok–kolom & base plate ada, semua OK", r6.R.wB && r6.checks.some((c) => /Las balok–kolom/.test(c.item)) && r6.checks.some((c) => /base plate/.test(c.item) && /Las/.test(c.grp)) && !bad6.length, bad6.map((c) => c.item).join("; "))
+    const st3p = { ...mPs.defaults(), pipes: mPs.defaults().pipes.map((p) => ({ ...p })) }; mPs.setPipeCount(st3p, 4)
+    truthy("jumlah pipa 4 pada goal post S 1,6: x = −0,6 / −0,2 / 0,2 / 0,6", st3p.pipes.length === 4 && [-0.6, -0.2, 0.2, 0.6].every((x, i) => Math.abs(st3p.pipes[i].x - x) < 1e-12))
+    const fNone = mPs.form({ ...mPs.defaults(), kind: "stanchion", head: "none" }, () => {}).find((x) => x.id === "pipes").fields.find((f) => f.k === "nP")
+    truthy("stanchion tanpa balok: pilihan jumlah pipa hanya 1", Object.keys(fNone.opts).join() === "1")
+    const r7 = runM(mPs, { pipes: [mPs.pipeRow("8", -0.1), mPs.pipeRow("6", 0.1)] })
+    truthy("jarak bersih pipa < 25 mm → tidak OK", r7.checks.some((c) => /Jarak bersih/.test(c.item) && !c.ok))
+    truthy("goal post sendi: las balok di atas kolom (momen ujung kolom ≈ 0)", runM(mPs, { conn: "pinned" }).R.weldGroups.some((w) => w.det === "top" && Math.abs(w.w.f.Ms) < 1e-6))
   }
 
   // ---- pedestal: luas sesuai bentuk, tulangan minimum ρmin·Ag (0,5 %), heksagon

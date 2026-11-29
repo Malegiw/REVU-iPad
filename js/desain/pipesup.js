@@ -134,6 +134,17 @@ export function pipeLoads(p) {
   return { ws, wi, wo, wt, De, PD: (ws + wi) * p.L, PDo: wo * p.L, PDt: wt * p.L }
 }
 
+// lengan kepala stanchion efektif menurut tipe kepala: T = dua sisi (aL, aR), L = satu sisi kanan (aR), none = pipa langsung di atas pelat kolom
+export function armsOf(s) {
+  if (s.kind !== "stanchion" || s.head === "none") return { aL: 0, aR: 0 }
+  return s.head === "L" ? { aL: 0, aR: Math.max(s.aR || 0, 0) } : { aL: Math.max(s.aL || 0, 0), aR: Math.max(s.aR || 0, 0) }
+}
+// batas posisi x pipa pada balok/lengan (tingkat sama); stanchion tanpa lengan → x = 0
+export function pipeRange(s) {
+  if (s.kind === "goalpost") return [-s.S / 2 - (s.ov || 0), s.S / 2 + (s.ov || 0)]
+  const a = armsOf(s); return [-a.aL, a.aR]
+}
+
 // ---------------------------------------------------------------- model rangka
 // G: { kind: stanchion|goalpost, H, H1, tiers, S, ov, aL, aR, zb (dasar jepit; 0 atau −Lf), col: {sec, p}, beam: {sec, p}, colAxis (x|y), conn (rigid|pinned), base (fixed|pinned), pipes }
 const uniqSort = (a) => [...new Set(a.map((v) => Math.round(v * 1e6) / 1e6))].sort((x, y) => x - y)
@@ -172,15 +183,24 @@ export function buildModel(G) {
   }).filter((b) => !b.none)
   const supports = {}
   cols.forEach((c) => { supports[c.base] = [true, true, G.base !== "pinned"] })
-  return { nodes, elems, cols, beams, supports, levels, xs }
+  // sambungan balok–kolom (untuk las): nodal kolom pada balok; elemen kolom di bawahnya (detail balok di atas kolom) dan elemen balok kiri/kanan (detail ujung balok di muka kolom)
+  const joints = []
+  beams.forEach((b) => cols.forEach((c, ci) => {
+    const nid = c.ids.find((id) => b.ids.includes(id)); if (nid == null) return
+    const eCol = c.el.find((q) => elems[q].j === nid), eL = b.el.find((q) => elems[q].j === nid), eR = b.el.find((q) => elems[q].i === nid)
+    joints.push({ ci, tier: b.tier, nid, x: c.x, z: b.z, top: nid === c.ids[c.ids.length - 1], eCol, eL, eR })
+  }))
+  return { nodes, elems, cols, beams, supports, levels, xs, joints }
 }
 
 // ---------------------------------------------------------------- kasus beban → vektor (dasar kolom + gaya ujung elemen + lendutan + momen balok arah Y)
-// vektor kasus: [5·nCol dasar] [6·nE gaya ujung] [2·nN ux,uz] [nCol δy puncak] [nCol torsi] [Σ nodal balok: momen arah Y]
+// vektor kasus: [5·nCol dasar] [6·nE gaya ujung] [2·nN ux,uz] [nCol δy puncak] [nCol torsi] [Σ nodal balok: momen arah Y] [15·nJ gaya sambungan]
+const JT = 15
 export function layout(M) {
   const nC = M.cols.length, nE = M.elems.length, nN = M.nodes.length, nB = M.beams.reduce((a, b) => a + b.ids.length, 0)
   const o = { base: 0, ef: 5 * nC, disp: 5 * nC + 6 * nE, dy: 5 * nC + 6 * nE + 2 * nN, tor: 5 * nC + 6 * nE + 2 * nN + nC, my: 5 * nC + 6 * nE + 2 * nN + 2 * nC }
-  o.n = o.my + nB
+  o.jt = o.my + nB                                        // per sambungan: atas [N, V, M, Vy, T] · kiri [N, V, M, Vy, My] · kanan [N, V, M, Vy, My]
+  o.n = o.jt + JT * (M.joints || []).length
   return o
 }
 export function caseVectors(M, G, loads, fr) {
@@ -216,7 +236,27 @@ export function caseVectors(M, G, loads, fr) {
         if (Math.abs(b.z - q.z) < 1e-6 && q.col == null) b.xs.forEach((x, k) => { v[off + k] += beamMy(colX, x, q.x, q.fy) })
         off += b.ids.length
       }
+      // sambungan balok–kolom: geser arah Y, torsi kolom (stanchion), momen lemah balok di muka kolom (per sisi)
+      ;(M.joints || []).forEach((jt, j) => {
+        if (Math.abs(jt.z - q.z) > 1e-6 || q.col != null) return
+        const o = lay.jt + JT * j, c = jt.x, F = q.fy
+        if (colX.length === 1) {
+          v[o + 3] += F; v[o + 4] += F * (q.x - c)
+          if (q.x < c - 1e-9) { v[o + 8] += F; v[o + 9] += -F * (c - q.x) }
+          if (q.x > c + 1e-9) { v[o + 13] += F; v[o + 14] += -F * (q.x - c) }
+        } else {
+          const r = (q.x - colX[0]) / (colX[1] - colX[0]); v[o + 3] += F * (jt.ci ? r : 1 - r)
+          const my = beamMy(colX, c, q.x, F); v[o + 8] += beamVy(colX, c - 1e-9, q.x, F); v[o + 9] += my; v[o + 13] += beamVy(colX, c + 1e-9, q.x, F); v[o + 14] += my
+        }
+      })
     }
+    // gaya bidang rangka di sambungan dari gaya ujung elemen (lokal: N, V, M)
+    ;(M.joints || []).forEach((jt, j) => {
+      const o = lay.jt + JT * j
+      if (jt.eCol != null) for (let a = 0; a < 3; a++) v[o + a] = ef[jt.eCol][3 + a]
+      if (jt.eL != null) for (let a = 0; a < 3; a++) v[o + 5 + a] = ef[jt.eL][3 + a]
+      if (jt.eR != null) for (let a = 0; a < 3; a++) v[o + 10 + a] = ef[jt.eR][a]
+    })
     out[k] = v
   }
   return { vec: out, lay }
@@ -227,6 +267,12 @@ export function beamMy(colX, x, xp, F) {
   if (colX.length === 1) { const c = colX[0]; return (xp - c) * (x - c) >= 0 && Math.abs(x - c) <= Math.abs(xp - c) ? -F * (Math.abs(xp - c) - Math.abs(x - c)) : 0 }
   const [a, b] = colX, S = b - a, Ra = F * (b - xp) / S, Rb = F * (xp - a) / S
   return (x > a ? Ra * (x - a) : 0) + (x > b ? Rb * (x - b) : 0) - (x > xp ? F * (x - xp) : 0)
+}
+// geser arah Y balok di titik x (= dMy/dx) akibat gaya F di xp; dipakai untuk geser las ujung balok di muka kolom (x = kolom ± ε)
+export function beamVy(colX, x, xp, F) {
+  if (colX.length === 1) { const c = colX[0]; return (xp - c) * (x - c) > 0 && Math.abs(x - c) <= Math.abs(xp - c) ? F * Math.sign(x - c) : 0 }
+  const [a, b] = colX, S = b - a, Ra = F * (b - xp) / S, Rb = F * (xp - a) / S
+  return (x > a ? Ra : 0) + (x > b ? Rb : 0) - (x > xp ? F : 0)
 }
 function nearest(M, x, z) { let bi = 0, bd = Infinity; M.nodes.forEach((n, i) => { const dd = (n.x - x) ** 2 + (n.z - z) ** 2; if (dd < bd) { bd = dd; bi = i } }); return bi }
 
@@ -332,6 +378,80 @@ export function basePlate(bp, colP, colAxis, v) {
 }
 export { ANCHOR }
 
+// ---------------------------------------------------------------- las sambungan — AISC 360-16 §J2, metode elastis garis las (AISC Manual Bag. 8)
+// Kelompok las di ujung batang yang dipotong pada sambungan. I/WF: "all" = las sudut keliling (sayap sisi luar + sisi dalam, badan dua sisi),
+// "web" = badan dua sisi saja (sambungan geser); pipa = cincin keliling. Sumbu lokal: y searah tinggi profil (momen sumbu kuat Ms → tegangan ∝ y),
+// x searah lebar sayap (Mw → ∝ x). Tiap garis membawa tebal logam dasar t dan jumlah las pada pelat itu (2 = dua sisi) untuk batas pecah geser
+// logam dasar (J4.2): w,ef = min(w, Fu·t/(n·0,707·FEXX)).
+export const minFillet = (t) => (t <= 6 ? 3 : t <= 13 ? 5 : t <= 19 ? 6 : 8)             // AISC Tabel J2.4 (tebal bagian tertipis)
+export function weldGroup(sec, p, mode = "all") {
+  if (p.kind === "pipe") { const R = sec.D / 2; return { ring: true, R, t: p.t, Lw: 2 * Math.PI * R, Ix: Math.PI * R ** 3, Iy: Math.PI * R ** 3, Ip: 2 * Math.PI * R ** 3, Lweb: Math.PI * R, mode: "ring" } }
+  const { d, bf } = sec, tw = p.tw, tf = p.tf, r = sec.r || 0, hw = Math.max(d - 2 * sec.tf - 2 * r, 10), li = (bf - sec.tw) / 2 - r
+  const lines = []                                        // [x0, y0, x1, y1, t logam dasar, jumlah las pada pelat]
+  if (mode !== "web") for (const sy of [1, -1]) {
+    lines.push([-bf / 2, sy * d / 2, bf / 2, sy * d / 2, tf, 2])
+    if (li > 1) for (const sx of [1, -1]) lines.push([sx * (sec.tw / 2 + r), sy * (d / 2 - sec.tf), sx * bf / 2, sy * (d / 2 - sec.tf), tf, 2])
+  }
+  for (const sx of [1, -1]) lines.push([sx * sec.tw / 2, -hw / 2, sx * sec.tw / 2, hw / 2, tw, 2])
+  let Lw = 0, Ix = 0, Iy = 0
+  for (const [x0, y0, x1, y1] of lines) { const l = Math.hypot(x1 - x0, y1 - y0), xc = (x0 + x1) / 2, yc = (y0 + y1) / 2; Lw += l; Ix += l * (yc * yc + (y1 - y0) ** 2 / 12); Iy += l * (xc * xc + (x1 - x0) ** 2 / 12) }
+  return { ring: false, lines, Lw, Ix, Iy, Ip: Ix + Iy, Lweb: 2 * hw, hw, tw, tf, mode }
+}
+// f: { N, Vs, Vw, Ms, Mw, T } (kN, kN·m; Vs sejajar badan, Vw sejajar sayap, T torsi sumbu batang) — nilai mutlak di titik kritis (kelompok simetris ganda).
+// o: { type: fillet|cjp, w (mm), FEXX, Fu, Fy, p (sifat penampang) }. Las sudut: gaya per panjang (N/mm) ≤ φ·0,6FEXX·0,707·w,ef (φ 0,75, tanpa kenaikan arah).
+// CJP: kekuatan = logam dasar penampang (Tabel J2.5): normal ≤ 0,9Fy, geser ≤ 1,0·0,6Fy (badan) / 0,9·0,6Fy (sayap).
+export function weldCheck(Wg, f, o) {
+  const N = Math.abs(f.N) * 1e3, Vs = Math.abs(f.Vs) * 1e3, Vw = Math.abs(f.Vw) * 1e3, Ms = Math.abs(f.Ms) * 1e6, Mw = Math.abs(f.Mw) * 1e6, T = Math.abs(f.T || 0) * 1e6
+  if (o.type === "cjp") {
+    const p = o.p, cn = 0.9 * o.Fy, cv = 0.6 * o.Fy
+    if (p.kind === "pipe") { const fn = N / p.A + Math.hypot(Ms, Mw) / p.S, fv = 2 * Math.hypot(Vs, Vw) / p.A + T / (2 * p.S); return { fn, fv, cn, cv, ur: Math.max(fn / cn, fv / cv) } }
+    const fn = N / p.A + Ms / p.Sx + Mw / p.Sy, fvs = Vs / (p.d * p.tw), fvw = Vw / (2 * p.bf * p.tf) + T * p.tf / p.J
+    return { fn, fv: Math.max(fvs, fvw), fvs, fvw, cn, cv, ur: Math.max(fn / cn, fvs / cv, fvw / (0.9 * cv)) }
+  }
+  const phiR = (t, nS) => 0.75 * 0.6 * o.FEXX * 0.707 * Math.min(o.w, o.Fu * t / (nS * 0.707 * o.FEXX)), cap0 = 0.75 * 0.6 * o.FEXX * 0.707 * o.w
+  if (Wg.ring) {
+    const fn = N / Wg.Lw + Math.hypot(Ms, Mw) * Wg.R / Wg.Ix, fv = Math.hypot(Vs, Vw) / (Math.PI * Wg.R) + T * Wg.R / Wg.Ip, fr = Math.hypot(fn, fv), cap = phiR(Wg.t, 1)
+    return { fn, fv, fr, cap, cap0, ur: fr / cap, wEff: cap / (0.75 * 0.6 * o.FEXX * 0.707) }
+  }
+  let best = null
+  for (const l of Wg.lines) for (const [x, y] of [[l[0], l[1]], [l[2], l[3]]]) {
+    const fn = N / Wg.Lw + Ms * Math.abs(y) / Wg.Ix + Mw * Math.abs(x) / Wg.Iy, fvx = Vw / Wg.Lw + T * Math.abs(y) / Wg.Ip, fvy = Vs / Wg.Lw + T * Math.abs(x) / Wg.Ip
+    const fr = Math.sqrt(fn * fn + fvx * fvx + fvy * fvy), cap = phiR(l[4], l[5]), ur = fr / cap
+    if (!best || ur > best.ur) best = { fn, fv: Math.hypot(fvx, fvy), fvx, fvy, fr, cap, ur, x, y }
+  }
+  const fweb = Vs / Wg.Lweb, capW = phiR(Wg.tw, 2), urWeb = fweb / capW
+  return { ...best, cap0, fweb, capW, urWeb, ur: Math.max(best.ur, urWeb), wEff: best.cap / (0.75 * 0.6 * o.FEXX * 0.707) }
+}
+// semua sambungan las (LRFD): balok–kolom per tingkat & sisi, kolom–base plate (kolom di atas pedestal). Detail: "top" = balok menerus di atas kolom, ujung kolom
+// dilas keliling ke sayap bawah balok / cap plate; "side" = ujung balok dilas keliling ke muka kolom. Sambungan sendi tingkat atas → "top" (momen ujung kolom = 0).
+export function analyzeWelds(I, M, G, lay, lrfd) {
+  const mainT = (p) => (p.kind === "pipe" ? p.t : p.tf), cp = G.col.p, bp = G.beam.p, colIn = cp.kind === "pipe" || G.colAxis !== "y"
+  const dB = bp.kind === "pipe" ? G.beam.sec.D : G.beam.sec.d
+  const wo = { type: I.wType === "cjp" ? "cjp" : "fillet", w: I.wS || 6, FEXX: I.FEXX || 483, Fu: I.Fu || 410, Fy: I.Fy }
+  const colF = (N, Vin, Min, Vy, Mx, T) => (colIn ? { N, Vs: Vin, Ms: Min, Vw: Vy, Mw: Mx, T } : { N, Vs: Vy, Ms: Mx, Vw: Vin, Mw: Min, T })
+  const items = []
+  ;(M.joints || []).forEach((jt, j) => {
+    const o = lay.jt + JT * j
+    const det = jt.top && jt.tier === 1 && (G.conn === "pinned" || I.jDet !== "side") ? "top" : "side"
+    if (det === "top") items.push({ kind: "bc", det, tier: jt.tier, ci: jt.ci, side: 0, sec: G.col.sec, p: cp, Wg: weldGroup(G.col.sec, cp, "all"), tThin: Math.min(mainT(cp), mainT(bp)),
+      f: (v) => colF(v[o], v[o + 1], v[o + 2], v[o + 3], Math.abs(v[o + 3]) * dB / 1000, v[o + 4]) })
+    else for (const [side, e, a] of [[-1, jt.eL, 5], [1, jt.eR, 10]]) {
+      if (e == null) continue
+      const tFace = cp.kind === "pipe" ? cp.t : colIn ? cp.tf : cp.tw
+      items.push({ kind: "bc", det, tier: jt.tier, ci: jt.ci, side, sec: G.beam.sec, p: bp, Wg: weldGroup(G.beam.sec, bp, G.conn === "pinned" ? "web" : "all"), tThin: Math.min(mainT(bp), tFace),
+        f: (v) => ({ N: v[o + a], Vs: v[o + a + 1], Ms: v[o + a + 2], Vw: v[o + a + 3], Mw: v[o + a + 4], T: 0 }) })
+    }
+  })
+  if (I.fdn !== "pile") M.cols.forEach((_, ci) => items.push({ kind: "bp", det: "base", tier: 0, ci, side: 0, sec: G.col.sec, p: cp, Wg: weldGroup(G.col.sec, cp, "all"), tThin: Math.min(mainT(cp), I.bpT || 20), fillet: true,
+    f: (v) => colF(v[5 * ci], v[5 * ci + 1], v[5 * ci + 4], v[5 * ci + 2], v[5 * ci + 3], v[lay.tor + ci] || 0) }))
+  items.forEach((it) => {
+    const opt = it.kind === "bp" ? { ...wo, type: "fillet", w: I.wSb || 6 } : wo
+    it.opt = opt
+    lrfd.forEach((c) => { const f = it.f(c.vec), r = weldCheck(it.Wg, f, { ...opt, p: it.p }); if (!it.w || r.ur > it.w.r.ur) it.w = { c, f, r } })
+  })
+  return { items: items.filter((it) => it.w), wo, dB }
+}
+
 // ---------------------------------------------------------------- analisis lengkap: batang, lendutan, base plate / kaki tiang
 // o: { I, M, G, lay, combos, pile? ({ pm, ax }) }
 export function analyzeSupport(o) {
@@ -400,7 +520,23 @@ export function analyzeSupport(o) {
   if (hasB && lenOv > 0) checks.push(chk(gD, L(`Lendutan ujung kantilever / overhang ≤ 2L/${nf(I.limB, 0)}`, `Cantilever / overhang tip deflection ≤ 2L/${nf(I.limB, 0)}`), L("kriteria proyek", "project criteria"), dmax.cant, 2 * lenOv * 1000 / I.limB, "mm", { note: dC.cant || "", d: 1 }))
   checks.push(chk(gD, L(`Drift puncak arah X (bidang rangka) ≤ H/${nf(I.limD, 0)}`, `Top drift X (frame plane) ≤ H/${nf(I.limD, 0)}`), L("kriteria proyek", "project criteria"), dmax.dx, Hd * 1000 / I.limD, "mm", { note: dC.dx || "", d: 1 }))
   checks.push(chk(gD, L(`Drift puncak arah Y (sepanjang pipa, kantilever) ≤ H/${nf(I.limD, 0)}`, `Top drift Y (along pipes, cantilever) ≤ H/${nf(I.limD, 0)}`), L("kriteria proyek", "project criteria"), dmax.dy, Hd * 1000 / I.limD, "mm", { note: dC.dy || "", d: 1 }))
-  const res = { checks, warn, capC, capB, Kin, Kout, colRows, beamRows, wC, wCV, wB, wBV, wT, dmax, dC, Hc }
+  // ---- las sambungan (LRFD)
+  const WD = analyzeWelds(I, M, G, lay, lrfd), gW = L("Las sambungan (LRFD, AISC 360 §J2)", "Welded connections (LRFD, AISC 360 §J2)")
+  const DET = { top: L("ujung kolom dilas keliling ke sayap bawah balok / cap plate", "column end welded all round to the beam bottom flange / cap plate"), side: G.conn === "pinned" ? L("badan ujung balok dilas ke muka kolom (geser)", "beam end web welded to the column face (shear)") : L("ujung balok dilas keliling ke muka kolom", "beam end welded all round to the column face"), base: L("kolom dilas keliling ke base plate", "column welded all round to the base plate") }
+  const groups = new Map()
+  WD.items.forEach((it) => { const k = `${it.kind}|${it.tier}|${it.det}`; if (!groups.has(k) || it.w.r.ur > groups.get(k).w.r.ur) groups.set(k, it) })
+  const wTxt = (it) => (it.opt.type === "cjp" ? L("CJP = logam dasar", "CJP = base metal") : `${L("las sudut", "fillet")} w ${nf(it.opt.w, 0)} mm`)
+  const minDone = new Set()
+  for (const it of groups.values()) {
+    const nm = it.kind === "bp" ? L("Las kolom–base plate", "Column–base plate weld") : `${L("Las balok–kolom", "Beam–column weld")}${M.beams.length > 1 ? " " + L("tingkat", "tier") + " " + it.tier : ""}`
+    if (it.opt.type === "fillet" && !minDone.has(it.kind + it.opt.w + it.tThin)) {
+      minDone.add(it.kind + it.opt.w + it.tThin)
+      checks.push(chk(gW, L(`${nm}: ukuran las sudut w ≥ minimum (tebal tertipis ${nf(it.tThin, 1)} mm)`, `${nm}: fillet size w ≥ minimum (thinner part ${nf(it.tThin, 1)} mm)`), "AISC 360-16 Tabel J2.4", it.opt.w, minFillet(it.tThin), "mm", { mode: "ge", d: 0 }))
+    }
+    checks.push(chk(gW, L(`${nm} — ${DET[it.det]} (${wTxt(it)}${it.opt.type === "cjp" ? "" : ", metode elastis"})`, `${nm} — ${DET[it.det]} (${wTxt(it)}${it.opt.type === "cjp" ? "" : ", elastic method"})`), it.opt.type === "cjp" ? "AISC 360-16 Tabel J2.5" : "AISC 360-16 §J2.4, J4.2", it.w.r.ur, 1, "", { note: `${it.w.c.id}${M.cols.length > 1 ? " · K" + (it.ci + 1) : ""}`, d: 3 }))
+  }
+  const wW = WD.items.reduce((a, b) => (!a || b.w.r.ur > a.w.r.ur ? b : a), null)
+  const res = { checks, warn, capC, capB, Kin, Kout, colRows, beamRows, wC, wCV, wB, wBV, wT, dmax, dC, Hc, welds: WD, weldGroups: [...groups.values()], wW, DET }
   // ---- base plate & baut angkur (kolom di atas pedestal)
   if (I.fdn !== "pile") {
     let w = null
