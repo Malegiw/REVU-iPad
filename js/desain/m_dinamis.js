@@ -7,6 +7,7 @@ import { dynSteps } from "./steps.js"
 import { footFrom } from "./settle.js"
 import { DEEP0, fdSection, qaFor, qaNote, isDeep, deepBundle, shallowSettle, groupStiffness, pileLayout, effPile, autoCap, singlePile, flowDeep, flowShallow, flowStep, maxLoad, soilSection } from "./deep.js"
 import { avgOver } from "./soil.js"
+import { mtoBag, mtoFooting, pileOf, MTO_NOTE } from "./mto.js"
 
 export const id = "dinamis"
 export const icon = "⚙️"
@@ -139,6 +140,10 @@ export function run(s, ctx) {
       capTitle: L("Blok mesin (pile cap)", "Machine block (pile cap)"), cap: `${nf(I.Bx, 2)} × ${nf(I.By, 2)} × ${nf(I.H, 2)} m`, capSub: L(`ukuran dari kriteria dinamis; s = ${nf(I.psx, 2)} m, ce = ${nf(I.pce, 2)} m; kekakuan tiang kz ${nf(pkS.kz, 0)} kN/m`, `size from dynamic criteria; s = ${nf(I.psx, 2)} m, ce = ${nf(I.pce, 2)} m; pile stiffness kz ${nf(pkS.kz, 0)} kN/m`),
       rebar: `X ${out.r.reinf.x.bot.txt} · Y ${out.r.reinf.y.bot.txt}`, rebarSub: L("semua muka (ACI 351.3R)", "all faces (ACI 351.3R)"), checks: out.checks, settle })
     : flowShallow({ q: qs, P: ml.P, M: ml.M, cP: ml.cP, loadSub, A: out.r.geo.A, size: `${nf(I.Bx, 2)} × ${nf(I.By, 2)} × ${nf(I.H, 2)} m`, auto: false, sizeNote: L("ukuran blok dari kriteria dinamis", "block size from dynamic criteria"), rebar: `X ${out.r.reinf.x.bot.txt} · Y ${out.r.reinf.y.bot.txt}`, rebarSub: L("ukuran blok dari kriteria dinamis (ACI 351.3R)", "block size from dynamic criteria (ACI 351.3R)"), checks: out.checks, settle })
-  return { file: "Pondasi_" + pre.replace(/\s+/g, ""), title: `${L("Desain Pondasi Dinamis", "Dynamic Foundation Design")} — ${pre}`, sub: `${deep ? L("Pondasi tiang · ", "Piled · ") : ""}${nf(I.rpm, 0)} rpm · ${L("blok", "block")} ${nf(I.Bx, 2)} × ${nf(I.By, 2)} × ${nf(I.H, 2)} m`, refs: codes, metrics, checks: out.checks, kv, tables: tables.filter(Boolean), notes,
+  // ---- MTO: blok beton (+ tiang)
+  const mto = mtoBag()
+  mtoFooting(mto, out.m, out.r, { fc: I.fc, name: L("Blok pondasi mesin", "Machine foundation block"), pile: deep ? pileOf(I) : null })
+  mto.notes.push(MTO_NOTE(), L("Blok mesin: tulangan atas & bawah dari desain lentur; tulangan kulit sisi blok (ACI 351.3R) dan baut angkur mesin belum termasuk.", "Machine block: top & bottom bars from the flexural design; side skin bars (ACI 351.3R) and machine anchor bolts are not included."))
+  return { mto, file: "Pondasi_" + pre.replace(/\s+/g, ""), title: `${L("Desain Pondasi Dinamis", "Dynamic Foundation Design")} — ${pre}`, sub: `${deep ? L("Pondasi tiang · ", "Piled · ") : ""}${nf(I.rpm, 0)} rpm · ${L("blok", "block")} ${nf(I.Bx, 2)} × ${nf(I.By, 2)} × ${nf(I.H, 2)} m`, refs: codes, metrics, checks: out.checks, kv, tables: tables.filter(Boolean), notes,
     drawings, cases, combos, out: { ...out, Dy }, settle, fdType: deep ? "deep" : "shallow", flow, steps: [flowStep(flow), ...(!deep && qs && qs.r ? [{ h: L("Daya dukung izin dari data tanah", "Allowable bearing from soil data"), rows: qs.r.rows }] : []), ...dynSteps(I, Dy, out), ...(deep ? DB.steps : [])] }
 }

@@ -11,6 +11,8 @@ import { skPileSection, skPileSoil, skPileGroup, skPileConn } from "./sketch.js"
 import { pileAxial, pileLayers, AXIAL_METHOD, typeName, fillName, settleGroup, nsfModel } from "./soil.js"
 import { settleOf, settleTable, soilFields, soilBadge } from "./deep.js"
 import { E_STEEL, pipeCapacity } from "./steel.js"
+import { mtoBag, mtoFooting, pileMto, barKgM, MTO_NOTE } from "./mto.js"
+import { planPoly } from "./footing.js"
 
 export const id = "tiang"
 export const icon = "📍"
@@ -208,7 +210,23 @@ export function run(s, ctx) {
     L("Batas: tanpa analisis p-y nonlinear, penurunan kelompok, gesek negatif, pancang (driveability), dan likuefaksi. Verifikasi dengan uji beban (PDA/statik) sesuai SNI 8460:2017.", "Limits: no nonlinear p-y, group settlement, downdrag, driveability or liquefaction. Verify with load tests (PDA/static) per SNI 8460:2017."),
     ...R.warn,
   ]
-  return { file: R.isH ? "Tiang_Helical" : "Tiang_Pipa", title: R.isH ? L("Desain Tiang Helical & Sambungan Pile Cap", "Helical Pile & Pile-Cap Connection Design") : L("Desain Tiang Pipa Baja & Sambungan Pile Cap", "Steel Pipe Pile & Pile-Cap Connection Design"),
+  // ---- MTO: pile cap (beton, tulangan, lantai kerja, bekisting, galian) + tiang + beton isi & dowel kepala tiang
+  const mto = mtoBag()
+  {
+    const poly = planPoly("rect", R.Bc, R.Lc), mC = { shape: "rect", B: R.Bc, L: R.Lc, t: I.hc, Df: I.hc + (I.hs || 0), peds: [] }
+    mtoFooting(mto, mC, { geo: { poly, A: R.Bc * R.Lc }, reinf: { x: { bot: R.capd.bx }, y: { bot: R.capd.by } } }, { fc: I.fcc, name: L("Pile cap", "Pile cap") })
+    const Lpile = R.isH ? I.zTip + 0.5 : I.L
+    pileMto(mto, R.isH ? { kind: "helical", ds: I.ds, ts: I.ts, L: Lpile, helices: I.helices } : { kind: "pipe", D: I.D, t: I.t, L: I.L }, R.n)
+    if (I.conn === "fixed" && !R.isH) {
+      const Di = (I.D - 2 * I.t) / 1000, Lp = I.Lp / 1000, dcap = Math.max(I.hc - I.emb / 1000 - 0.075, 0), Ld = Lp + dcap + (I.hook ? 12 * I.dbd / 1000 : 0)
+      mto.add("conc", `${L("Beton isi kepala tiang", "Pile-head infill concrete")} fc' ${nf(I.fcp, 0)} MPa`, `Ø${nf(Di * 1000, 0)} × ${nf(Lp, 2)} m × ${R.n}`, Math.PI / 4 * Di * Di * Lp * R.n, "m³", { n: R.n })
+      mto.add("rebar", `${L("Dowel kepala tiang", "Pile-head dowels")} D${I.dbd}`, `${I.nd} × ${R.n} ${L("btg", "bars")} × ${nf(Ld, 2)} m`, barKgM(I.dbd) * I.nd * R.n * Ld, "kg", { n: I.nd * R.n, db: I.dbd })
+      const Dsp = Math.max(Di - 0.1, 0.1), nsp = Math.ceil(Ld / 0.15) + 1
+      mto.add("rebar", `${L("Sengkang dowel", "Dowel ties")} D10`, `@150 mm · Ø${nf(Dsp * 1000, 0)} mm × ${nsp} × ${R.n}`, barKgM(10) * Math.PI * Dsp * nsp * R.n, "kg", { db: 10 })
+    }
+    mto.notes.push(MTO_NOTE(), L("Tiang: panjang sesuai masukan (helical = kedalaman helix terbawah + 0,5 m kepala); sepatu tiang, pelat penutup dan sambungan las tiang belum termasuk.", "Piles: length as entered (helical = lead helix depth + 0.5 m head); pile shoes, cover plates and pile splices are not included."))
+  }
+  return { mto, file: R.isH ? "Tiang_Helical" : "Tiang_Pipa", title: R.isH ? L("Desain Tiang Helical & Sambungan Pile Cap", "Helical Pile & Pile-Cap Connection Design") : L("Desain Tiang Pipa Baja & Sambungan Pile Cap", "Steel Pipe Pile & Pile-Cap Connection Design"),
     sub: `${pileTxt} · ${I.nx}×${I.ny} · ${I.conn === "fixed" ? L("kepala jepit, beton isi bertulang", "fixed head, reinforced infill") : L("kepala sendi", "pinned head")}`, refs: codes + " · SNI 1727:2020 · SNI 1726:2019",
     metrics, checks: R.checks, kv, tables, notes, drawings, cases, combos, R, settle, fdType: "deep", steps: [...pileSteps(I, R), ...(axS ? [{ h: `${L("Kapasitas aksial dari data tanah", "Axial capacity from soil data")} — ${AXIAL_METHOD()[s.ameth]}`, rows: [
       [L("Kepala / ujung tiang", "Pile head / tip"), "z0 = zh ; zt = zh + L", `${nf(s.zHead, 2)} + ${nf(s.L, 2)}`, `${nf(axS.tip.z, 2)} m`],

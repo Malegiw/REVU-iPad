@@ -10,6 +10,7 @@ import { DEEP0, fdSection, qaFor, qaNote, isDeep, deepBundle, shallowSettle, eff
 import { palette, vesselDraw, footingPlan, pmChart } from "./draw.js"
 import { skVessel, skVesselFound } from "./sketch.js"
 import { vesselSteps } from "./steps.js"
+import { mtoBag, mtoFooting, pileOf, MTO_NOTE } from "./mto.js"
 
 export const id = "vessel"
 export const icon = "⚗️"
@@ -186,7 +187,11 @@ export function run(s, ctx) {
       rebar: `X ${r0.reinf.x.bot.txt} · Y ${r0.reinf.y.bot.txt}`, rebarSub: L("tulangan bawah pile cap", "pile cap bottom bars"), checks: out.checks, settle })
     : flowShallow({ q: qs, P: ml.P, M: ml.M, cP: ml.cP, loadSub, A: r0.geo.A * out.res.length, gov: sizing ? sizing[0].gov : "", size: I.kind === "v" && I.fShape === "oct" ? `${L("oktagon", "octagon")} ${nf(I.B, 2)} m × t ${nf(I.t, 2)} m` : `${nf(I.B, 2)} × ${nf(I.Lf, 2)} × ${nf(I.t, 2)} m${out.res.length > 1 ? " ×2" : ""}`, auto: !!sizing,
       rebar: `X ${r0.reinf.x.bot.txt} · Y ${r0.reinf.y.bot.txt}`, rebarSub: `d = ${nf(r0.d, 0)} mm`, checks: out.checks, settle })
-  return { file: "Pondasi_" + nm.replace(/\s+/g, ""), title: `${L("Desain Pondasi", "Foundation Design")} ${nm}`, sub: (deep ? `${L("Pondasi tiang", "Piled")} · ` : "") + (I.kind === "v" ? `Ø${nf(I.D, 2)} × ${nf(I.H, 2)} m · ${L("pedestal", "pedestal")} ${PED_NAME()[I.pedShape] || I.pedShape} ${I.nBars} D${I.dbP} · ${L("telapak", "footing")} ${I.fShape}` : `Ø${nf(I.D, 2)} × ${nf(I.Ltt, 2)} m T/T · Ls ${nf(I.Ls, 2)} m · ${I.fType === "comb" ? L("telapak gabungan", "combined footing") : L("telapak terpisah", "isolated footings")}`),
+  // ---- MTO
+  const mto = mtoBag()
+  out.res.forEach(({ m, r }) => mtoFooting(mto, m, r, { fc: I.fc, nBars: I.nBars, dbP: I.dbP, pedName: I.kind === "v" ? L("Pedestal", "Pedestal") : L("Pedestal saddle", "Saddle pedestal"), bolts: { n: I.nb, d: I.bd, L: I.hef / 1000 + 0.2, grade: ANCHOR[I.bg] ? ANCHOR[I.bg].nm : "" }, pile: deep ? pileOf(I) : null }))
+  mto.notes.push(MTO_NOTE(), L("Baut angkur: panjang = hef + 200 mm (tonjolan di atas beton).", "Anchor bolts: length = hef + 200 mm (projection above concrete)."))
+  return { mto, file: "Pondasi_" + nm.replace(/\s+/g, ""), title: `${L("Desain Pondasi", "Foundation Design")} ${nm}`, sub: (deep ? `${L("Pondasi tiang", "Piled")} · ` : "") + (I.kind === "v" ? `Ø${nf(I.D, 2)} × ${nf(I.H, 2)} m · ${L("pedestal", "pedestal")} ${PED_NAME()[I.pedShape] || I.pedShape} ${I.nBars} D${I.dbP} · ${L("telapak", "footing")} ${I.fShape}` : `Ø${nf(I.D, 2)} × ${nf(I.Ltt, 2)} m T/T · Ls ${nf(I.Ls, 2)} m · ${I.fType === "comb" ? L("telapak gabungan", "combined footing") : L("telapak terpisah", "isolated footings")}`),
     refs: codes, metrics, checks: out.checks, kv, tables, notes: [...notes, deep ? L("Pondasi dalam: telapak menjadi pile cap kaku; reaksi tiang Pi = P/n ± M·x/Σx²; kapasitas dari data tanah; cap didesain dengan reaksi tiang sebagai beban titik (§13.4.2.5).", "Deep foundation: the footing acts as a rigid pile cap; pile reactions Pi = P/n ± M·x/Σx²; capacity from the soil data; cap designed with pile reactions as point loads (§13.4.2.5).") : qaNote(qs)],
     drawings, cases, combos, out, settle, fdType: deep ? "deep" : "shallow", flow, steps: [flowStep(flow), ...(deep ? [] : qs && qs.r ? [{ h: L("Daya dukung izin dari data tanah", "Allowable bearing from soil data"), rows: qs.r.rows }] : []), ...vesselSteps(I, meta, out), ...(deep ? DB.steps : [])] }
 }

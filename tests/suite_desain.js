@@ -23,6 +23,9 @@ import * as mPole from "../js/desain/m_pole.js"
 import * as po from "../js/desain/pole.js"
 import * as mPs from "../js/desain/m_pipesup.js"
 import * as psu from "../js/desain/pipesup.js"
+import * as mt from "../js/desain/mto.js"
+import * as mTiang from "../js/desain/m_tiang.js"
+import { planPoly as fPoly, pedArea as fPedA } from "../js/desain/footing.js"
 import { hashText, sentences, stageTexts } from "../js/voice.js"
 import * as sim from "../js/simpan.js"
 
@@ -333,6 +336,40 @@ export async function run({ check }) {
     const r7 = runM(mPs, { pipes: [mPs.pipeRow("8", -0.1), mPs.pipeRow("6", 0.1)] })
     truthy("jarak bersih pipa < 25 mm → tidak OK", r7.checks.some((c) => /Jarak bersih/.test(c.item) && !c.ok))
     truthy("goal post sendi: las balok di atas kolom (momen ujung kolom ≈ 0)", runM(mPs, { conn: "pinned" }).R.weldGroups.some((w) => w.det === "top" && Math.abs(w.w.f.Ms) < 1e-6))
+  }
+
+  // ---- MTO (material take-off): berat satuan, lapis tulangan, telapak + pedestal, susut, semua modul
+  {
+    near("MTO: berat tulangan D16 = 7850·π/4·0,016² = 1,578 kg/m", mt.barKgM(16), 7850 * Math.PI / 4 * 0.016 ** 2, 1e-12)
+    near("MTO: berat pipa 8\" STD = 7850·π·(D − t)·t = 42,55 kg/m", mt.pipeKgM(219.1, 8.18), 42.55, 2e-3)
+    const ly = mt.layerLen(fPoly("rect", 2, 3), "x", 0.2, 0.075, 0)
+    truthy("MTO: lapis tulangan arah X pada 2 × 3 m, s 200, selimut 75 → 15 batang × 1,85 m", ly.n === 15 && Math.abs(ly.len - 15 * 1.85) < 1e-9)
+    const bag = mt.mtoBag(), mF = { shape: "rect", B: 2, L: 2, t: 0.5, Df: 1.2, peds: [{ x: 0, y: 0, shape: "rect", bx: 0.6, by: 0.6, h: 1.0 }] }
+    const rF = { geo: { poly: fPoly("rect", 2, 2), A: 4 }, reinf: { x: { bot: { db: 16, s: 200, txt: "D16-200" } }, y: { bot: { db: 16, s: 200, txt: "D16-200" } } }, pedRes: [] }
+    mt.mtoFooting(bag, mF, rF, { fc: 30, nBars: 8, dbP: 19, bolts: { n: 4, d: 20, L: 0.6 } })
+    const q = (re) => bag.items.filter((i) => re.test(i.item)).reduce((a, i) => a + i.qty, 0)
+    near("MTO telapak: beton = B·L·t = 2 × 2 × 0,5", q(/^Telapak/), 2, 1e-12)
+    near("MTO pedestal: beton = 0,6 × 0,6 × 1,0", q(/^Pedestal/), 0.36, 1e-12)
+    near("MTO lantai kerja: (A + P·0,1 + π·0,1²) × 0,05", q(/Lantai kerja|Lean/), (4 + 8 * 0.1 + Math.PI * 0.01) * 0.05, 1e-12)
+    near("MTO tulangan telapak: 10 btg × (2 − 0,15 + 2·12·0,016) × 1,578 × 2 arah", q(/Tulangan telapak|Bars footing/), 2 * 10 * (1.85 + 2 * 0.192) * mt.barKgM(16), 1e-9)
+    near("MTO tulangan pedestal: 8 × (h + t − 0,125 + 12db) × berat D19", q(/Tulangan pedestal|Pedestal bars/), 8 * (1.0 + 0.5 - 0.125 + 0.228) * mt.barKgM(19), 1e-9)
+    near("MTO baut angkur: 4 × 0,6 m × berat M20", q(/Baut angkur|Anchor bolts/), 4 * 0.6 * mt.barKgM(20), 1e-12)
+    near("MTO galian: (A + P·0,3 + π·0,3²) × (Df + 0,05)", q(/^Galian|^Excavation/), (4 + 8 * 0.3 + Math.PI * 0.09) * 1.25, 1e-12)
+    const tot = mt.mtoTotals(bag.items, { ...mt.W0, c: 10 }).find((x) => x.grp === "conc")
+    near("MTO susut: total beton = bersih × (1 + 10 %)", tot.gross, 2.36 * 1.1, 1e-12)
+    const wb = mt.mtoBag(); mt.weldMto(wb, "uji", 1000, 6, 2)
+    near("MTO las sudut: logam las = L·w²/2·7850 (2 × 1 m, w 6)", wb.items.find((i) => i.unit === "kg").qty, 2 * 1000 * 18 * 1e-9 * 7850, 1e-12)
+    const tbs = mt.mtoTables(bag, mt.W0)
+    truthy("MTO: tabel ringkasan + rincian, tulangan per diameter D16 & D19", tbs.length === 2 && tbs[0].rows.some((r) => /D16/.test(r[0])) && tbs[0].rows.some((r) => /D19/.test(r[0])))
+    for (const [nm, M, o] of [["vessel", mVessel, {}], ["trafo", mTrafo, {}], ["tangki", mTangki, {}], ["dinamis", mDinamis, {}], ["tiang", mTiang, {}], ["pole", mPole, {}], ["pipe support", mPs, {}], ["vessel dalam", mVessel, { fdType: "deep" }], ["pipe support kaki tiang", mPs, { fdn: "pile", colSec: "P8S" }]]) {
+      const out = runM(M, o), k = mt.mtoKey(out.mto)
+      truthy(`MTO modul ${nm}: ada item & kuantitas utama > 0`, out.mto && out.mto.items.length > 3 && (k.conc > 0 || k.steel > 0))
+    }
+    const ov = runM(mVessel, {}), rv = ov.out.res[0], mv = rv.m
+    near("MTO vessel: beton telapak = luas denah × t (dari hasil desain)", ov.mto.items.find((i) => /^Telapak/.test(i.item)).qty, rv.r.geo.A * mv.t, 1e-12)
+    near("MTO vessel: beton pedestal = Ag oktagon × hp", ov.mto.items.find((i) => /^Pedestal/.test(i.item)).qty, mv.peds.reduce((a, p) => a + fPedA(p) * p.h, 0), 1e-12)
+    const op = runM(mPole, {})
+    near("MTO pole: berat pole = 7850·π(Dp − tp)tp·Lpole", op.mto.items.find((i) => i.grp === "steel").qty, mt.pipeKgM(219.1, 8.18) * mPole.defaults().Lpole, 1e-9)
   }
 
   // ---- pedestal: luas sesuai bentuk, tulangan minimum ρmin·Ag (0,5 %), heksagon
