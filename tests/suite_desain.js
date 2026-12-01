@@ -26,6 +26,7 @@ import * as psu from "../js/desain/pipesup.js"
 import * as mt from "../js/desain/mto.js"
 import * as mTiang from "../js/desain/m_tiang.js"
 import * as kb from "../js/desain/kombinasi.js"
+import * as sar from "../js/desain/saran.js"
 import { planPoly as fPoly, pedArea as fPedA } from "../js/desain/footing.js"
 import { hashText, sentences, stageTexts } from "../js/voice.js"
 import * as sim from "../js/simpan.js"
@@ -419,6 +420,23 @@ export async function run({ check }) {
     const stP = { ...mVessel.defaults(), rbAuto: { bx: { db: 16, s: 275 }, by: { db: 16, s: 275 }, tx: { db: 16, s: 450 }, ty: null } }
     mVessel.form(stP, () => {}).flatMap((x) => x.fields || []).find((f) => f.k === "rbMan").on(stP, "man")
     truthy("beralih ke manual: isian diisi dari hasil otomatis (D16-275, atas 450, atas Y tanpa)", stP.bxD === 16 && stP.bxS === 275 && stP.txS === 450 && stP.tyS === 0)
+  }
+
+  // ---- saran perbaikan power pole: cari inputan yang membuat semua pemeriksaan memenuhi
+  {
+    truthy("saran: katalog pipa urut berat (kg/m naik)", sar.PIPES.every((p, i) => !i || sar.kgm(...p) >= sar.kgm(...sar.PIPES[i - 1]) - 1e-9))
+    const sP = { ...mPole.defaults(), hs: 1, Lpole: mPole.defaults().Lpole + mPole.defaults().hs - 1 }
+    const sg = await mPole.suggest(sP, mctx, () => {})
+    truthy("saran pole: penyebab untuk tiap pemeriksaan gagal (lateral, H1-1, las CJP)", sg.base.nBad > 0 && sg.causes.length === sg.base.nBad && sg.causes.every((c) => c.why) && sg.causes.some((c) => /Lateral/.test(c.item)))
+    const best = sg.options.find((o) => o.best)
+    truthy("saran pole: ada opsi ★ yang lulus semua, OD pole = tiang (las CJP)", best && best.ok && best.changes.D === best.changes.Dp && best.changes.t === best.changes.tp)
+    const after = runM(mPole, { ...sP, ...best.changes })
+    truthy("saran pole: setelah diterapkan semua pemeriksaan OK", after.checks.every((c) => c.ok || c.info), after.checks.filter((c) => !c.ok && !c.info).map((c) => c.item).join("; "))
+    const sec = sg.options.find((o) => o.id === "sec")
+    truthy("saran pole: profil (mutu tetap) = pipa teringan yang lulus — profil satu tingkat lebih ringan masih gagal", sec && sec.ok && (() => { const i = sar.PIPES.findIndex(([D, t]) => D === sec.changes.D && t === sec.changes.t), [D0, t0] = sar.PIPES[i - 1]; return D0 === sP.D && t0 === sP.t || runM(mPole, { ...sP, D: D0, t: t0, Dp: D0, tp: t0 }).checks.some((c) => !c.ok && !c.info) })())
+    truthy("saran pole: memperpanjang tiang saja ditandai tidak cukup (tiang panjang)", sg.options.some((o) => o.id === "len0" && !o.ok && o.partial))
+    const ok0 = await mPole.suggest({ ...sP, ...best.changes }, mctx, () => {})
+    truthy("saran pole: desain yang sudah OK tidak menghasilkan opsi", ok0.base.ok && !ok0.options.length)
   }
 
   // ---- pedestal: luas sesuai bentuk, tulangan minimum ρmin·Ag (0,5 %), heksagon

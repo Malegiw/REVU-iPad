@@ -353,3 +353,21 @@ table.dz-res tr:hover td { background: color-mix(in srgb, var(--accent) 7%, tran
 table.dz-res tr.gov td { background: color-mix(in srgb, var(--gold) 18%, transparent); font-weight: 700; }
 table.dz-cmb td.dz-gv { font-weight: 800; white-space: nowrap; }
 .dz-gk:hover, .dz-gk:focus-visible { border-color: var(--accent); }
+
+/* saran perbaikan */
+.dz-sug { border-left-color: var(--dz-bad); }
+.dz-sug-why { margin: 4px 0 10px; padding-left: 18px; display: grid; gap: 6px; }
+.dz-sug-why li b { display: block; font-size: .86rem; }
+.dz-sug-why li span { color: var(--muted); font-size: .8rem; line-height: 1.4; }
+.dz-sug-go { width: 100%; }
+.dz-sug-list { display: grid; gap: 8px; margin-top: 4px; }
+.dz-sugopt { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; background: var(--field); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.dz-sugopt.best { border-color: var(--dz-ok); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dz-ok) 25%, transparent); }
+.dz-sugopt.part { opacity: .86; }
+.dz-sugt { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dz-sugch { display: grid; gap: 2px; margin: 4px 0; font-size: .82rem; }
+.dz-sugch div { display: flex; gap: 6px; flex-wrap: wrap; } .dz-sugch span { color: var(--muted); } .dz-sugch span::after { content: ":"; }
+.dz-sugr { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 150px; }
+.dz-sugr small { color: var(--muted); font-size: .76rem; }
+.dz-sugr .dz-btn { min-height: 40px; padding: 0 16px; }
+@media (max-width: 640px) { .dz-sugopt { grid-template-columns: 1fr; } .dz-sugr { align-items: stretch; } }
