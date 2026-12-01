@@ -11,6 +11,7 @@ import { soilFields, soilBadge } from "./deep.js"
 import { WIRES, GUY_WIRES, wireOf, guyOf, applyPreset, poleH, wireSets, spans, poleCases, guyGeom, pileModel, analyzePole, stubCases, poleReact, toGround, TF, FT, KG } from "./pole.js"
 import { skPole, skSpan, skGuy, skPoleSoil, poleElevation, polePlan } from "./pole_draw.js"
 import { mtoBag, pileMto, steelMember, weldMto, pipeKgM, MTO_NOTE } from "./mto.js"
+import { poleSuggest } from "./saran.js"
 
 export const id = "pole"
 export const icon = "pole"
@@ -217,6 +218,8 @@ export function form(s) {
 const o2 = (R) => R.pileD
 // ---------------------------------------------------------------- hitung
 const F = (v, d = 1) => `${nf(toDisp("F", v), d)} ${uName("F")}`, Mo = (v, d = 1) => `${nf(toDisp("M", v), d)} ${uName("M")}`, Qk = (v, d = 1) => `${nf(toDisp("Q", v), d)} ${uName("Q")}`, m = (v, d = 2) => `${nf(v, d)} m`
+// saran perbaikan (dipanggil dari halaman hasil bila ada pemeriksaan gagal): variasi profil, mutu, panjang, stub & span
+export const suggest = (s, ctx, onProg) => poleSuggest(s, ctx, run, onProg)
 export function run(s, ctx) {
   const w = ctx.wind, isH = s.type === "helical"
   lastWind = w

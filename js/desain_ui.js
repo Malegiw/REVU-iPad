@@ -15,6 +15,7 @@ import { ico, MOD_ICO } from "./icons.js"
 import { QA_METHOD } from "./desain/soil.js"
 import { saveButton } from "./simpan.js"
 import { W0, WLAB, mtoTables, mtoKey } from "./desain/mto.js"
+import { whyOf } from "./desain/saran.js"
 
 export const MODS = [tiang, tangki, vessel, dinamis, trafo, pole, pipesup]
 const CMB0 = () => ({ en: {}, fx: {}, ortho: false, wp: 0.5 })
@@ -302,10 +303,10 @@ function page(root, S, mod) {
   tools.append(nav, tr)
   root.append(head, status, tools, projBox, formBox, cmbWrap, resBox, expBox, footer())
 
-  let last = null, timer = 0, onlyBad = false, drawIx = 0, kindF = "all", cmbOpen = false
+  let last = null, timer = 0, onlyBad = false, drawIx = 0, kindF = "all", cmbOpen = false, sugRes = null, sugBusy = false
   const ctx = () => designCtx(S, PJ, cmb, st)
   const changed = (structural) => {
-    saveState(S)
+    saveState(S); sugRes = null
     if (structural) drawForm()
     clearTimeout(timer); timer = setTimeout(() => compute(structural), structural ? 0 : 160)
   }
@@ -332,6 +333,45 @@ function page(root, S, mod) {
     comboGovMark(cmbBox, out)
     reveal(root)
   }
+  // saran perbaikan (modul dengan mod.suggest): penyebab tiap pemeriksaan gagal + opsi inputan yang dicari otomatis, bisa langsung diterapkan
+  function suggestCard(out) {
+    const bad = out.checks.filter((c) => !c.ok && !c.info), box = el("section", "dz-settle dz-sug dz-in")
+    const h = el("div", "dz-settle-h"); { const w = el("span", "dz-settle-ic"); w.append(ico("check")); h.append(w) }
+    const tx = el("div"); tx.append(el("b", null, L(`Saran perbaikan — ${bad.length} pemeriksaan tidak memenuhi`, `Fix suggestions — ${bad.length} checks not satisfied`)), el("span", "hint", L(" · penyebab & inputan yang disarankan", " · causes & suggested inputs")))
+    h.append(tx); box.append(h)
+    const ul = el("ul", "dz-sug-why")
+    bad.forEach((c) => { const li = el("li"); li.append(el("b", null, `${c.item} — UR ${fmtCheck(c).urTxt}`)); const w = whyOf(c); if (w) li.append(el("span", null, w)); ul.append(li) })
+    box.append(ul)
+    if (!sugRes) {
+      const b = el("button", "dz-btn dz-sug-go"); b.type = "button"
+      b.innerHTML = `<span class="ic">🔍</span><span><b>${L("Cari saran inputan", "Find suggested inputs")}</b><small>${L("menghitung ulang variasi profil, mutu, panjang, stub & span", "re-runs variations of section, grade, length, stub & span")}</small></span>`
+      const pg = el("p", "dz-note")
+      b.disabled = sugBusy
+      b.onclick = async () => {
+        sugBusy = true; b.disabled = true; pg.textContent = L("Menghitung…", "Computing…")
+        try { sugRes = await mod.suggest(st, ctx(), (n) => { pg.textContent = L(`Menghitung variasi ke-${n}…`, `Computing variant ${n}…`) }) } catch (e) { console.error(e); pg.textContent = e.message } finally { sugBusy = false }
+        if (sugRes && last) { renderResults(last); reveal(root); const n = resBox.querySelector(".dz-sug"); if (n) n.scrollIntoView({ behavior: "smooth", block: "start" }) }
+      }
+      box.append(b, pg)
+      return box
+    }
+    const list = el("div", "dz-sug-list")
+    if (!sugRes.options.length) list.append(el("p", "dz-note", L("Tidak ditemukan opsi otomatis — lihat penyebab di atas.", "No automatic option found — see the causes above.")))
+    sugRes.options.forEach((o) => {
+      const c = el("div", "dz-sugopt" + (o.ok ? " ok" : " part") + (o.best ? " best" : ""))
+      const l = el("div", "dz-sugl"), t = el("div", "dz-sugt"); t.append(el("b", null, o.title)); if (o.best) t.append(el("span", "dz-pill ok", L("★ disarankan", "★ suggested"))); l.append(t)
+      const rl = el("div", "dz-sugch"); o.rows.forEach(([a, v]) => { const r = el("div"); r.append(el("span", null, a), el("b", null, v)); rl.append(r) }); l.append(rl, el("small", "dz-gk-d", o.why))
+      const r = el("div", "dz-sugr")
+      r.append(el("span", "dz-pill " + (o.ok ? "ok" : "bad"), o.ok ? L("✓ semua OK", "✓ all OK") : L(`✕ masih ${o.nBad} gagal`, `✕ ${o.nBad} still fail`)), el("small", null, `UR ${L("maks", "max")} ${nf(o.urMax, 3)}`), el("small", null, `${L("baja", "steel")} ≈ ${nf(o.kg, 0)} kg${Math.abs(o.dKg) >= 0.5 ? ` (${o.dKg > 0 ? "+" : ""}${nf(o.dKg, 0)})` : ""}`))
+      const ap = el("button", "dz-btn" + (o.ok ? "" : " ghost"), o.ok ? L("Terapkan", "Apply") : L("Coba", "Try")); ap.type = "button"
+      ap.onclick = () => { Object.assign(st, o.changes); saveState(S); sugRes = null; drawForm(); compute(true); status.scrollIntoView({ behavior: "smooth", block: "start" }) }
+      r.append(ap); c.append(l, r); list.append(c)
+    })
+    box.append(list)
+    ;(sugRes.notes || []).forEach((n) => box.append(el("p", "dz-note", n)))
+    box.append(el("p", "dz-note", L(`${sugRes.runs} variasi dihitung ulang. Opsi diurutkan: lulus semua dulu, lalu berat baja terkecil. Setelah diterapkan, semua nilai tetap bisa diubah di formulir.`, `${sugRes.runs} variants re-computed. Options sorted: all-pass first, then least steel weight. After applying, every value can still be edited in the form.`)))
+    return box
+  }
   function renderResults(out) {
     resBox.textContent = ""
     const ok = out.checks.every((c) => c.ok || c.info), g = govern(out.checks), gf = g ? fmtCheck(g) : null
@@ -345,6 +385,7 @@ function page(root, S, mod) {
     status.classList.remove("flash"); void status.offsetWidth; status.classList.add("flash")
     resBox.append(el("h2", "dz-h2", L("Hasil desain", "Design results")))
     if (out.flow && out.flow.length) resBox.append(flowView(out.flow))
+    if (mod.suggest && out.checks.some((c) => !c.ok && !c.info)) resBox.append(suggestCard(out))
     if (out.checks.length && out.combos && out.combos.length) resBox.append(govCard(out, (k) => { kindF = k; renderResults(out); reveal(root); const n = resBox.querySelector(".dz-chkhead"); if (n) n.scrollIntoView({ behavior: "smooth", block: "start" }) }))
     // gambar + metrik
     const hero = el("div", "dz-hero2 dz-in")
