@@ -8,12 +8,15 @@ import { manBars, ldh } from "./rc.js"
 import { footFrom } from "./settle.js"
 import { rebarFields, rbOf, DEEP0, fdSection, qaFor, qaNote, isDeep, deepBundle, shallowSettle, effPile, autoCap, autoFoot, singlePile, flowDeep, flowShallow, flowStep, maxLoad, soilSection, pileLayout } from "./deep.js"
 import { palette, footingPlan, pmChart } from "./draw.js"
-import { planDraw, sectionT, sectionL, roofPlan, bmdDraw, secDraw, skGedung } from "./gedung_draw.js"
+import { planDraw, sectionT, sectionL, roofPlan, bmdDraw, secDraw } from "./gedung_draw.js"
+import { skGedung } from "./gedung_sketch.js"
 import { footingSteps } from "./steps.js"
 import { mtoBag, mtoFooting, pileOf, MTO_NOTE, barKgM, steelMember } from "./mto.js"
 import { gridEditor, memberEditor, eqEditor, openEditor } from "./gedung_ui.js"
 import { FLR, FLR_OPTS, archOf, archTables, archMto, archPlan, archElev, eqLoadPlan } from "./gedung_arch.js"
 import { gedungSuggest, gedungWhy, gedungHint } from "./gedung_saran.js"
+import { mepOf, mepChecks, mepTables, mepMto, mepSteps, mepPlan, acPlan, roofDrainPlan, LAMP_OPTS, ACU_OPTS } from "./gedung_mep.js"
+import { stairDesign, stairChecks, stairTable, stairSteps, stairDetail } from "./gedung_stair.js"
 
 export const id = "gedung"
 export const icon = "🏢"
@@ -40,11 +43,11 @@ export function defaults() {
     pur: "C150", purFy: 240, pSp: 1.2, pCont: false, nSag: 1, dSag: 10, rFy: 240, rFu: 370, dBr: 16, brPan: 2, gcpN: -2.0, gcpP: 0.5,
     // peralatan di lantai (berat operasi, tapak L × D, panel lantai "i,j" = as i+1…i+2 / huruf j…j+1, arah panjang, letak di panel)
     eq: [
-      { k: "mcc", nm: "MCC-01", kg: 2000, L: 3.2, D: 0.6, bay: "0,1", rot: "x", pos: "y1" },
-      { k: "swg", nm: "SWG-01", kg: 2000, L: 2.4, D: 1.0, bay: "1,1", rot: "x", pos: "y1" },
-      { k: "bat", nm: "BATT-01", kg: 1800, L: 2.0, D: 0.8, bay: "2,1", rot: "x", pos: "y1" },
-      { k: "ups", nm: "UPS-01", kg: 800, L: 1.2, D: 0.8, bay: "2,0", rot: "y", pos: "x1" },
-      { k: "dcs", nm: "DCS-01", kg: 900, L: 2.4, D: 0.8, bay: "0,0", rot: "y", pos: "x0" },
+      { k: "mcc", nm: "MCC-01", kg: 2000, kW: 1.0, L: 3.2, D: 0.6, bay: "0,1", rot: "x", pos: "y1" },
+      { k: "swg", nm: "SWG-01", kg: 2000, kW: 0.8, L: 2.4, D: 1.0, bay: "1,1", rot: "x", pos: "y1" },
+      { k: "bat", nm: "BATT-01", kg: 1800, kW: 0.1, L: 2.0, D: 0.8, bay: "2,1", rot: "x", pos: "y1" },
+      { k: "ups", nm: "UPS-01", kg: 800, kW: 1.2, L: 1.2, D: 0.8, bay: "2,0", rot: "y", pos: "x1" },
+      { k: "dcs", nm: "DCS-01", kg: 900, kW: 0.8, L: 2.4, D: 0.8, bay: "0,0", rot: "y", pos: "x0" },
     ],
     // arsitektur: bukaan dinding tepi (S = as A depan, N = as terakhir, W = as 1, E = as terakhir), finishing, tangga
     open: [
@@ -54,7 +57,9 @@ export function defaults() {
       { k: "win", side: "S", bay: 2, n: 1, w: 1.2, h: 1.0, sill: 1.0 },
       { k: "lv", side: "W", bay: 1, n: 2, w: 0.6, h: 0.4, sill: 2.3 },
     ],
-    flr: "vin", ceil: true, paint: true, ins: true, gut: true, stair: "auto", rail: true,
+    flr: "vin", ceil: true, paint: true, ins: true, gut: true, stair: "auto", rail: true, stRmax: 175, stT: 280, stW: 1.2, stLd: 1.5,
+    // MEP: penerangan, AC, drainase atap, proteksi kebakaran
+    lux: 300, lamp: "tl", nPers: 2, tIn: 24, tOut: 33, ach: 0.5, acType: "w25", acRed: "n1", rain: 150, dDown: 4, fire: true, fMin: 0,
   }
 }
 const BAR = { 10: "D10", 13: "D13", 16: "D16", 19: "D19", 22: "D22", 25: "D25", 29: "D29", 32: "D32" }
@@ -107,6 +112,23 @@ export function form(s) {
       { k: "gut", type: "chk", lab: L("Talang + pipa tegak air hujan", "Gutters + rainwater downpipes") },
       { k: "stair", type: "seg", lab: L("Tangga di pintu (lantai panggung)", "Stairs at doors (raised floor)"), opts: { auto: L("Tangga + bordes beton tiap pintu", "Concrete stair + landing at each door"), none: L("Tidak (oleh pihak lain / ramp)", "No (by others / ramp)") }, wide: true },
       { k: "rail", type: "chk", lab: L("Railing pipa baja di tangga & bordes", "Steel pipe railing on stairs & landings"), show: (x) => x.stair !== "none" },
+      { k: "stRmax", lab: L("Optrede maksimum", "Maximum riser"), u: "mm", lo: 100, hi: 220, show: (x) => x.stair !== "none", help: L("Jumlah anak tangga n = ⌈hF / optrede maks⌉. Batas IBC 1011.5.2: 102–178 mm.", "Number of risers n = ⌈hF / max riser⌉. IBC 1011.5.2 limit: 102–178 mm.") },
+      { k: "stT", lab: L("Antrede (lebar injakan)", "Tread depth"), u: "mm", lo: 200, hi: 400, show: (x) => x.stair !== "none" },
+      { k: "stW", lab: L("Lebar tangga minimum", "Minimum stair width"), u: "m", lo: 0.8, hi: 3, show: (x) => x.stair !== "none", help: L("Dipakai maks(lebar ini; lebar pintu + 0,3 m).", "Uses max(this width; door width + 0.3 m).") },
+      { k: "stLd", lab: L("Kedalaman bordes", "Landing depth"), u: "m", lo: 0.9, hi: 3, show: (x) => x.stair !== "none" },
+    ] },
+    { id: "mep", icon: "💡", t: L("MEP: lampu, AC, drainase atap & kebakaran", "MEP: lighting, AC, roof drainage & fire"), badge: `${nf(s.lux, 0)} lux · ${(ACU_OPTS()[s.acType] || "").split(" (")[0]} · ${nf(s.rain, 0)} mm/${L("jam", "h")}`,
+      note: L("Jumlah & letak lampu (metode lumen), unit AC (beban pendinginan dari panas peralatan di tabel Peralatan + lampu + orang + selubung), talang & pipa tegak air hujan, saluran keliling, dan detektor/APAR dihitung otomatis — hasilnya di tabel, gambar denah ME / tata udara / atap & drainase, dan MTO grup <b>ME, plambing & proteksi kebakaran</b>.", "Luminaire count & layout (lumen method), AC units (cooling load from the equipment heat in the Equipment table + lighting + people + envelope), gutters & downpipes, perimeter drain and detectors/extinguishers are computed automatically — see the tables, the ME / HVAC / roof-drainage plans and the <b>MEP, plumbing & fire protection</b> MTO group."), fields: [
+      { k: "lux", lab: L("Target kuat penerangan E", "Target illuminance E"), u: "lux", lo: 100, hi: 1000, help: L("SNI 6197:2011: ruang panel / MCC ± 200–300 lux; ruang kontrol operator ± 300–500 lux.", "SNI 6197:2011: panel / MCC rooms ± 200–300 lux; operator control rooms ± 300–500 lux.") },
+      { k: "lamp", type: "sel", lab: L("Jenis armatur", "Luminaire type"), opts: LAMP_OPTS() },
+      { k: "nPers", lab: L("Jumlah orang di ruang", "Occupants"), u: "", lo: 0, hi: 30 },
+      { k: "tIn", lab: L("Suhu ruang rencana", "Design room temperature"), u: "°C", lo: 18, hi: 28 }, { k: "tOut", lab: L("Suhu luar rencana", "Design outdoor temperature"), u: "°C", lo: 28, hi: 42 },
+      { k: "ach", lab: L("Udara segar / infiltrasi", "Fresh air / infiltration"), u: L("kali/jam", "ACH"), lo: 0, hi: 6, help: L("Ruang bertekanan positif di area berbahaya: 1–2 kali/jam udara segar tersaring.", "Pressurised rooms in hazardous areas: 1–2 ACH filtered fresh air.") },
+      { k: "acType", type: "sel", lab: L("Jenis unit AC", "AC unit type"), opts: ACU_OPTS() },
+      { k: "acRed", type: "seg", lab: L("Cadangan unit AC", "AC standby"), opts: { n1: L("N+1 (1 unit cadangan)", "N+1 (1 standby unit)"), n: L("N (tanpa cadangan)", "N (no standby)") } },
+      { k: "rain", lab: L("Intensitas hujan rencana i", "Design rainfall intensity i"), u: L("mm/jam", "mm/h"), lo: 30, hi: 400, help: L("Dari kurva IDF stasiun terdekat (durasi 5 menit, periode ulang 10 tahun) — SNI 8153:2015.", "From the nearest station IDF curve (5-minute duration, 10-year return period) — SNI 8153:2015.") },
+      { k: "dDown", type: "sel", lab: L("Diameter pipa tegak air hujan", "Rainwater downpipe diameter"), opts: { 3: 'Ø3" (80 mm)', 4: 'Ø4" (100 mm)', 5: 'Ø5" (125 mm)', 6: 'Ø6" (150 mm)' }, show: (x) => x.gut !== false },
+      { k: "fire", type: "chk", lab: L("Proteksi kebakaran: detektor asap, APAR CO₂, titik panggil manual, panel alarm", "Fire protection: smoke detectors, CO₂ extinguishers, manual call points, alarm panel") },
     ] },
     { id: "roof", icon: "🏗️", t: L("Atap baja", "Steel roof"), fields: [
       { k: "rafSec", type: "sel", lab: L("Profil rafter", "Rafter section"), opts: WFK }, { k: "kpSec", type: "sel", lab: L("Profil kuda-kuda tegak / king post", "King post section"), opts: WFK },
@@ -124,6 +146,8 @@ export function form(s) {
     { id: "fd2", icon: "🏗️", t: L("Telapak kolom F1 & kriteria", "Column footing F1 & criteria"), note: L("Satu tipe pondasi F1 untuk semua kolom, didesain terhadap kolom & kombinasi paling kritis.", "One footing type F1 for all columns, designed for the most critical column & combination."), fields: [
       { k: "B", lab: L("Telapak arah X, B", "Footing X, B"), u: "m", lo: 0.6, hi: 6, show: (x) => !isDeep(x) && x.fSize === "manual" }, { k: "Lf", lab: L("Telapak arah Y, L", "Footing Y, L"), u: "m", lo: 0.6, hi: 6, show: (x) => !isDeep(x) && x.fSize === "manual" },
       { k: "t", lab: L("Tebal telapak t", "Footing thickness t"), u: "m", lo: 0.25, hi: 2, show: (x) => x.fSize === "manual" || (isDeep(x) && x.tAuto === false) },
+      { k: "fMin", lab: L("Lebar telapak minimum (0 = dari beban)", "Minimum footing width (0 = from loads)"), u: "m", lo: 0, hi: 6, show: (x) => !isDeep(x) && x.fSize !== "manual",
+        help: L("Untuk mengendalikan penurunan: telapak lebih lebar → tekanan bersih lebih kecil. Jaga jarak bersih antar telapak ≥ 0,5 m; bila telapak mendekati jarak kolom, pakai pondasi rakit atau tiang.", "To control settlement: a wider footing → lower net pressure. Keep ≥ 0.5 m clear between footings; if footings approach the column spacing, use a raft or piles.") },
       { k: "Df", lab: L("Kedalaman dasar Df", "Base depth Df"), u: "m", lo: 0.6, hi: 5 }, { k: "cover", lab: L("Selimut bawah", "Bottom cover"), u: "mm", lo: 50, hi: 100 },
       { k: "db", type: "sel", lab: L("Tulangan telapak", "Footing bars"), opts: BAR }, ...rebarFields({ lab: L("Penulangan telapak / pile cap", "Footing / pile cap reinforcement") }),
       { k: "sAllow", lab: L("Batas penurunan izin (0 = kriteria proyek)", "Allowable settlement (0 = project criteria)"), u: "mm", lo: 0, hi: 500 },
@@ -154,7 +178,11 @@ function footCombos(o) {
 
 const kgM = (wkN) => wkN / 9.81 * 1000
 export function run(s, ctx) {
-  const o = analyzeBuilding(s.ceil === false ? { ...s, qCeil: 0 } : s, ctx), A = archOf(o, s)
+  const o = analyzeBuilding(s.ceil === false ? { ...s, qCeil: 0 } : s, ctx), A = archOf(o, s), M = mepOf(o, s, A)
+  A.mep = M
+  // tangga + bordes: desain struktur (tipe penentu) → volume, bekisting & tulangan per tangga untuk MTO
+  const SD = A.stairs.length ? stairDesign(o, s, A, qaFor(s, ctx, 0.8, 0.8, 0.8).qa) : null
+  if (SD) A.stairs.forEach((x) => { const f = x.w / SD.w; Object.assign(x, { V: SD.V * f, Fm: SD.Fm * f, kg: SD.kg * f, tW: SD.W.t, tL: SD.Lnd.t }) })
   o.inp = s
   let I = { ...s, crit: { fsOT: s.fsOT, fsSL: s.fsSL, fsOTs: 1.0, fsSLs: 1.0, tempFac: s.tempFac, minContact: s.minContact } }
   const deep = isDeep(s) && !!ctx.soil
@@ -167,7 +195,8 @@ export function run(s, ctx) {
   const fcb = footCombos(o)
   const rc = { fc: I.fc, fy: I.fy, cover: I.cover, db: I.db, man: manBars(I) }, prc = { fc: I.fc, fy: I.fy, n: Math.round(I.nbC), db: I.dbC, cover: I.cov + I.dsC, tie: I.dsC, rhoMin: 0.01 }
   const hk = ldh(I.db, I.fy, I.fc) / 1000 + 0.075, r05 = (v) => Math.ceil(v * 20 - 1e-6) / 20
-  const minB = r05(Math.max(C.b / 1000 + 0.6, C.b / 1000 + 2 * hk)), minL = r05(Math.max(C.h / 1000 + 0.6, C.h / 1000 + 2 * hk))
+  // lebar minimum: kolom + maks(300 mm; ldh + 75 mm) tiap sisi, atau batas minimum pengguna fMin (pengendali penurunan)
+  const fMin = Math.max(+s.fMin || 0, 0), minB = r05(Math.max(C.b / 1000 + 0.6, C.b / 1000 + 2 * hk, fMin)), minL = r05(Math.max(C.h / 1000 + 0.6, C.h / 1000 + 2 * hk, fMin))
   const pedH = (Df, t) => Math.max(Df - t - G.dT, 0)
   const mOf = (B, Lf, t, Df) => ({ shape: "rect", B, L: Lf, t, Df, gs: I.gs, label: "F1", peds: [{ x: 0, y: 0, shape: "rect", bx: C.b / 1000, by: C.h / 1000, h: pedH(Df, t) }] })
   let auto = null, sizing = null, m = mOf(I.B, I.Lf, I.t, I.Df)
@@ -191,7 +220,7 @@ export function run(s, ctx) {
   let DB = null, settle, stTable = null
   if (deep) { DB = deepBundle(I, ctx, [{ m, r }], I.crit, "gedung", nm, I.sAllow || 0); fChecks.push(...DB.checks); settle = DB.settle }
   else { const sh = shallowSettle(ctx, footFrom("rect", m.B, m.L, r.geo.A, m.Df, a1.R.P / r.geo.A, "gedung", `${nm} F1`), I.sAllow || 0); settle = sh.settle; stTable = sh.table; fChecks.push(settle.check) }
-  const checks = [...o.checks, ...fChecks]
+  const checks = [...o.checks, ...fChecks, ...stairChecks(o, s, A, SD), ...mepChecks(M)]
   const combos = [...o.combos, ...fcb.map((c) => { const v = new Array(5 * o.nCol).fill(0); for (let k = 0; k < 5; k++) v[5 * c.col + k] = c.vec[k]; return { ...c, vec: v, name: `${c.name} — ${L("pondasi", "footing")}` } })]
 
   // ================================================================ ringkasan per kelompok balok (tipikal = penentu)
@@ -267,7 +296,7 @@ export function run(s, ctx) {
   tables.push({ title: L(`Gording ${cName(s.pur)} — kombinasi LRFD (balok sederhana ℓ ${nf(pu.Lp, 2)} m)`, `Purlin ${cName(s.pur)} — LRFD combinations (simple span ℓ ${nf(pu.Lp, 2)} m)`), cols: [L("Kombinasi", "Combination"), "wn (kN/m)", "wp (kN/m)", `Mx (${uM})`, `My (${uM})`, `Vu (${uF})`],
     rows: pu.pc.map((c) => [c.nm, c.wn, c.wp, toDisp("M", c.Mx), toDisp("M", c.My), toDisp("F", c.V)]), dec: [null, 3, 3, 3, 3, 2], align: ["l", "r", "r", "r", "r", "r"],
     note: L(`φMnx = 0,9·Se·Fy = ${nf(pu.phiMx, 2)} kN·m (Se efektif, AISI §F3.1); isap angin: R·φMnx = ${nf(pu.phiMxU, 2)} (§I6.2.1); φMny = ${nf(pu.phiMy, 2)} kN·m di bentang trekstang ℓs = ${nf(pu.Ls, 2)} m. Angin K&K: p = qh·(GCp − GCpi).`, `φMnx = 0.9·Se·Fy = ${nf(pu.phiMx, 2)} kN·m (effective Se, AISI §F3.1); wind uplift: R·φMnx = ${nf(pu.phiMxU, 2)} (§I6.2.1); φMny = ${nf(pu.phiMy, 2)} kN·m over sag-rod span ℓs = ${nf(pu.Ls, 2)} m. C&C wind: p = qh·(GCp − GCpi).`) })
-  tables.push(...archTables(o, s, A).filter((t) => !t.eq))
+  tables.push(...archTables(o, s, A).filter((t) => !t.eq), ...stairTable(SD), ...mepTables(o, s, M))
   if (!deep) tables.push({ title: L("Pondasi F1 — kombinasi ASD kritis (tekanan & stabilitas)", "Footing F1 — critical ASD combinations (pressure & stability)"), cols: [L("Kode · kolom", "Code · column"), L("Rumus", "Formula"), `P (${uF})`, "ex (m)", "ey (m)", `q ${L("maks", "max")} (${uQ})`, L("Kontak", "Contact"), "FS OT", "FS SL", "Status"],
     rows: r.asd.map((a) => ({ cells: [a.c.id, a.c.formula, toDisp("F", a.R.P), a.pr.ex, a.pr.ey, isFinite(a.pr.qmax) ? toDisp("Q", a.pr.qmax) : "∞", `${nf(a.pr.contact * 100, 0)}%`, a.fsOT, a.fsSL, a.ok ? "OK" : "NOT OK"], cls: a.ok ? "" : "bad" })), dec: [null, null, 1, 3, 3, 1, null, 2, 2, null], align: ["l", "l", "r", "r", "r", "r", "r", "r", "r", "l"] })
   tables.push({ title: deep ? L("Desain pile cap F1 (LRFD)", "Pile cap F1 design (LRFD)") : L("Desain telapak F1 (LRFD)", "Footing F1 design (LRFD)"), cols: [L("Arah", "Direction"), `Mu+ (${uName("Mm")})`, `Mu− (${uName("Mm")})`, L("Bawah", "Bottom"), L("Atas", "Top"), `Vu (${uName("W")})`, `φVc (${uName("W")})`],
@@ -282,6 +311,10 @@ export function run(s, ctx) {
     ...(o.EQ.length ? [{ make: (md) => eqLoadPlan(o, palette(md)), cap: L("Penyaluran beban peralatan (panel) ke pelat & balok", "Equipment (panel) load transfer to slab & beams") }] : []),
     { make: (md) => archPlan(o, s, A, palette(md)), cap: L("Denah arsitektur: dinding, pintu, jendela, tangga & tata letak peralatan", "Architectural plan: walls, doors, windows, stairs & equipment layout") },
     { make: (md) => archElev(o, s, A, palette(md)), cap: L("Tampak depan, belakang & samping", "Front, rear & side elevations") },
+    ...(SD ? [{ make: (md) => stairDetail(o, s, A, SD, palette(md)), cap: L("Detail tangga & bordes: potongan, denah, tulangan, balok/kolom/pondasi bordes", "Stair & landing detail: section, plan, reinforcement, landing beam/columns/footings") }] : []),
+    { make: (md) => mepPlan(o, s, A, M, palette(md)), cap: L("Denah ME: titik lampu, saklar, kotak kontak, panel LP, detektor & APAR", "ME plan: luminaires, switches, sockets, LP panel, detectors & extinguishers") },
+    { make: (md) => acPlan(o, s, A, M, palette(md)), cap: L("Denah tata udara: unit AC dalam & luar, pipa refrigeran & kondensat", "HVAC plan: indoor & outdoor AC units, refrigerant & condensate piping") },
+    { make: (md) => roofDrainPlan(o, s, A, M, palette(md)), cap: L("Denah atap & drainase air hujan: talang, pipa tegak, saluran keliling", "Roof & rainwater drainage plan: gutters, downpipes, perimeter drain") },
     { make: (md) => sectionT(o, palette(md), kT, fdG), cap: L(`Potongan melintang as ${gridN(kT.k)}: rangka beton, atap baja, sloof dan pondasi`, `Cross-section line ${gridN(kT.k)}: RC frame, steel roof, tie beam and footing`) },
     { make: (md) => sectionL(o, palette(md), kL, fdG), cap: L(`Potongan memanjang as ${gridL(kL.k)}`, `Longitudinal section line ${gridL(kL.k)}`), maxH: 320 },
     { make: (md) => roofPlan(o, palette(md)), cap: L("Denah rangka atap: rafter, gording, trekstang, ikatan angin", "Roof framing plan: rafters, purlins, sag rods, bracing") },
@@ -377,15 +410,16 @@ export function run(s, ctx) {
   { const nP = Math.max(1, Math.round(s.brPan)), pan = o.Ly / 2 / cs / nP, nb = o.nx > 1 ? 2 : 1, dl = Math.hypot(o.sx[0], pan) + 0.2
     mto.add("steel", `${L("Ikatan angin", "Bracing rods")} Ø${s.dBr} + turnbuckle`, `${nb} ${L("bentang", "bays")} × 2 ${L("sisi", "sides")} × ${nP} × 2 ${L("diagonal", "diagonals")} × ${nf(dl, 2)} m`, nb * 2 * nP * 2 * dl * barKgM(s.dBr), "kg", { n: nb * 4 * nP }) }
   archMto(mto, o, s, A)
+  mepMto(mto, o, s, M)
   mtoFooting(mto, m, r, { fc: I.fc, nBars: Math.round(s.nbC), dbP: s.dbC, count: o.nCol, lab: "F1", pedName: L("Kolom stub (pedestal)", "Column stub (pedestal)"), pile: deep ? pileOf(I) : null })
   mto.notes.push(MTO_NOTE(), L("Arsitektur: dinding bersih = panjang dinding antar kolom × tinggi (di atas & di bawah lantai) − luas bukaan; plester 2 sisi; cat = dinding 2 sisi + muka kolom & balok tepi; lantai & plafon = luas dalam bersih; atap = panjang rafter × (panjang gedung + 0,3 m); tangga tiap pintu: optrede ≤ 175 mm, antrede 280 mm, pelat 150 mm, tulangan ± 100 kg/m³ (perkiraan). Merk & spesifikasi mengikuti dokumen proyek.", "Architecture: net wall = wall length between columns × height (above & below the floor) − openings; plaster both faces; paint = walls both faces + edge column & beam faces; floor & ceiling = net inside area; roof = rafter length × (building length + 0.3 m); stairs at each door: risers ≤ 175 mm, 280 mm treads, 150 mm waist, rebar ± 100 kg/m³ (estimate). Brands & specifications per project documents."), L("Gedung: tulangan balok = jumlah batang × (bentang c/c + kait 12db) + lewatan 40db tiap 12 m; sengkang di 2h dari muka kolom pada jarak sendi plastis, sisanya jarak luar; tulangan atas pelat 0,3ℓn tiap sisi tumpuan. Baja: berat profil × panjang; ikatan angin + 0,2 m untuk turnbuckle.", "Building: beam bars = bar count × (c/c span + 12db hooks) + 40db laps every 12 m; stirrups within 2h of the column face at hinge spacing, the rest at outside spacing; slab top bars 0.3ℓn each side of supports. Steel: section weight × length; bracing + 0.2 m for turnbuckles."))
 
   // ================================================================ LEMBAR HITUNG
-  const steps = [flowStep(flow), ...bldSteps(o, s, ctx, F_, M_, Q_), ...(deep ? DB.steps : [...(qs && qs.r ? [{ h: L("Daya dukung izin dari data tanah", "Allowable bearing from soil data"), rows: qs.r.rows }] : [])]), ...footingSteps(m, r, rc, prc, "F1")]
+  const steps = [flowStep(flow), ...bldSteps(o, s, ctx, F_, M_, Q_), ...stairSteps(SD), ...mepSteps(M), ...(deep ? DB.steps : [...(qs && qs.r ? [{ h: L("Daya dukung izin dari data tanah", "Allowable bearing from soil data"), rows: qs.r.rows }] : [])]), ...footingSteps(m, r, rc, prc, "F1")]
 
   return { mto, nSup: o.nCol, rbAuto: rbOf(r.reinf), file: "Gedung_ControlRoom", title: L("Desain Gedung Control Room / MCC", "Control Room / MCC Building Design"),
     sub: `${nf(o.Lx, 2)} × ${nf(o.Ly, 2)} m · ${o.nx}×${o.ny} ${L("bentang", "bays")} · +${nf(G.hF, 2)} / +${nf(G.hE, 2)} m · ${o.smf ? L("SRPMK", "SMF") : s.sys === "imf" ? L("SRPMM", "IMF") : L("SRPMB", "OMF")} · F1 ${nf(m.B, 2)} × ${nf(m.L, 2)} m${deep ? ` · ${m.piles.length} ${L("tiang", "piles")}` : ""}`,
-    refs: codes, metrics, checks, kv, tables, notes, drawings, cases: o.cases, combos, tpls: o.tpls, out: { res: [{ m, r }], bld: o }, settle, fdType: deep ? "deep" : "shallow", flow, steps,
+    refs: codes, metrics, checks, kv, tables, notes, drawings, cases: o.cases, combos, tpls: o.tpls, out: { res: [{ m, r }], bld: o, arch: A, mep: M, stair: SD }, settle, fdType: deep ? "deep" : "shallow", flow, steps,
     cmbNote: L("Gaya = jumlah/maks seluruh kolom di dasar kolom (puncak sloof); kombinasi pondasi “kode · kolom” = gaya kolom kritis itu saja.", "Forces = sum/max over all column bases (tie-beam top); footing combinations “code · column” = that critical column only.") }
 }
 

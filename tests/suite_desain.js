@@ -26,6 +26,7 @@ import * as psu from "../js/desain/pipesup.js"
 import * as mGd from "../js/desain/m_gedung.js"
 import * as gd from "../js/desain/gedung.js"
 import * as gdu from "../js/desain/gedung_ui.js"
+import * as gsk from "../js/desain/gedung_sketch.js"
 import * as mt from "../js/desain/mto.js"
 import * as mTiang from "../js/desain/m_tiang.js"
 import * as kb from "../js/desain/kombinasi.js"
@@ -546,7 +547,48 @@ export async function run({ check }) {
     const wl = oG.mto.items.find((x) => x.grp === "arch" && /AAC/.test(x.item)), Lw = 2 * (B.Lx - 4 * B.C.b / 1000) + 2 * (B.Ly - 3 * B.C.h / 1000)
     near("MTO dinding AAC bersih = ΣL antar kolom × (Hup + Hsub) − A bukaan", wl.qty, Lw * (B.geo.Hup + B.geo.Hsub) - B.AopT, 1e-9)
     truthy("MTO ringkasan: grup arsitektur dirinci per item", mt.mtoTables(oG.mto)[0].rows.filter((r) => /Arsitektur|Architectural/.test(r[0])).length >= 10)
-    truthy("tangga tiap pintu: optrede ≤ 175 mm, beton & railing masuk MTO", oG.mto.items.some((x) => x.grp === "conc" && /Tangga|stairs/i.test(x.item)) && oG.tables.some((t) => /Tangga|stairs/i.test(t.title) && t.rows.every((r) => parseFloat(String(r[3])) <= 175)))
+    truthy("tangga tiap pintu: optrede ≤ 175 mm, beton & railing masuk MTO", oG.mto.items.some((x) => x.grp === "conc" && /Tangga|stairs/i.test(x.item)) && oG.tables.some((t) => /^(Tangga & bordes beton di pintu|Concrete stairs & landings at doors)/.test(t.title) && t.rows.every((r) => parseFloat(String(r[3])) <= 175)))
+    // tangga & bordes: desain struktur (hitung tangan), pemeriksaan, MTO tulangan dari takeoff, gambar detail
+    {
+      const SD = oG.out.stair, ca = Math.cos(SD.al), W = SD.W
+      const wD = 24 * W.t / 1000 / ca + 24 * SD.R / 2 + 1.2, wu = Math.max(1.4 * wD, 1.2 * wD + 1.6 * 4.79)
+      near("pelat tangga: Mu = wu·ℓ²/8, wu = 1,2(24t/cos α + 24R/2 + 1,2) + 1,6·4,79", W.Mu, wu * W.l * W.l / 8, 1e-9)
+      truthy("pelat tangga: t ≥ ℓmiring/20, As ≥ 0,0018·b·h, φMn ≥ Mu, φVc ≥ Vu", W.t >= W.li * 1000 / 20 && W.Asp >= 0.0018 * 1000 * W.t - 1e-9 && W.phiMn >= W.Mu && W.phiVc >= W.Vu)
+      const gS = oG.checks.filter((c) => /^(Tangga|Stairs)/.test(c.grp))
+      truthy("tangga: pemeriksaan geometri + struktur ada & lulus (default)", gS.length >= 14 && gS.every((c) => c.ok || c.info), gS.filter((c) => !c.ok).map((c) => c.item).join("; "))
+      const kgT = oG.out.arch.stairs.reduce((a, x) => a + x.kg, 0), rb = oG.mto.items.find((x) => x.grp === "rebar" && /Tulangan tangga|Stair & landing rebar/.test(x.item))
+      near("MTO tulangan tangga = Σ takeoff daftar tulangan (bukan rasio kg/m³)", rb.qty, kgT, 1e-9)
+      truthy("gambar detail tangga & bordes ada", oG.drawings.some((d) => /Detail tangga|Stair & landing detail/.test(d.cap)))
+      const o15 = runM(mGd, { stRmax: 150 }).out.arch.stairs[0]
+      truthy("optrede maks 150 mm → n = ⌈1300/150⌉ = 9", o15.n === 9 && Math.abs(o15.R - 1.3 / 9) < 1e-12)
+      const oR = runM(mGd, { rail: false }), gR = oR.checks.find((c) => /Railing|Guard/.test(c.item))
+      truthy("tanpa railing pada hF 1,3 m > 0,76 m → pemeriksaan pagar pengaman gagal", gR && !gR.ok)
+      const sgR0 = { ...mGd.defaults(), rail: false }; mGd.form(sgR0, () => {})
+      const sgR = await mGd.suggest(sgR0, mctx, () => {})
+      truthy("saran: tangga tanpa railing → opsi terbaik memasang railing", sgR.options[0].ok && sgR.options[0].changes.rail === true)
+    }
+    // MEP: lumen, beban pendinginan & AC, talang/pipa tegak, saluran, MTO
+    {
+      const M = oG.out.mep, li = M.lit, ac = M.ac, dr = M.dr
+      near("penerangan: E = N·Φ·UF·MF / A", li.Eavg, li.N * li.lp.lm * li.UF * li.MF / M.Ain, 1e-9)
+      truthy("penerangan: E ≥ target & jarak armatur ≤ 1,5·hm", li.Eavg >= li.E && li.sxL <= 1.5 * li.hm + 1e-9 && li.syL <= 1.5 * li.hm + 1e-9)
+      near("AC: Qt = 1,1·(ΣQs + ΣQl)", ac.Qt, 1.1 * (ac.loads.reduce((a, r) => a + r[2] + r[3], 0)), 1e-9)
+      truthy("AC: kapasitas unit bekerja ≥ beban, + 1 cadangan (N+1)", ac.nReq * ac.Qu >= ac.Qt && ac.n === ac.nReq + 1)
+      truthy("AC: unit dalam tidak di atas panel listrik (rapat dinding)", ac.units.every((u) => !oG.out.bld.EQ.some((e) => { const hz = u.in.side === "S" || u.in.side === "N", a0 = hz ? e.x0 : e.y0, a1 = hz ? e.x1 : e.y1, gap = u.in.side === "S" ? e.y0 : u.in.side === "N" ? oG.out.bld.Ly - e.y1 : u.in.side === "W" ? e.x0 : oG.out.bld.Lx - e.x1; return gap < 1.0 && u.in.t > a0 - 0.5 && u.in.t < a1 + 0.5 })))
+      near("drainase: Q per sisi = i·A/3600", dr.Qside, dr.i * dr.Aside / 3600, 1e-12)
+      truthy("drainase: luas atap per pipa tegak ≤ kapasitas IPC; saluran ≥ debit", dr.Aper <= dr.Aallow && dr.dcap >= dr.Qtot)
+      truthy("MTO grup ME memuat armatur, AC, talang/pipa tegak, APAR", ["armatur|luminaire", "AC split|split AC", "talang|gutter", "APAR|extinguisher"].every((k) => oG.mto.items.some((x) => x.grp === "mep" && new RegExp(k, "i").test(x.item + " " + x.spec))))
+      truthy("gambar ME, tata udara, atap & drainase ada", ["Denah ME|ME plan", "tata udara|HVAC", "drainase|drainage"].every((k) => oG.drawings.some((d) => new RegExp(k).test(d.cap))))
+    }
+    // sketsa grid: 5 tampilan tergambar (denah, 2 potongan, tampak, 3D); ketuk ukuran → fokus input bentang
+    {
+      const stk = mGd.defaults(); mGd.form(stk, () => {})
+      const w = gsk.skGedung(stk), tabs = [...w.querySelectorAll(".gd-skt [data-v]")], ok = []
+      for (const b of tabs) { b.click(); const sv0 = w.querySelector(".gd-skb svg"); ok.push(!!sv0 && sv0.querySelectorAll("line,path,rect").length > 20) }
+      truthy("sketsa grid: 5 tampilan (denah, potongan I–I & II–II, tampak, 3D) tergambar", tabs.length === 5 && ok.every(Boolean))
+      tabs[0].click()
+      truthy("sketsa denah: ukuran bentang bisa diketuk (data-ax sx/sy)", w.querySelectorAll('.gd-skb [data-ax="sx"]').length >= 2 && w.querySelectorAll('.gd-skb [data-ax="sy"]').length >= 2)
+    }
     // ukuran awal otomatis & saran perbaikan
     const pz = gdu.prelimSize(mGd.defaults())
     truthy("ukuran awal: balok h ≥ ℓ/11 (SRPMK), b ≥ 0,3h & 250, kolom ≥ b balok + 100, pelat ≥ 125", pz.ch.b1h >= 5000 / 11 && pz.ch.b1b >= Math.max(250, 0.3 * pz.ch.b1h) && pz.ch.cB >= pz.ch.b1b + 100 && pz.ch.ts >= 125)
@@ -555,6 +597,13 @@ export async function run({ check }) {
     const sg = await mGd.suggest(sg0, mctx, () => {})
     truthy("saran gedung: penyebab tiap pemeriksaan gagal terisi", sg.causes.length >= 3 && sg.causes.every((c) => c.why))
     truthy("saran gedung: opsi terbaik lulus semua (SRPMK + pelat lebih tebal + gording lebih besar)", sg.options[0].ok && sg.options[0].best && sg.options[0].changes.sys === "smf" && sg.options[0].changes.ts > 110 && sg.options[0].changes.pur !== "C100")
+    // penurunan gagal → telapak diperlebar (fMin) atau tiang
+    const sAl = Math.max(5, Math.floor(oG.settle.s * 0.8)), st1 = { ...mGd.defaults(), sAllow: sAl }; mGd.form(st1, () => {})
+    const sgS = await mGd.suggest(st1, mctx, () => {}), b1 = sgS.options.find((o) => o.best)
+    truthy("saran penurunan: penyebab terisi & opsi terbaik lulus (telapak lebih lebar atau tiang)", sgS.causes.some((c) => /Penurunan|Settlement/.test(c.item) && c.why) && b1 && b1.ok && (b1.changes.fMin > 0 || b1.changes.fdType === "deep"), JSON.stringify(sgS.options.map((o) => [o.title, o.ok, o.changes])))
+    truthy("saran penurunan: alternatif pondasi tiang ditawarkan", sgS.options.some((o) => o.changes.fdType === "deep"))
+    const oF = runM(mGd, { fMin: 2.5 }).out.res[0].m
+    truthy("lebar telapak minimum fMin 2,5 m dipakai ukuran otomatis", oF.B >= 2.5 - 1e-9 && oF.L >= 2.5 - 1e-9)
   }
   // ---- satuan inci (kip · ft · in): faktor & masukan panjang bersatuan
   {

@@ -6,6 +6,7 @@ import { sv } from "./ui.js"
 import { root, T, R, path, dim } from "./draw.js"
 import { gridL, gridN, EQ_KIND } from "./gedung.js"
 import { eqCol } from "./gedung_ui.js"
+import { stairGeo } from "./gedung_stair.js"
 
 export const FLR = () => ({
   vin: { nm: L("Vinyl antistatis + screed 3 cm", "Anti-static vinyl + 30 mm screed"), q: 0.68 },
@@ -34,7 +35,7 @@ export function archOf(o, s) {
   // tangga + bordes beton tiap daun pintu (lantai panggung): optrede ≤ 175 mm, antrede 280 mm, lebar ≥ 1,2 m, bordes 1,5 m
   const stairs = []
   if (s.stair !== "none" && G.hF > 0.2) o.OP.filter((q) => q.door).forEach((q) => q.at.forEach((t) => {
-    const n = Math.ceil(G.hF / 0.175 - 1e-9), Rr = G.hF / n, Tr = 0.28, w = Math.max(1.2, q.w + 0.3), Ld = 1.5, Gg = (n - 1) * Tr, Ls = Math.hypot(Gg, G.hF)
+    const { n, R: Rr, T: Tr, w, Ld, G: Gg, Ls } = stairGeo(G.hF, s, q)
     const hc = G.hF + 0.6
     const V = Ls * w * 0.15 + n * 0.5 * Rr * Tr * w + Ld * w * 0.15 + 0.25 * 0.35 * w + 2 * 0.25 * 0.25 * hc + 0.6 * w * 0.3 + 2 * 0.8 * 0.8 * 0.3
     const Fm = (Ls + Ld) * w + n * Rr * w + 2 * (Ls * 0.15 + n * 0.5 * Rr * Tr + Ld * 0.15) + (2 * 0.35 + 0.25) * w + 2 * 4 * 0.25 * hc + 2 * (0.6 + w) * 0.3
@@ -80,14 +81,11 @@ export function archMto(mto, o, s, A) {
   mto.add("arch", L("Nok / bubungan metal", "Metal ridge capping"), L("panjang bubungan", "ridge length"), r.ridge, "m")
   mto.add("arch", L("Dinding gevel metal sheet (segitiga atap)", "Metal-sheet gable cladding (roof triangle)"), L("2 ujung", "2 ends"), r.gable, "m²")
   mto.add("arch", L("Lisplang + papan list (tritisan & gevel)", "Fascia + barge boards (eaves & gables)"), L("2 × panjang tritisan + 2 × panjang rafter", "2 × eave length + 2 × rafter length"), r.fascia, "m")
-  if (s.gut !== false) {
-    mto.add("arch", L("Talang jurai/datar galvalum", "Al-Zn eave gutter"), L("2 sisi tritisan", "both eaves"), r.gutter, "m")
-    mto.add("arch", L("Pipa tegak air hujan PVC Ø4\"", "PVC Ø4\" rainwater downpipe"), `${r.nDown} × ${nf(r.hDown, 2)} m`, r.nDown * r.hDown, "m", { n: r.nDown })
-  }
   if (A.stairs.length) {
     const V = A.stairs.reduce((a, x) => a + x.V, 0), Fm = A.stairs.reduce((a, x) => a + x.Fm, 0), rl = A.stairs.reduce((a, x) => a + x.rail, 0), nT = A.stairs.length
-    mto.add("conc", `${L("Tangga + bordes beton", "Concrete stairs + landings")} fc' ${nf(Math.min(s.fc, 25), 0)} MPa`, L(`${nT} buah · pelat tangga & bordes 150 mm, balok bordes, 2 kolom 250×250, pondasi setempat`, `${nT} no. · 150 mm waist & landing, landing beam, 2 columns 250×250, local footings`), V, "m³", { n: nT })
-    mto.add("rebar", L("Tulangan tangga & bordes", "Stair & landing rebar"), L("rasio ± 100 kg/m³ (perkiraan)", "ratio ± 100 kg/m³ (estimate)"), V * 100, "kg", { db: 13 })
+    mto.add("conc", `${L("Tangga + bordes beton", "Concrete stairs + landings")} fc' ${nf(Math.min(s.fc, 25), 0)} MPa`, L(`${nT} buah · pelat tangga t ${A.stairs[0].tW ?? 150} & bordes t ${A.stairs[0].tL ?? 150} mm, balok bordes, 2 kolom 250×250, pondasi setempat, balok dasar`, `${nT} no. · waist t ${A.stairs[0].tW ?? 150} & landing t ${A.stairs[0].tL ?? 150} mm, landing beam, 2 columns 250×250, local footings, base beam`), V, "m³", { n: nT })
+    const kg = A.stairs.reduce((a, x) => a + (x.kg ?? x.V * 100), 0), byTO = A.stairs.every((x) => x.kg != null)
+    mto.add("rebar", L("Tulangan tangga & bordes", "Stair & landing rebar"), byTO ? L("takeoff daftar tulangan (D10/D13), termasuk balok, kolom & pondasi bordes", "bar-list takeoff (D10/D13), incl. landing beam, columns & footings") : L("rasio ± 100 kg/m³ (perkiraan)", "ratio ± 100 kg/m³ (estimate)"), kg, "kg", { db: 13 })
     mto.add("form", L("Bekisting tangga & bordes", "Stair & landing formwork"), L("sisi bawah, optrede, sisi tepi, balok & kolom bordes", "soffits, risers, edges, landing beam & columns"), Fm, "m²")
     if (rl > 0) mto.add("arch", L("Railing pipa baja Ø1½\" galvanis (h 1,0 m)", "Galvanised Ø1½\" steel pipe railing (h 1.0 m)"), L("2 sisi tangga + bordes", "both sides of stairs + landings"), rl, "m")
     mto.add("arch", L("Lantai tangga & bordes (keramik anti-slip / acian kasar)", "Stair & landing finish (anti-slip tiles / broom finish)"), L("tanjakan + bordes", "treads + landings"), A.stairs.reduce((a, x) => a + (x.G + x.Ld) * x.w, 0), "m²")
@@ -263,6 +261,8 @@ export function archElev(o, s, A, P) {
         if (x.rail) path(s0, `M${U(at(d0 + x.Ld + x.G))} ${Z(1)} L${U(at(d0 + x.Ld))} ${Z(G.hF + 1)} L${U(at(d0))} ${Z(G.hF + 1)}`, { stroke: P.steel, "stroke-width": 1.4 })
       }
     })
+    // pipa tegak air hujan (sisi tritisan)
+    if (A.mep && A.mep.dr.gut && !v.gable) A.mep.dr.dpX.forEach((x) => { const uc = v.side === "S" ? x : o.Lx - x; R(s0, U(uc) - 3, Z(zEv), 6, (zEv - 0.15) * k, P.water, P.water, { op: 0.85 }); ln(s0, U(uc) - 6, Z(0.15), U(uc) + 8, Z(0.15), P.water, 2) })
     // elevasi
     const ul = U(umax) + 2
     ;[[0, "±0,00"], [G.hF, `+${nf(G.hF, 2)}`], [G.hE, `+${nf(G.hE, 2)}`], [G.zRidge, `+${nf(G.zRidge, 2)}`]].forEach(([z, t]) => { ln(s0, ul - 8, Z(z), ul, Z(z), P.mut, 0.9); path(s0, `M${ul - 4} ${Z(z)} l-4 -5 h8 z`, { fill: P.mut }); T(s0, ul + 2, Z(z) - 2, t, { c: P.mut, fs: 8.5 }) })

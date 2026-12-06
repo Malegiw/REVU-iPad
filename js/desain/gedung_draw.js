@@ -236,20 +236,3 @@ export function secDraw(o, P, typ) {
   T(s, 20, H - 14, L("Sengkang: jarak di daerah sendi plastis (2h dari muka kolom / ℓo) / di luarnya. Kait sengkang 135° + 6db (≥ 75 mm).", "Hoops: spacing within the plastic-hinge region (2h from column face / ℓo) / outside it. 135° hooks + 6db (≥ 75 mm)."), { c: P.mut, fs: 10.5 })
   return s
 }
-
-// ---------------------------------------------------------------- sketsa formulir (simbol dimensi)
-export function skGedung(st) {
-  const P = palette("screen"), W = 620, H = 300, s = root(W, H, P, L("Gedung control room: simbol dimensi", "Control room building: dimension symbols"))
-  const gy = 240, x0 = 120, x1 = 470, hF = 50, hE = 160, rise = 50, ov = 34
-  hatchGround(s, 40, 600, gy, P)
-  for (const x of [x0, (x0 + x1) / 2, x1]) R(s, x - 7, gy - hE, 14, hE + 24, P.concD, P.ink, { sw: 1 })
-  R(s, x0, gy - hF, x1 - x0, 12, P.conc, P.concD, { sw: 1 }); R(s, x0, gy - hE, x1 - x0, 10, P.conc, P.concD, { sw: 1 }); R(s, x0, gy + 12, x1 - x0, 10, P.conc, P.concD, { sw: 1 })
-  path(s, `M${x0 - ov} ${gy - hE + ov * rise / ((x1 - x0) / 2)} L${(x0 + x1) / 2} ${gy - hE - rise} L${x1 + ov} ${gy - hE + ov * rise / ((x1 - x0) / 2)}`, { stroke: P.steel, "stroke-width": 4 })
-  ln(s, (x0 + x1) / 2, gy - hE, (x0 + x1) / 2, gy - hE - rise, P.steel, 3)
-  vdim(s, x1 + 34, gy, gy - hF, `hF ${nf(st.hF, 2)}`, P); vdim(s, x1 + 86, gy, gy - hE, `hE ${nf(st.hE, 2)}`, P)
-  vdim(s, x0 - 24, gy, gy + 12, `dTB ${nf(st.dTB ?? 0, 2)}`, P, true)
-  T(s, (x0 + x1) / 2 + 40, gy - hE - rise + 4, `θ ${nf(st.th, 0)}°`, { c: P.acc, fs: 12, b: true })
-  dim(s, x1, gy - hE - 20, x1 + ov, gy - hE - 20, L("ov", "ov"), P)
-  T(s, x0, gy + 50, L(`Bentang X: ${st.sx} · bentang Y: ${st.sy} (m)`, `X spans: ${st.sx} · Y spans: ${st.sy} (m)`), { c: P.mut, fs: 11 })
-  return s
-}
