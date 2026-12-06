@@ -1,6 +1,7 @@
 // Tab "Gempa": parameter gempa proyek SNI 1726:2019 — Ss, S1, TL, kelas situs (otomatis dari tab Tanah atau manual), kategori risiko → Ie,
 // Fa/Fv, SMS/SM1, SDS/SD1, T0/Ts, kategori desain seismik, dan spektrum respons desain. Dipakai semua modul Desain.
 import { L, lang, nf, SITES } from "./desain/core.js"
+import { kpiFx } from "./fx.js"
 import { el, field, exportBar, reveal, tableView } from "./desain/ui.js"
 import { palette } from "./desain/draw.js"
 import { lineChart } from "./desain/chart.js"
@@ -38,6 +39,7 @@ export function mountGempa(box, ctx) {
     ;[["Fa", sp.Fa, 3], ["Fv", sp.Fv, 3], ["SMS", sp.SMS, 3], ["SM1", sp.SM1, 3], ["SDS", sp.SDS, 3], ["SD1", sp.SD1, 3], ["T0 (s)", sp.T0, 3], ["Ts (s)", sp.Ts, 3], ["Ie", ss.Ie, 2], [L("KDS", "SDC"), ss.SDC]].forEach(([k, v, d], i) => {
       const c = el("div", "pj-kpi dz-in" + (k === "SDS" || k === "SD1" ? " hi" : "")); c.style.setProperty("--i", i); c.append(el("span", null, k), el("b", null, typeof v === "number" ? nf(v, d) : v)); chips.append(c)
     })
+    kpiFx(chips, "gempa")
     const sc = ss.sc, note = el("p", "dz-note")
     note.innerHTML = ss.auto ? L(`Kelas situs <b>${ss.cls}</b> otomatis dari titik acuan ★ ${P.soil.name} (tab Tanah): ${sc.why}.${P.soils.length > 1 ? " Modul Desain yang memakai titik lain menghitung kelas situsnya dari titik itu." : ""}`, `Site class <b>${ss.cls}</b> automatic from reference point ★ ${P.soil.name} (Soil tab): ${sc.why}.${P.soils.length > 1 ? " Design modules using another point take the site class from that point." : ""}`) : L(`Kelas situs manual <b>${ss.cls}</b> (dari data tanah: ${sc.cls}, ${sc.why}).`, `Manual site class <b>${ss.cls}</b> (soil data gives ${sc.cls}, ${sc.why}).`)
     if (ss.cls === "SE" && ss.Ss >= 1) note.innerHTML += " " + L("⚠️ SE dengan Ss ≥ 1,0: SNI 1726 §6.10.1 mensyaratkan analisis respons spesifik situs, kecuali pengecualian berlaku.", "⚠️ SE with Ss ≥ 1.0: SNI 1726 §6.10.1 requires a site-specific response analysis unless exceptions apply.")

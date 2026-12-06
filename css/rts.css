@@ -338,22 +338,7 @@ mark.rt-val[role=button]:hover, mark.rt-val[role=button]:focus-visible { backgro
 }
 
 /* ---------------------------------------------------------------- interaksi mikro (pola bencho.dev) */
-/* rolling counter */
-.rt-roll { display: inline-flex; align-items: flex-start; }
-.rt-rd { display: inline-block; height: 1.1em; overflow: hidden; }
-.rt-rs { display: flex; flex-direction: column; transition: transform .9s cubic-bezier(.2, 1.15, .3, 1); }
-.rt-rs > span { display: block; height: 1.1em; line-height: 1.1em; text-align: center; }
-.rt-rd:nth-child(2) .rt-rs { transition-delay: 60ms; } .rt-rd:nth-child(3) .rt-rs { transition-delay: 120ms; }
-.rt-rc { display: inline-block; line-height: 1.1em; }
-/* jelly: pill terpilih membengkak lalu bergoyang */
-.pop { animation: rt-jelly .62s cubic-bezier(.3, 1.4, .5, 1); }
-@keyframes rt-jelly { 0% { scale: 1 1; } 25% { scale: 1.1 .88; } 50% { scale: .95 1.06; } 75% { scale: 1.02 .98; } 100% { scale: 1 1; } }
-/* edge light: tepi kartu menyala di arah penunjuk */
-.rt-edge { position: relative; }
-.rt-edge::before { content: ""; position: absolute; inset: -1px; z-index: 1; border-radius: inherit; padding: 1.5px; pointer-events: none; opacity: 0; transition: opacity .35s;
-  background: radial-gradient(160px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--gold, #E3A857) 90%, transparent), color-mix(in srgb, var(--accent) 50%, transparent) 40%, transparent 72%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-@media (hover: hover) and (pointer: fine) { .rt-edge:hover::before { opacity: 1; } }
+/* rolling counter, jelly & edge light: css/fx.css */
 /* inline confirm */
 .rt-btn.arm { position: relative; overflow: hidden; color: #fff !important; background: var(--dz-bad); border-color: transparent; }
 .rt-btn.arm::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: rgba(255,255,255,.6); transform-origin: left; animation: rt-arm 3s linear forwards; }

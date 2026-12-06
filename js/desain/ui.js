@@ -1,6 +1,7 @@
 // Kerangka antarmuka modul Desain: penyimpanan, formulir berbasis skema (dengan konversi satuan kN ↔ tf), editor beban pengguna & lapisan,
 // editor kombinasi beban, tampilan hasil (status, metrik hitung-naik, batang rasio beranimasi, tabel), dan ekspor Excel/PDF dengan hak cipta.
 import { L, lang, units, UNITS, uName, uFac, nf, toDisp, COMBOS, comboName, comboFormula, LOAD_KEYS, copyright, stamp, AUTHOR, govern, seismicParams, SITES } from "./core.js"
+import { glide, badge, rollKey } from "../fx.js"
 import { buildXlsx, ST } from "./xlsx.js"
 import { reportPdf } from "./pdf.js"
 import { mtoTables } from "./mto.js"
@@ -83,6 +84,7 @@ export function field(f, st, onChange) {
       g.append(b)
     })
     w.append(g)
+    glide(g, "seg|" + f.k + "|" + f.lab)
   } else if (t === "sel") {
     const s = el("select")
     Object.entries(f.opts).forEach(([k, v]) => { const o = el("option", null, v); o.value = k; if (String(obj[f.k]) === k) o.selected = true; s.append(o) })
@@ -284,7 +286,7 @@ export function checksView(checks, key, onlyBad, kindF) {
     const h = el("summary", "dz-cgh")
     h.append(el("b", null, g.n), el("span", "dz-cgn", `${g.items.length} ${L("pemeriksaan", "checks")}`))
     if (worst) h.append(el("span", "dz-ur " + urClass(worst.ur), `UR ${L("maks", "max")} ${fmtCheck(worst).urTxt}`))
-    h.append(el("span", "dz-pill " + (bad ? "bad" : "ok"), bad ? `${bad} ${L("tidak OK", "not OK")}` : L("semua OK", "all OK")))
+    h.append(badge(el("span", "dz-pill"), bad ? "bad" : "ok", bad ? `${bad} ${L("tidak OK", "not OK")}` : L("semua OK", "all OK")))
     sec.append(h)
     const head = el("div", "dz-chk dz-chk-h")
     ;["#", L("Pemeriksaan", "Check"), L("Demand / kapasitas", "Demand / capacity"), L("Rasio UR", "Ratio UR"), "Status"].forEach((t) => head.append(el("span", null, t)))
@@ -324,13 +326,14 @@ export function checksView(checks, key, onlyBad, kindF) {
 export function metricsView(metrics, key) {
   const m = el("div", "dz-metrics")
   metrics.forEach((x, i) => {
-    const c = el("div", "dz-metric dz-in" + (x.cls ? " " + x.cls : "")); c.style.setProperty("--i", i)
+    const c = el("div", "dz-metric dz-in fx-edge" + (x.cls ? " " + x.cls : "")); c.style.setProperty("--i", i)
     const v = el("div", "mv")
     c.append(el("div", "ml", x.lab), v)
     if (x.sub) c.append(el("div", "ms", x.sub))
     m.append(c)
     const id = key + "|" + x.lab
     if (typeof x.val === "number" && isFinite(x.val)) countUp(v, prevVal.has(id) ? prevVal.get(id) : 0, x.val, x.d ?? 1, x.unit || "")
+    else if (typeof x.val === "string" && /\d/.test(x.val)) rollKey(v, x.val + (x.unit ? " " + x.unit : ""), id)
     else v.textContent = (typeof x.val === "number" ? nf(x.val, x.d ?? 1) : x.val) + (x.unit ? " " + x.unit : "")
     prevVal.set(id, x.val)
   })

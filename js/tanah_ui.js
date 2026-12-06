@@ -2,6 +2,7 @@
 // ditimpa manual, grafik profil, kelas situs SNI 1726 (diteruskan ke tab Gempa), daya dukung pondasi dangkal (N-SPT / CPT / Vesic) dan
 // kapasitas aksial tiang (α/β, N-SPT, CPT). Semua tersimpan di data proyek dan dipakai tab Desain & Penurunan.
 import { L, lang, nf, toDisp, uName, uFac } from "./desain/core.js"
+import { kpiFx } from "./fx.js"
 import { el, sv, field, exportBar, reveal, tableView, isConv, uLab } from "./desain/ui.js"
 import { palette, root, T, R as Rect } from "./desain/draw.js"
 import { lineChart } from "./desain/chart.js"
@@ -110,6 +111,7 @@ export function mountTanah(box, ctx) {
     const sp = out.pile, k = el("div", "pj-kpis")
     ;[[L("Qu tekan", "Qu comp."), sp.ax.Qc], [`Qa ${L("geoteknik", "geotech.")}`, sp.Qac], [`Pa ${L("struktur", "structural")}`, sp.Pstr], [L("Qa DESAIN tekan", "DESIGN Qa comp."), sp.Qad, true], [L("Qa tarik", "Qa tension"), sp.Qat], [L("Ha lateral", "Ha lateral"), sp.Ha]]
       .forEach(([lab, v, hi], i2) => { const c = el("div", "pj-kpi dz-in" + (hi ? " hi" : "")); c.style.setProperty("--i", i2); c.append(el("span", null, lab), el("b", null, `${nf(toDisp("F", v), lab.includes("Ha") ? 1 : 0)} ${uName("F")}`)); k.append(c) })
+    kpiFx(k, "pile")
     const pf = el("figure", "dz-fig pj-fig"); pf.append(out.drawings[2].make("screen"))
     resBox.append(card("t-pile", "📍", L("Tiang rencana — kapasitas tiang tunggal (acuan desain)", "Design pile — single pile capacity (design reference)"), `Qa ${nf(toDisp("F", sp.Qad), 0)} ${uName("F")}`, [
       el("p", "dz-note", L("Alur pondasi dalam: kapasitas tiang tunggal di sini → modul Desain menghitung beban, jumlah tiang n ≥ P/(Qa·Eg), ukuran & tebal pile cap, lalu tulangan. Semua modul dengan pondasi dalam memakai tiang rencana ini (kecuali diatur sendiri di modul).", "Deep foundation flow: single pile capacity here → Design modules compute loads, number of piles n ≥ P/(Qa·Eg), pile cap size & depth, then reinforcement. Every module with deep foundations uses this design pile (unless overridden in the module).")),
@@ -119,6 +121,7 @@ export function mountTanah(box, ctx) {
     if (out.nsf) {
       const N = out.nsf, k2 = el("div", "pj-kpis")
       N.kpis.forEach(([lab, v, hi], i2) => { const c = el("div", "pj-kpi dz-in" + (hi ? " hi" : "")); c.style.setProperty("--i", i2); c.append(el("span", null, lab), el("b", null, v)); k2.append(c) })
+      kpiFx(k2, "nsf")
       const nf2 = el("figure", "dz-fig pj-fig"); nf2.append(N.chart("screen"))
       resBox.append(card("t-nsf", "📉", L("Timbunan: penurunan tanah, gesekan negatif & bidang netral", "Fill: ground settlement, negative skin friction & neutral plane"), N.badge, [
         el("p", "dz-note", N.lead), k2, ...(N.warn ? [el("p", "dz-note pj-warn", N.warn)] : []), nf2, tableView(N.tStrata), ...(N.tNsf ? [tableView(N.tNsf)] : []), ...(N.steps ? [stepsTable(N.steps)] : []),

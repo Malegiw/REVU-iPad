@@ -13,6 +13,7 @@ import { el, sv, exportBar, reveal } from "./desain/ui.js"
 import { projLoad } from "./project.js"
 import { initUnits, footer } from "./pj_ui.js"
 import { ico } from "./icons.js"
+import { reduced, roll, jelly } from "./fx.js"
 import { buildIndex, search, findParam, PARAMS, PARAM_GROUPS, extractValues, parseQuery, termSpans, complianceRows, pinNumber, fold, isBoilerplate, detectDocMeta, CATS, CAT_OTHER, catLab, detectCategory, DISC_OTHER, discLab, detectDiscipline, normDiscCodes, discSlug } from "./rts.js"
 import * as store from "./rts_store.js"
 import { openPdf, shareFile } from "./rts_viewer.js"
@@ -57,26 +58,8 @@ function docLine(doc, cls = "rt-docl") {
   d.title = `${doc.docNo}${doc.rev ? " Rev." + doc.rev : ""} — ${docTitle(doc)}`
   return d
 }
-const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 const btn = (cls, label, icon) => { const b = el("button", cls); b.type = "button"; if (icon) b.append(ico(icon)); if (label != null) b.append(el("span", null, label)); return b }
-// rolling counter: tiap digit bergulir vertikal ke nilai barunya (karakter lain langsung diganti)
-function roll(node, text) {
-  text = String(text)
-  node.setAttribute("aria-label", text)
-  const cols = [...node.children]
-  const same = cols.length === text.length && cols.every((c, i) => (c.dataset.d != null) === /\d/.test(text[i]))
-  if (!same) {
-    node.textContent = ""
-    for (const ch of text) {
-      if (/\d/.test(ch)) { const c = el("span", "rt-rd"); c.dataset.d = "0"; c.setAttribute("aria-hidden", "true"); const st = el("span", "rt-rs"); for (let k = 0; k < 10; k++) st.append(el("span", null, String(k))); c.append(st); node.append(c) }
-      else { const c = el("span", "rt-rc", ch); c.setAttribute("aria-hidden", "true"); node.append(c) }
-    }
-  }
-  const apply = () => [...node.children].forEach((c, i) => { if (c.dataset.d != null) { c.dataset.d = text[i]; c.firstChild.style.transform = `translateY(${-Number(text[i]) * 10}%)` } else c.textContent = text[i] })
-  if (!same && !reduced()) requestAnimationFrame(() => requestAnimationFrame(apply)); else apply()
-}
-// pill terpilih "membengkak" seperti jelly (sekali, saat dipilih)
-const jelly = (n) => { if (!n || reduced()) return; n.classList.remove("pop"); void n.offsetWidth; n.classList.add("pop") }
+// rolling counter, jelly, edge light: modul bersama js/fx.js
 // tombol yang menjadi konfirmasinya sendiri: ketuk sekali → "ketuk lagi", ketuk kedua dalam 3 detik → jalankan
 function inlineConfirm(b, armLabel, run) {
   let t = 0
@@ -125,9 +108,9 @@ export function mountRts(box, ctx) {
   heroT.append(hx)
   const tiles = {}
   const mkTile = (id, icon, label, go) => {
-    const t = btn("rt-tile rt-edge"); t.dataset.k = id
+    const t = btn("rt-tile fx-edge"); t.dataset.k = id
     const top = el("span", "rt-tile-top"); top.append(ico(icon), el("span", null, label))
-    const v = el("b", "rt-tile-v rt-roll", "–"), s = el("small", "rt-tile-s", "")
+    const v = el("b", "rt-tile-v fx-roll", "–"), s = el("small", "rt-tile-s", "")
     t.append(top, v, s)
     t.onclick = go
     tiles[id] = { t, v, s }
@@ -170,13 +153,6 @@ export function mountRts(box, ctx) {
   const scopeBox = el("div", "rt-scope"); scopeBox.hidden = true
   box.append(bento, tabWrap, scopeBox, ...Object.values(panels), footer())
 
-  // edge light: tepi kartu menangkap cahaya di arah penunjuk
-  box.addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse") return
-    const c = e.target.closest(".rt-edge"); if (!c) return
-    const r = c.getBoundingClientRect()
-    c.style.setProperty("--mx", `${e.clientX - r.left}px`); c.style.setProperty("--my", `${e.clientY - r.top}px`)
-  })
   // seret berkas dari Files/Finder ke mana saja di halaman → kotak impor menyala
   let dragN = 0
   const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files")
@@ -709,7 +685,7 @@ export function mountRts(box, ctx) {
     // jawaban cepat: kalimat terbaik hasil teratas yang memuat nilai
     const top = rs.find((r) => r.values && r.values.length && r.hit === r.of) || null
     if (top) {
-      const ans = el("div", "rt-ans rt-nav rt-edge"); ans.tabIndex = 0; ans.setAttribute("role", "button")
+      const ans = el("div", "rt-ans rt-nav fx-edge"); ans.tabIndex = 0; ans.setAttribute("role", "button")
       const k = el("span", "rt-ans-k"); k.append(ico("spark"), el("span", null, L("Jawaban cepat", "Quick answer")))
       const cp = btn("rt-copy", L("Salin", "Copy"), "copy"); cp.title = L("Salin jawaban + referensi dokumen", "Copy answer + document reference")
       cp.onclick = (e) => { e.stopPropagation(); copyTo(cp, `${top.best}\n— ${refOf(top.doc, top.sec)}${docTitle(top.doc) ? " (" + docTitle(top.doc) + ")" : ""}`) }
@@ -721,7 +697,7 @@ export function mountRts(box, ctx) {
       resBox.append(ans)
     }
     const hit = (r, i, withDoc) => {
-      const it = el("article", "rt-hit rt-nav rt-edge"); it.style.setProperty("--i", Math.min(i, 10)); it.tabIndex = 0; it.setAttribute("role", "button")
+      const it = el("article", "rt-hit rt-nav fx-edge"); it.style.setProperty("--i", Math.min(i, 10)); it.tabIndex = 0; it.setAttribute("role", "button")
       const cov = el("span", "rt-cov" + (r.hit === r.of ? " full" : "")); cov.textContent = `${r.hit}/${r.of}`; cov.title = L("kata kueri yang cocok", "query words matched")
       const pg = el("small", "rt-pg", `${L("hal.", "p.")} ${r.sec.page}`)
       const tt = el("b", "rt-hit-t", `${r.sec.no ? "§" + r.sec.no + " " : ""}${r.sec.title || L("(tanpa judul)", "(untitled)")}`)
