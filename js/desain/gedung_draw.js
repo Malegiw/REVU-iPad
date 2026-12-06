@@ -4,6 +4,7 @@ import { sv } from "./ui.js"
 import { palette, root, T, R, path, dim } from "./draw.js"
 import { gridL, gridN, cName } from "./gedung.js"
 import { secOf } from "./pipesup.js"
+import { bpVoidLayer } from "./gedung_bp.js"
 
 const pts = (a) => a.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")
 const bubble = (s, x, y, t, P) => { s.append(sv("circle", { cx: x, cy: y, r: 12, fill: P.bg, stroke: P.ink, "stroke-width": 1.4 })); T(s, x, y + 1, t, { c: P.ink, fs: 10.5, b: true, a: "middle", base: "middle" }) }
@@ -31,9 +32,12 @@ export function planDraw(o, P) {
   YS.forEach((y, j) => { gl(s, `M${X(0) - 34} ${Y(y)} H${X(Lx) + 34}`, P); bubble(s, X(0) - 48, Y(y), gridL(j), P) })
   XS.forEach((x) => R(s, X(x) - mm(B1.b) / 2, Y(Ly), mm(B1.b), Ly * k, P.conc, P.concD, { sw: 0.8 }))
   YS.forEach((y) => R(s, X(0), Y(y) - mm(B2.b) / 2, Lx * k, mm(B2.b), P.conc, P.concD, { sw: 0.8 }))
+  bpVoidLayer(s, o, P, X, Y, k)
   for (const x of XS) for (const y of YS) R(s, X(x) - mm(C.b) / 2, Y(y) - mm(C.h) / 2, mm(C.b), mm(C.h), P.concD, P.ink, { sw: 1.2 })
-  XS.forEach((x) => sy.forEach((v, j) => T(s, X(x) + mm(B1.b) / 2 + 3, Y(YS[j] + v / 2) - 12, "B1", { c: P.steel, fs: 9.5, b: true })))
-  YS.forEach((y) => sx.forEach((v, i) => T(s, X(XS[i] + v / 2) + 14, Y(y) - mm(B2.b) / 2 - 3, "B2", { c: P.steel, fs: 9.5, b: true })))
+  // label balok: pindah ke sisi lain bila tertutup void
+  const VO = (o.BPL && o.BPL.voids) || [], hitV = (x0, x1, y0, y1) => VO.some((v) => v.x1 > x0 && v.x0 < x1 && v.y1 > y0 && v.y0 < y1)
+  XS.forEach((x) => sy.forEach((v, j) => { const ym = YS[j] + v / 2 + 12 / k, lf = hitV(x, x + 0.7, ym - 0.25, ym + 0.25); T(s, lf ? X(x) - mm(B1.b) / 2 - 3 : X(x) + mm(B1.b) / 2 + 3, Y(YS[j] + v / 2) - 12, "B1", { c: P.steel, fs: 9.5, b: true, a: lf ? "end" : "start" }) }))
+  YS.forEach((y) => sx.forEach((v, i) => { const xm = XS[i] + v / 2 + 14 / k, dn = hitV(xm - 0.1, xm + 0.4, y, y + 0.5); T(s, X(XS[i] + v / 2) + 14, dn ? Y(y) + mm(B2.b) / 2 + 12 : Y(y) - mm(B2.b) / 2 - 3, "B2", { c: P.steel, fs: 9.5, b: true }) }))
   // dimensi
   const yd = Y(Ly) - 78
   sx.forEach((v, i) => dim(s, X(XS[i]), yd, X(XS[i + 1]), yd, `${nf(v, 2)}`, P))
@@ -44,6 +48,7 @@ export function planDraw(o, P) {
   // keterangan
   const yl = Y(0) + 54
   T(s, 20, yl, `${L("Kolom", "Column")} K1 ${C.b}×${C.h} · B1 ${B1.b}×${B1.h} · B2 ${B2.b}×${B2.h} · ${L("pelat", "slab")} ${nf(o.tS, 0)} mm`, { c: P.ink, fs: 11.5 })
+  if (o.BPL && o.BPL.lines.length + o.BPL.voids.length) T(s, 20, yl + 36, L(`BP ${o.BP.b}×${o.BP.h} = balok dudukan panel (garis putus: di bawah pelat), menumpu di B1/B2 · VOID = bukaan kabel di bawah panel (${o.BPL.voids.length} buah, ${nf(o.BPL.Avoid, 2)} m²) — detail di gambar void kabel.`, `BP ${o.BP.b}×${o.BP.h} = panel support beam (dashed: below slab), seated on B1/B2 · VOID = cable opening under a panel (${o.BPL.voids.length} no., ${nf(o.BPL.Avoid, 2)} m²) — see the cable void detail.`), { c: P.mut, fs: 10.5 })
   T(s, 20, yl + 18, `${L("Pelat lapangan", "Slab bottom")}: X ${o.SX.pos.b.txt} · Y ${o.SY.pos.b.txt} — ${L("tumpuan (atas)", "supports (top)")}: X ${o.SX.neg.b.txt} · Y ${o.SY.neg.b.txt} — ${L("tepi luar (atas)", "exterior edge (top)")}: X ${o.SX.ext.b.txt} · Y ${o.SY.ext.b.txt}`, { c: P.mut, fs: 10.5 })
   return s
 }
