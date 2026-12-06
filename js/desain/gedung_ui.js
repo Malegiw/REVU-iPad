@@ -59,6 +59,10 @@ export function gridEditor(st, onChange) {
       const obj = { v }, inp = numBox(obj, "v", "m", 1, 15, () => { sp[i] = obj.v; st[ax] = spansTxt(sp); upd(); onChange(false) })
       inp.setAttribute("aria-label", L(`Bentang ${A.nm(i)}–${A.nm(i + 1)}`, `Span ${A.nm(i)}–${A.nm(i + 1)}`))
       inp.title = L('Boleh diketik dengan satuan: 4,5 m · 15 ft · 14\'-9"', 'May be typed with units: 4.5 m · 15 ft · 14\'-9"')
+      inp.dataset.ax = ax; inp.dataset.i = String(i)
+      const sk = (f) => { const d = inp.closest("details"), w = d && d.querySelector(".gd-sk"); if (w && w.__focus) w.__focus(f) }
+      inp.addEventListener("focus", () => sk({ ax, i }))
+      inp.addEventListener("blur", () => setTimeout(() => { const a = document.activeElement; if (!(a && a.dataset && a.dataset.ax)) sk(null) }, 160))
       c.append(inp, el("i", null, u)); row.append(c)
     })
     row.append(el("span", "gd-bub", A.nm(sp.length)))
@@ -174,7 +178,7 @@ export function memberEditor(st, onChange) {
 }
 
 // ================================================================ PERALATAN (panel MCC, switchgear, UPS …)
-export const EQ0 = { mcc: { kg: 2000, L: 3.2, D: 0.6 }, swg: { kg: 2000, L: 2.4, D: 1.0 }, ups: { kg: 800, L: 1.2, D: 0.8 }, bat: { kg: 1800, L: 2.0, D: 0.8 }, dcs: { kg: 900, L: 2.4, D: 0.8 }, hvac: { kg: 600, L: 1.7, D: 0.9 }, oth: { kg: 500, L: 1.0, D: 1.0 } }
+export const EQ0 = { mcc: { kg: 2000, L: 3.2, D: 0.6, kW: 1.0 }, swg: { kg: 2000, L: 2.4, D: 1.0, kW: 0.8 }, ups: { kg: 800, L: 1.2, D: 0.8, kW: 1.2 }, bat: { kg: 1800, L: 2.0, D: 0.8, kW: 0.1 }, dcs: { kg: 900, L: 2.4, D: 0.8, kW: 0.8 }, hvac: { kg: 600, L: 1.7, D: 0.9, kW: 0 }, oth: { kg: 500, L: 1.0, D: 1.0, kW: 0.3 } }
 export const eqCol = (k, P) => {
   const dark = P.bg !== "#FAF9F7"
   const C = dark ? { mcc: "#E3A857", swg: "#8FB8E0", ups: "#4cc27a", bat: "#ff8a7a", dcs: "#B79CE8", hvac: "#7CC7E8", oth: "#9FB0C0" } : { mcc: "#C2731B", swg: "#3F5A75", ups: "#1a7f37", bat: "#b42318", dcs: "#6B4FA0", hvac: "#2F7FA8", oth: "#5C6573" }
@@ -198,7 +202,7 @@ export function eqEditor(st, onChange) {
   const draw = () => {
     wrap.textContent = ""; qCells.length = 0
     const tb = el("table", "dz-edit gd-eqt"), hd = el("tr")
-    ;["#", L("Jenis", "Type"), L("Nama / tag", "Name / tag"), L("Berat operasi (kg)", "Operating weight (kg)"), `${L("Panjang", "Length")} (${uLab("m")})`, `${L("Dalam", "Depth")} (${uLab("m")})`, L("Panel lantai (as)", "Floor bay (lines)"), L("Arah panjang", "Long side"), L("Letak di panel", "Position in bay"), `q ${L("tapak", "footprint")} (${uLab("Q")})`, ""].forEach((h) => hd.append(el("th", null, h)))
+    ;["#", L("Jenis", "Type"), L("Nama / tag", "Name / tag"), L("Berat operasi (kg)", "Operating weight (kg)"), L("Panas (kW)", "Heat (kW)"), `${L("Panjang", "Length")} (${uLab("m")})`, `${L("Dalam", "Depth")} (${uLab("m")})`, L("Panel lantai (as)", "Floor bay (lines)"), L("Arah panjang", "Long side"), L("Letak di panel", "Position in bay"), `q ${L("tapak", "footprint")} (${uLab("Q")})`, ""].forEach((h) => hd.append(el("th", null, h)))
     tb.append(hd)
     st.eq.forEach((e, n) => {
       const tr = el("tr"), [bi, bj] = String(e.bay || "0,0").split(",").map((v) => parseInt(v, 10) || 0)
@@ -207,6 +211,8 @@ export function eqEditor(st, onChange) {
       tr.append(td(selBox(K, e.k, (v) => { const d = EQ0[v] || EQ0.oth, old = K[e.k]; e.k = v; if (!e.nm || e.nm === old) e.nm = K[v]; Object.assign(e, d); onChange(true) })))
       const nm = el("input"); nm.type = "text"; nm.value = e.nm || ""; nm.placeholder = K[e.k]; nm.oninput = () => { e.nm = nm.value; refresh(); onChange(false) }; tr.append(td(nm))
       tr.append(td(numBox(e, "kg", "", 10, 50000, () => { refresh(); onChange(false) }, null, 0)))
+      if (!(e.kW >= 0)) e.kW = (EQ0[e.k] || EQ0.oth).kW
+      const hk = numBox(e, "kW", "", 0, 100, () => onChange(false), null, 2); hk.title = L("Panas yang dilepas ke ruangan (data vendor) — untuk beban AC", "Heat released into the room (vendor data) — for the AC load"); tr.append(td(hk))
       tr.append(td(numBox(e, "L", "m", 0.2, 15, () => { refresh(); onChange(false) })), td(numBox(e, "D", "m", 0.2, 15, () => { refresh(); onChange(false) })))
       tr.append(td(selBox(bays, `${Math.min(bi, G.nx - 1)},${Math.min(bj, G.ny - 1)}`, (v) => { e.bay = v; onChange(true) })))
       tr.append(td(selBox({ x: L("sejajar X", "along X"), y: L("sejajar Y", "along Y") }, e.rot || "x", (v) => { e.rot = v; onChange(true) })))

@@ -8,6 +8,7 @@ import { HSEC, hName, secOf, props } from "./pipesup.js"
 import { CSEC, cName } from "./gedung.js"
 import { evalRun } from "./saran.js"
 import { mtoKey } from "./mto.js"
+import { effPile } from "./deep.js"
 
 const tick = () => new Promise((r) => setTimeout(r, 0))
 const WF = Object.keys(HSEC).filter((k) => k.startsWith("WF")).sort((a, b) => props(secOf(a)).w - props(secOf(b)).w)
@@ -27,7 +28,8 @@ const GROUPS = () => [
   { id: "drift", re: /Simpangan|drift/i, nm: L("Simpangan antar tingkat", "Storey drift") },
   { id: "raf", re: /rafter/i, nm: L("Rafter & king post", "Rafter & king post") },
   { id: "pur", re: /Gording|Purlin/i, nm: L("Gording & trekstang", "Purlins & sag rods") },
-  { id: "fd", re: /footing|Geoteknik|Geotechnical|pedestal|stub|pile cap|Tiang|Pile/i, nm: L("Pondasi F1", "Footing F1") },
+  { id: "stair", re: /Tangga|Stairs/i, nm: L("Tangga & bordes", "Stairs & landings") },
+  { id: "fd", re: /footing|Geoteknik|Geotechnical|pedestal|stub|pile cap|Tiang|Pile|Penurunan|Settlement/i, nm: L("Pondasi F1", "Footing F1") },
 ]
 const groupOf = (c) => { const g = GROUPS().find((x) => x.re.test(c.grp)); return g ? g.id : "other" }
 
@@ -49,13 +51,19 @@ const WHY = () => [
   [/Simpangan|drift/i, /./, L("Simpangan antar tingkat Cd·δe/Ie melebihi Δa/ρ (kategori risiko IV: 0,010hsx): perbesar kolom (kekakuan ≈ b·h³) dan/atau balok.", "Storey drift Cd·δe/Ie exceeds Δa/ρ (risk category IV: 0.010hsx): enlarge the columns (stiffness ≈ b·h³) and/or beams.")],
   [/rafter/i, /./, L("Rafter: interaksi H1-1 (momen negatif di kolom, flens bawah tekan dengan Lb = jarak fly brace) melebihi 1: profil WF lebih besar atau fly brace lebih rapat.", "Rafter: H1-1 interaction (negative moment at the column, bottom flange in compression with Lb = fly-brace spacing) exceeds 1: larger WF or closer fly braces.")],
   [/Gording|Purlin/i, /./, L("Gording: lentur biaksial akibat angin isap/tekan & berat melebihi kapasitas, atau lendutan: profil C lebih besar, jarak gording lebih kecil, atau trekstang tambahan.", "Purlin: biaxial bending from wind suction/pressure & self-weight exceeds capacity, or deflection: larger C section, closer purlins, or extra sag rods.")],
+  [/Tangga|Stairs/i, /optrede|Riser|antrede|Tread|Blondel/i, L("Ukuran anak tangga di luar batas: optrede ≤ 178 mm dan antrede ≥ 279 mm (IBC 1011.5.2); nyaman bila 2R + T = 600–650 mm.", "Step size outside the limits: riser ≤ 178 mm and tread ≥ 279 mm (IBC 1011.5.2); comfortable when 2R + T = 600–650 mm.")],
+  [/Tangga|Stairs/i, /bordes|Landing depth|Lebar tangga|Stair width/i, L("Bordes di depan pintu harus cukup dalam untuk ayunan daun pintu & jalur keluar (≥ 1,12 m, ≥ lebar tangga s/d 1,22 m); lebar tangga ≥ 914 mm dan ≥ pintu + 300 mm.", "The landing at the door must be deep enough for the door swing & egress (≥ 1.12 m, ≥ stair width up to 1.22 m); stair width ≥ 914 mm and ≥ door + 300 mm.")],
+  [/Tangga|Stairs/i, /Railing|Guard/i, L("Beda tinggi lantai panggung > 760 mm: pagar pengaman / railing wajib di sisi terbuka tangga & bordes.", "Raised-floor drop > 760 mm: guards / handrails are required on the open sides of stairs & landings.")],
+  [/Penurunan|Settlement/i, /kelompok tiang|pile group/i, L("Penurunan kelompok tiang (rakit ekuivalen di 2/3 panjang tiang + konsolidasi lapisan di bawahnya) melebihi izin: perpanjang tiang agar rakit ekuivalen masuk lapisan lebih kaku, atau tambah jumlah tiang.", "Pile group settlement (equivalent raft at 2/3 pile length + consolidation of the layers below) exceeds the allowable: lengthen the piles so the equivalent raft reaches stiffer soil, or add piles.")],
+  [/Penurunan|Settlement/i, /./, L("Penurunan jangka panjang telapak (segera + konsolidasi lempung selama umur rencana) melebihi izin: perlebar telapak (tekanan bersih turun), perdalam Df, perbaikan tanah (preloading / PVD), atau pondasi tiang yang menembus lapisan lunak. Telapak yang makin besar mendekati jarak kolom → tegangan saling tumpang tindih; saat itu tiang lebih efektif.", "Long-term footing settlement (immediate + clay consolidation over the design life) exceeds the allowable: widen the footing (lower net pressure), deepen Df, improve the ground (preloading / PVD), or use piles through the soft layer. As footings approach the column spacing their stresses overlap — piles are then more effective.")],
   [/footing|Geoteknik|Geotechnical|pedestal|stub|pile cap/i, /./, L("Pondasi F1 (satu tipe untuk semua kolom) kurang untuk kolom & kombinasi kritis: pakai ukuran otomatis dari beban & qa, perbesar/pertebal telapak, atau perdalam Df.", "Footing F1 (one type for all columns) is insufficient for the critical column & combination: use automatic sizing from loads & qa, enlarge/thicken the footing, or deepen Df.")],
 ]
 export const gedungWhy = (c) => { const w = WHY().find(([g, i]) => g.test(c.grp) && i.test(c.item)); return w ? w[2] : "" }
-export const gedungHint = () => L("menghitung ulang variasi pelat, balok, kolom, sloof, profil atap & pondasi", "re-runs variations of slab, beams, columns, tie beam, roof sections & footing")
+export const gedungHint = () => L("menghitung ulang variasi pelat, balok, kolom, sloof, profil atap & pondasi (ukuran, kedalaman, tiang)", "re-runs variations of slab, beams, columns, tie beam, roof sections & foundation (size, depth, piles)")
 
 // satu langkah tuas untuk kelompok g, dari keadaan s & pemeriksaan gagal kelompok itu. null = tuas habis.
-function bump(g, s, bad) {
+const PILE_K = ["pk", "pD", "pt", "popen", "pFy", "pfc", "pn", "pdb", "pL", "pmeth", "pfsC", "pfsT", "pfsL", "pyAllow"]
+function bump(g, s, bad, r, ctx) {
   const has = (re) => bad.some((c) => re.test(c.item))
   switch (g) {
     case "sys": return s.sys !== "smf" ? { sys: "smf" } : null
@@ -83,17 +91,41 @@ function bump(g, s, bad) {
       if (s.nSag < 2) return { nSag: s.nSag + 1 }
       return s.pSp > 0.8 ? { pSp: +(s.pSp - 0.1).toFixed(2) } : null
     }
-    case "fd":
-      if (s.fdType !== "deep" && s.fSize === "manual") return { fSize: "auto" }
-      if (s.fdType !== "deep" && s.fSize === "auto") return s.Df < 3 ? { Df: +(s.Df + 0.25).toFixed(2) } : null
+    case "stair": {
+      const ch = {}
+      if (has(/optrede|Riser/i) && !(s.stRmax <= 175)) ch.stRmax = 175
+      if (has(/antrede|Tread/i) && !(s.stT >= 280)) ch.stT = 280
+      if (has(/Lebar tangga|Stair width/i)) ch.stW = Math.max(+s.stW || 0, 1.2)
+      if (has(/bordes di pintu|Landing depth/i)) ch.stLd = Math.max(+s.stLd || 0, 1.5)
+      if (has(/Railing|Guard/i) && s.rail === false) ch.rail = true
+      return Object.keys(ch).some((k) => ch[k] !== s[k]) ? ch : null
+    }
+    case "fd": {
+      const deep = s.fdType === "deep", setl = /Penurunan|Settlement/i, hasS = bad.some((c) => setl.test(c.item)), other = bad.some((c) => !setl.test(c.item))
+      if (!deep && s.fSize === "manual") return { fSize: "auto" }
+      if (!deep && other) return s.Df < 3 ? { Df: +(s.Df + 0.25).toFixed(2) } : null
+      if (!deep && hasS) {
+        // perlebar telapak (fMin) selama jarak bersih antar telapak ≥ 0,5 m; lalu pindah ke tiang
+        const fo = r && r.out && r.out.out, m = fo && fo.res ? fo.res[0].m : null, b = fo && fo.bld
+        const B = m ? Math.max(m.B, m.L) : Math.max(+s.fMin || 0, 1), cap = b ? Math.min(...b.sx, ...b.sy) - 0.5 : 4
+        const nb = Math.ceil((Math.max(B, +s.fMin || 0) + 0.5) * 4 - 1e-6) / 4
+        if (nb <= cap + 1e-9) return { fMin: nb }
+        return ctx && ctx.soil ? { fdType: "deep", fMin: 0 } : null
+      }
+      if (deep && hasS) {
+        const p = effPile(s, ctx), Lp = +p.pL || 0
+        if (Lp + 3 > 40) return null
+        return s.pSrc === "own" || !(ctx && ctx.pile) ? { pL: Lp + 3 } : { pSrc: "own", ...Object.fromEntries(PILE_K.map((k) => [k, p[k]])), pL: Lp + 3 }
+      }
       return null
+    }
     default: return null
   }
 }
-const KEYS = { sys: ["sys"], slab: ["ts", "dbS"], b1: ["b1b", "b1h"], b2: ["b2b", "b2h"], rb: ["rbb", "rbh"], tb: ["tbb", "tbh"], col: ["cB", "cH", "nbC", "dbC", "dsC", "dTB"], drift: ["cB", "cH"], raf: ["rafSec", "fly"], pur: ["pur", "nSag", "pSp"], fd: ["fSize", "Df"] }
+const KEYS = { sys: ["sys"], slab: ["ts", "dbS"], b1: ["b1b", "b1h"], b2: ["b2b", "b2h"], rb: ["rbb", "rbh"], tb: ["tbb", "tbh"], col: ["cB", "cH", "nbC", "dbC", "dsC", "dTB"], drift: ["cB", "cH"], raf: ["rafSec", "fly"], pur: ["pur", "nSag", "pSp"], stair: ["stRmax", "stT", "stW", "stLd", "rail"], fd: ["fSize", "Df", "fMin", "fdType", "pSrc", ...PILE_K] }
 
 // baris perubahan (lama → baru)
-function chRows(s0, ch) {
+function chRows(s0, ch, ctx) {
   const rows = [], has = (k) => k in ch && ch[k] !== s0[k], mm = (a, b) => `${a}×${b}`
   if (has("sys")) rows.push([L("Sistem", "System"), `${s0.sys.toUpperCase()} → ${ch.sys.toUpperCase()}`])
   if (has("ts")) rows.push([L("Tebal pelat", "Slab thickness"), `${s0.ts} → ${ch.ts} mm`])
@@ -108,8 +140,17 @@ function chRows(s0, ch) {
   if (has("pur")) rows.push([L("Gording", "Purlin"), `${cName(s0.pur)} → ${cName(ch.pur)}`])
   if (has("nSag")) rows.push([L("Baris trekstang", "Sag-rod rows"), `${s0.nSag} → ${ch.nSag}`])
   if (has("pSp")) rows.push([L("Jarak gording", "Purlin spacing"), `${nf(s0.pSp, 2)} → ${nf(ch.pSp, 2)} m`])
+  if (has("stRmax")) rows.push([L("Optrede maksimum", "Maximum riser"), `${nf(s0.stRmax, 0)} → ${nf(ch.stRmax, 0)} mm`])
+  if (has("stT")) rows.push([L("Antrede", "Tread"), `${nf(s0.stT, 0)} → ${nf(ch.stT, 0)} mm`])
+  if (has("stW")) rows.push([L("Lebar tangga minimum", "Minimum stair width"), `${nf(s0.stW, 2)} → ${nf(ch.stW, 2)} m`])
+  if (has("stLd")) rows.push([L("Kedalaman bordes", "Landing depth"), `${nf(s0.stLd, 2)} → ${nf(ch.stLd, 2)} m`])
+  if (has("rail")) rows.push([L("Railing tangga & bordes", "Stair & landing railing"), L("tidak → ya", "no → yes")])
   if (has("fSize")) rows.push([L("Ukuran telapak", "Footing size"), L("manual → otomatis", "manual → automatic")])
   if (has("Df")) rows.push([L("Kedalaman telapak Df", "Footing depth Df"), `${nf(s0.Df, 2)} → ${nf(ch.Df, 2)} m`])
+  if (has("fMin") && ch.fdType !== "deep") rows.push([L("Lebar telapak minimum", "Minimum footing width"), `${+s0.fMin > 0 ? nf(s0.fMin, 2) + " m" : L("dari beban", "from loads")} → ${nf(ch.fMin, 2)} m`])
+  if (has("fdType")) rows.push([L("Tipe pondasi", "Foundation type"), ch.fdType === "deep" ? L("telapak dangkal → tiang (tiang rencana tab Tanah)", "shallow footing → piles (Soil-tab design pile)") : L("tiang → telapak dangkal", "piles → shallow footing")])
+  if (has("pSrc")) rows.push([L("Tiang", "Pile"), L("tiang rencana tab Tanah → diatur di modul (jenis & diameter sama)", "Soil-tab design pile → set in module (same type & diameter)")])
+  if (has("pL")) { const p0 = effPile({ ...s0, ...(ch.fdType ? { fdType: ch.fdType } : {}) }, ctx); rows.push([L("Panjang tiang Lp", "Pile length Lp"), `${nf(p0.pL, 1)} → ${nf(ch.pL, 1)} m`]) }
   return rows
 }
 // biaya relatif material (indeks): beton 1 m³ ≈ 75 kg baja tulangan ≈ 60 kg baja profil
@@ -128,12 +169,12 @@ export async function gedungSuggest(s0, ctx, run, onProg = () => {}) {
   for (let it = 0; it < 14 && !r.ok; it++) {
     const byG = new Map(); r.bad.forEach((c) => { const g = groupOf(c); if (!byG.has(g)) byG.set(g, []); byG.get(g).push(c) })
     let step = {}
-    byG.forEach((bad, g) => { if (stuck.has(g)) return; const b = bump(g, { ...s0, ...cur, ...step }, bad); if (b) Object.assign(step, b); else stuck.add(g) })
+    byG.forEach((bad, g) => { if (stuck.has(g)) return; const b = bump(g, { ...s0, ...cur, ...step }, bad, r, ctx); if (b) Object.assign(step, b); else stuck.add(g) })
     if (!Object.keys(step).length) break
     cur = { ...cur, ...step }; r = await ev(cur); hist.push({ ch: { ...cur }, r })
   }
   const options = []
-  const opt = (id, title, why, ch, rr, partial) => { const c = costOf(rr); options.push({ id, title, why, changes: ch, rows: chRows(s0, ch), ok: rr.ok, nBad: rr.nBad, urMax: rr.urMax, kg: rr.kg, dKg: rr.kg - base.kg, cost: c, partial: !!partial, bad: rr.bad.map((c) => c.item),
+  const opt = (id, title, why, ch, rr, partial) => { const c = costOf(rr); options.push({ id, title, why, changes: ch, rows: chRows(s0, ch, ctx), ok: rr.ok, nBad: rr.nBad, urMax: rr.urMax, kg: rr.kg, dKg: rr.kg - base.kg, cost: c, partial: !!partial, bad: rr.bad.map((c) => c.item),
     costTxt: `${L("beton", "concrete")} ${nf(c.conc, 1)} m³ (${c.conc - c0.conc >= 0 ? "+" : ""}${nf(c.conc - c0.conc, 1)}) · ${L("tulangan", "rebar")} ${nf(c.rebar, 0)} kg (${c.rebar - c0.rebar >= 0 ? "+" : ""}${nf(c.rebar - c0.rebar, 0)}) · ${L("baja", "steel")} ${nf(c.steel, 0)} kg` }) }
   if (hist.length) {
     const fin = hist[hist.length - 1]
@@ -153,6 +194,15 @@ export async function gedungSuggest(s0, ctx, run, onProg = () => {}) {
     let ch = null, rr = null
     for (let c = s0.cB + 50; c <= Math.min(s0.cB + 300, 900); c += 50) { const t = { cB: c, cH: Math.max(s0.cH, c - s0.cB + s0.cH) }; const x = await ev({ ...Object.fromEntries(Object.entries(hist.length ? hist[hist.length - 1].ch : {}).filter(([k]) => !KEYS.col.includes(k))), ...t }); if (x.ok) { ch = { ...Object.fromEntries(Object.entries(hist.length ? hist[hist.length - 1].ch : {}).filter(([k]) => !KEYS.col.includes(k))), ...t }; rr = x; break } }
     if (ch && !options.some((o) => o.ok && JSON.stringify(o.changes) === JSON.stringify(ch))) opt("colsize", L("Kolom lebih besar (tulangan awal tetap)", "Larger columns (starting bars kept)"), L("Alternatif: penampang kolom diperbesar alih-alih menambah tulangan — kekakuan (simpangan) & geser ikut naik, beton bertambah.", "Alternative: enlarge the column section instead of adding bars — stiffness (drift) & shear improve, more concrete."), ch, rr)
+  }
+  // telapak terlebar yang dicoba sebelum pindah ke tiang (informasi: seberapa dekat ke izin)
+  const wide = [...hist].reverse().find((h) => h.ch.fMin > 0 && h.ch.fdType !== "deep")
+  if (wide && hist.length && hist[hist.length - 1].ch.fdType === "deep") opt("wide", L(`Telapak diperlebar ${nf(wide.ch.fMin, 2)} m (batas jarak antar telapak)`, `Footing widened to ${nf(wide.ch.fMin, 2)} m (footing clearance limit)`), wide.r.ok ? L("Lulus dengan telapak lebih lebar.", "Passes with a wider footing.") : L("Telapak sudah selebar mungkin (jarak bersih antar telapak ≥ 0,5 m) tetapi penurunan masih melebihi izin — perlu tiang, perbaikan tanah, atau pondasi rakit.", "The footing is as wide as the spacing allows (≥ 0.5 m clear) but settlement still exceeds the limit — piles, ground improvement or a raft are needed."), wide.ch, wide.r, !wide.r.ok)
+  // alternatif pondasi: langsung tiang (tiang rencana) bila telapak dangkal gagal penurunan
+  if (s0.fdType !== "deep" && ctx.soil && base.bad.some((c) => /Penurunan|Settlement/i.test(c.grp))) {
+    const keep = Object.fromEntries(Object.entries(hist.length ? hist[hist.length - 1].ch : {}).filter(([k]) => !KEYS.fd.includes(k)))
+    const ch = { ...keep, fdType: "deep" }, rr = await ev(ch)
+    if (!options.some((o) => JSON.stringify(o.rows) === JSON.stringify(chRows(s0, ch, ctx)))) opt("piles", L("Pondasi tiang (tiang rencana tab Tanah)", "Pile foundation (Soil-tab design pile)"), rr.ok ? L("Alternatif: tiang menembus lapisan lunak — penurunan kelompok dihitung dengan rakit ekuivalen.", "Alternative: piles through the soft layer — group settlement by the equivalent raft.") : L("Tiang rencana saat ini belum cukup — perpanjang tiang atau ubah tiang rencana di tab Tanah.", "The current design pile is not enough — lengthen it or change the design pile in the Soil tab."), ch, rr, !rr.ok)
   }
   options.sort((a, b) => (b.ok - a.ok) || (a.partial - b.partial) || (a.cost.idx - b.cost.idx))
   const best = options.find((o) => o.ok)

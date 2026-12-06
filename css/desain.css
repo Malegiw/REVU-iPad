@@ -401,7 +401,7 @@ table.dz-cmb td.dz-gv { font-weight: 800; white-space: nowrap; }
 .dz-edit.gd-memt select { min-width: 0; width: 100px; }
 .dz-edit .gd-nb select { width: 92px; }
 .dz-edit.gd-eqt td:nth-child(2) select { min-width: 156px; }
-.dz-edit.gd-eqt td:nth-child(8) select { min-width: 104px; }
+.dz-edit.gd-eqt td:nth-child(9) select { min-width: 104px; }
 .gd-span4 small { display: block; font-size: .7rem; color: var(--muted); margin-top: 2px; }
 .gd-prebar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; margin: 2px 0 8px; }
 .gd-prenote { flex: 1 1 320px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); font-size: .84rem; }
@@ -413,3 +413,9 @@ table.dz-cmb td.dz-gv { font-weight: 800; white-space: nowrap; }
 .dz-edit.gd-eqt td:nth-child(3) input { width: 132px; }
 .dz-edit.gd-eqt select, .dz-edit.gd-opt select { min-width: 118px; }
 .gd-prev svg { max-width: 640px; }
+/* sketsa grid gedung: tab tampilan */
+.gd-sk { display: grid; gap: 8px; }
+.gd-skt { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.gd-skt .gd-chip { min-height: 34px; }
+.dz-sketch .gd-skb svg { max-width: 900px; }
+.gd-skb [data-ax] { cursor: pointer; }
