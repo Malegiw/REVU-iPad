@@ -199,7 +199,6 @@ export const STEPS = () => [
   { r: "tanah", ic: "soil", t: L("Data Tanah", "Soil Data") },
   { r: "gempa", ic: "seismic", t: L("Gempa", "Seismic") },
   { r: "desain", ic: "design", t: L("Desain", "Design") },
-  { r: "penurunan", ic: "settle", t: L("Penurunan", "Settlement") },
   { r: "laporan", ic: "report", t: L("Laporan", "Report") },
 ]
 export function stepSubs(P) {
@@ -207,8 +206,7 @@ export function stepSubs(P) {
   return {
     tanah: P.soils.length > 1 ? `${P.soils.length} ${L("titik", "points")} · ★ ${P.soil.name || "BH"}` : `${P.soil.name || "BH"} · ${P.soil.test === "cpt" ? "CPT" : "N-SPT"} · ${ds.layers.length} ${L("lapis", "layers")}`,
     gempa: `${L("Kelas", "Class")} ${ss.cls} · SDS ${nf(ss.sp.SDS, 3)}`,
-    desain: L("5 kalkulator", "5 calculators"),
-    penurunan: `${L("izin", "allow.")} ${nf(P.settle.allow, 0)} / ${nf(P.settle.allowDeep, 0)} mm`,
+    desain: L(`7 kalkulator · penurunan izin ${nf(P.settle.allow, 0)} / ${nf(P.settle.allowDeep, 0)} mm`, `7 calculators · settlement limit ${nf(P.settle.allow, 0)} / ${nf(P.settle.allowDeep, 0)} mm`),
     laporan: "PDF · Excel",
   }
 }

@@ -184,7 +184,7 @@ export function form(s) {
       { type: "layers", render: (st, oc) => layersEditor(st, "layers", oc), show: (x) => x.soilSrc === "manual" },
     ] },
     { id: "crit", icon: "✅", t: L("Kriteria stabilitas & tiang", "Stability & pile criteria"), open: false, fields: [
-      { k: "sAllow", lab: L("Batas penurunan izin (0 = ikut tab Penurunan)", "Allowable settlement (0 = use Settlement tab)"), u: "mm", lo: 0, hi: 500, show: ftg },
+      { k: "sAllow", lab: L("Batas penurunan izin (0 = ikut kriteria penurunan proyek)", "Allowable settlement (0 = use project settlement criteria)"), u: "mm", lo: 0, hi: 500, show: ftg },
       { k: "muB", lab: L("μ dasar–tanah", "Base–soil μ"), u: "", lo: 0.2, hi: 0.8, show: ftg }, { k: "gs", lab: L("γ tanah urug", "Backfill γ"), u: "G", lo: 12, hi: 23, show: ftg },
       { k: "fsOT", lab: L("FS guling", "FS overturning"), u: "", lo: 1, hi: 3, show: ftg }, { k: "fsSL", lab: L("FS geser", "FS sliding"), u: "", lo: 1, hi: 3, show: ftg },
       { k: "fsC", lab: L("FS tekan kaki tiang", "Leg FS compression"), u: "", lo: 1.5, hi: 4, show: pil }, { k: "fsT", lab: L("FS tarik kaki tiang", "Leg FS tension"), u: "", lo: 1.5, hi: 5, show: pil }, { k: "fsL", lab: L("FS lateral (Broms)", "FS lateral (Broms)"), u: "", lo: 1.5, hi: 4, show: pil },

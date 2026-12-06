@@ -16,6 +16,8 @@ import { QA_METHOD } from "./desain/soil.js"
 import { saveButton } from "./simpan.js"
 import { W0, WLAB, mtoTables, mtoKey } from "./desain/mto.js"
 import { whyOf } from "./desain/saran.js"
+import { asCase, settleDetail } from "./desain/settle_view.js"
+import { critFields, CRIT_NOTE, settleBody, mountManualSettle } from "./penurunan_ui.js"
 
 export const MODS = [tiang, tangki, vessel, dinamis, trafo, pole, pipesup]
 const CMB0 = () => ({ en: {}, fx: {}, ortho: false, wp: 0.5 })
@@ -62,6 +64,15 @@ export const runMod = (m, st, c) => {
   const out = withSoil(m, relabel(m.run(st, c)), st, c)
   if (out && out.mto) out.mtoW = c.mtoW || { ...W0 }
   if (out && out.checks) { tagChecks(out); out.cmbTables = comboTables(out) }
+  // penurunan = langkah terakhir perhitungan: rincian (tabel, gambar, langkah) ikut lembar hitung, PDF, Excel & laporan
+  const sc = out && out.settle ? asCase(out.settle) : null
+  if (sc) {
+    out.settleCase = sc
+    const d = settleDetail(sc, c.soil, c.settle || {}, out.title, soilSrcTxt(c.soilPt)), n0 = out.drawings.length
+    out.tables.push(...d.tables.map((t) => ({ ...t, settle: true, title: `${L("Penurunan", "Settlement")} — ${t.title}` })))
+    out.drawings.push(...d.drawings.map((x, i) => ({ ...x, settle: true, cap: `${L("Gambar", "Figure")} ${n0 + i + 1} — ${x.cap}` })))
+    out.steps.push(...d.steps.map((x) => ({ ...x, settle: true, h: `${L("Langkah akhir", "Final step")} · ${x.h}` })))
+  }
   return out
 }
 export function loadDesign() {
@@ -86,7 +97,7 @@ export function loadDesign() {
   units.sys = S.units === "t" ? "t" : "si"
   return S
 }
-// Jalankan semua modul dengan masukan tersimpan (dashboard beranda, tab Penurunan, laporan proyek)
+// Jalankan semua modul dengan masukan tersimpan (dashboard beranda, kasus penurunan, laporan proyek)
 export function runAll(lng, opts = {}) {
   if (lng) lang.cur = lng
   const S = loadDesign(), P = opts.P || projLoad()
@@ -184,8 +195,8 @@ function hub(root, S) {
   hero.innerHTML = `<div class="dz-hero-bg" aria-hidden="true"><i></i><i></i><i></i></div>`
   const h = el("div", "dz-hero-tx")
   h.append(el("span", "dz-kicker", L("Desain pondasi fasilitas migas", "Oil & gas facility foundation design")), el("h1", null, L("Desain Pondasi · Paket Lengkap", "Foundation Design · Complete Package")),
-    el("p", null, L("Tujuh kalkulator desain, termasuk pondasi power pole (tiang pipa/helical + guy wire) dan pipe support (stanchion & goal post). Pondasi peralatan bisa DANGKAL (telapak/mat, qa dari tab Tanah: N-SPT, CPT atau Vesic) atau DALAM (tiang pipa/bor, kapasitas dari tab Tanah). Gempa dari tab Gempa, penurunan otomatis ke tab Penurunan, kombinasi SNI 1727/ASCE 7 + PIP, pemeriksaan SNI 2847/ACI 318, AISC 360, API 650, ACI 351.3R, ekspor Excel & PDF — offline di iPad.",
-      "Seven design calculators, including power pole foundations (pipe/helical pile + guy wire) and pipe supports (stanchions & goal posts). Equipment foundations can be SHALLOW (footing/mat, qa from the Soil tab: N-SPT, CPT or Vesic) or DEEP (pipe/bored piles, capacity from the Soil tab). Seismic from the Seismic tab, settlement feeds the Settlement tab, SNI 1727/ASCE 7 + PIP combinations, SNI 2847/ACI 318, AISC 360, API 650, ACI 351.3R checks, Excel & PDF export — offline on the iPad.")))
+    el("p", null, L("Tujuh kalkulator desain, termasuk pondasi power pole (tiang pipa/helical + guy wire) dan pipe support (stanchion & goal post). Pondasi peralatan bisa DANGKAL (telapak/mat, qa dari tab Tanah: N-SPT, CPT atau Vesic) atau DALAM (tiang pipa/bor, kapasitas dari tab Tanah). Gempa dari tab Gempa, penurunan dihitung sebagai langkah terakhir di tiap modul, kombinasi SNI 1727/ASCE 7 + PIP, pemeriksaan SNI 2847/ACI 318, AISC 360, API 650, ACI 351.3R, ekspor Excel & PDF — offline di iPad.",
+      "Seven design calculators, including power pole foundations (pipe/helical pile + guy wire) and pipe supports (stanchions & goal posts). Equipment foundations can be SHALLOW (footing/mat, qa from the Soil tab: N-SPT, CPT or Vesic) or DEEP (pipe/bored piles, capacity from the Soil tab). Seismic from the Seismic tab, settlement is computed as the final step of each module, SNI 1727/ASCE 7 + PIP combinations, SNI 2847/ACI 318, AISC 360, API 650, ACI 351.3R checks, Excel & PDF export — offline on the iPad.")))
   const chips = el("div", "dz-chips")
   ;[windCode(), aciCode(), "AISC 360-22", "SNI 1726:2019 · 8460:2017", "API 650 · RP 2GEO", "ACI 351.3R", "PIP", "Excel · PDF"].forEach((c) => chips.append(el("span", "dz-chip", c)))
   h.append(chips)
@@ -201,7 +212,9 @@ function hub(root, S) {
     grid.append(a)
   })
   const save = (x) => { saveState(S); if (x) { root.textContent = ""; hub(root, S); reveal(root) } }
-  root.append(stepper("desain", PJ), hero, bar, grid, projectCard(S, save), footer())
+  const manSet = el("div", "dz-in")
+  root.append(stepper("desain", PJ), hero, bar, grid, projectCard(S, save), manSet, footer())
+  mountManualSettle(manSet, { lang: lang.cur })
 }
 // alur perhitungan: kartu bernomor berurutan (kapasitas → beban → ukuran → tulangan → pemeriksaan → penurunan)
 function flowView(flow) {
@@ -251,29 +264,6 @@ function mtoCard(out, S, onW) {
   mtoTables(out.mto, out.mtoW).forEach((t, i) => { const d = el("details", "dz-tdet"); d.open = i === 0; const sm = el("summary", null, t.title); sm.append(el("span", "dz-badge", `${t.rows.length}`)); d.append(sm, tableView({ ...t, title: "" })); box.append(d) })
   return box
 }
-function settleCard(sb) {
-  const c = el("div", "dz-settle dz-in")
-  const h = el("div", "dz-settle-h")
-  { const w = el("span", "dz-settle-ic"); w.append(ico("settle")); h.append(w, el("div")) }
-  h.lastChild.append(el("b", null, sb.kind === "deep" ? L("Penurunan kelompok tiang", "Pile group settlement") : L("Penurunan pondasi dangkal", "Shallow foundation settlement")), el("span", "hint", L(" · data tab Tanah, kriteria tab Penurunan", " · Soil tab data, Settlement tab criteria")))
-  c.append(h)
-  if (sb.error) c.append(el("p", "dz-note", sb.error))
-  else {
-    const tot = sb.s, ur = tot / sb.allow
-    const g = el("div", "dz-settle-g")
-    ;[[sb.kind === "deep" ? L("Segera + elastis", "Immediate + elastic") : L("Segera si", "Immediate si"), sb.si], [L("Konsolidasi sc", "Consolidation sc"), sb.sc], [L(`Total ${nf(sb.life, 0)} th`, `Total ${nf(sb.life, 0)} yr`), tot], [L("Izin", "Allowable"), sb.allow]]
-      .forEach(([k, v]) => { const m = el("div", "dz-sm"); m.append(el("span", null, k), el("b", null, `${nf(v, 1)} mm`)); g.append(m) })
-    c.append(g)
-    const bar = el("div", "dz-bar"), fill = el("i", urClass(ur)), mk = el("b"); mk.style.left = `${100 / 1.2}%`
-    fill.style.transform = "scaleX(0)"; bar.append(fill, mk); c.append(bar)
-    requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.transform = `scaleX(${Math.min(ur, 1.2) / 1.2})` }))
-  }
-  const btn = el("button", "dz-btn ghost dz-settle-go"); btn.type = "button"
-  btn.innerHTML = `<span class="ic">↗</span><span><b>${L("Buka di tab Penurunan", "Open in Settlement tab")}</b><small>${L("rincian segera, konsolidasi, kurva waktu", "immediate, consolidation, time curve details")}</small></span>`
-  btn.onclick = () => { PJ.settle.sel = "mod:" + sb.mod; projSave(PJ); location.hash = "#/penurunan" }
-  c.append(btn)
-  return c
-}
 const footer = () => { const f = el("p", "dz-foot"); f.innerHTML = `© ${AUTHOR} · YMD-CAL · ${L("pembanding desain, ikuti Design Basis & kode yang berlaku", "design cross-check; follow the Design Basis & governing codes")}`; return f }
 
 // ---------------------------------------------------------------- halaman modul
@@ -303,7 +293,7 @@ function page(root, S, mod) {
   tools.append(nav, tr)
   root.append(head, status, tools, projBox, formBox, cmbWrap, resBox, expBox, footer())
 
-  let last = null, timer = 0, onlyBad = false, drawIx = 0, kindF = "all", cmbOpen = false, sugRes = null, sugBusy = false
+  let last = null, timer = 0, onlyBad = false, drawIx = 0, kindF = "all", cmbOpen = false, sugRes = null, sugBusy = false, setCritOpen = false
   const ctx = () => designCtx(S, PJ, cmb, st)
   const changed = (structural) => {
     saveState(S); sugRes = null
@@ -372,6 +362,32 @@ function page(root, S, mod) {
     box.append(el("p", "dz-note", L(`${sugRes.runs} variasi dihitung ulang. Opsi diurutkan: lulus semua dulu, lalu berat baja terkecil. Setelah diterapkan, semua nilai tetap bisa diubah di formulir.`, `${sugRes.runs} variants re-computed. Options sorted: all-pass first, then least steel weight. After applying, every value can still be edited in the form.`)))
     return box
   }
+  // PENURUNAN — langkah terakhir perhitungan modul: status vs izin, kriteria proyek (berlaku semua modul), angka utama, kurva, tabel & langkah
+  function settleSection(out) {
+    const sb = out.settle, o = PJ.settle, r = out.settleCase, c0 = ctx()
+    const sec = el("section", "dz-settle dz-setfull dz-in")
+    const h = el("div", "dz-settle-h"); { const w = el("span", "dz-settle-ic"); w.append(ico("settle")); h.append(w) }
+    const tx = el("div"); tx.append(el("b", null, `${L("Penurunan pondasi", "Foundation settlement")} — ${sb.kind === "deep" ? L("kelompok tiang", "pile group") : L("pondasi dangkal", "shallow foundation")}`), el("span", "hint", L(" · langkah terakhir perhitungan · profil tanah modul & kriteria proyek", " · final calculation step · module soil profile & project criteria")))
+    h.append(tx); sec.append(h)
+    if (!sb.error) {
+      const ur = sb.s / sb.allow, g = el("div", "dz-settle-g")
+      ;[[sb.kind === "deep" ? L("Segera + elastis", "Immediate + elastic") : L("Segera si", "Immediate si"), sb.si], [L("Konsolidasi sc", "Consolidation sc"), sb.sc], [L(`Total ${nf(sb.life, 0)} th`, `Total ${nf(sb.life, 0)} yr`), sb.s], [L("Izin", "Allowable"), sb.allow]]
+        .forEach(([k, v]) => { const m = el("div", "dz-sm"); m.append(el("span", null, k), el("b", null, `${nf(v, 1)} mm`)); g.append(m) })
+      const st0 = el("div", "dz-sm " + (ur <= 1 ? "uok" : "ubad")); st0.append(el("span", null, "Status"), el("b", null, ur <= 1 ? `✓ OK · UR ${nf(ur, 3)}` : `✕ NOT OK · UR ${nf(ur, 3)}`)); g.append(st0)
+      sec.append(g)
+      const bar = el("div", "dz-bar"), fill = el("i", urClass(ur)), mk = el("b"); mk.style.left = `${100 / 1.2}%`
+      fill.style.transform = "scaleX(0)"; bar.append(fill, mk); sec.append(bar)
+      requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.transform = `scaleX(${Math.min(ur, 1.2) / 1.2})` }))
+    }
+    const cd = el("details", "dz-tdet"); cd.open = setCritOpen; cd.addEventListener("toggle", () => { setCritOpen = cd.open })
+    const cs = el("summary", null, L("Kriteria penurunan — umur rencana, batas izin, metode (berlaku untuk semua modul)", "Settlement criteria — design life, limits, method (apply to all modules)")); cs.append(el("span", "dz-badge", `${nf(o.life, 0)} ${L("th", "yr")} · ${nf(o.allow, 0)} / ${nf(o.allowDeep, 0)} mm`)); cd.append(cs)
+    const g2 = el("div", "dz-grid"); g2.append(...critFields(o, (x) => { projSave(PJ); if (x) { clearTimeout(timer); timer = setTimeout(() => compute(false), 60) } })); cd.append(g2, el("p", "dz-note", CRIT_NOTE()))
+    if (st.sAllow > 0) cd.append(el("p", "dz-note", L(`Modul ini memakai batas khusus ${nf(st.sAllow, 0)} mm (isian "Batas penurunan izin" di formulir modul).`, `This module uses its own limit of ${nf(st.sAllow, 0)} mm (the "Allowable settlement" field in the module form).`)))
+    sec.append(cd)
+    if (sb.error) sec.append(el("p", "dz-note", sb.error))
+    else if (r) sec.append(...settleBody(r, c0.soil, o, out.title, soilSrcTxt(c0.soilPt), { kpi: false }))
+    return sec
+  }
   function renderResults(out) {
     resBox.textContent = ""
     const ok = out.checks.every((c) => c.ok || c.info), g = govern(out.checks), gf = g ? fmtCheck(g) : null
@@ -391,22 +407,21 @@ function page(root, S, mod) {
     const hero = el("div", "dz-hero2 dz-in")
     const figBox = el("div", "dz-fig")
     const tabs = el("div", "dz-figtabs")
+    const figs = out.drawings.filter((d) => !d.settle)
     const show = (i) => {
       drawIx = i
       ;[...tabs.children].forEach((b, j) => b.classList.toggle("on", j === i))
       figBox.querySelectorAll(".dz-figwrap").forEach((n) => n.remove())
-      const w = el("div", "dz-figwrap" + (out.drawings[i].small ? " small" : ""))
-      try { w.append(out.drawings[i].make("screen")) } catch (e) { console.error(e); w.append(el("div", "err", e.message)) }
-      w.append(el("p", "dz-cap", out.drawings[i].cap))
+      const w = el("div", "dz-figwrap" + (figs[i].small ? " small" : ""))
+      try { w.append(figs[i].make("screen")) } catch (e) { console.error(e); w.append(el("div", "err", e.message)) }
+      w.append(el("p", "dz-cap", figs[i].cap))
       figBox.append(w)
     }
-    if (out.drawings.length > 1) out.drawings.forEach((d, i) => { const b = el("button", "dz-ft", `${L("Gambar", "Figure")} ${i + 1}`); b.type = "button"; b.onclick = () => show(i); tabs.append(b) })
+    if (figs.length > 1) figs.forEach((d, i) => { const b = el("button", "dz-ft", `${L("Gambar", "Figure")} ${i + 1}`); b.type = "button"; b.onclick = () => show(i); tabs.append(b) })
     figBox.append(tabs)
     hero.append(metricsView(out.metrics, mod.id), figBox)
     resBox.append(hero)
-    show(Math.min(drawIx, out.drawings.length - 1))
-    // penurunan (terhubung ke tab Penurunan)
-    if (out.settle) resBox.append(settleCard(out.settle))
+    show(Math.min(drawIx, figs.length - 1))
     // pemeriksaan
     const ch = el("div", "dz-chkhead")
     ch.append(el("h3", null, L("Pemeriksaan desain", "Design checks")))
@@ -431,21 +446,24 @@ function page(root, S, mod) {
       out.cmbTables.forEach((t, i) => { const d = el("details", "dz-tdet"); d.open = i === 0; const sm = el("summary", null, t.title); sm.append(el("span", "dz-badge", `${t.rows.length}`)); d.append(sm, tableView({ ...t, title: "" })); cd.append(d) })
       resBox.append(cd)
     }
+    // PENURUNAN — langkah terakhir perhitungan
+    if (out.settle) resBox.append(settleSection(out))
     // MTO
     if (out.mto && out.mto.items.length) resBox.append(mtoCard(out, S, (x) => { saveState(S); if (x) { clearTimeout(timer); timer = setTimeout(() => compute(false), 60) } }))
     // tabel
     resBox.append(el("h3", "dz-h3", L("Rincian beban, kombinasi & perhitungan", "Load, combination & calculation details")))
-    out.tables.forEach((t, i) => {
+    out.tables.filter((t) => !t.settle).forEach((t, i) => {
       const d = el("details", "dz-tdet dz-in"); d.open = i < 1 || t.rows.length <= 6; d.style.setProperty("--i", i)
       const sm = el("summary", null, t.title); sm.append(el("span", "dz-badge", `${t.rows.length}`)); d.append(sm)
       d.append(tableView({ ...t, title: "" }))
       resBox.append(d)
     })
-    if (out.steps && out.steps.length) {
+    const stepsV = (out.steps || []).filter((x) => !x.settle)       // langkah penurunan tampil di bagian Penurunan
+    if (stepsV.length) {
       const sd = el("details", "dz-steps dz-in")
-      const ss = el("summary"); const icS = el("span", "dz-ico"); icS.append(ico("ruler")); ss.append(icS, el("span", null, L("Lembar perhitungan langkah demi langkah", "Step-by-step calculation sheet")), el("span", "dz-badge", `${out.steps.length} ${L("bagian", "parts")}`))
+      const ss = el("summary"); const icS = el("span", "dz-ico"); icS.append(ico("ruler")); ss.append(icS, el("span", null, L("Lembar perhitungan langkah demi langkah", "Step-by-step calculation sheet")), el("span", "dz-badge", `${stepsV.length} ${L("bagian", "parts")}`))
       sd.append(ss)
-      out.steps.forEach((st, i) => {
+      stepsV.forEach((st, i) => {
         const w = el("div", "dz-step"); w.style.setProperty("--i", i)
         w.append(el("div", "dz-step-h", st.h))
         const tb = el("table", "dz-res dz-steptbl"), hr = el("tr")

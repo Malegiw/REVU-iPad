@@ -67,7 +67,7 @@ export function form(s, onChange) {
       { k: "L", lab: L("Panjang tertanam L", "Embedded length L"), u: "m", lo: 3, hi: 80, show: pipe },
       { k: "e", lab: L("Panjang bebas di atas tanah e", "Free length above ground e"), u: "m", lo: 0, hi: 20, help: L("0 bila dasar pile cap di muka tanah.", "0 when the cap soffit is at ground level.") },
       { k: "gwt", lab: L("Muka air tanah zw dari kepala tiang", "Groundwater zw below pile head"), u: "m", lo: 0, hi: 99, show: (x) => x.soilSrc === "manual" },
-      { k: "sAllow", lab: L("Batas penurunan kelompok (0 = ikut tab Penurunan)", "Group settlement limit (0 = use Settlement tab)"), u: "mm", lo: 0, hi: 500 },
+      { k: "sAllow", lab: L("Batas penurunan kelompok (0 = ikut kriteria penurunan proyek)", "Group settlement limit (0 = use project settlement criteria)"), u: "mm", lo: 0, hi: 500 },
       { type: "layers", render: (st, oc) => layersEditor(st, "layers", oc), show: (x) => x.soilSrc === "manual" },
     ] },
     { id: "grp", sketch: skPileGroup, icon: "🧩", t: L("Kelompok tiang & pile cap", "Pile group & pile cap"), fields: [

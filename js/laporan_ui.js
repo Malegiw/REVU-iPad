@@ -17,7 +17,7 @@ export function mountLaporan(box, ctx) {
   const P = projLoad()
   box.textContent = ""
   const infoBox = el("div"), stBox = el("div"), optBox = el("div"), expBox = el("div", "dz-expbox dz-in")
-  box.append(stepper("laporan", P), hero(L("Langkah 5 · keluaran", "Step 5 · output"), L("Laporan Proyek", "Project Report"),
+  box.append(stepper("laporan", P), hero(L("Langkah 4 · keluaran", "Step 4 · output"), L("Laporan Proyek", "Project Report"),
     L("Satu laporan PDF/Excel untuk seluruh proyek: data tanah, parameter gempa, ringkasan & lembar perhitungan setiap pondasi (dangkal/dalam), dan penurunan — dengan hak cipta dan cap waktu.",
       "One PDF/Excel report for the whole project: soil data, seismic parameters, summary & calculation sheets of every foundation (shallow/deep), and settlement — with copyright and timestamp."),
     ["PDF", "Excel (.xlsx)", `© ${AUTHOR}`]), infoBox, stBox, optBox, expBox, footer())
@@ -45,10 +45,9 @@ export function mountLaporan(box, ctx) {
     state.append(row("1", "🧱", L("Data tanah", "Soil data"), `${P.soils.length > 1 ? `${P.soils.length} ${L("titik", "points")} (${soil.used.size} ${L("dipakai", "used")}) · ★ ` : ""}${P.soil.name} · ${P.soil.test === "cpt" ? "CPT" : "N-SPT"} · ${soil.ds.layers.length} ${L("lapis", "layers")} · ${L("kelas situs", "site class")} ${sc.cls} · qa: ${QA_METHOD()[P.bear.method]}${tpl.length ? ` · ⚠ ${L("data contoh", "sample data")}: ${tpl.map((x) => x.name).join(", ")}` : ""}`, !tpl.length, "#/tanah"))
     state.append(row("2", "🌐", L("Parameter gempa", "Seismic parameters"), `SDS ${nf(seis.sp.SDS, 3)} · SD1 ${nf(seis.sp.SD1, 3)} · ${L("kelas", "class")} ${seis.cls} · KDS ${seis.SDC}`, true, "#/gempa"))
     const okN = mods.filter((m) => m.out && m.out.checks.every((c) => c.ok || c.info)).length
-    state.append(row("3", "🏗️", L("Desain pondasi", "Foundation design"), `${okN}/${mods.length} ${L("memenuhi", "passing")} · ${mods.map((m) => `${short(m.m.title())}: ${m.out ? (m.out.fdType === "deep" ? L("tiang", "piles") : L("dangkal", "shallow")) : "–"}`).join(" · ")}`, okN === mods.length, "#/desain"))
     const sb = settle.results.filter((x) => !x.r.error), bad = sb.filter((x) => x.r.s > x.r.allow).length
     const worst = sb.reduce((a, b) => (!a || b.r.s / b.r.allow > a.r.s / a.r.allow ? b : a), null)
-    state.append(row("4", "📉", L("Penurunan", "Settlement"), `${sb.length} ${L("pondasi", "foundations")}${worst ? ` · ${L("terbesar", "largest")} ${nf(worst.r.s, 1)} mm (${worst.c.title.split(" (")[0]})` : ""}`, !bad, "#/penurunan"))
+    state.append(row("3", "🏗️", L("Desain pondasi & penurunan", "Foundation design & settlement"), `${okN}/${mods.length} ${L("memenuhi", "passing")} · ${mods.map((m) => `${short(m.m.title())}: ${m.out ? (m.out.fdType === "deep" ? L("tiang", "piles") : L("dangkal", "shallow")) : "–"}`).join(" · ")}${worst ? ` · ${L("penurunan terbesar", "largest settlement")} ${nf(worst.r.s, 1)} mm (${worst.c.title.split(" (")[0]})` : ""}`, okN === mods.length && !bad, "#/desain"))
   }
   function drawOpts() {
     optBox.textContent = ""
@@ -111,7 +110,7 @@ function compose(P, B) {
     { title: L("Ringkasan Desain Pondasi", "Foundation Design Summary"), sub: L("Status semua modul desain yang disertakan", "Status of all included design modules"), out: sumOut, noImg: true },
     ...mods.map(({ m, out }) => ({ title: out.title, sub: out.sub, out: OPT.detail === "sum" ? summaryOf(out) : out, noImg: !OPT.img })),
     ...(withM.length ? [{ title: L("Material Take-Off (MTO) Proyek", "Project Material Take-Off (MTO)"), sub: L(`Gabungan ${withM.length} modul desain · susut beton ${W.c}% · tulangan ${W.r}% · baja ${W.s}% · las ${W.w}%`, `${withM.length} design modules combined · waste concrete ${W.c}% · rebar ${W.r}% · steel ${W.s}% · welds ${W.w}%`), out: mtoOut, noImg: true }] : []),
-    { title: L("Penurunan Pondasi", "Foundation Settlement"), sub: B.settle.out.sub, out: { ...B.settle.out, drawings: [] }, noImg: true },
+    ...(B.settle.out ? [{ title: B.settle.out.title, sub: B.settle.out.sub, out: B.settle.out, noImg: !OPT.img }] : []),        // penurunan modul ada di bab modulnya (langkah terakhir)
   ]
   const allChecks = mods.flatMap(({ m, out }) => out.checks.map((c) => ({ ...c, grp: `${short(m.title())} · ${c.grp}` })))
   const ok = allChecks.every((c) => c.ok || c.info)
@@ -123,9 +122,9 @@ function compose(P, B) {
     checks: allChecks, banner: allChecks.length ? null : undefined, govTxt: "",
     kv: [{ title: L("Proyek", "Project"), rows: [[L("Nama", "Name"), P.info.name], [L("Klien", "Client"), P.info.client || "–"], [L("Lokasi", "Location"), P.info.loc || "–"], [L("No. dokumen", "Doc no."), P.info.doc || "–"], ["Rev.", P.info.rev || "–"]] },
       ...pts.flatMap((x) => x.out.kv.map((k) => (multi ? { ...k, title: `${x.so.name} · ${k.title}` } : k))), ...B.seis.out.kv],
-    tables: [...(bankOut ? bankOut.tables : []), ...pts.flatMap((x) => x.out.tables.map((t) => (multi ? { ...t, title: `${x.so.name} · ${t.title}` } : t))), ...B.seis.out.tables, sum, ...B.settle.out.tables],
+    tables: [...(bankOut ? bankOut.tables : []), ...pts.flatMap((x) => x.out.tables.map((t) => (multi ? { ...t, title: `${x.so.name} · ${t.title}` } : t))), ...B.seis.out.tables, sum, ...(B.settle.out ? B.settle.out.tables : [])],
     steps: [...pts.flatMap((x) => x.out.steps.map((t) => (multi ? { ...t, h: `${x.so.name} · ${t.h}` } : t))), ...B.seis.out.steps, ...mods.flatMap(({ out }) => out.steps || [])],
-    notes: [L("Laporan ini disusun otomatis dari data proyek (tab Tanah, Gempa, Desain, Penurunan) pada saat ekspor. Verifikasi oleh engineer yang berwenang tetap diperlukan.", "This report is compiled automatically from the project data (Soil, Seismic, Design, Settlement tabs) at export time. Verification by a responsible engineer is still required.")],
+    notes: [L("Laporan ini disusun otomatis dari data proyek (tab Tanah, Gempa, Desain — penurunan dihitung di akhir tiap modul) pada saat ekspor. Verifikasi oleh engineer yang berwenang tetap diperlukan.", "This report is compiled automatically from the project data (Soil, Seismic, Design, Settlement tabs) at export time. Verification by a responsible engineer is still required.")],
     drawings: [], chapters, combos: [], cases: {}, ok, g, mto: mtoAgg, mtoW: W, mtoExtra: [perMod],
     cmbTables: mods.flatMap(({ m, out }) => (out.cmbTables || []).map((t) => ({ ...t, kind: undefined, title: `${short(m.title())} · ${t.title}` }))),
   }

@@ -115,6 +115,7 @@
 /* kombinasi */
 .dz-cmb-head { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 6px; }
 .dz-tw { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 6px 0 10px; border-radius: 14px; border: 1px solid var(--line); }
+.dz-tw > .dz-note { padding: 0 10px 8px; margin: 4px 0 0; }
 .dz-cmb { font-size: .84rem; min-width: 760px; }
 .dz-cmb td, .dz-cmb th { padding: 6px 8px; vertical-align: middle; }
 .dz-cmb tr.dim { opacity: .45; }

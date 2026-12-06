@@ -27,6 +27,8 @@ import * as mt from "../js/desain/mto.js"
 import * as mTiang from "../js/desain/m_tiang.js"
 import * as kb from "../js/desain/kombinasi.js"
 import * as sar from "../js/desain/saran.js"
+import * as svw from "../js/desain/settle_view.js"
+import { runMod } from "../js/desain_ui.js"
 import { planPoly as fPoly, pedArea as fPedA } from "../js/desain/footing.js"
 import { hashText, sentences, stageTexts } from "../js/voice.js"
 import * as sim from "../js/simpan.js"
@@ -437,6 +439,26 @@ export async function run({ check }) {
     truthy("saran pole: memperpanjang tiang saja ditandai tidak cukup (tiang panjang)", sg.options.some((o) => o.id === "len0" && !o.ok && o.partial))
     const ok0 = await mPole.suggest({ ...sP, ...best.changes }, mctx, () => {})
     truthy("saran pole: desain yang sudah OK tidak menghasilkan opsi", ok0.base.ok && !ok0.options.length)
+  }
+
+  // ---- penurunan = langkah terakhir di halaman modul (bukan tab sendiri): rincian ikut hasil modul, lembar hitung & ekspor
+  {
+    const oT = runM(mTangki, {}), rT = svw.asCase(oT.settle)
+    truthy("penurunan tangki: hasil modul → kasus (dangkal) dengan s = total modul", rT && rT.kind === "shallow" && Math.abs(rT.s - oT.settle.s) < 1e-9 && rT.layers.length > 0)
+    const dT = svw.settleDetail(rT, mctx.soil, mctx.settle, oT.title, "")
+    truthy("penurunan tangki: tabel per lapis, strata lempung, sublapis + kurva waktu, tegangan, potongan", dT.tables.length === 3 && dT.drawings.length === 3 && dT.steps.length === 1)
+    const lastRow = dT.steps[0].rows[dT.steps[0].rows.length - 1]
+    truthy("penurunan: langkah hitung diakhiri cek s ≤ s,izin dengan status", /s ≤ s,izin/.test(lastRow[1]) && /OK/.test(lastRow[3]))
+    const kp = svw.settleKpis(rT, mctx.settle)
+    near("penurunan: angka utama total = si + U·sc + ss (+ timbunan)", kp[3][1], rT.s, 1e-9)
+    const oV = runM(mVessel, { fdType: "deep" }), rV = svw.asCase(oV.settle)
+    truthy("penurunan vessel tiang: kasus kelompok tiang dengan rakit ekuivalen & pembanding Vesic", rV && rV.kind === "deep" && rV.g && svw.settleKpis(rV, mctx.settle).some(([l]) => /Vesic/.test(l)))
+    const stT = { ...mTangki.defaults() }; mTangki.form(stT, () => {})
+    const oR = runMod(mTangki, stT, { ...mctx, ss: { cls: "SD", auto: false } })
+    truthy("runMod: rincian penurunan ditempel ke hasil modul (tabel, gambar, langkah akhir) untuk PDF/Excel/laporan", oR.settleCase && oR.tables.filter((t) => t.settle).length === 3 && oR.drawings.filter((d) => d.settle).length === 3 && oR.steps[oR.steps.length - 1].settle && /Langkah akhir|Final step/.test(oR.steps[oR.steps.length - 1].h))
+    const secs = dui.pdfSections(oR, []), stepSecs = secs.filter((x) => x.table && x.table.cols.length === 4 && /^(Rumus|Formula)$/.test(x.table.cols[1]))
+    truthy("PDF: semua langkah lembar hitung ikut (bukan hanya langkah pertama), diakhiri langkah penurunan", stepSecs.length === oR.steps.length && stepSecs.length > 1 && /Langkah akhir|Final step/.test(stepSecs[stepSecs.length - 1].note))
+    truthy("runMod: gambar penurunan diberi nomor lanjutan setelah gambar modul", oR.drawings.filter((d) => d.settle).every((d, i) => new RegExp(`${oR.drawings.filter((x) => !x.settle).length + i + 1} —`).test(d.cap)))
   }
 
   // ---- pedestal: luas sesuai bentuk, tulangan minimum ρmin·Ag (0,5 %), heksagon

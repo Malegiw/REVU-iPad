@@ -44,7 +44,7 @@ export function form(s) {
       { k: "muT", lab: L("μ trafo–plinth", "Transformer–plinth μ"), u: "", lo: 0.1, hi: 0.7 },
     ] },
     { id: "soil", icon: "✅", t: L("Gempa & kriteria stabilitas", "Seismic & stability criteria"), fields: [
-      { k: "sAllow", lab: L("Batas penurunan izin (0 = ikut tab Penurunan)", "Allowable settlement (0 = use Settlement tab)"), u: "mm", lo: 0, hi: 1000 },
+      { k: "sAllow", lab: L("Batas penurunan izin (0 = ikut kriteria penurunan proyek)", "Allowable settlement (0 = use project settlement criteria)"), u: "mm", lo: 0, hi: 1000 },
       { k: "muB", lab: L("μ dasar–tanah", "Base–soil μ"), u: "", lo: 0.2, hi: 0.8 }, { k: "gs", lab: L("γ tanah urug", "Backfill γ"), u: "G", lo: 12, hi: 23 },
       { k: "method", type: "seg", lab: L("Metode gempa", "Seismic method"), opts: { rigid: L("Kaku 0,3·SDS·Ie", "Rigid 0.3·SDS·Ie"), cs: "Cs = SDS/(R/Ie)" } }, { k: "R", lab: "R", u: "", lo: 1, hi: 8, show: (x) => x.method === "cs" },
       { k: "Ie", lab: L("Faktor keutamaan Ie", "Importance factor Ie"), u: "", lo: 1, hi: 1.5, help: L("Gardu/peralatan listrik esensial: 1,5.", "Essential substation equipment: 1.5.") },
