@@ -3,6 +3,7 @@
 import { L, lang, units, nf, AUTHOR, govern, uName, setCode, relabel, edLabel, windCode, aciCode } from "./desain/core.js"
 import { el, loadState, saveState, siteCtx, renderForm, comboEditor, comboGovMark, checksView, metricsView, tableView, exportBar, reveal, field, fmtCheck, urClass } from "./desain/ui.js"
 import { tagChecks, comboTables, governBy, KIND, KSHORT, KDESC, comboTxt } from "./desain/kombinasi.js"
+import { glide, badge } from "./fx.js"
 import * as tiang from "./desain/m_tiang.js"
 import * as tangki from "./desain/m_tangki.js"
 import * as vessel from "./desain/m_vessel.js"
@@ -395,7 +396,7 @@ function page(root, S, mod) {
     const nBad = out.checks.filter((c) => !c.ok && !c.info).length
     status.className = "dz-status " + (ok ? "ok" : "bad")
     status.textContent = ""
-    const pill = el("span", "dz-pill " + (ok ? "ok" : "bad"), ok ? L("✓ SEMUA OK", "✓ ALL OK") : `✕ ${nBad} ${L("TIDAK OK", "NOT OK")}`)
+    const pill = badge(el("span", "dz-pill"), ok ? "ok" : "bad", ok ? L("SEMUA OK", "ALL OK") : `${nBad} ${L("TIDAK OK", "NOT OK")}`, "st|" + mod.id)
     const txt = el("span", "dz-gov", g ? `${L("Menentukan", "Governing")}: ${g.item} · UR ${gf.urTxt}${g.kind ? ` · ${KSHORT()[g.kind]}${g.combo ? " " + g.combo : g.env ? " · " + L("selubung", "envelope") : ""}` : g.note ? " · " + g.note : ""}` : "")
     const ur = el("span", "dz-ur " + (g ? urClass(g.ur) : "uok"), g ? gf.urTxt : "")
     status.append(pill, txt, ur)
@@ -411,7 +412,8 @@ function page(root, S, mod) {
     const figs = out.drawings.filter((d) => !d.settle)
     const show = (i) => {
       drawIx = i
-      ;[...tabs.children].forEach((b, j) => b.classList.toggle("on", j === i))
+      ;[...tabs.querySelectorAll(":scope > .dz-ft")].forEach((b, j) => b.classList.toggle("on", j === i))
+      if (figs.length > 1) glide(tabs, "fig|" + mod.id)
       figBox.querySelectorAll(".dz-figwrap").forEach((n) => n.remove())
       const w = el("div", "dz-figwrap" + (figs[i].small ? " small" : ""))
       try { w.append(figs[i].make("screen")) } catch (e) { console.error(e); w.append(el("div", "err", e.message)) }

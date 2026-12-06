@@ -1,4 +1,5 @@
 // Kerangka app: menu (hash), bahasa Indonesia/Inggris, tema terang/gelap/otomatis, pemasangan offline (service worker). Tiap alat dimuat saat dibuka.
+import { glide } from "./fx.js"
 const $ = (s) => document.querySelector(s)
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e }
 const store = {
@@ -49,6 +50,7 @@ let token = 0
 function drawNav() {
   const nav = $("#nav"); nav.textContent = ""
   ROUTES.forEach((r) => { const a = el("a", current() === r ? "on" : "", S("n" + r[0].toUpperCase() + r.slice(1))); a.title = S(r); a.href = "#/" + (r === "home" ? "" : r); nav.append(a) })
+  glide(nav, "nav")
   $("#btnLang").textContent = lang === "id" ? "ID" : "EN"
   $("#sub").textContent = S("sub")
   document.documentElement.lang = lang

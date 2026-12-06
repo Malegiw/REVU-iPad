@@ -1,0 +1,82 @@
+/* Interaksi mikro bersama (js/fx.js). Pola beUI (Tabs, Animated Badge, Number), Arc (fokus keyboard saja, angka tabular, reduced motion)
+   dan bencho.dev (jelly, edge light). Memakai token app.css; tema terang/gelap otomatis. */
+:root {
+  --fx-ease: cubic-bezier(.16, 1, .3, 1);
+  --fx-spring: cubic-bezier(.34, 1.36, .52, 1);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  /* pegas ζ ≈ 0,62 (sedikit melampaui lalu tenang), sampel 36 titik */
+  :root { --fx-spring: linear(0, 0.03, 0.106, 0.212, 0.334, 0.46, 0.582, 0.694, 0.793, 0.877, 0.944, 0.997, 1.035, 1.061, 1.076, 1.083, 1.083, 1.079, 1.071, 1.061, 1.051, 1.04, 1.031, 1.022, 1.014, 1.008, 1.003, 0.999, 0.996, 0.994, 0.993, 0.993, 0.993, 0.994, 0.994, 0.995, 1); }
+}
+
+/* fokus: cincin hanya untuk keyboard (Arc accessibility) */
+:where(a, button, summary, [role="button"], [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:where(a, button, summary, [role="button"], [tabindex]):focus:not(:focus-visible) { outline: none; }
+
+/* ---------------------------------------------------------------- indikator meluncur */
+.fx-glide { position: relative; isolation: isolate; }
+.fx-glide > .fx-ind { position: absolute; left: 0; top: 0; z-index: 0; width: 0; height: 0; pointer-events: none; opacity: 0;
+  border-radius: 10px; background: linear-gradient(135deg, var(--btn1), var(--btn2)); box-shadow: 0 4px 12px rgba(var(--shadow), .25);
+  transition: transform .55s var(--fx-spring), width .55s var(--fx-spring), height .45s var(--fx-ease), opacity .2s; }
+.fx-glide.fx-ready > .fx-ind { opacity: 1; }
+.fx-glide > :not(.fx-ind) { position: relative; z-index: 1; }
+.fx-glide.fx-ready > .on { background: transparent !important; box-shadow: none !important; border-color: transparent !important; color: #fff; }
+/* segmen Desain & tab gambar */
+.dz-seg.fx-glide > .fx-ind { border-radius: 10px; }
+.dz-figtabs.fx-glide > .fx-ind { border-radius: 999px; }
+/* menu atas: pill kaca putih */
+.nav.fx-glide > .fx-ind { border-radius: 999px; background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); }
+.nav.fx-glide > a { transition: opacity .2s; }
+.nav.fx-glide > a:not(.on):hover { background: rgba(255, 255, 255, .07); }
+
+/* ---------------------------------------------------------------- badge status beranimasi */
+.fx-badge { position: relative; display: inline-flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; font-variant-numeric: tabular-nums;
+  transition: background-color .3s, color .3s; }
+.fx-badge .fx-bi { width: 1.05em; height: 1.05em; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; position: relative; z-index: 1; }
+.fx-badge .fx-bl { position: relative; z-index: 1; display: inline-block; }
+.fx-badge.fx-draw .fx-bi path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: fx-draw .5s .12s var(--fx-ease) forwards; }
+.fx-badge.fx-swap .fx-bi, .fx-badge.fx-swap .fx-bl { animation: fx-rollin .42s var(--fx-spring) both; }
+.fx-badge.fx-swap .fx-bl { animation-delay: .04s; }
+.fx-badge.fx-swap .fx-bi path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: fx-draw .45s .1s var(--fx-ease) forwards; }
+.fx-badge.bad::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: .06; animation: fx-breathe 1.6s cubic-bezier(.77, 0, .175, 1) infinite; }
+@keyframes fx-draw { to { stroke-dashoffset: 0; } }
+@keyframes fx-rollin { from { transform: translateY(85%); opacity: 0; filter: blur(3px); } to { transform: none; opacity: 1; filter: none; } }
+@keyframes fx-breathe { 50% { opacity: .2; } }
+
+/* ---------------------------------------------------------------- rolling counter */
+.fx-roll { display: inline-flex; align-items: flex-start; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.fx-rd { display: inline-block; height: 1.15em; overflow: hidden; }
+.fx-rs { display: flex; flex-direction: column; transition: transform .9s cubic-bezier(.2, 1.15, .3, 1); }
+.fx-rs > span { display: block; height: 1.15em; line-height: 1.15em; text-align: center; }
+.fx-rd:nth-child(2) .fx-rs { transition-delay: 50ms; } .fx-rd:nth-child(3) .fx-rs { transition-delay: 100ms; } .fx-rd:nth-child(4) .fx-rs { transition-delay: 150ms; }
+.fx-rc { display: inline-block; line-height: 1.15em; white-space: pre; }
+/* span digit mewarisi gaya angka induknya (bukan gaya label seperti ".pj-kpi span" / ".hm-stat span") */
+.fx-roll .fx-rd, .fx-roll .fx-rs, .fx-roll .fx-rs > span, .fx-roll .fx-rc { font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; }
+
+/* ---------------------------------------------------------------- jelly */
+.pop { animation: fx-jelly .62s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes fx-jelly { 0% { scale: 1 1; } 25% { scale: 1.1 .88; } 50% { scale: .95 1.06; } 75% { scale: 1.02 .98; } 100% { scale: 1 1; } }
+
+/* ---------------------------------------------------------------- edge light: tepi kartu menyala di arah penunjuk */
+.fx-edge { position: relative; }
+.fx-edge::after { content: ""; position: absolute; inset: -1px; z-index: 2; border-radius: inherit; padding: 1.5px; pointer-events: none; opacity: 0; transition: opacity .35s;
+  background: radial-gradient(160px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--gold, #E3A857) 90%, transparent), color-mix(in srgb, var(--accent) 50%, transparent) 40%, transparent 72%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+@media (hover: hover) and (pointer: fine) { .fx-edge:hover::after { opacity: 1; } }
+
+/* ---------------------------------------------------------------- tekan: umpan balik pegas pada tombol (beUI SPRING_PRESS) */
+.dz-ft, .dz-jb, .dz-filter, .hm-btn, .dz-btn { transition: transform .25s var(--fx-spring), background-color .25s, color .25s, border-color .25s; }
+.dz-ft:active, .dz-jb:active, .dz-filter:active, .hm-btn:active, .dz-btn:active { transform: scale(.96); }
+
+/* angka sejajar */
+.dz-metric .mv, .dz-ur, .hm-stat b, .hm-gauge-tx b, table.dz-res td { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-glide > .fx-ind, .fx-rs, .fx-badge, .fx-edge::after { transition: none !important; }
+  .fx-badge .fx-bi path, .fx-badge.fx-swap .fx-bi, .fx-badge.fx-swap .fx-bl, .fx-badge.bad::before, .pop { animation: none !important; stroke-dashoffset: 0 !important; }
+}
+@media print {
+  .fx-glide > .fx-ind { display: none; }
+  .fx-glide.fx-ready > .on { background: var(--field) !important; color: var(--ink); }
+  .fx-badge.bad::before { display: none; }
+}

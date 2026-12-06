@@ -1,4 +1,5 @@
 import { ico, MOD_ICO } from "./icons.js"
+import { badge, rollKey } from "./fx.js"
 // Beranda YMD-CAL: hero ringkas, dashboard status semua kalkulator (dihitung dari masukan tersimpan), dan kartu Alur Produksi Migas.
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e }
 const svgNS = "http://www.w3.org/2000/svg"
@@ -64,13 +65,14 @@ export function mountHome(app, ctx) {
     try {
       const [dm, pj] = await Promise.all([import("./desain_ui.js"), import("./project.js")])
       D = dm.dashboard(ctx.lang); PJ = pj
-      wfBox.append(pj.stepper("", pj.projLoad()))
+      const steps = pj.stepper("", pj.projLoad()); wfBox.append(steps)
+      requestAnimationFrame(() => requestAnimationFrame(() => steps.classList.add("on")))   // .dz-in: muncul bertahap
     } catch (e) { grid.textContent = ""; grid.append(el("div", "err", e.message)); return }
     if (!app.isConnected) return
     const okMods = D.mods.filter((m) => m.ok).length, nChk = D.mods.reduce((a, m) => a + (m.nChk || 0), 0), nBad = D.mods.reduce((a, m) => a + (m.nBad || 0), 0)
     const sMax = D.mods.filter((m) => m.settle).reduce((a, m) => (!a || m.settle.s > a.settle.s ? m : a), null)
     stats.textContent = ""
-    const stat = (lab, val, sub, cls) => { const c = el("div", "hm-stat " + (cls || "")); c.append(el("span", null, lab), el("b", null, val), el("small", null, sub)); return c }
+    const stat = (lab, val, sub, cls) => { const c = el("div", "hm-stat fx-edge " + (cls || "")), b = el("b"); c.append(el("span", null, lab), b, el("small", null, sub)); if (/\d/.test(val)) rollKey(b, val, "hm|" + lab); else b.textContent = val; return c }
     stats.append(stat(L("Kalkulator memenuhi", "Calculators passing"), `${okMods} / ${D.mods.length}`, L("semua pemeriksaan OK", "all checks OK"), okMods === D.mods.length ? "ok" : "bad"),
       stat(L("Pemeriksaan", "Checks"), `${nChk - nBad} / ${nChk}`, nBad ? `${nBad} ${L("tidak OK", "not OK")}` : L("tanpa kegagalan", "no failures"), nBad ? "bad" : "ok"),
       stat(L("Penurunan terbesar", "Largest settlement"), sMax ? `${nf(sMax.settle.s, 1)} mm` : "–", sMax ? sMax.title.split(" (")[0] : "", sMax && sMax.settle.s > sMax.settle.allow ? "bad" : "ok"))
@@ -81,7 +83,7 @@ export function mountHome(app, ctx) {
     grid.textContent = ""
     D.mods.forEach((m, i) => grid.append(tile(m, i, L)))
     // tile penurunan (semua pondasi dari modul Desain)
-    const t = el("a", "hm-tile in"); t.href = "#/desain"; t.style.setProperty("--i", D.mods.length)
+    const t = el("a", "hm-tile in fx-edge"); t.href = "#/desain"; t.style.setProperty("--i", D.mods.length)
     const top = el("div", "hm-tile-top"); const icS = el("span", "hm-ic"); icS.append(ico("settle")); top.append(icS, el("b", null, L("Penurunan Pondasi", "Foundation Settlement")))
     t.append(top)
     const st = D.mods.filter((m) => m.settle)
@@ -90,7 +92,7 @@ export function mountHome(app, ctx) {
       const w = st.reduce((a, m) => (!a || m.settle.s / m.settle.allow > a.settle.s / a.settle.allow ? m : a), null), ok = w.settle.s <= w.settle.allow
       t.href = "#/desain/" + w.id
       t.append(el("p", "hm-sub", `${st.length} ${L("pondasi", "foundations")} · ${st.filter((m) => m.settle.kind === "deep").length} ${L("tiang", "piled")} · ${L("penentu", "governing")}: ${w.title.split(" (")[0]}`))
-      t.append(gauge(w.settle.s / w.settle.allow, `${nf(w.settle.s, 1)} / ${nf(w.settle.allow, 0)} mm`, ok, ok ? "✓ OK" : L("✕ melebihi izin", "✕ exceeds limit"), L("segera + konsolidasi vs izin", "immediate + consolidation vs limit")))
+      t.append(gauge(w.settle.s / w.settle.allow, `${nf(w.settle.s, 1)} / ${nf(w.settle.allow, 0)} mm`, ok, ok ? "OK" : L("melebihi izin", "exceeds limit"), L("segera + konsolidasi vs izin", "immediate + consolidation vs limit"), "hm|settle"))
     }
     t.append(el("span", "hm-open", L("Buka →", "Open →")))
     grid.append(t)
@@ -98,17 +100,17 @@ export function mountHome(app, ctx) {
 }
 
 function tile(m, i, L) {
-  const a = el("a", "hm-tile in"); a.href = "#/desain/" + m.id; a.style.setProperty("--i", i)
+  const a = el("a", "hm-tile in fx-edge"); a.href = "#/desain/" + m.id; a.style.setProperty("--i", i)
   const top = el("div", "hm-tile-top"); const icM = el("span", "hm-ic"); icM.append(ico(MOD_ICO[m.id])); top.append(icM, el("b", null, m.title))
   a.append(top)
   if (m.error) { a.append(el("p", "hm-sub", m.error)); return a }
   a.append(el("p", "hm-sub", m.sub))
   if (m.fdType) a.append(el("span", "hm-fd " + m.fdType, m.fdType === "deep" ? L("DALAM · tiang", "DEEP · piles") : L("DANGKAL", "SHALLOW")))
-  a.append(gauge(m.gov ? m.gov.ur : 0, m.gov ? `UR ${isFinite(m.gov.ur) ? m.gov.ur.toFixed(3) : "∞"}` : "", m.ok, m.ok ? L("✓ OK", "✓ OK") : `✕ ${m.nBad} ${L("tidak OK", "not OK")}`, m.gov ? m.gov.item : ""))
+  a.append(gauge(m.gov ? m.gov.ur : 0, m.gov ? `UR ${isFinite(m.gov.ur) ? m.gov.ur.toFixed(3) : "∞"}` : "", m.ok, m.ok ? "OK" : `${m.nBad} ${L("tidak OK", "not OK")}`, m.gov ? m.gov.item : "", "hm|" + m.id))
   a.append(el("span", "hm-open", `${m.nCmb} ${L("kombinasi", "combinations")} · ${L("Buka →", "Open →")}`))
   return a
 }
-function gauge(ur, label, ok, pill, item) {
+function gauge(ur, label, ok, pill, item, key) {
   const w = el("div", "hm-gauge")
   const s = sv("svg", { viewBox: "0 0 64 64", class: "hm-ring" })
   const r = 26, C = 2 * Math.PI * r, f = Math.min(isFinite(ur) ? ur : 1.2, 1.2) / 1.2
@@ -117,7 +119,7 @@ function gauge(ur, label, ok, pill, item) {
   s.append(arc)
   requestAnimationFrame(() => requestAnimationFrame(() => arc.setAttribute("stroke-dashoffset", C * (1 - f))))
   const t = el("div", "hm-gauge-tx")
-  if (pill) t.append(el("span", "hm-pill " + (ok ? "ok" : "bad"), pill))
+  if (pill) t.append(badge(el("span", "hm-pill"), ok ? "ok" : "bad", pill, key))
   t.append(el("b", null, label))
   if (item) t.append(el("small", null, item))
   w.append(s, t)
