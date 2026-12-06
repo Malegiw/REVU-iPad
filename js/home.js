@@ -77,7 +77,7 @@ export function mountHome(app, ctx) {
       stat(L("Pemeriksaan", "Checks"), `${nChk - nBad} / ${nChk}`, nBad ? `${nBad} ${L("tidak OK", "not OK")}` : L("tanpa kegagalan", "no failures"), nBad ? "bad" : "ok"),
       stat(L("Penurunan terbesar", "Largest settlement"), sMax ? `${nf(sMax.settle.s, 1)} mm` : "–", sMax ? sMax.title.split(" (")[0] : "", sMax && sMax.settle.s > sMax.settle.allow ? "bad" : "ok"))
     const chips = el("div", "hm-chips")
-    ;[[L("Proyek", "Project"), D.project.name || "–"], ["Doc", D.project.doc || "–"], ["V", `${nf(D.site.V, 0)} m/s · ${D.site.exp}`], [L("Kelas situs", "Site class"), D.ss.cls], ["SDS", nf(D.sp.SDS, 3)], [L("Kode", "Codes"), D.codes], [L("Satuan", "Units"), D.units === "t" ? "ton · t/m²" : "kN · kPa"]]
+    ;[[L("Proyek", "Project"), D.project.name || "–"], ["Doc", D.project.doc || "–"], ["V", `${nf(D.site.V, 0)} m/s · ${D.site.exp}`], [L("Kelas situs", "Site class"), D.ss.cls], ["SDS", nf(D.sp.SDS, 3)], [L("Kode", "Codes"), D.codes], [L("Satuan", "Units"), ({ t: "ton · t/m²", us: "kip · ft · in" })[D.units] || "kN · kPa"]]
       .forEach(([k, v]) => chips.append(el("span", null, `${k}: ${v}`)))
     stats.append(chips)
     grid.textContent = ""

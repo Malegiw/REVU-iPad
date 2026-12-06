@@ -372,3 +372,44 @@ table.dz-cmb td.dz-gv { font-weight: 800; white-space: nowrap; }
 .dz-sugr small { color: var(--muted); font-size: .76rem; }
 .dz-sugr .dz-btn { min-height: 40px; padding: 0 16px; }
 @media (max-width: 640px) { .dz-sugopt { grid-template-columns: 1fr; } .dz-sugr { align-items: stretch; } }
+
+/* ---------------------------------------------------------------- editor gedung: grid, jadwal elemen, peralatan, bukaan */
+.gd-ed { display: grid; gap: 10px; margin: 6px 0 10px; }
+.gd-ax { padding: 10px 12px; border-radius: 14px; background: var(--field); border: 1px solid var(--line); }
+.gd-axh { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-bottom: 8px; }
+.gd-axh b { font-size: .86rem; }
+.gd-sum { font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gd-bub { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--ink); font-size: .8rem; font-weight: 800; background: var(--cardsolid, var(--card)); color: var(--ink); flex: 0 0 auto; }
+.gd-span { display: inline-flex; align-items: center; gap: 3px; padding: 0 2px; border-bottom: 1.5px dashed var(--line); }
+.gd-span input { width: 70px; min-height: 40px; padding: 6px; text-align: center; font-variant-numeric: tabular-nums; }
+.gd-span i { font-style: normal; font-size: .74rem; color: var(--muted); }
+.gd-tools { display: inline-flex; gap: 4px; margin-left: auto; }
+.gd-pm { min-width: 42px; min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--cardsolid, var(--card)); color: var(--ink); font-size: 1.05rem; font-weight: 700; }
+.gd-pm:disabled { opacity: .35; }
+.gd-pre { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gd-pre .lb { font-size: .8rem; color: var(--muted); margin-right: 2px; }
+.gd-chip { min-height: 38px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font-size: .82rem; font-variant-numeric: tabular-nums; }
+.gd-chip.on { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.gd-mark { display: inline-grid; place-items: center; min-width: 38px; height: 30px; padding: 0 6px; border-radius: 8px; font-size: .78rem; font-weight: 800; color: #fff; background: #5C6573; }
+.gd-mark.k { background: #3F4652; } .gd-mark.b { background: #3F5A75; } .gd-mark.r { background: #6B4FA0; } .gd-mark.t { background: #8F6A3E; } .gd-mark.s { background: #2F7FA8; }
+.gd-desc { min-width: 200px; }
+.gd-desc b { display: block; font-size: .86rem; } .gd-desc small { display: block; color: var(--muted); font-size: .74rem; line-height: 1.3; }
+.gd-memt input { width: 82px; }
+.gd-nb { white-space: nowrap; } .gd-nb > span { margin: 0 4px; color: var(--muted); }
+.dz-edit input.gd-n { width: 58px; }
+.dz-edit.gd-memt select { min-width: 0; width: 100px; }
+.dz-edit .gd-nb select { width: 92px; }
+.dz-edit.gd-eqt td:nth-child(2) select { min-width: 156px; }
+.dz-edit.gd-eqt td:nth-child(8) select { min-width: 104px; }
+.gd-span4 small { display: block; font-size: .7rem; color: var(--muted); margin-top: 2px; }
+.gd-prebar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; margin: 2px 0 8px; }
+.gd-prenote { flex: 1 1 320px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); font-size: .84rem; }
+.gd-prenote ul { margin: 6px 0; padding-left: 18px; } .gd-prenote li { margin: 2px 0; }
+.gd-prenote small { display: block; color: var(--muted); line-height: 1.4; }
+.gd-undo { margin-top: 8px; min-height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--cardsolid, var(--card)); color: var(--ink); }
+.gd-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+.dz-edit.gd-eqt input, .dz-edit.gd-opt input { width: 74px; }
+.dz-edit.gd-eqt td:nth-child(3) input { width: 132px; }
+.dz-edit.gd-eqt select, .dz-edit.gd-opt select { min-width: 118px; }
+.gd-prev svg { max-width: 640px; }

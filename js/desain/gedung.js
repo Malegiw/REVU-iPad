@@ -28,6 +28,49 @@ export function parseSpans(t) {
   return out.filter((v) => v >= 1 && v <= 15).slice(0, 10)
 }
 
+// ---------------------------------------------------------------- peralatan di lantai (panel MCC, switchgear, UPS, baterai …)
+// e: { k jenis, nm, kg (berat operasi total), L panjang, D dalam (m), bay "i,j" (panel lantai), rot "x"|"y" (arah panjang), pos "c" | "x0" | "x1" | "y0" | "y1" (rapat as) }
+export const EQ_KIND = () => ({ mcc: "MCC", swg: L("Switchgear / panel TR", "Switchgear / LV panel"), ups: "UPS", bat: L("Rak baterai", "Battery rack"), dcs: L("Panel DCS / kontrol", "DCS / control cabinet"), hvac: L("AC presisi / HVAC", "Precision AC / HVAC"), oth: L("Lainnya", "Other") })
+export const bayLab = (i, j) => `${gridN(i)}–${gridN(i + 1)} / ${gridL(j)}–${gridL(j + 1)}`
+export function eqLayout(list, sx, sy, X, Y, B1, B2, warn = []) {
+  const out = [], K = EQ_KIND()
+  ;(list || []).forEach((e, n) => {
+    if (!(e.kg > 0) || !(e.L > 0) || !(e.D > 0)) return
+    const [bi, bj] = String(e.bay || "0,0").split(",").map((v) => parseInt(v, 10) || 0), i = clamp(bi, 0, sx.length - 1), j = clamp(bj, 0, sy.length - 1)
+    const nm = e.nm || K[e.k] || L("Peralatan", "Equipment")
+    if (i !== bi || j !== bj) warn.push(L(`Peralatan "${nm}": panel lantai di luar grid — dipindah ke ${bayLab(i, j)}.`, `Equipment "${nm}": floor bay outside the grid — moved to ${bayLab(i, j)}.`))
+    const gx = B1.b / 2000 + 0.1, gy = B2.b / 2000 + 0.1, rx = e.rot === "y"
+    let a = rx ? e.D : e.L, b = rx ? e.L : e.D
+    const aMax = Math.max(sx[i] - 2 * gx, 0.2), bMax = Math.max(sy[j] - 2 * gy, 0.2)
+    if (a > aMax + 1e-9 || b > bMax + 1e-9) { warn.push(L(`Peralatan "${nm}" (${nf(a, 2)} × ${nf(b, 2)} m) lebih besar dari ruang bebas panel ${bayLab(i, j)} — tapak dibatasi ${nf(Math.min(a, aMax), 2)} × ${nf(Math.min(b, bMax), 2)} m; bagi menjadi beberapa baris atau putar arahnya.`, `Equipment "${nm}" (${nf(a, 2)} × ${nf(b, 2)} m) exceeds the clear area of bay ${bayLab(i, j)} — footprint limited to ${nf(Math.min(a, aMax), 2)} × ${nf(Math.min(b, bMax), 2)} m; split into rows or rotate it.`)); a = Math.min(a, aMax); b = Math.min(b, bMax) }
+    const pos = e.pos || "c"
+    const x0 = pos === "x0" ? X[i] + gx : pos === "x1" ? X[i + 1] - gx - a : X[i] + (sx[i] - a) / 2
+    const y0 = pos === "y0" ? Y[j] + gy : pos === "y1" ? Y[j + 1] - gy - b : Y[j] + (sy[j] - b) / 2
+    const W = e.kg * 9.80665 / 1000
+    out.push({ n, k: e.k, nm, kg: e.kg, W, a, b, i, j, p: i * sy.length + j, x0, x1: x0 + a, y0, y1: y0 + b, pos, q: W / (a * b), qBay: W / (sx[i] * sy[j]) })
+  })
+  return out
+}
+// ---------------------------------------------------------------- bukaan dinding tepi: sisi S (as A), N (as terakhir), W (as 1), E (as terakhir); bay = bentang ke-… di dinding itu
+export const OP_KIND = () => ({ d2: L("Pintu ganda baja (masuk panel)", "Double steel door (equipment entry)"), d1: L("Pintu tunggal / darurat", "Single / emergency door"), win: L("Jendela kaca tetap", "Fixed glazed window"), lv: L("Louver / ventilasi", "Louver / vent") })
+export const OP0 = { d2: { w: 1.8, h: 2.4, sill: 0 }, d1: { w: 0.9, h: 2.1, sill: 0 }, win: { w: 1.2, h: 1.0, sill: 1.0 }, lv: { w: 0.6, h: 0.4, sill: 2.3 } }
+export const sideLab = (side, nx, ny) => `${L("dinding as", "wall line")} ${side === "S" ? gridL(0) : side === "N" ? gridL(ny) : side === "W" ? gridN(0) : gridN(nx)}`
+export function openLayout(list, nx, ny, sx, sy, Hup, warn = []) {
+  const out = [], K = OP_KIND()
+  ;(list || []).forEach((q, idx) => {
+    const side = ["S", "N", "W", "E"].includes(q.side) ? q.side : "S", spans = side === "S" || side === "N" ? sx : sy, n = Math.max(1, Math.round(q.n || 1))
+    const bay = clamp(Math.round(q.bay || 0), 0, spans.length - 1), Ls = spans[bay], d0 = OP0[q.k] || OP0.d1
+    let w = q.w > 0 ? q.w : d0.w, h = q.h > 0 ? q.h : d0.h
+    const sill = Math.max(q.sill ?? d0.sill, 0), clear = Ls - 0.6
+    if (n * w > clear + 1e-9) { warn.push(L(`Bukaan ${K[q.k] || ""} di ${sideLab(side, nx, ny)}: ${n} × ${nf(w, 2)} m melebihi bentang bersih ${nf(clear, 2)} m — lebar dibatasi.`, `Opening ${K[q.k] || ""} on ${sideLab(side, nx, ny)}: ${n} × ${nf(w, 2)} m exceeds the clear span ${nf(clear, 2)} m — width limited.`)); w = clear / n }
+    if (sill + h > Hup + 1e-9) { warn.push(L(`Bukaan ${K[q.k] || ""} di ${sideLab(side, nx, ny)}: ambang + tinggi ${nf(sill + h, 2)} m melebihi tinggi dinding bersih ${nf(Hup, 2)} m — tinggi dibatasi.`, `Opening ${K[q.k] || ""} on ${sideLab(side, nx, ny)}: sill + height ${nf(sill + h, 2)} m exceeds the clear wall height ${nf(Hup, 2)} m — height limited.`)); h = Math.max(Hup - sill, 0.2) }
+    const s0 = (side === "S" || side === "N" ? sx : sy).slice(0, bay).reduce((a, v) => a + v, 0), pitch = Ls / n
+    const at = Array.from({ length: n }, (_, k) => s0 + pitch * (k + 0.5))
+    out.push({ idx, k: q.k, nm: K[q.k] || q.k, side, bay, n, w, h, sill, A: n * w * h, at, door: q.k === "d1" || q.k === "d2" })
+  })
+  return out
+}
+
 // ---------------------------------------------------------------- gording kanal C berbibir (lipped channel) [d, b, c, t] mm — model garis tengah
 export const CSEC = { C100: [100, 50, 20, 2.3], C125: [125, 50, 20, 2.3], C150a: [150, 50, 20, 2.3], C150: [150, 65, 20, 2.3], C150t: [150, 65, 20, 3.2], C200: [200, 75, 20, 2.3], C200t: [200, 75, 20, 3.2] }
 export const cName = (k) => { const a = CSEC[k] || CSEC.C150; return `C ${a[0]}×${a[1]}×${a[2]}×${nf(a[3], 1)}` }
@@ -105,10 +148,18 @@ function gauss(A, b, n) {
   return x
 }
 const PLATE = new Map()
-export function plate(lx, ly, ed, nu = 0.2, n = 12) {
-  const key = `${lx.toFixed(3)}|${ly.toFixed(3)}|${ed.l}${ed.r}${ed.b}${ed.t}|${nu}`
+// patch (opsional): beban merata hanya pada tapak { x0, x1, y0, y1 } (m dari sudut panel); q = 1 per luas simpul tapak → hasil per satuan q,
+// nIn = jumlah simpul terbebani (gaya total = q·nIn·dx·dy)
+export function plate(lx, ly, ed, nu = 0.2, n = 12, patch = null) {
+  const key = `${lx.toFixed(3)}|${ly.toFixed(3)}|${ed.l}${ed.r}${ed.b}${ed.t}|${nu}|${n}|${patch ? [patch.x0, patch.x1, patch.y0, patch.y1].map((v) => v.toFixed(2)).join(",") : ""}`
   if (PLATE.has(key)) return PLATE.get(key)
-  const dx = lx / n, dy = ly / n, m = n - 1, N = m * m, A = new Float64Array(N * N), rhs = new Float64Array(N).fill(1)
+  const dx = lx / n, dy = ly / n, m = n - 1, N = m * m, A = new Float64Array(N * N), rhs = new Float64Array(N).fill(patch ? 0 : 1)
+  let nIn = N
+  if (patch) {
+    nIn = 0
+    for (let j = 1; j < n; j++) for (let i = 1; i < n; i++) if (i * dx >= patch.x0 - 1e-9 && i * dx <= patch.x1 + 1e-9 && j * dy >= patch.y0 - 1e-9 && j * dy <= patch.y1 + 1e-9) { rhs[(j - 1) * m + (i - 1)] = 1; nIn++ }
+    if (!nIn) { const i = clamp(Math.round((patch.x0 + patch.x1) / 2 / dx), 1, n - 1), j = clamp(Math.round((patch.y0 + patch.y1) / 2 / dy), 1, n - 1); rhs[(j - 1) * m + (i - 1)] = 1; nIn = 1 }
+  }
   const id = (i, j) => (j - 1) * m + (i - 1), sg = (e) => (e === "C" ? 1 : -1)
   const put = (r, i, j, c) => {
     if (i === -1) return put(r, 1, j, sg(ed.l) * c)
@@ -141,7 +192,7 @@ export function plate(lx, ly, ed, nu = 0.2, n = 12) {
   }
   for (let j = 1; j < n; j++) { mxL = Math.min(mxL, -wxx(0, j)); mxR = Math.min(mxR, -wxx(n, j)) }
   for (let i = 1; i < n; i++) { myB = Math.min(myB, -wyy(i, 0)); myT = Math.min(myT, -wyy(i, n)) }
-  const res = { mx, my, mxL, mxR, myB, myT, w: wm }
+  const res = { mx, my, mxL, mxR, myB, myT, w: wm, nIn, cell: dx * dy }
   PLATE.set(key, res)
   return res
 }
@@ -246,8 +297,15 @@ export function analyzeBuilding(s, ctx) {
   // ---- beban area (kPa) & garis (kN/m)
   const qSlab = GC * tS / 1000, qFD = qSlab + s.qFin + s.qEq, qFL = s.qL
   const cpu = cProps(s.pur, s.purFy), qPur = cpu.w / s.pSp, qRD = s.qSheet + qPur + s.qMisc
-  const qWall = s.gW * s.tW / 1000 + s.gPl * s.tPl / 1000
+  const qWall = s.gW * s.tW / 1000 + 2 * s.gPl * s.tPl / 1000          // plester di kedua sisi
   const Hup = Math.max(hE - hF - RB.h / 1000, 0)
+  // ---- peralatan (panel MCC, switchgear, UPS, baterai …): tapak pada panel lantai, beban mati D (pelat → balok → kolom → pondasi + berat seismik)
+  const EQ = eqLayout(s.eq, sx, sy, X, Y, B1, B2, warn), eqW = new Array(nx * ny).fill(0)
+  EQ.forEach((e) => { eqW[e.p] += e.W })
+  const WeqT = EQ.reduce((a, e) => a + e.W, 0)
+  // ---- bukaan dinding tepi (pintu, jendela, louver): mengurangi beban dinding pada balok tepi & berat seismik dinding
+  const OP = openLayout(s.open, nx, ny, sx, sy, Hup, warn), AopT = OP.reduce((a, q) => a + q.A, 0)
+  const opA = (side, bay) => OP.filter((q) => q.side === side && q.bay === bay).reduce((a, q) => a + q.A, 0)
   const rp = props(secOf(s.rafSec)), kp = props(secOf(s.kpSec))
   const fL = qFL <= 4.79 + 1e-9 ? 0.5 : 1.0
   const lrF = X.map((_, k) => lrRed(s.Lo, bX[k] * (Ly / 2 + ov), th))
@@ -264,8 +322,8 @@ export function analyzeBuilding(s, ctx) {
   const Lraf = (Ly + 2 * ov) / cs, posts = []
   for (let j = 1; j < ny; j++) if (zr(Y[j]) - hE > 0.05) posts.push(j)
   const wRoof = (qRD * Lraf * Lx) + rp.w * Lraf * (nx + 1) + posts.reduce((a, j) => a + kp.w * (zr(Y[j]) - hE), 0) * (nx + 1) + s.qCeil * Lx * Ly
-  const WF = { slab: qFD * Lx * Ly, live: (s.psiE || 0) * qFL * Lx * Ly, beams: wtB1 * lenB1 + wtB2 * lenB2, cols: wC * hE / 2 * Lcol, walls: qWall * perim * (Hup / 2 + Hlow / 2) }
-  const WE = { roof: wRoof, ring: wtRB * lenRB, cols: wC * (hE - hF) / 2 * Lcol, walls: qWall * perim * Hup / 2 }
+  const WF = { slab: qFD * Lx * Ly, eq: WeqT, live: (s.psiE || 0) * qFL * Lx * Ly, beams: wtB1 * lenB1 + wtB2 * lenB2, cols: wC * hE / 2 * Lcol, walls: qWall * (perim * (Hup / 2 + Hlow / 2) - AopT / 2) }
+  const WE = { roof: wRoof, ring: wtRB * lenRB, cols: wC * (hE - hF) / 2 * Lcol, walls: qWall * (perim * Hup / 2 - AopT / 2) }
   const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0)
   const EL = elf({ SDS, SD1, S1, TL: ctx.ss ? ctx.ss.TL : 8, R: sys.R, Ie, hn: hE, levels: [{ z: hF, W: sum(WF), nm: L("Lantai", "Floor") }, { z: hE, W: sum(WE), nm: L("Atap / balok ring", "Roof / ring beam") }] })
   const FF = EL.F[0].F, FE = EL.F[1].F
@@ -341,6 +399,7 @@ export function analyzeBuilding(s, ctx) {
   const addN = (Cs, node, fx, fz) => { Cs.n[3 * node] += fx; Cs.n[3 * node + 1] += fz; Cs.any = true }
   const addW = (Cs, q, wx, wz) => { const w = Cs.w[q] || (Cs.w[q] = [0, 0]); w[0] += wx; w[1] += wz; Cs.any = true }
   const midX = (F, q) => (F.nodes[F.el[q].i].x + F.nodes[F.el[q].j].x) / 2
+  const sideOf = (F) => (F.T ? (F.k === 0 ? "W" : "E") : (F.k === 0 ? "S" : "N"))
   for (const F of FR) {
     const D = F.cases.D, edge = F.k === 0 || F.k === (F.T ? nx : ny), oSp = F.T ? sx : sy, pSp = F.T ? sy : sx
     // pelat → balok lantai (garis leleh 45°): w(t) = q·min(t, ℓ − t, a/2) dari panel di kedua sisi
@@ -354,7 +413,7 @@ export function analyzeBuilding(s, ctx) {
         for (const sd of sides) { let f = 0; for (let k = 0; k < 12; k++) { const t = ta + (tb - ta) * (k + 0.5) / 12; f += Math.min(t, ls - t, sd.a / 2) / 12 } addW(D, q, 0, -qFD * f); addW(F.cases["L" + sd.p], q, 0, -qFL * f) }
         const sec = F.T ? B1 : B2
         addW(D, q, 0, -GC * sec.b * Math.max(sec.h - tS, 0) / 1e6)
-        if (edge) addW(D, q, 0, -qWall * Hup)
+        if (edge) addW(D, q, 0, -qWall * Math.max(Hup * m.L - opA(sideOf(F), m.j), 0) / m.L)
       }
     })
     F.mem.filter((m) => m.g === "RB").forEach((m) => m.els.forEach((q) => addW(D, q, 0, -wtRB)))
@@ -374,6 +433,29 @@ export function analyzeBuilding(s, ctx) {
       F.mem.filter((m) => m.g === "post").forEach((m) => { const e = F.el[m.els[0]]; addN(D, e.i, 0, -kp.w * m.L / 2); addN(D, e.j, 0, -kp.w * m.L / 2) })
     }
   }
+  // ---- peralatan → balok lantai: tiap sel tapak (± 0,1 m) ke tepi panel terdekat (garis leleh 45°), dijumlah per elemen balok sebagai beban garis
+  EQ.forEach((e) => {
+    const nxC = Math.max(2, Math.ceil(e.a / 0.1)), nyC = Math.max(2, Math.ceil(e.b / 0.1)), w = e.W / (nxC * nyC), lx = sx[e.i], ly = sy[e.j]
+    const acc = { l: [], r: [], b: [], t: [] }
+    for (let a = 0; a < nxC; a++) for (let b = 0; b < nyC; b++) {
+      const u = e.x0 - X[e.i] + (a + 0.5) * e.a / nxC, v = e.y0 - Y[e.j] + (b + 0.5) * e.b / nyC
+      const d = { l: u, r: lx - u, b: v, t: ly - v }, k = Object.keys(d).reduce((p, q) => (d[q] < d[p] - 1e-9 ? q : p))
+      acc[k].push(k === "l" || k === "r" ? v : u)
+    }
+    e.edge = {}
+    for (const [k, ts] of Object.entries(acc)) {
+      if (!ts.length) continue
+      const F = k === "l" ? TF[e.i] : k === "r" ? TF[e.i + 1] : k === "b" ? LF[e.j] : LF[e.j + 1], span = k === "l" || k === "r" ? e.j : e.i
+      const m = F.mem.find((x) => (x.g === "B1" || x.g === "B2") && x.j === span), sumE = new Map()
+      e.edge[k] = { P: ts.length * w, t0: Math.min(...ts), t1: Math.max(...ts), beam: `${m.g} ${F.T ? `${L("as", "line")} ${gridN(F.k)} · ${gridL(span)}–${gridL(span + 1)}` : `${L("as", "line")} ${gridL(F.k)} · ${gridN(span)}–${gridN(span + 1)}`}` }
+      for (const t of ts) {
+        let q = m.els[m.els.length - 1]
+        for (const qq of m.els) { const xa = Math.min(F.nodes[F.el[qq].i].x, F.nodes[F.el[qq].j].x) - m.x0; if (t >= xa - 1e-9 && t <= xa + F.geo[qq].l + 1e-9) { q = qq; break } }
+        sumE.set(q, (sumE.get(q) || 0) + w)
+      }
+      sumE.forEach((v, q) => addW(F.cases.D, q, 0, -v / F.geo[q].l))
+    }
+  })
   // ---- angin: dinding (beban titik di kolom tepi per tributari) & atap (beban garis normal permukaan)
   const gableArea = (y0, y1) => { let a = 0; const n = 24; for (let t = 0; t < n; t++) { const y = y0 + (y1 - y0) * (t + 0.5) / n; a += Math.max(zr(y) - hE, 0) * (y1 - y0) / n } return a }
   const zF = (hF / 2 + hE / 2) / 2, zE = ((hF + hE) / 2 + hE) / 2, aF = hE / 2, aE = (hE - hF) / 2
@@ -509,11 +591,20 @@ export function analyzeBuilding(s, ctx) {
 
   // ================================================================ PELAT LANTAI (beda hingga, beban berpola: jepit D + L/2 & sendi ±L/2)
   const quD = 1.2 * qFD, quL = 1.6 * qFL
-  const PAN = panels.map(({ i, j }) => {
+  const SSSS = { l: "S", r: "S", b: "S", t: "S" }
+  const PAN = panels.map(({ i, j }, p) => {
     const lx = sx[i], ly = sy[j], ed = { l: i === 0 ? "S" : "C", r: i === nx - 1 ? "S" : "C", b: j === 0 ? "S" : "C", t: j === ny - 1 ? "S" : "C" }
-    const P1 = plate(lx, ly, ed), P0 = plate(lx, ly, { l: "S", r: "S", b: "S", t: "S" }), qa = quD + quL / 2, qb = quL / 2, qt = quD + quL
-    return { i, j, lx, ly, ed, mxP: qa * P1.mx + qb * P0.mx, myP: qa * P1.my + qb * P0.my, mxN: qt * Math.min(P1.mxL, P1.mxR), myN: qt * Math.min(P1.myB, P1.myT),
-      ext: { x: (i === 0 || i === nx - 1), y: (j === 0 || j === ny - 1) }, w: P1.w }
+    const P1 = plate(lx, ly, ed), P0 = plate(lx, ly, SSSS), qa = quD + quL / 2, qb = quL / 2, qt = quD + quL
+    // peralatan: beban tapak (beda hingga, 16 × 16) — lapangan: rata-rata tepi aktual & sendi (panel tetangga tanpa alat); tumpuan: tepi aktual
+    const ex = { mxP: 0, myP: 0, mxN: 0, myN: 0 }
+    for (const e of EQ.filter((x) => x.p === p)) {
+      const pt = { x0: e.x0 - X[i], x1: e.x1 - X[i], y0: e.y0 - Y[j], y1: e.y1 - Y[j] }, Q1 = plate(lx, ly, ed, 0.2, 16, pt), Q0 = plate(lx, ly, SSSS, 0.2, 16, pt)
+      const q1 = 1.2 * e.W / (Q1.nIn * Q1.cell), q0 = 1.2 * e.W / (Q0.nIn * Q0.cell)
+      e.slab = { mxP: 0.5 * (q1 * Q1.mx + q0 * Q0.mx), myP: 0.5 * (q1 * Q1.my + q0 * Q0.my), mxN: q1 * Math.min(Q1.mxL, Q1.mxR), myN: q1 * Math.min(Q1.myB, Q1.myT) }
+      ex.mxP += e.slab.mxP; ex.myP += e.slab.myP; ex.mxN += e.slab.mxN; ex.myN += e.slab.myN
+    }
+    return { i, j, lx, ly, ed, mxP: qa * P1.mx + qb * P0.mx + ex.mxP, myP: qa * P1.my + qb * P0.my + ex.myP, mxN: qt * Math.min(P1.mxL, P1.mxR) + ex.mxN, myN: qt * Math.min(P1.myB, P1.myT) + ex.myN,
+      ext: { x: (i === 0 || i === nx - 1), y: (j === 0 || j === ny - 1) }, w: P1.w, eqW: eqW[p], ex }
   })
   const dbS = s.dbS, tsm = tS, outerX = Math.max(...PAN.map((p) => p.mxP)) >= Math.max(...PAN.map((p) => p.myP))
   const dOut = tsm - s.cvS - dbS / 2, dIn = dOut - dbS, dTop = tsm - s.cvT - dbS / 2 - dbS / 2
@@ -535,7 +626,9 @@ export function analyzeBuilding(s, ctx) {
   checks.push(chk(gS, L(`As,min pelat = 0,0018·b·h = ${nf(AsMinS, 0)} mm²/m (pakai tebal h, bukan d)`, `Slab As,min = 0.0018·b·h = ${nf(AsMinS, 0)} mm²/m (uses thickness h, not d)`), "SNI 2847 §8.6.1.1 / §24.4.3.2", Math.min(SX.pos.b.As, SY.pos.b.As), AsMinS, "mm²/m", { mode: "ge", d: 0 }))
   checks.push(chk(gS, L("Jarak tulangan pelat ≤ min(2h; 450 mm)", "Slab bar spacing ≤ min(2h; 450 mm)"), "SNI 2847 §8.7.2.2", Math.max(SX.pos.b.s, SY.pos.b.s, SX.neg.b.s, SY.neg.b.s), smaxS, "mm", { d: 0 }))
   const lS = Math.min(...PAN.map((p) => Math.min(p.lx, p.ly))), lSmax = Math.max(...PAN.map((p) => Math.min(p.lx, p.ly)))
-  const VuS = (quD + quL) * lSmax / 2, phiVcS = 0.75 * vcOne(fc, 1, SX.pos.b.As / (1000 * dIn), dIn) * dIn
+  // geser satu arah: merata (bentang pendek terbesar) atau merata panel + beban alat yang jatuh ke satu tepi dibagi lebar (rentang tapak + 2d)
+  const VuEq = Math.max(0, ...EQ.flatMap((e) => Object.values(e.edge || {}).map((g) => (quD + quL) * Math.min(sx[e.i], sy[e.j]) / 2 + 1.2 * g.P / (g.t1 - g.t0 + 0.1 + 2 * dIn / 1000))))
+  const VuS = Math.max((quD + quL) * lSmax / 2, VuEq), phiVcS = 0.75 * vcOne(fc, 1, SX.pos.b.As / (1000 * dIn), dIn) * dIn
   checks.push(chk(gS, L("Geser satu arah pelat di muka balok", "Slab one-way shear at beam face"), "SNI 2847 §22.5", VuS, phiVcS, "W", { note: "U2", d: 1 }))
   // tebal minimum §8.3.1.2 (αfm dari balok persegi — konservatif)
   const Is = (l2) => l2 * 1000 * tsm ** 3 / 12, Ib = (b) => b.b * b.h ** 3 / 12
@@ -979,7 +1072,7 @@ export function analyzeBuilding(s, ctx) {
     pmPts.push([ct > 1e-6 ? Mr * c0 / ct : Mr, P, ct > 1e-6 && Mr <= ct + 1e-9])
   }
   return {
-    warn, checks, steps, cases, combos, tpls, KEYS, WK, WDEF, WNM, LK, TF, LF, FR, X, Y, sx, sy, Lx, Ly, nx, ny, nCol, colLab, cIdx,
+    warn, checks, steps, cases, combos, tpls, KEYS, WK, WDEF, WNM, LK, TF, LF, FR, X, Y, sx, sy, Lx, Ly, nx, ny, nCol, colLab, cIdx, EQ, eqW, WeqT, OP, AopT, VuS, phiVcS,
     geo: { th: thD, rise, zRidge, hF, hE, ov, posts, hMean, Lraf, dT, zf, ze, Hup, Hsub }, C, B1, B2, RB, TB, tS, rp, kp, cpu, sys, smf, sdc, rho, ortho, Ie, rk, fL,
     load: { qSlab, qFD, qFL, qPur, qRD, qWall, Hup, Hlow, lrF, lrP, fL }, EL, WF, WE, wind: { qh, hMean, cpW, cpLWr, cpLy, cpLx, hLy, hLx, pNeg, pPos, Kd: s.Kd },
     PAN, SX, SY, AsMinS, thk: tk, beams, cols, colDes, scwb, QS, curves, phiPmaxC, bars, rhoC, AstC, hx, s0, nfX,
