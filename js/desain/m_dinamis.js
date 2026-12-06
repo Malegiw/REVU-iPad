@@ -50,7 +50,7 @@ export function form(s) {
       { k: "Vs", lab: L("Kecepatan gelombang geser Vs", "Shear-wave velocity Vs"), u: "m/s", lo: 50, hi: 1500, show: (x) => x.Gmode === "Vs" && !isDeep(x) }, { k: "red", lab: L("Reduksi G (regangan)", "G reduction (strain)"), u: "", lo: 0.2, hi: 1, show: (x) => x.Gmode === "Vs" && !isDeep(x) },
       { k: "Gsoil", lab: L("Modulus geser dinamis G", "Dynamic shear modulus G"), u: "Q", lo: 1000, hi: 2e6, show: (x) => x.Gmode === "G" && !isDeep(x) },
       { k: "nu", lab: L("Poisson ν", "Poisson ν"), u: "", lo: 0.2, hi: 0.49 }, { k: "gs", lab: L("Berat isi tanah", "Soil unit weight"), u: "G", lo: 14, hi: 22 },
-      { k: "sAllow", lab: L("Batas penurunan izin (0 = ikut tab Penurunan)", "Allowable settlement (0 = use Settlement tab)"), u: "mm", lo: 0, hi: 1000 },
+      { k: "sAllow", lab: L("Batas penurunan izin (0 = ikut kriteria penurunan proyek)", "Allowable settlement (0 = use project settlement criteria)"), u: "mm", lo: 0, hi: 1000 },
       { k: "muB", lab: L("μ dasar–tanah", "Base–soil μ"), u: "", lo: 0.2, hi: 0.8 },
       { k: "sep", lab: L("Pemisahan frekuensi minimum", "Minimum frequency separation"), u: "%", lo: 5, hi: 50 }, { k: "vlim", lab: L("Batas kecepatan getar puncak", "Peak vibration velocity limit"), u: "mm/s", lo: 0.5, hi: 20 },
       { k: "mrRot", lab: L("Rasio massa min. (berputar)", "Min. mass ratio (rotating)"), u: "", lo: 1, hi: 10 }, { k: "mrRec", lab: L("Rasio massa min. (torak)", "Min. mass ratio (recip.)"), u: "", lo: 1, hi: 10 },

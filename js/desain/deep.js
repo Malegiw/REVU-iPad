@@ -619,7 +619,7 @@ export function deepSteps(s, g) {
 // ---------------------------------------------------------------- penurunan → blok hasil untuk modul (dangkal / dalam)
 export function settleOf(kind, ctx, data, allowMm, label, mod) {
   const o = ctx.settle || {}
-  const grp = L("Penurunan (data tanah → tab Penurunan)", "Settlement (soil data → Settlement tab)")
+  const grp = L("Penurunan (langkah akhir, data tanah modul)", "Settlement (final step, module soil data)")
   if (kind === "deep") {
     const st = data.st, allow = allowMm > 0 ? allowMm : (o.allowDeep ?? 25)
     const check = chk(grp, L(`Penurunan kelompok tiang (${nf(o.life ?? 20, 0)} th) ≤ izin`, `Pile group settlement (${nf(o.life ?? 20, 0)} yr) ≤ allowable`), L("SNI 8460:2017 §10 · rakit ekuivalen", "SNI 8460:2017 §10 · equivalent raft"), st.total * 1000, allow, "mm",
@@ -631,7 +631,7 @@ export function settleOf(kind, ctx, data, allowMm, label, mod) {
   const x = r.res, sf = r.sf || 0
   const check = chk(grp, L(`Penurunan total (${nf(o.life ?? 20, 0)} th) ≤ izin`, `Total settlement (${nf(o.life ?? 20, 0)} yr) ≤ allowable`), "SNI 8460:2017 §9 · Steinbrenner + Terzaghi", (x.s_life + sf) * 1000, allow, "mm",
     { d: 1, note: `si ${nf(x.si * 1000, 1)} + sc ${nf((x.s_life - x.si) * 1000, 1)}${sf ? ` + ${L("timbunan", "fill")} ${nf(sf * 1000, 1)}` : ""} mm` })
-  return { kind, label, mod, allow, life: o.life ?? 20, s: (x.s_life + sf) * 1000, si: x.si * 1000, sc: (x.s_life - x.si) * 1000, sf: sf * 1000, check, res: x, foot: data }
+  return { kind, label, mod, allow, life: o.life ?? 20, s: (x.s_life + sf) * 1000, si: x.si * 1000, sc: (x.s_life - x.si) * 1000, sf: sf * 1000, check, res: x, foot: data, layers: r.soil ? r.soil.layers : [] }
 }
 export function settleTable(sb) {
   if (sb.error) return null
@@ -645,8 +645,8 @@ export function settleTable(sb) {
       [L("Konsolidasi sc (+ sekunder)", "Consolidation sc (+ secondary)"), `${nf(sb.sc, 1)} mm`], ...(sb.sf ? [[L("Sisa penurunan tanah akibat timbunan / MAT", "Remaining ground settlement from fill / groundwater"), `${nf(sb.sf, 1)} mm`]] : []),
       [L(`Total ${nf(sb.life, 0)} tahun`, `Total ${nf(sb.life, 0)} years`), `${nf(sb.s, 1)} mm`], ["t90", sb.res.t90 == null ? "–" : `${nf(sb.res.t90, 2)} ${L("tahun", "yr")}`], [L("Batas izin", "Allowable"), `${nf(sb.allow, 0)} mm`],
       ...(sb.res.si > 1e-6 ? [[L("Koefisien reaksi tanah ks = q_net/s (segera / jangka panjang)", "Subgrade modulus ks = q_net/s (immediate / long-term)"), `${nf(sb.res.q_net / sb.res.si, 0)} / ${nf(sb.res.q_net / Math.max(sb.res.s_life, 1e-6), 0)} kN/m³`]] : [])]
-  return { title: L("Penurunan pondasi (data tanah, terhubung ke tab Penurunan)", "Foundation settlement (soil data, linked to Settlement tab)"), cols: [L("Besaran", "Quantity"), L("Nilai", "Value")], rows, align: ["l", "r"],
-    note: L("Profil & parameter tanah dari data tanah; umur rencana, metode tegangan dan batas izin dari tab Penurunan.", "Soil profile & parameters from the soil data; design life, stress method and limits from the Settlement tab.") }
+  return { title: L("Penurunan pondasi — ringkasan", "Foundation settlement — summary"), cols: [L("Besaran", "Quantity"), L("Nilai", "Value")], rows, align: ["l", "r"],
+    note: L("Profil & parameter tanah dari data tanah modul; umur rencana, metode tegangan dan batas izin dari kriteria penurunan proyek (bagian Penurunan di halaman modul).", "Soil profile & parameters from the module soil data; design life, stress method and limits from the project settlement criteria (Settlement section on the module page).") }
 }
 
 // ---------------------------------------------------------------- paket untuk modul berbasis telapak (vessel, trafo, dinamis)

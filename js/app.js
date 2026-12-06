@@ -39,8 +39,8 @@ function applyTheme() {
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (theme === "auto") { applyTheme(); route() } })
 
 // ---------------------------------------------------------------- rute
-const ROUTES = ["home", "alur", "tanah", "gempa", "desain", "penurunan", "laporan", "rts"]
-const PAGES = { tanah: ["./tanah_ui.js", "mountTanah"], gempa: ["./gempa_ui.js", "mountGempa"], penurunan: ["./penurunan_ui.js", "mountPenurunan"], laporan: ["./laporan_ui.js", "mountLaporan"], rts: ["./rts_ui.js", "mountRts"] }
+const ROUTES = ["home", "alur", "tanah", "gempa", "desain", "laporan", "rts"]          // penurunan: langkah terakhir di halaman modul Desain
+const PAGES = { tanah: ["./tanah_ui.js", "mountTanah"], gempa: ["./gempa_ui.js", "mountGempa"], laporan: ["./laporan_ui.js", "mountLaporan"], rts: ["./rts_ui.js", "mountRts"] }
 const rawRoute = () => (location.hash.replace(/^#\/?/, "") || "home").split("/")
 const current = () => { const r = rawRoute()[0]; return ROUTES.includes(r) ? r : "home" }
 const subRoute = () => rawRoute()[1] || ""
@@ -55,6 +55,7 @@ function drawNav() {
 }
 
 async function route() {
+  if (rawRoute()[0] === "penurunan") { location.replace("#/desain"); return }        // tab lama → penurunan kini di halaman modul Desain
   const my = ++token, r = current(), app = $("#app")
   try { if (self.speechSynthesis) speechSynthesis.cancel() } catch (e) { /* abaikan */ }
   drawNav(); applyTheme()
@@ -87,7 +88,7 @@ async function route() {
       const wrap = el("div"); wrap.innerHTML = '<div class="ymd-flow"><div class="ymd-flow-root"></div></div>'
       app.append(wrap)
       data.stages.forEach((st, i) => {
-        st.calc = (st.calc || []).filter((c) => c.page !== "fondasi")
+        st.calc = (st.calc || []).filter((c) => c.page !== "fondasi" && c.page !== "penurunan")      // penurunan ada di akhir modul Desain
         if (FLOW_CALC[i]) st.calc.unshift({ label: FLOW_LABEL[FLOW_CALC[i]][lang], page: "desain/" + FLOW_CALC[i] })
       })
       data.lang = lang

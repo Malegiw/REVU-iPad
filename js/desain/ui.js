@@ -427,7 +427,7 @@ export function exportBar(box, getOut, S) {
 function kvRows(kv) { return kv.map(([a, b, u, d]) => [a, typeof b === "number" ? nf(b, d ?? 3) : String(b ?? ""), u || ""]) }
 // lebar kolom (%) tabel kombinasi PDF: kode, nama, rumus, faktor D, [gaya…], jumlah cek, UR, pemeriksaan kritis
 const cmbW = (n) => { const fx = [8, 12, 19, 6], tl = [6, 6, 15], nF = n - 7, rem = 100 - 72; return nF > 0 ? [...fx, ...Array(nF).fill(rem / nF), ...tl] : [...fx, ...tl].map((x) => x * 100 / 72) }
-function pdfSections(o, imgs, prefix = "") {
+export function pdfSections(o, imgs, prefix = "") {
   const sec = []
   let n = 1
   const H = (t) => `${prefix}${n++}. ${t}`
@@ -439,7 +439,7 @@ function pdfSections(o, imgs, prefix = "") {
   ;(o.cmbTables || []).forEach((t, i) => sec.push({ h: H(t.title), note: t.note, table: { cols: t.cols, rows: t.rows.map((r) => (r.cells || r).map((c, j) => cellStr(c, t.dec && t.dec[j]))), align: t.align, fs: i ? 6.0 : 6.9, w: t.kind ? cmbW(t.cols.length) : [22, 7, 28, 6, 11, 26] } }))
   if (o.checks.length) sec.push({ h: H(L("Pemeriksaan (rasio pemanfaatan UR = demand/kapasitas)", "Checks (utilisation ratio UR = demand/capacity)")), checks: o.checks.map((c) => ({ ...c, ...fmtCheck(c), item: `${c.item}`, note: c.kind ? kindNote(c) : c.note, ref: c.ref })) })
   if (o.notes && o.notes.length) sec.push({ h: H(L("Catatan & batasan", "Notes & limitations")), text: o.notes })
-  return sec.filter((s) => s.h !== "" || s.img)
+  return sec.filter((s) => s.h || s.img || s.table || s.kv || s.checks || s.text)      // bagian lanjutan tanpa judul (langkah ke-2 dst.) tetap ikut
 }
 function xlsxFrom(o, S, now) {
   const rep = buildReport(o, S, now), head = `&L&"Calibri,Bold"YMD-CAL · ${o.title}&R${S.project.doc || ""}`, foot = `&L${copyright(now)}&C${L("Hal.", "Page")} &P / &N&R${AUTHOR}`

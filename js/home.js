@@ -81,13 +81,14 @@ export function mountHome(app, ctx) {
     grid.textContent = ""
     D.mods.forEach((m, i) => grid.append(tile(m, i, L)))
     // tile penurunan (semua pondasi dari modul Desain)
-    const t = el("a", "hm-tile in"); t.href = "#/penurunan"; t.style.setProperty("--i", D.mods.length)
+    const t = el("a", "hm-tile in"); t.href = "#/desain"; t.style.setProperty("--i", D.mods.length)
     const top = el("div", "hm-tile-top"); const icS = el("span", "hm-ic"); icS.append(ico("settle")); top.append(icS, el("b", null, L("Penurunan Pondasi", "Foundation Settlement")))
     t.append(top)
     const st = D.mods.filter((m) => m.settle)
     if (!sMax) t.append(el("p", "hm-sub", L("Belum ada hasil penurunan.", "No settlement results yet.")))
     else {
       const w = st.reduce((a, m) => (!a || m.settle.s / m.settle.allow > a.settle.s / a.settle.allow ? m : a), null), ok = w.settle.s <= w.settle.allow
+      t.href = "#/desain/" + w.id
       t.append(el("p", "hm-sub", `${st.length} ${L("pondasi", "foundations")} · ${st.filter((m) => m.settle.kind === "deep").length} ${L("tiang", "piled")} · ${L("penentu", "governing")}: ${w.title.split(" (")[0]}`))
       t.append(gauge(w.settle.s / w.settle.allow, `${nf(w.settle.s, 1)} / ${nf(w.settle.allow, 0)} mm`, ok, ok ? "✓ OK" : L("✕ melebihi izin", "✕ exceeds limit"), L("segera + konsolidasi vs izin", "immediate + consolidation vs limit")))
     }
