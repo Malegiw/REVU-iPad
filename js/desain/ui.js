@@ -1,6 +1,6 @@
 // Kerangka antarmuka modul Desain: penyimpanan, formulir berbasis skema (dengan konversi satuan kN ↔ tf), editor beban pengguna & lapisan,
 // editor kombinasi beban, tampilan hasil (status, metrik hitung-naik, batang rasio beranimasi, tabel), dan ekspor Excel/PDF dengan hak cipta.
-import { L, lang, units, UNITS, uName, uFac, nf, toDisp, COMBOS, comboName, comboFormula, LOAD_KEYS, copyright, stamp, AUTHOR, govern, seismicParams, SITES } from "./core.js"
+import { L, lang, units, UNITS, uName, uFac, uDp, nf, toDisp, COMBOS, comboName, comboFormula, LOAD_KEYS, copyright, stamp, AUTHOR, govern, seismicParams, SITES } from "./core.js"
 import { glide, badge, rollKey } from "../fx.js"
 import { buildXlsx, ST } from "./xlsx.js"
 import { reportPdf } from "./pdf.js"
@@ -11,8 +11,24 @@ import { ico } from "../icons.js"
 export const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e }
 const svgNS = "http://www.w3.org/2000/svg"
 export const sv = (tag, attrs, txt) => { const e = document.createElementNS(svgNS, tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); if (txt != null) e.textContent = txt; return e }
-const parseNum = (s) => { const v = parseFloat(String(s).trim().replace(",", ".")); return isFinite(v) ? v : NaN }
-const fmtIn = (v) => (isFinite(v) ? String(+(+v).toPrecision(6)) : "")
+export const parseNum = (s) => { const v = parseFloat(String(s).trim().replace(",", ".")); return isFinite(v) ? v : NaN }
+export const fmtIn = (v) => (isFinite(v) ? String(+(+v).toPrecision(6)) : "")
+// masukan panjang boleh bersatuan, apa pun sistem satuannya: 6", 6 in, 6-5/8", 2'-6", 2 ft, 150 mm, 15 cm, 0,5 m → nilai dalam satuan tampilan kolom
+const LEN_MM = { mm: 1, cm: 10, m: 1000, in: 25.4, inch: 25.4, '"': 25.4, "″": 25.4, ft: 304.8, "'": 304.8, "′": 304.8 }
+const frac = (a, b, c) => parseFloat(a || 0) + (b && c ? parseFloat(b) / parseFloat(c) : 0)
+export function lenMM(txt) {
+  const t = String(txt).trim().replace(/,/g, ".").replace(/\s+/g, " ")
+  let m = /^(\d+(?:\.\d+)?)\s*(?:'|′|ft)\s*-?\s*(?:(\d+(?:\.\d+)?)(?:[ -](\d+)\/(\d+))?\s*(?:"|″|in(?:ch)?)?)?$/i.exec(t)
+  if (m) return frac(m[1]) * 304.8 + (m[2] ? frac(m[2], m[3], m[4]) * 25.4 : 0)
+  m = /^(?:(\d+(?:\.\d+)?)(?:[ -](\d+)\/(\d+))?|(\d+)\/(\d+))\s*("|″|in(?:ch)?)$/i.exec(t)
+  if (m) return (m[1] ? frac(m[1], m[2], m[3]) : frac(0, m[4], m[5])) * 25.4
+  m = /^(-?\d+(?:\.\d+)?)\s*(mm|cm|m)$/i.exec(t)
+  return m ? parseFloat(m[1]) * LEN_MM[m[2].toLowerCase()] : NaN
+}
+export const parseIn = (txt, kind) => {
+  if ((kind === "mm" || kind === "m") && /[a-z"'″′]/i.test(String(txt))) { const mm = lenMM(txt); return isFinite(mm) ? (kind === "mm" ? mm : mm / 1000) / uFac(kind) : NaN }
+  return parseNum(txt)
+}
 export const isConv = (k) => !!UNITS.si[k]
 export const uLab = (k) => (isConv(k) ? uName(k) : k)
 
@@ -101,12 +117,14 @@ export function field(f, st, onChange) {
     const kind = f.u || "", fac = isConv(kind) ? uFac(kind) : 1
     const row = el("div", "dz-in-row")
     const i = el("input"); i.type = "text"; i.inputMode = (f.lo ?? 0) < 0 ? "text" : "decimal"; i.autocomplete = "off"
-    i.value = fmtIn(obj[f.k] / fac)
+    const show = (v) => (fac !== 1 && isFinite(v) ? String(+(+v).toPrecision(4)) : fmtIn(v))     // satuan non-SI: 4 angka penting (4,265 ft; 0,7874 in)
+    i.value = show(obj[f.k] / fac)
     const lo = (f.lo ?? 0) / fac, hi = (f.hi ?? 1e9) / fac
-    i.addEventListener("input", () => { const v = parseNum(i.value), ok = !isNaN(v) && v >= lo && v <= hi; i.classList.toggle("bad", !ok); if (ok) { obj[f.k] = v * fac; onChange(false) } })
-    i.addEventListener("change", () => { let v = parseNum(i.value); if (isNaN(v)) v = obj[f.k] / fac; v = Math.min(hi, Math.max(lo, v)); i.value = fmtIn(v); i.classList.remove("bad"); obj[f.k] = v * fac; onChange(!!f.struct) })
+    i.addEventListener("input", () => { const v = parseIn(i.value, kind), ok = !isNaN(v) && v >= lo && v <= hi; i.classList.toggle("bad", !ok); if (ok) { obj[f.k] = v * fac; onChange(false) } })
+    i.addEventListener("change", () => { let v = parseIn(i.value, kind); if (isNaN(v)) v = obj[f.k] / fac; v = Math.min(hi, Math.max(lo, v)); i.value = show(v); i.classList.remove("bad"); obj[f.k] = v * fac; onChange(!!f.struct) })
     row.append(i)
     if (kind) row.append(el("span", "dz-unit", uLab(kind)))
+    if (kind === "mm" || kind === "m") { i.inputMode = "text"; i.title = L('Boleh diketik dengan satuan: 6", 2\'-6", 150 mm, 0,5 m', 'May be typed with units: 6", 2\'-6", 150 mm, 0.5 m') }
     w.append(row)
   }
   if (f.help) w.append(el("span", "hp", f.help))
@@ -262,7 +280,7 @@ const prevUR = new Map(), prevVal = new Map()
 export function urClass(ur) { return !isFinite(ur) || ur > 1.0001 ? "ubad" : ur > 0.9 ? "uwarn" : "uok" }
 export function fmtCheck(c) {
   const conv = isConv(c.unit)
-  const v = (x) => (typeof x === "number" ? nf(conv ? toDisp(c.unit, x) : x, c.d) : String(x))
+  const v = (x) => (typeof x === "number" ? nf(conv ? toDisp(c.unit, x) : x, (c.d ?? 2) + (conv ? uDp(c.unit) : 0)) : String(x))
   const unit = conv ? uName(c.unit) : c.unit
   return { dem: c.mode === "bool" ? (c.ok ? "✓" : "✗") : v(c.dem), cap: c.mode === "bool" ? "" : v(c.cap), unit, urTxt: c.info ? "–" : isFinite(c.ur) ? nf(c.ur, 3) : "∞" }
 }
@@ -391,7 +409,7 @@ const LBL = () => ({ suite: L("DESAIN PONDASI", "FOUNDATION DESIGN"), project: L
 export function buildReport(out, S, now) {
   const g = govern(out.checks)
   const ok = out.checks.every((c) => c.ok || c.info)
-  const unitsTxt = units.sys === "si" ? "SI (kN, kN·m, kPa, MPa)" : L("Metrik-ton (tf, tf·m, t/m², MPa)", "Metric-ton (tf, tf·m, t/m², MPa)")
+  const unitsTxt = units.sys === "si" ? "SI (kN, kN·m, kPa, MPa)" : units.sys === "us" ? L("US (kip, kip·ft, ksf, in, ft, ksi; gambar & lembar hitung dalam SI)", "US (kip, kip·ft, ksf, in, ft, ksi; drawings & calc sheets in SI)") : L("Metrik-ton (tf, tf·m, t/m², MPa)", "Metric-ton (tf, tf·m, t/m², MPa)")
   const metrics = out.metrics.map((m) => [m.lab, (typeof m.val === "number" ? nf(m.val, m.d ?? 1) : m.val) + (m.unit ? " " + m.unit : "")])
   const gf = g ? fmtCheck(g) : null
   return { title: out.title, sub: out.sub, refs: out.refs, project: S.project, stamp: stamp(now), copy: copyright(now), author: AUTHOR, units: unitsTxt, ok,

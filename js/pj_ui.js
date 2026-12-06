@@ -1,10 +1,10 @@
 // Komponen antarmuka bersama untuk tab proyek (Tanah, Gempa, Penurunan, Laporan): kepala halaman, kartu lipat, satuan, footer.
-import { L, AUTHOR, units } from "./desain/core.js"
+import { L, AUTHOR, setUnits } from "./desain/core.js"
 import { el } from "./desain/ui.js"
 import { ico } from "./icons.js"
 
 export function initUnits() {
-  try { const o = JSON.parse(localStorage.getItem("ymd.desain.v1") || "null"); units.sys = o && o.units === "t" ? "t" : "si" } catch (e) { units.sys = "si" }
+  try { const o = JSON.parse(localStorage.getItem("ymd.desain.v1") || "null"); setUnits(o && o.units) } catch (e) { setUnits("si") }
 }
 export function hero(kicker, title, text, chips = []) {
   const h = el("section", "dz-hero pj-hero dz-in")

@@ -12,9 +12,9 @@ export const barKgM = (db) => RHO_ST * Math.PI / 4 * (db / 1000) ** 2           
 export const pipeKgM = (D, t) => RHO_ST * Math.PI * (D - t) * t * 1e-6             // kg/m pipa (D, t mm)
 export const plateKg = (a, b, t) => RHO_ST * a * b * t * 1e-9                      // kg pelat (mm)
 export const W0 = { c: 5, r: 7, s: 5, b: 0, w: 10, e: 0 }                          // % susut/cadangan: beton, tulangan, baja, baut, las, tanah
-export const WK = { conc: "c", lean: "c", rebar: "r", steel: "s", pile: "s", bolt: "b", weld: "w", earth: "e", form: null, misc: null }
+export const WK = { conc: "c", lean: "c", rebar: "r", steel: "s", pile: "s", bolt: "b", weld: "w", earth: "e", form: null, arch: null, misc: null }
 export const GRP = () => ({ conc: L("Beton struktur", "Structural concrete"), lean: L("Lantai kerja & grout", "Lean concrete & grout"), rebar: L("Tulangan", "Reinforcement"), form: L("Bekisting", "Formwork"),
-  steel: L("Baja struktur & pelat", "Structural steel & plates"), pile: L("Tiang", "Piles"), bolt: L("Baut angkur", "Anchor bolts"), weld: L("Las", "Welding"), earth: L("Pekerjaan tanah", "Earthwork"), misc: L("Lain-lain", "Miscellaneous") })
+  steel: L("Baja struktur & pelat", "Structural steel & plates"), pile: L("Tiang", "Piles"), bolt: L("Baut angkur", "Anchor bolts"), weld: L("Las", "Welding"), earth: L("Pekerjaan tanah", "Earthwork"), arch: L("Arsitektur & finishing", "Architectural & finishes"), misc: L("Lain-lain", "Miscellaneous") })
 export const WLAB = () => ({ c: L("Beton & grout", "Concrete & grout"), r: L("Tulangan", "Reinforcement"), s: L("Baja & tiang baja", "Steel & steel piles"), b: L("Baut angkur", "Anchor bolts"), w: L("Las", "Welding"), e: L("Tanah (galian/urugan)", "Earthwork") })
 export const OPT0 = { lean: 0.05, ws: 0.3, coverF: 0.075, coverP: 0.05, hook: 12, lap: 40, tie: 10 }
 
@@ -137,8 +137,8 @@ const TAGL = () => ({ exc: L("galian", "excavation"), fill: L("urugan kembali", 
 export function mtoTotals(items, W = W0) {
   const tot = {}
   for (const it of items) {
-    const w = it.wk ? (W[it.wk] ?? W0[it.wk] ?? 0) : 0, gross = it.qty * (1 + w / 100), key = `${it.grp}|${it.unit}|${it.tag || ""}`
-    if (!tot[key]) tot[key] = { grp: it.grp, unit: it.unit, tag: it.tag || "", net: 0, gross: 0 }
+    const w = it.wk ? (W[it.wk] ?? W0[it.wk] ?? 0) : 0, gross = it.qty * (1 + w / 100), per = it.grp === "arch" ? it.item : "", key = `${it.grp}|${it.unit}|${it.tag || ""}|${per}`   // arsitektur: per item (luas dinding ≠ luas cat)
+    if (!tot[key]) tot[key] = { grp: it.grp, unit: it.unit, tag: it.tag || "", item: per, net: 0, gross: 0 }
     tot[key].net += it.qty; tot[key].gross += gross
   }
   return Object.values(tot)
@@ -158,7 +158,7 @@ export function mtoTables(mto, W = W0, ttl = "") {
     dec: [0, null, null, null, 2, null, 0, 2], align: ["r", "l", "l", "l", "r", "l", "r", "r"], note: mto.notes && mto.notes.length ? mto.notes.join(" ") : undefined }
   const tot = mtoTotals(its, W).sort((a, b) => order.indexOf(a.grp) - order.indexOf(b.grp)), dia = rebarByDia(its, W), rows = []
   for (const x of tot) {
-    const sub = x.tag ? TL[x.tag] : x.grp === "weld" ? (x.unit === "kg" ? L("logam las", "weld metal") : L("panjang", "length")) : x.grp === "misc" ? ({ "m²": L("luas cat / coating", "paint / coating area"), m: L("panjang (tiang / kawat)", "length (piles / wire)"), "m³": L("timbunan / kerikil", "fill / gravel"), set: L("perlengkapan", "fittings") })[x.unit] || "" : x.grp === "pile" && x.unit === "m³" ? L("beton tiang bor", "bored pile concrete") : ""
+    const sub = x.item ? x.item : x.tag ? TL[x.tag] : x.grp === "weld" ? (x.unit === "kg" ? L("logam las", "weld metal") : L("panjang", "length")) : x.grp === "misc" ? ({ "m²": L("luas cat / coating", "paint / coating area"), m: L("panjang (tiang / kawat)", "length (piles / wire)"), "m³": L("timbunan / kerikil", "fill / gravel"), set: L("perlengkapan", "fittings") })[x.unit] || "" : x.grp === "pile" && x.unit === "m³" ? L("beton tiang bor", "bored pile concrete") : ""
     rows.push([`${G[x.grp]}${sub ? " — " + sub : ""}`, x.unit, +x.net.toFixed(UN[x.unit] ?? 2), +x.gross.toFixed(UN[x.unit] ?? 2)])
     if (x.grp === "rebar" && x.unit === "kg") dia.forEach((d) => rows.push([`   · D${d.db}`, "kg", +d.net.toFixed(1), +d.gross.toFixed(1)]))
   }

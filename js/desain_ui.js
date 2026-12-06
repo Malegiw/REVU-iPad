@@ -1,6 +1,6 @@
 // Halaman "Desain": hub 8 kalkulator + halaman modul (formulir, beban, kombinasi, hasil beranimasi, ekspor Excel/PDF).
 // Rumus ada di js/desain/*.js (fungsi murni, diuji di tests/suite_desain.js). Teks dua bahasa lewat L(id, en).
-import { L, lang, units, nf, AUTHOR, govern, uName, setCode, relabel, edLabel, windCode, aciCode } from "./desain/core.js"
+import { L, lang, units, nf, AUTHOR, govern, uName, setCode, relabel, edLabel, windCode, aciCode, setUnits, SYS_NAMES } from "./desain/core.js"
 import { el, loadState, saveState, siteCtx, renderForm, comboEditor, comboGovMark, checksView, metricsView, tableView, exportBar, reveal, field, fmtCheck, urClass } from "./desain/ui.js"
 import { tagChecks, comboTables, governBy, KIND, KSHORT, KDESC, comboTxt } from "./desain/kombinasi.js"
 import { glide, badge } from "./fx.js"
@@ -96,7 +96,7 @@ export function loadDesign() {
     if (m.id !== "tiang" && o.fSize === undefined && (o.B !== undefined || o.D !== undefined)) S.m[m.id].fSize = "manual"
     if (m.id !== "tiang" && o.fdType === "deep" && o.pSrc === undefined) Object.assign(S.m[m.id], { pSrc: "own", pLay: "grid", tAuto: false })
   }
-  units.sys = S.units === "t" ? "t" : "si"
+  setUnits(S.units)
   return S
 }
 // Jalankan semua modul dengan masukan tersimpan (dashboard beranda, kasus penurunan, laporan proyek)
@@ -148,10 +148,10 @@ export function mountDesain(root, ctx, sub) {
 function unitsToggle(S, onChange) {
   const g = el("div", "dz-units")
   g.append(el("span", "lb", L("Satuan", "Units")))
-  ;[["si", "kN · kPa"], ["t", "ton · t/m²"]].forEach(([k, v]) => {
+  Object.entries(SYS_NAMES()).forEach(([k, v]) => {
     const b = el("button", "dz-ub" + (units.sys === k ? " on" : ""), v); b.type = "button"
     b.onclick = () => {
-      S.units = k; units.sys = k; saveState(S)
+      S.units = k; setUnits(k); saveState(S)
       g.querySelectorAll(".dz-ub").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false") })
       onChange()
     }
@@ -332,11 +332,11 @@ function page(root, S, mod) {
     const tx = el("div"); tx.append(el("b", null, L(`Saran perbaikan — ${bad.length} pemeriksaan tidak memenuhi`, `Fix suggestions — ${bad.length} checks not satisfied`)), el("span", "hint", L(" · penyebab & inputan yang disarankan", " · causes & suggested inputs")))
     h.append(tx); box.append(h)
     const ul = el("ul", "dz-sug-why")
-    bad.forEach((c) => { const li = el("li"); li.append(el("b", null, `${c.item} — UR ${fmtCheck(c).urTxt}`)); const w = whyOf(c); if (w) li.append(el("span", null, w)); ul.append(li) })
+    bad.forEach((c) => { const li = el("li"); li.append(el("b", null, `${c.item} — UR ${fmtCheck(c).urTxt}`)); const w = (mod.why || whyOf)(c); if (w) li.append(el("span", null, w)); ul.append(li) })
     box.append(ul)
     if (!sugRes) {
       const b = el("button", "dz-btn dz-sug-go"); b.type = "button"
-      b.innerHTML = `<span class="ic">🔍</span><span><b>${L("Cari saran inputan", "Find suggested inputs")}</b><small>${L("menghitung ulang variasi profil, mutu, panjang, stub & span", "re-runs variations of section, grade, length, stub & span")}</small></span>`
+      b.innerHTML = `<span class="ic">🔍</span><span><b>${L("Cari saran inputan", "Find suggested inputs")}</b><small>${mod.sugHint ? mod.sugHint() : L("menghitung ulang variasi profil, mutu, panjang, stub & span", "re-runs variations of section, grade, length, stub & span")}</small></span>`
       const pg = el("p", "dz-note")
       b.disabled = sugBusy
       b.onclick = async () => {
@@ -354,14 +354,14 @@ function page(root, S, mod) {
       const l = el("div", "dz-sugl"), t = el("div", "dz-sugt"); t.append(el("b", null, o.title)); if (o.best) t.append(el("span", "dz-pill ok", L("★ disarankan", "★ suggested"))); l.append(t)
       const rl = el("div", "dz-sugch"); o.rows.forEach(([a, v]) => { const r = el("div"); r.append(el("span", null, a), el("b", null, v)); rl.append(r) }); l.append(rl, el("small", "dz-gk-d", o.why))
       const r = el("div", "dz-sugr")
-      r.append(el("span", "dz-pill " + (o.ok ? "ok" : "bad"), o.ok ? L("✓ semua OK", "✓ all OK") : L(`✕ masih ${o.nBad} gagal`, `✕ ${o.nBad} still fail`)), el("small", null, `UR ${L("maks", "max")} ${nf(o.urMax, 3)}`), el("small", null, `${L("baja", "steel")} ≈ ${nf(o.kg, 0)} kg${Math.abs(o.dKg) >= 0.5 ? ` (${o.dKg > 0 ? "+" : ""}${nf(o.dKg, 0)})` : ""}`))
+      r.append(el("span", "dz-pill " + (o.ok ? "ok" : "bad"), o.ok ? L("✓ semua OK", "✓ all OK") : L(`✕ masih ${o.nBad} gagal`, `✕ ${o.nBad} still fail`)), el("small", null, `UR ${L("maks", "max")} ${nf(o.urMax, 3)}`), el("small", null, o.costTxt || `${L("baja", "steel")} ≈ ${nf(o.kg, 0)} kg${Math.abs(o.dKg) >= 0.5 ? ` (${o.dKg > 0 ? "+" : ""}${nf(o.dKg, 0)})` : ""}`))
       const ap = el("button", "dz-btn" + (o.ok ? "" : " ghost"), o.ok ? L("Terapkan", "Apply") : L("Coba", "Try")); ap.type = "button"
       ap.onclick = () => { Object.assign(st, o.changes); saveState(S); sugRes = null; drawForm(); compute(true); status.scrollIntoView({ behavior: "smooth", block: "start" }) }
       r.append(ap); c.append(l, r); list.append(c)
     })
     box.append(list)
     ;(sugRes.notes || []).forEach((n) => box.append(el("p", "dz-note", n)))
-    box.append(el("p", "dz-note", L(`${sugRes.runs} variasi dihitung ulang. Opsi diurutkan: lulus semua dulu, lalu berat baja terkecil. Setelah diterapkan, semua nilai tetap bisa diubah di formulir.`, `${sugRes.runs} variants re-computed. Options sorted: all-pass first, then least steel weight. After applying, every value can still be edited in the form.`)))
+    box.append(el("p", "dz-note", `${L(`${sugRes.runs} variasi dihitung ulang.`, `${sugRes.runs} variants re-computed.`)} ${sugRes.sortTxt || L("Opsi diurutkan: lulus semua dulu, lalu berat baja terkecil.", "Options sorted: all-pass first, then least steel weight.")} ${L("Setelah diterapkan, semua nilai tetap bisa diubah di formulir.", "After applying, every value can still be edited in the form.")}`))
     return box
   }
   // PENURUNAN — langkah terakhir perhitungan modul: status vs izin, kriteria proyek (berlaku semua modul), angka utama, kurva, tabel & langkah

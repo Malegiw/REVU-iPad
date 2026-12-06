@@ -25,6 +25,7 @@ import * as mPs from "../js/desain/m_pipesup.js"
 import * as psu from "../js/desain/pipesup.js"
 import * as mGd from "../js/desain/m_gedung.js"
 import * as gd from "../js/desain/gedung.js"
+import * as gdu from "../js/desain/gedung_ui.js"
 import * as mt from "../js/desain/mto.js"
 import * as mTiang from "../js/desain/m_tiang.js"
 import * as kb from "../js/desain/kombinasi.js"
@@ -527,6 +528,44 @@ export async function run({ check }) {
     const oS = runM(mGd, { dTB: 0 }), sc = oS.checks.find((c) => /Geser kapasitas/.test(c.item) && /kolom pendek|short column/.test(c.item))
     truthy("sloof di muka tanah (contoh acuan): kolom pendek ℓu 0,8 m gagal geser kapasitas SRPMK", sc && !sc.ok)
     truthy("SRPMM di KDS D ditolak (Tabel 12)", runM(mGd, { sys: "imf" }).checks.some((c) => /SRPMM|IMF/.test(c.item) && !c.ok))
+    // peralatan per panel lantai: konservasi beban ke balok & dasar kolom, berat seismik, letak tapak, momen pelat lokal
+    const o0 = runM(mGd, { eq: [] }).out.bld, sumD = (Bx) => Bx.cases.D.reduce((a, v, i) => a + (i % 5 === 0 ? v : 0), 0)
+    truthy("peralatan: Σ bagian ke balok = berat tiap peralatan (W = kg·g)", B.EQ.length === 5 && B.EQ.every((e) => Math.abs(Object.values(e.edge).reduce((a, g) => a + g.P, 0) - e.W) < 1e-9 && Math.abs(e.W - e.kg * 9.80665e-3) < 1e-12))
+    near("peralatan: Σ reaksi D dasar kolom naik tepat ΣW peralatan", Math.abs(sumD(B) - sumD(o0)), B.WeqT, 1e-6)
+    near("peralatan: berat seismik W naik tepat ΣW peralatan", B.EL.W - o0.EL.W, B.WeqT, 1e-9)
+    const mcc = B.EQ.find((e) => e.k === "mcc")
+    near("tapak 'rapat as C': tepi atas = as C − (½ b balok B2 + 0,1 m)", mcc.y1, B.Y[2] - (B.B2.b / 2000 + 0.1), 1e-12)
+    truthy("MCC rapat as C: > 85 % beban ke balok B2 as C", mcc.edge.t && mcc.edge.t.P > 0.85 * mcc.W && /B2 as C/.test(mcc.edge.t.beam))
+    const oM = runM(mGd, { eq: [{ k: "mcc", nm: "X", kg: 3000, L: 1.2, D: 1.2, bay: "1,0", rot: "x", pos: "c" }] }).out.bld, oN = runM(mGd, { eq: [] }).out.bld
+    truthy("panel di tengah panel lantai menaikkan momen lapangan pelat", oM.EQ[0].slab.mxP > 0 && oM.EQ[0].slab.myP > 0)
+    // bukaan: beban dinding di balok tepi berkurang qw·A bukaan
+    const oO = runM(mGd, { open: [] }).out.bld
+    near("bukaan: Σ reaksi D berkurang qw·ΣA bukaan (dinding di atas lantai)", sumD(oO) - sumD(B), B.load.qWall * B.AopT, 1e-6)
+    truthy("bukaan: lebar melebihi bentang bersih dibatasi + peringatan", (() => { const w = []; const r = gd.openLayout([{ k: "d2", side: "S", bay: 0, n: 3, w: 1.8, h: 2.4, sill: 0 }], 3, 2, [4, 4, 4.5], [5, 5], 3.1, w); return w.length === 1 && Math.abs(r[0].w * 3 - 3.4) < 1e-9 })())
+    // MTO arsitektur: dinding bersih = panjang antar kolom × tinggi − bukaan; ringkasan per item (bukan dijumlah antar item)
+    const wl = oG.mto.items.find((x) => x.grp === "arch" && /AAC/.test(x.item)), Lw = 2 * (B.Lx - 4 * B.C.b / 1000) + 2 * (B.Ly - 3 * B.C.h / 1000)
+    near("MTO dinding AAC bersih = ΣL antar kolom × (Hup + Hsub) − A bukaan", wl.qty, Lw * (B.geo.Hup + B.geo.Hsub) - B.AopT, 1e-9)
+    truthy("MTO ringkasan: grup arsitektur dirinci per item", mt.mtoTables(oG.mto)[0].rows.filter((r) => /Arsitektur|Architectural/.test(r[0])).length >= 10)
+    truthy("tangga tiap pintu: optrede ≤ 175 mm, beton & railing masuk MTO", oG.mto.items.some((x) => x.grp === "conc" && /Tangga|stairs/i.test(x.item)) && oG.tables.some((t) => /Tangga|stairs/i.test(t.title) && t.rows.every((r) => parseFloat(String(r[3])) <= 175)))
+    // ukuran awal otomatis & saran perbaikan
+    const pz = gdu.prelimSize(mGd.defaults())
+    truthy("ukuran awal: balok h ≥ ℓ/11 (SRPMK), b ≥ 0,3h & 250, kolom ≥ b balok + 100, pelat ≥ 125", pz.ch.b1h >= 5000 / 11 && pz.ch.b1b >= Math.max(250, 0.3 * pz.ch.b1h) && pz.ch.cB >= pz.ch.b1b + 100 && pz.ch.ts >= 125)
+    truthy("ukuran awal default → semua pemeriksaan OK", runM(mGd, pz.ch).checks.every((c) => c.ok || c.info), runM(mGd, pz.ch).checks.filter((c) => !c.ok && !c.info).map((c) => c.item).join("; "))
+    const sg0 = { ...mGd.defaults(), sys: "imf", ts: 110, pur: "C100" }; mGd.form(sg0, () => {})
+    const sg = await mGd.suggest(sg0, mctx, () => {})
+    truthy("saran gedung: penyebab tiap pemeriksaan gagal terisi", sg.causes.length >= 3 && sg.causes.every((c) => c.why))
+    truthy("saran gedung: opsi terbaik lulus semua (SRPMK + pelat lebih tebal + gording lebih besar)", sg.options[0].ok && sg.options[0].best && sg.options[0].changes.sys === "smf" && sg.options[0].changes.ts > 110 && sg.options[0].changes.pur !== "C100")
+  }
+  // ---- satuan inci (kip · ft · in): faktor & masukan panjang bersatuan
+  {
+    const k0 = core.units.sys
+    try {
+      core.setUnits("us")
+      near("US: 1 kip = 4,4482216 kN; 1 ksf = 47,880 kPa", core.uFac("F") + core.uFac("Q") / 1000, 4.4482216 + 0.04788026, 1e-6)
+      near("US: 1 in = 25,4 mm; 1 ft = 0,3048 m", core.uFac("mm") + core.uFac("m"), 25.4 + 0.3048, 1e-12)
+    } finally { core.setUnits(k0) }
+    truthy("panjang bersatuan: 6\" · 6-5/8\" · 2'-6\" · 15 cm · 0,5 m → mm", JSON.stringify(['6"', '6-5/8"', "2'-6\"", "15 cm", "0,5 m"].map((t) => +dui.lenMM(t).toFixed(3))) === JSON.stringify([152.4, 168.275, 762, 150, 500]))
+    truthy("setUnits menolak sistem tak dikenal → si", (() => { const r = core.setUnits("xx"); core.setUnits(k0); return r })() === "si")
   }
 
   // ---- simpan perhitungan (localStorage; kunci asli dipulihkan setelah uji)

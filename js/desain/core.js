@@ -13,13 +13,21 @@ export const lang = { cur: "id" }
 export const L = (id, en) => (lang.cur === "en" ? (en ?? id) : id)
 
 // ---------------------------------------------------------------- satuan tampilan (nilai internal selalu SI)
+// [nama, faktor ke satuan internal, tambahan desimal]. Panjang (mm, m) & tegangan bahan (MPa) ikut dikonversi pada sistem US (in, ft, ksi).
+const LEN_SI = { mm: ["mm", 1], m: ["m", 1], MPa: ["MPa", 1] }
+export const KIP = 4.4482216, FT = 0.3048
 export const UNITS = {
-  si: { F: ["kN", 1], M: ["kN·m", 1], Mm: ["kN·m/m", 1], Q: ["kPa", 1], W: ["kN/m", 1], G: ["kN/m³", 1] },
-  t: { F: ["tf", TF], M: ["tf·m", TF], Mm: ["tf·m/m", TF], Q: ["t/m²", TF], W: ["tf/m", TF], G: ["t/m³", TF] },
+  si: { F: ["kN", 1], M: ["kN·m", 1], Mm: ["kN·m/m", 1], Q: ["kPa", 1], W: ["kN/m", 1], G: ["kN/m³", 1], ...LEN_SI },
+  t: { F: ["tf", TF], M: ["tf·m", TF], Mm: ["tf·m/m", TF], Q: ["t/m²", TF], W: ["tf/m", TF], G: ["t/m³", TF], ...LEN_SI },
+  us: { F: ["kip", KIP], M: ["kip·ft", KIP * FT], Mm: ["kip·ft/ft", KIP], Q: ["ksf", KIP / (FT * FT), 1], W: ["kip/ft", KIP / FT, 1], G: ["pcf", 0.15708746],
+    mm: ["in", 25.4, 2], m: ["ft", FT, 1], MPa: ["ksi", 6.8947573, 2] },
 }
+export const SYS_NAMES = () => ({ si: "kN · kPa", t: "ton · t/m²", us: 'kip · ft · in (")' })
 export const units = { sys: "si" }
+export const setUnits = (k) => { units.sys = UNITS[k] ? k : "si"; return units.sys }
 export const uName = (k) => (UNITS[units.sys][k] ? UNITS[units.sys][k][0] : k)
 export const uFac = (k) => (UNITS[units.sys][k] ? UNITS[units.sys][k][1] : 1)
+export const uDp = (k) => (UNITS[units.sys][k] ? UNITS[units.sys][k][2] || 0 : 0)
 export const toDisp = (k, v) => v / uFac(k)
 export const fromDisp = (k, v) => v * uFac(k)
 
