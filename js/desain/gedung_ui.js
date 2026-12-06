@@ -4,7 +4,7 @@
 import { L, nf, uFac, uName, uDp, toDisp } from "./core.js"
 import { el, sv, parseIn, uLab } from "./ui.js"
 import { palette, root, T, R } from "./draw.js"
-import { parseSpans, gridN, gridL, bayLab, EQ_KIND, eqLayout, OP_KIND, OP0, openLayout } from "./gedung.js"
+import { parseSpans, gridN, gridL, bayLab, EQ_KIND, eqLayout, OP_KIND, OP0, openLayout, hasVoid, bpLayout } from "./gedung.js"
 
 const up = (v, r) => Math.ceil(v / r - 1e-9) * r
 const cum = (a) => a.reduce((o, v) => (o.push(o[o.length - 1] + v), o), [0])
@@ -89,7 +89,7 @@ export function gridEditor(st, onChange) {
 // ================================================================ JADWAL ELEMEN + UKURAN AWAL
 const BARS = { 10: "D10", 13: "D13", 16: "D16", 19: "D19", 22: "D22", 25: "D25", 29: "D29", 32: "D32" }
 const TIES = { 10: "D10", 13: "D13", 16: "D16" }
-const MEM_KEYS = ["cB", "cH", "nbC", "dbC", "dsC", "b1b", "b1h", "b2b", "b2h", "rbb", "rbh", "tbb", "tbh", "dbB", "dsB", "ts", "dbS"]
+const MEM_KEYS = ["cB", "cH", "nbC", "dbC", "dsC", "b1b", "b1h", "b2b", "b2h", "rbb", "rbh", "tbb", "tbh", "bpb", "bph", "dbB", "dsB", "ts", "dbS"]
 // Ukuran awal (pra-desain) dengan aturan praktis; hasil akhir tetap diperiksa penuh oleh analisis.
 //  balok lantai h ≈ ℓ/11 (SRPMK) – ℓ/12, ≥ 400; b ≈ 0,6h ≥ 300 (SNI 2847 §18.6.2.1: b ≥ 250 & ≥ 0,3h)
 //  pelat dua arah dengan balok h = ℓn(0,8 + fy/1400)/(36 + 9β) ≥ 125 (§8.3.1.2); ≥ 150 bila ada panel berat (q lokal > 7,5 kPa)
@@ -102,6 +102,9 @@ export function prelimSize(st) {
   const lm = Math.max(lx, ly)
   ch.rbh = Math.max(400, up(lm * 1000 / 14, 50)); ch.rbb = 250
   ch.tbh = Math.max(400, up(lm * 1000 / 12, 50)); ch.tbb = 300
+  // balok dudukan panel BP: tumpuan sederhana di balok induk, h ≈ ℓ/10 (lendutan ≤ ℓ/480 — menumpu panel), b 250–300
+  const lBP = Math.max(0, ...bpLayout(st.cvOn === false ? [] : eqLayout(st.eq, G.sx, G.sy, G.X, G.Y, { b: ch.b1b }, { b: ch.b2b }, []), { ...G, B1: { b: ch.b1b }, B2: { b: ch.b2b }, BP: { b: st.bpb || 300 } }, []).lines.map((q) => q.L))
+  if (lBP > 0) { ch.bph = Math.max(400, up(lBP * 1000 / 10, 50)); ch.bpb = ch.bph >= 500 ? 300 : 250 }
   let ts = 0
   for (const a of G.sx) for (const b of G.sy) { const la = Math.max(a, b) * 1000 - Math.max(ch.b1b, ch.b2b), lb = Math.min(a, b) * 1000 - Math.max(ch.b1b, ch.b2b), beta = la / Math.max(lb, 1); ts = Math.max(ts, la * (0.8 + st.fy / 1400) / (36 + 9 * beta)) }
   ts = Math.max(125, up(ts, 10))
@@ -120,7 +123,7 @@ export function prelimSize(st) {
   ch.dbB = Math.max(ch.b1h, ch.b2h) >= 650 ? 19 : 16; ch.dsB = 10
   const rows = [], has = (k) => ch[k] !== st[k]
   const sec = (k1, k2, nm) => { if (has(k1) || has(k2)) rows.push([nm, `${st[k1]}×${st[k2]} → ${ch[k1]}×${ch[k2]} mm`]) }
-  sec("cB", "cH", L("Kolom K1", "Column K1")); sec("b1b", "b1h", "B1"); sec("b2b", "b2h", "B2"); sec("rbb", "rbh", L("Balok ring RB", "Ring beam RB")); sec("tbb", "tbh", L("Sloof TB", "Tie beam TB"))
+  sec("cB", "cH", L("Kolom K1", "Column K1")); sec("b1b", "b1h", "B1"); sec("b2b", "b2h", "B2"); sec("rbb", "rbh", L("Balok ring RB", "Ring beam RB")); sec("tbb", "tbh", L("Sloof TB", "Tie beam TB")); if ("bph" in ch) sec("bpb", "bph", L("Balok dudukan panel BP", "Panel support beam BP"))
   if (has("ts")) rows.push([L("Pelat S1", "Slab S1"), `${st.ts} → ${ch.ts} mm`])
   if (has("nbC") || has("dbC")) rows.push([L("Tulangan kolom", "Column bars"), `${st.nbC} D${st.dbC} → ${ch.nbC} D${ch.dbC}`])
   if (has("dbB")) rows.push([L("Tulangan balok", "Beam bars"), `D${st.dbB} → D${ch.dbB}`])
@@ -150,6 +153,8 @@ export function memberEditor(st, onChange) {
     if (!i) { const c1 = sel("dbB", BARS), c2 = sel("dsB", TIES); c1.rowSpan = 4; c2.rowSpan = 4; c1.classList.add("gd-span4"); c2.classList.add("gd-span4"); c1.append(el("small", null, L("semua balok", "all beams"))); r.append(c1, c2) }
     tb.append(r)
   })
+  const nBP = st.cvOn === false ? 0 : bpLayout(eqLayout(st.eq, G.sx, G.sy, G.X, G.Y, G.B1, G.B2, []), { ...G, BP: { b: st.bpb || 300 } }, []).lines.length
+  if (nBP) { const r = el("tr"); r.append(mark("BP", "p"), desc(L("Balok dudukan panel (balok anak)", "Panel support beam (secondary)"), L(`${nBP} balok di bawah sisi panel ber-void · tumpuan sederhana di B1/B2`, `${nBP} beams under the edges of panels with voids · simply supported on B1/B2`)), num("bpb", 150, 500), num("bph", 250, 1000), td(el("span", "dz-zz", L("otomatis", "auto"))), td(el("span", "dz-zz", L("otomatis", "auto")))); tb.append(r) }
   const rs = el("tr"); rs.append(mark("S1", "s"), desc(L("Pelat lantai dua arah", "Two-way floor slab"), L(`${G.nx * G.ny} panel · ${fv(G.Lx, "m")} × ${fv(G.Ly, "m")} ${uName("m")}`, `${G.nx * G.ny} panels · ${fv(G.Lx, "m")} × ${fv(G.Ly, "m")} ${uName("m")}`)), td(el("span", "dz-zz", "—")), num("ts", 100, 300), sel("dbS", { 10: "D10", 13: "D13", 16: "D16" }), td(el("span", "dz-zz", "—")))
   tb.append(rs)
   wrap.append(tb); box.append(wrap)
@@ -202,7 +207,7 @@ export function eqEditor(st, onChange) {
   const draw = () => {
     wrap.textContent = ""; qCells.length = 0
     const tb = el("table", "dz-edit gd-eqt"), hd = el("tr")
-    ;["#", L("Jenis", "Type"), L("Nama / tag", "Name / tag"), L("Berat operasi (kg)", "Operating weight (kg)"), L("Panas (kW)", "Heat (kW)"), `${L("Panjang", "Length")} (${uLab("m")})`, `${L("Dalam", "Depth")} (${uLab("m")})`, L("Panel lantai (as)", "Floor bay (lines)"), L("Arah panjang", "Long side"), L("Letak di panel", "Position in bay"), `q ${L("tapak", "footprint")} (${uLab("Q")})`, ""].forEach((h) => hd.append(el("th", null, h)))
+    ;["#", L("Jenis", "Type"), L("Nama / tag", "Name / tag"), ...(st.cvOn === false ? [] : [L("Void kabel + BP", "Cable void + BP")]), L("Berat operasi (kg)", "Operating weight (kg)"), L("Panas (kW)", "Heat (kW)"), `${L("Panjang", "Length")} (${uLab("m")})`, `${L("Dalam", "Depth")} (${uLab("m")})`, L("Panel lantai (as)", "Floor bay (lines)"), L("Arah panjang", "Long side"), L("Letak di panel", "Position in bay"), `q ${L("tapak", "footprint")} (${uLab("Q")})`, ""].forEach((h) => hd.append(el("th", null, h)))
     tb.append(hd)
     st.eq.forEach((e, n) => {
       const tr = el("tr"), [bi, bj] = String(e.bay || "0,0").split(",").map((v) => parseInt(v, 10) || 0)
@@ -210,12 +215,13 @@ export function eqEditor(st, onChange) {
       const c0 = el("td", "dz-zz"); c0.append(dot, String(n + 1)); tr.append(c0)
       tr.append(td(selBox(K, e.k, (v) => { const d = EQ0[v] || EQ0.oth, old = K[e.k]; e.k = v; if (!e.nm || e.nm === old) e.nm = K[v]; Object.assign(e, d); onChange(true) })))
       const nm = el("input"); nm.type = "text"; nm.value = e.nm || ""; nm.placeholder = K[e.k]; nm.oninput = () => { e.nm = nm.value; refresh(); onChange(false) }; tr.append(td(nm))
+      if (st.cvOn !== false) { const c = el("td", "gd-vd"), cb = el("input"); cb.type = "checkbox"; cb.checked = hasVoid(e); cb.title = L("Kabel masuk dari bawah: pelat dibuka di bawah panel, panel duduk di balok dudukan BP", "Bottom cable entry: slab opened under the panel, panel sits on BP support beams"); cb.onchange = () => { e.vd = cb.checked; onChange(true) }; c.append(cb); tr.append(c) }
       tr.append(td(numBox(e, "kg", "", 10, 50000, () => { refresh(); onChange(false) }, null, 0)))
       if (!(e.kW >= 0)) e.kW = (EQ0[e.k] || EQ0.oth).kW
       const hk = numBox(e, "kW", "", 0, 100, () => onChange(false), null, 2); hk.title = L("Panas yang dilepas ke ruangan (data vendor) — untuk beban AC", "Heat released into the room (vendor data) — for the AC load"); tr.append(td(hk))
       tr.append(td(numBox(e, "L", "m", 0.2, 15, () => { refresh(); onChange(false) })), td(numBox(e, "D", "m", 0.2, 15, () => { refresh(); onChange(false) })))
       tr.append(td(selBox(bays, `${Math.min(bi, G.nx - 1)},${Math.min(bj, G.ny - 1)}`, (v) => { e.bay = v; onChange(true) })))
-      tr.append(td(selBox({ x: L("sejajar X", "along X"), y: L("sejajar Y", "along Y") }, e.rot || "x", (v) => { e.rot = v; onChange(true) })))
+      { const c = td(selBox({ x: L("sejajar X", "along X"), y: L("sejajar Y", "along Y") }, e.rot || "x", (v) => { e.rot = v; onChange(true) })); c.classList.add("gd-rot"); tr.append(c) }
       tr.append(td(selBox(posOpts(Math.min(bi, G.nx - 1), Math.min(bj, G.ny - 1)), e.pos || "c", (v) => { e.pos = v; onChange(true) })))
       const q = el("td", "dz-zz"); qCells.push([n, q]); tr.append(q)
       tr.append(td(xBtn(() => { st.eq.splice(n, 1); onChange(true) })))
@@ -289,14 +295,23 @@ export function floorPreview(st, focus) {
       if (q.door && opOn) { const out = q.side === "S" || q.side === "W" ? 1 : -1; if (hz) T(s, X(t), yy + out * 16 + 4, q.k === "d2" ? "P1" : "P2", { c, fs: 9, b: true, a: "middle" }); else T(s, xx - out * 16, Y(t) + 4, q.k === "d2" ? "P1" : "P2", { c, fs: 9, b: true, a: "middle" }) }
     })
   })
-  // peralatan
-  const eqOn = focus === "eq"
-  eqLayout(st.eq, G.sx, G.sy, G.X, G.Y, G.B1, G.B2, []).forEach((e) => {
+  // peralatan (+ void kabel & balok dudukan BP)
+  const eqOn = focus === "eq", lay = eqLayout(st.eq, G.sx, G.sy, G.X, G.Y, G.B1, G.B2, [])
+  if (st.cvOn === false) lay.forEach((e) => (e.vd = false))
+  const bl = bpLayout(lay, { ...G, BP: { b: st.bpb || 300 } }, [])
+  bl.lines.forEach((q) => { const w = mm(st.bpb || 300), r = q.dir === "x" ? R(s, X(q.s0), Y(q.c) - w / 2, q.L * k, w, P.conc, P.concD, { sw: 0.8 }) : R(s, X(q.c) - w / 2, Y(q.s0 + q.L), w, q.L * k, P.conc, P.concD, { sw: 0.8 }); r.setAttribute("stroke-dasharray", "4 2") })
+  lay.forEach((e) => {
     const c = eqCol(e.k, P), r = R(s, X(e.x0), Y(e.y1), e.a * k, e.b * k, c, c, { sw: 1.2, op: eqOn ? 0.85 : 0.5 })
     r.setAttribute("rx", 2)
     const tag = String(e.nm || "").slice(0, 14), big = e.a * k > 46 && e.b * k > 16
     if (big) T(s, X((e.x0 + e.x1) / 2), Y((e.y0 + e.y1) / 2) + 4, tag, { c: "#fff", fs: 8.5, b: true, a: "middle" })
     else T(s, X(e.x1) + 3, Y(e.y0) - 2, tag, { c, fs: 8.5, b: true })
+    if (e.vo && eqOn) { const v = R(s, X(e.vo.x0), Y(e.vo.y1), (e.vo.x1 - e.vo.x0) * k, (e.vo.y1 - e.vo.y0) * k, "none", P.ink, { sw: 1 }); v.setAttribute("stroke-dasharray", "3 2") }
+  })
+  bl.lines.forEach((q) => {
+    const vs = bl.voids.filter((v) => v.p === q.p), away = vs.length && vs.every((v) => (q.dir === "x" ? (v.y0 + v.y1) / 2 : (v.x0 + v.x1) / 2) > q.c) ? -1 : 1, w = mm(st.bpb || 300)
+    if (q.dir === "x") T(s, X(q.s0 + q.L) - 6, Y(q.c) + (away < 0 ? w / 2 + 10 : -w / 2 - 3), q.id, { c: P.mut, fs: 8, b: true, a: "end" })
+    else T(s, X(q.c) + (away < 0 ? -w / 2 - 2 : w / 2 + 2), Y(q.s0 + q.L) + 16, q.id, { c: P.mut, fs: 8, b: true, a: away < 0 ? "end" : "start" })
   })
   T(s, 12, H - 10, L(`${nf(G.Lx, 2)} × ${nf(G.Ly, 2)} m · ${G.nx}×${G.ny} panel · bawah = as ${gridL(0)} (depan)`, `${nf(G.Lx, 2)} × ${nf(G.Ly, 2)} m · ${G.nx}×${G.ny} bays · bottom = line ${gridL(0)} (front)`), { c: P.mut, fs: 9.5 })
   return s

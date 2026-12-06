@@ -7,6 +7,7 @@ import { root, T, R, path, dim } from "./draw.js"
 import { gridL, gridN, EQ_KIND } from "./gedung.js"
 import { eqCol } from "./gedung_ui.js"
 import { stairGeo } from "./gedung_stair.js"
+import { bpVoidLayer } from "./gedung_bp.js"
 
 export const FLR = () => ({
   vin: { nm: L("Vinyl antistatis + screed 3 cm", "Anti-static vinyl + 30 mm screed"), q: 0.68 },
@@ -57,7 +58,7 @@ export function archTables(o, s, A) {
     out.unshift({ eq: true, title: L("Peralatan di lantai — tapak, beban & penyaluran ke balok", "Floor equipment — footprint, load & transfer to beams"), cols: [L("Peralatan", "Equipment"), L("Berat", "Weight"), L("Panel lantai", "Floor bay"), L("Tapak a × b (m)", "Footprint a × b (m)"), `q ${L("tapak", "footprint")} (${uName("Q")})`, L("Ke balok (beban mati D)", "To beams (dead load D)"), `ΔM ${L("pelat", "slab")} + / − (kN·m/m)`],
       rows: o.EQ.map((e) => [`${e.nm}${e.nm !== K[e.k] ? ` (${K[e.k] || e.k})` : ""}`, `${nf(e.kg, 0)} kg = ${nf(toDisp("F", e.W), 2)} ${uF}`, `${gridN(e.i)}–${gridN(e.i + 1)} / ${gridL(e.j)}–${gridL(e.j + 1)}`, `${nf(e.a, 2)} × ${nf(e.b, 2)}`, nf(toDisp("Q", e.q), 2),
         Object.values(e.edge || {}).sort((a, b) => b.P - a.P).map((g) => `${g.beam}: ${nf(toDisp("F", g.P), 2)}`).join("; "),
-        e.slab ? `${nf(Math.max(e.slab.mxP, e.slab.myP), 2)} / ${nf(Math.min(e.slab.mxN, e.slab.myN), 2)}` : "—"]) })
+        e.slab ? `${nf(Math.max(e.slab.mxP, e.slab.myP), 2)} / ${nf(Math.min(e.slab.mxN, e.slab.myN), 2)}` : e.vo ? L(`void ${nf(e.vo.w * 1000, 0)} × ${nf(e.vo.len * 1000, 0)} · di BP`, `void ${nf(e.vo.w * 1000, 0)} × ${nf(e.vo.len * 1000, 0)} · on BP`) : "—"]) })
   }
   const st = A.stairs
   if (st.length) out.push({ arch: true, title: L("Tangga & bordes beton di pintu (lantai panggung)", "Concrete stairs & landings at doors (raised floor)"), cols: [L("Pintu", "Door"), L("Dinding", "Wall"), L("Anak tangga", "Steps"), L("Optrede × antrede (mm)", "Riser × tread (mm)"), L("Lebar × bordes (m)", "Width × landing (m)"), L("Panjang datar (m)", "Going (m)"), L("Beton (m³)", "Concrete (m³)")],
@@ -284,12 +285,13 @@ export function eqLoadPlan(o, P) {
   o.X.forEach((x) => R(s0, X(x) - mm(o.B1.b) / 2, Y(o.Ly), mm(o.B1.b), o.Ly * k, P.conc, P.concD, { sw: 0.6 }))
   o.Y.forEach((y) => R(s0, X(0), Y(y) - mm(o.B2.b) / 2, o.Lx * k, mm(o.B2.b), P.conc, P.concD, { sw: 0.6 }))
   for (const x of o.X) for (const y of o.Y) R(s0, X(x) - mm(o.C.b) / 2, Y(y) - mm(o.C.h) / 2, mm(o.C.b), mm(o.C.h), P.concD, P.ink, { sw: 1 })
+  bpVoidLayer(s0, o, P, X, Y, k, { voids: false, off: 4 })
   // gabungan per segmen balok
   const seg = new Map()
   o.EQ.forEach((e) => {
     const c = eqCol(e.k, P)
     Object.entries(e.edge || {}).forEach(([kk, g]) => {
-      const hz = kk === "b" || kk === "t", line = kk === "l" ? o.X[e.i] : kk === "r" ? o.X[e.i + 1] : kk === "b" ? o.Y[e.j] : o.Y[e.j + 1], base = hz ? o.X[e.i] : o.Y[e.j]
+      const hz = g.hz ?? (kk === "b" || kk === "t"), line = g.line ?? (kk === "l" ? o.X[e.i] : kk === "r" ? o.X[e.i + 1] : kk === "b" ? o.Y[e.j] : o.Y[e.j + 1]), base = g.base ?? (hz ? o.X[e.i] : o.Y[e.j])
       const a0 = base + g.t0 - 0.05, a1 = base + g.t1 + 0.05
       if (hz) { ln(s0, X(a0), Y(line), X(a1), Y(line), c, 6, { opacity: 0.85 }); ln(s0, X((a0 + a1) / 2), Y((e.y0 + e.y1) / 2), X((a0 + a1) / 2), Y(line), c, 1, { "stroke-dasharray": "3 3" }) }
       else { ln(s0, X(line), Y(a0), X(line), Y(a1), c, 6, { opacity: 0.85 }); ln(s0, X((e.x0 + e.x1) / 2), Y((a0 + a1) / 2), X(line), Y((a0 + a1) / 2), c, 1, { "stroke-dasharray": "3 3" }) }
@@ -297,10 +299,11 @@ export function eqLoadPlan(o, P) {
       cur.P += g.P; cur.Wm = Math.max(cur.Wm, e.W); seg.set(key, cur)
     })
     R(s0, X(e.x0), Y(e.y1), e.a * k, e.b * k, c, c, { sw: 1, op: 0.75 }).setAttribute("rx", 2)
+    if (e.vo) { const r = R(s0, X(e.vo.x0), Y(e.vo.y1), (e.vo.x1 - e.vo.x0) * k, (e.vo.y1 - e.vo.y0) * k, "none", "#fff", { sw: 1 }); r.setAttribute("stroke-dasharray", "3 2") }
     const tag = String(e.nm).slice(0, 14), wt = `${nf(toDisp("F", e.W), 1)} ${uF}`, tx = `${tag} · ${wt}`, cx = X((e.x0 + e.x1) / 2), cy = Y((e.y0 + e.y1) / 2)
     if (e.a * k > tx.length * 5.4 && e.b * k > 15) T(s0, cx, cy + 4, tx, { c: "#fff", fs: 9, b: true, a: "middle" })
     else if (e.a * k > 46 && e.b * k >= 26) { T(s0, cx, cy, tag, { c: "#fff", fs: 9, b: true, a: "middle" }); T(s0, cx, cy + 12, wt, { c: "#fff", fs: 8.5, a: "middle" }) }
-    else { const right = e.x1 < o.Lx * 0.6; T(s0, right ? X(e.x1) + 5 : X(e.x0) - 5, cy + 4, tx, { c, fs: 9, b: true, a: right ? "start" : "end" }) }
+    else { const top = e.y1 < o.Ly - 0.6, t = T(s0, cx, top ? Y(e.y1) - 6 : Y(e.y0) + 13, tx, { c, fs: 9, b: true, a: "middle" }); const n = s0.lastChild; n.setAttribute("stroke", P.bg); n.setAttribute("stroke-width", "3"); n.setAttribute("paint-order", "stroke") }
   })
   seg.forEach((g) => {
     if (g.P < 0.15 * g.Wm) return     // bagian kecil (< 15 % berat) hanya ditandai garis; angkanya di tabel
@@ -312,5 +315,6 @@ export function eqLoadPlan(o, P) {
   T(s0, 20, yl, L("Tiap sel tapak peralatan (± 0,1 m) dialirkan ke tepi panel terdekat (garis leleh 45°), dijumlah per balok sebagai beban garis D; balok → kolom → telapak F1.", "Each footprint cell (± 0.1 m) goes to the nearest panel edge (45° yield lines), summed per beam as a D line load; beams → columns → footing F1."), { c: P.mut, fs: 10.5 })
   T(s0, 20, yl + 17, L("Pelat panel: momen tambahan dari beban tapak (beda hingga; + = rata-rata tepi aktual & sendi, − = tepi aktual) dijumlahkan ke momen pelat;", "Slab panel: extra moments from the footprint load (finite differences; + = average of actual & pinned edges, − = actual edges) are added to the slab moments;"), { c: P.mut, fs: 10.5 })
   T(s0, 20, yl + 34, L("geser satu arah pelat di muka balok ikut memperhitungkan beban tapak di dekat tepi. Bagian < 15 % berat hanya ditandai garis (angkanya di tabel).", "one-way slab shear at the beam face includes footprint loads near the edge. Shares < 15 % of the weight are marked by a line only (values in the table)."), { c: P.mut, fs: 10.5 })
+  if (o.BPL && o.BPL.lines.length) T(s0, 20, yl + 51, L("Panel ber-void (garis putus putih = void kabel): ½ berat ke tiap dudukan — balok dudukan BP (garis putus) atau balok induk; BP → balok induk sebagai beban titik.", "Panels with voids (white dashed = cable void): ½ of the weight to each seat — BP support beam (dashed) or main beam; BP → main beams as point loads."), { c: P.mut, fs: 10.5 })
   return s0
 }

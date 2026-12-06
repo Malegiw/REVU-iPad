@@ -392,7 +392,7 @@ table.dz-cmb td.dz-gv { font-weight: 800; white-space: nowrap; }
 .gd-chip { min-height: 38px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font-size: .82rem; font-variant-numeric: tabular-nums; }
 .gd-chip.on { border-color: var(--accent); color: var(--accent); font-weight: 700; }
 .gd-mark { display: inline-grid; place-items: center; min-width: 38px; height: 30px; padding: 0 6px; border-radius: 8px; font-size: .78rem; font-weight: 800; color: #fff; background: #5C6573; }
-.gd-mark.k { background: #3F4652; } .gd-mark.b { background: #3F5A75; } .gd-mark.r { background: #6B4FA0; } .gd-mark.t { background: #8F6A3E; } .gd-mark.s { background: #2F7FA8; }
+.gd-mark.k { background: #3F4652; } .gd-mark.b { background: #3F5A75; } .gd-mark.r { background: #6B4FA0; } .gd-mark.t { background: #8F6A3E; } .gd-mark.s { background: #2F7FA8; } .gd-mark.p { background: #2F6B5E; }
 .gd-desc { min-width: 200px; }
 .gd-desc b { display: block; font-size: .86rem; } .gd-desc small { display: block; color: var(--muted); font-size: .74rem; line-height: 1.3; }
 .gd-memt input { width: 82px; }
@@ -401,7 +401,9 @@ table.dz-cmb td.dz-gv { font-weight: 800; white-space: nowrap; }
 .dz-edit.gd-memt select { min-width: 0; width: 100px; }
 .dz-edit .gd-nb select { width: 92px; }
 .dz-edit.gd-eqt td:nth-child(2) select { min-width: 156px; }
-.dz-edit.gd-eqt td:nth-child(9) select { min-width: 104px; }
+.dz-edit.gd-eqt td.gd-rot select { min-width: 104px; }
+.dz-edit.gd-eqt td.gd-vd { text-align: center; }
+.dz-edit.gd-eqt td.gd-vd input { width: 22px; height: 22px; accent-color: var(--acc, #3F5A75); cursor: pointer; }
 .gd-span4 small { display: block; font-size: .7rem; color: var(--muted); margin-top: 2px; }
 .gd-prebar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; margin: 2px 0 8px; }
 .gd-prenote { flex: 1 1 320px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); font-size: .84rem; }

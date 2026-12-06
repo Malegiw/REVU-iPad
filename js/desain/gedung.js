@@ -47,9 +47,54 @@ export function eqLayout(list, sx, sy, X, Y, B1, B2, warn = []) {
     const x0 = pos === "x0" ? X[i] + gx : pos === "x1" ? X[i + 1] - gx - a : X[i] + (sx[i] - a) / 2
     const y0 = pos === "y0" ? Y[j] + gy : pos === "y1" ? Y[j + 1] - gy - b : Y[j] + (sy[j] - b) / 2
     const W = e.kg * 9.80665 / 1000
-    out.push({ n, k: e.k, nm, kg: e.kg, W, a, b, i, j, p: i * sy.length + j, x0, x1: x0 + a, y0, y1: y0 + b, pos, q: W / (a * b), qBay: W / (sx[i] * sy[j]) })
+    out.push({ n, k: e.k, nm, kg: e.kg, W, a, b, i, j, p: i * sy.length + j, x0, x1: x0 + a, y0, y1: y0 + b, pos, q: W / (a * b), qBay: W / (sx[i] * sy[j]), vd: hasVoid(e) })
   })
   return out
+}
+// ---------------------------------------------------------------- void kabel di bawah panel + balok dudukan panel (BP)
+// Panel listrik (MCC, switchgear, UPS, DCS) kabelnya masuk dari bawah: pelat diberi void di bawah panel, panel duduk di atas dua balok anak
+// (BP) di sisi depan & belakangnya; BP menumpu sederhana di balok induk (B1 bila BP arah X, B2 bila arah Y). Sisi panel yang dekat as balok
+// induk (≤ (b balok + b BP)/2 + 50 mm) langsung duduk di balok induk (tanpa BP). Void = tapak panel − dudukan (½ lebar BP atau 100 mm
+// di tepi balok induk) − 50 mm di kedua ujung. Satu arah BP per panel lantai (mengikuti panel terberat).
+export const VOID_DEF = { mcc: true, swg: true, ups: true, dcs: true, bat: false, hvac: false, oth: false }
+export const hasVoid = (e) => (typeof e.vd === "boolean" ? e.vd : !!VOID_DEF[e.k])
+export function bpLayout(EQ, g, warn = []) {
+  const { sx, sy, X, Y, B1, B2, BP } = g, bw = BP.b / 1000, lines = [], voids = [], bays = new Map(), ny = sy.length
+  EQ.forEach((e) => { e.sup = null; e.vo = null; if (!e.vd) return; if (!bays.has(e.p)) bays.set(e.p, []); bays.get(e.p).push(e) })
+  bays.forEach((list, p) => {
+    const { i, j } = list[0], hv = list.reduce((a, b) => (b.W > a.W ? b : a)), dir = hv.a >= hv.b ? "x" : "y"
+    const lo = dir === "x" ? Y[j] : X[i], hi = dir === "x" ? Y[j + 1] : X[i + 1], mb = (dir === "x" ? B2.b : B1.b) / 1000, near = (mb + bw) / 2 + 0.05
+    for (const e of list) {
+      const ed = dir === "x" ? [e.y0, e.y1] : [e.x0, e.x1], dep = ed[1] - ed[0]
+      if (dep < bw + 0.15 - 1e-9) { e.vd = false; warn.push(L(`Panel "${e.nm}": tebal tapak ${nf(dep, 2)} m terlalu kecil untuk void di antara dua balok dudukan (perlu ≥ b BP + 150 mm) — panel dianggap duduk di pelat tanpa void; pakai kotak kabel / trench.`, `Panel "${e.nm}": footprint depth ${nf(dep, 2)} m is too small for a void between two support beams (needs ≥ BP width + 150 mm) — panel treated as sitting on the slab without a void; use a cable box / trench.`)); continue }
+      if ((e.a >= e.b ? "x" : "y") !== dir) warn.push(L(`Panel "${e.nm}" melintang terhadap arah BP di panel lantai ${bayLab(i, j)} (BP mengikuti panel terberat) — panel duduk di BP pada sisi pendeknya.`, `Panel "${e.nm}" lies across the BP direction in bay ${bayLab(i, j)} (BPs follow the heaviest panel) — the panel sits on BPs at its short sides.`))
+      e.dir = dir
+      e.sup = ed.map((c) => {
+        if (c - lo <= near) return { kind: "main", side: dir === "x" ? "b" : "l", c: lo }
+        if (hi - c <= near) return { kind: "main", side: dir === "x" ? "t" : "r", c: hi }
+        let ln = lines.find((q) => q.p === p && Math.abs(q.c - c) <= bw / 2 + 1e-9)
+        if (!ln) { ln = { p, i, j, dir, c, s0: dir === "x" ? X[i] : Y[j], L: dir === "x" ? sx[i] : sy[j], eq: [] }; lines.push(ln) }
+        if (!ln.eq.includes(e.n)) ln.eq.push(e.n)
+        return { kind: "bp", ln, c: ln.c }
+      })
+      const v0 = e.sup[0].kind === "bp" ? e.sup[0].c + bw / 2 : ed[0] + 0.1, v1 = e.sup[1].kind === "bp" ? e.sup[1].c - bw / 2 : ed[1] - 0.1
+      const l0 = (dir === "x" ? e.x0 : e.y0) + 0.05, l1 = (dir === "x" ? e.x1 : e.y1) - 0.05
+      const vo = dir === "x" ? { x0: l0, x1: l1, y0: v0, y1: v1 } : { x0: v0, x1: v1, y0: l0, y1: l1 }
+      Object.assign(vo, { p, i, j, dir, n: e.n, nm: e.nm, w: v1 - v0, len: l1 - l0, fr: e.sup.map((x) => x.kind === "bp") })
+      e.vo = vo; voids.push(vo)
+    }
+  })
+  // nama BP (urut panel lantai, lalu koordinat) & titik tumpu pada balok induk
+  lines.sort((a, b) => a.i - b.i || a.j - b.j || a.c - b.c).forEach((q, k) => {
+    q.id = `BP-${k + 1}`
+    q.at = q.dir === "x" ? L(`as ${gridN(q.i)}–${gridN(q.i + 1)} · ${nf(q.c - Y[q.j], 2)} m dari as ${gridL(q.j)}`, `lines ${gridN(q.i)}–${gridN(q.i + 1)} · ${nf(q.c - Y[q.j], 2)} m from line ${gridL(q.j)}`) : L(`as ${gridL(q.j)}–${gridL(q.j + 1)} · ${nf(q.c - X[q.i], 2)} m dari as ${gridN(q.i)}`, `lines ${gridL(q.j)}–${gridL(q.j + 1)} · ${nf(q.c - X[q.i], 2)} m from line ${gridN(q.i)}`)
+  })
+  voids.forEach((v) => { for (const q of lines) if (q.p === v.p && q.dir === v.dir && q.c > (v.dir === "x" ? v.y0 : v.x0) - bw / 2 + 1e-6 && q.c < (v.dir === "x" ? v.y1 : v.x1) + bw / 2 - 1e-6 && !q.eq.includes(v.n))
+    warn.push(L(`${q.id} memotong void panel "${v.nm}" — atur ulang letak panel di ${bayLab(v.i, v.j)}.`, `${q.id} cuts through the void of panel "${v.nm}" — rearrange the panels in ${bayLab(v.i, v.j)}.`)) })
+  const pts = { T: X.map(() => sy.map(() => [])), G: Y.map(() => sx.map(() => [])) }
+  lines.forEach((q) => { if (q.dir === "x") { pts.T[q.i][q.j].push(q.c - Y[q.j]); pts.T[q.i + 1][q.j].push(q.c - Y[q.j]) } else { pts.G[q.j][q.i].push(q.c - X[q.i]); pts.G[q.j + 1][q.i].push(q.c - X[q.i]) } })
+  const cellBays = new Set([...lines.map((q) => q.p), ...voids.map((v) => v.p)])
+  return { lines, voids, pts, cellBays, Avoid: voids.reduce((a, v) => a + v.w * v.len, 0), ny }
 }
 // ---------------------------------------------------------------- bukaan dinding tepi: sisi S (as A), N (as terakhir), W (as 1), E (as terakhir); bay = bentang ke-… di dinding itu
 export const OP_KIND = () => ({ d2: L("Pintu ganda baja (masuk panel)", "Double steel door (equipment entry)"), d1: L("Pintu tunggal / darurat", "Single / emergency door"), win: L("Jendela kaca tetap", "Fixed glazed window"), lv: L("Louver / ventilasi", "Louver / vent") })
@@ -301,7 +346,10 @@ export function analyzeBuilding(s, ctx) {
   const Hup = Math.max(hE - hF - RB.h / 1000, 0)
   // ---- peralatan (panel MCC, switchgear, UPS, baterai …): tapak pada panel lantai, beban mati D (pelat → balok → kolom → pondasi + berat seismik)
   const EQ = eqLayout(s.eq, sx, sy, X, Y, B1, B2, warn), eqW = new Array(nx * ny).fill(0)
-  EQ.forEach((e) => { eqW[e.p] += e.W })
+  EQ.forEach((e) => { eqW[e.p] += e.W; if (s.cvOn === false) e.vd = false })
+  // ---- void kabel di bawah panel & balok dudukan panel BP (balok anak, menumpu sederhana di balok induk)
+  const BP = { b: s.bpb || 250, h: s.bph || 450 }, BPL = bpLayout(EQ, { sx, sy, X, Y, B1, B2, BP }, warn)
+  const wtBP = GC * BP.b * Math.max(BP.h - tS, 0) / 1e6, lenBP = BPL.lines.reduce((a, q) => a + q.L, 0)
   const WeqT = EQ.reduce((a, e) => a + e.W, 0)
   // ---- bukaan dinding tepi (pintu, jendela, louver): mengurangi beban dinding pada balok tepi & berat seismik dinding
   const OP = openLayout(s.open, nx, ny, sx, sy, Hup, warn), AopT = OP.reduce((a, q) => a + q.A, 0)
@@ -322,7 +370,7 @@ export function analyzeBuilding(s, ctx) {
   const Lraf = (Ly + 2 * ov) / cs, posts = []
   for (let j = 1; j < ny; j++) if (zr(Y[j]) - hE > 0.05) posts.push(j)
   const wRoof = (qRD * Lraf * Lx) + rp.w * Lraf * (nx + 1) + posts.reduce((a, j) => a + kp.w * (zr(Y[j]) - hE), 0) * (nx + 1) + s.qCeil * Lx * Ly
-  const WF = { slab: qFD * Lx * Ly, eq: WeqT, live: (s.psiE || 0) * qFL * Lx * Ly, beams: wtB1 * lenB1 + wtB2 * lenB2, cols: wC * hE / 2 * Lcol, walls: qWall * (perim * (Hup / 2 + Hlow / 2) - AopT / 2) }
+  const WF = { slab: qFD * (Lx * Ly - BPL.Avoid), eq: WeqT, live: (s.psiE || 0) * qFL * (Lx * Ly - BPL.Avoid), beams: wtB1 * lenB1 + wtB2 * lenB2 + wtBP * lenBP, cols: wC * hE / 2 * Lcol, walls: qWall * (perim * (Hup / 2 + Hlow / 2) - AopT / 2) }
   const WE = { roof: wRoof, ring: wtRB * lenRB, cols: wC * (hE - hF) / 2 * Lcol, walls: qWall * (perim * Hup / 2 - AopT / 2) }
   const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0)
   const EL = elf({ SDS, SD1, S1, TL: ctx.ss ? ctx.ss.TL : 8, R: sys.R, Ie, hn: hE, levels: [{ z: hF, W: sum(WF), nm: L("Lantai", "Floor") }, { z: hE, W: sum(WE), nm: L("Atap / balok ring", "Roof / ring beam") }] })
@@ -352,11 +400,15 @@ export function analyzeBuilding(s, ctx) {
       sup[c.b] = s.base === "pinned" ? [1, 1, 0] : [1, 1, 1]
     })
     const span = (g, sec, z, lev) => { for (let j = 0; j < pos.length - 1; j++) {
-      const a = cols[j][lev], b = cols[j + 1][lev], xa = pos[j], xb = pos[j + 1], n = 6, ids = [a], els = []
-      for (let q = 1; q < n; q++) ids.push(nd(xa + (xb - xa) * q / n, z))
+      const a = cols[j][lev], b = cols[j + 1][lev], xa = pos[j], xb = pos[j + 1], n = 6, ids = [a], els = [], pt = []
+      // titik tumpu BP pada balok induk jadi simpul (menggantikan simpul bagi-6 terdekat bila ≤ 0,1 m)
+      const ex = g === "B1" || g === "B2" ? [...new Set((T_ ? BPL.pts.T[k][j] : BPL.pts.G[k][j]) || [])] : [], ts = []
+      for (let q = 1; q < n; q++) ts.push((xb - xa) * q / n)
+      for (const t of ex) { const q = ts.findIndex((u) => Math.abs(u - t) <= 0.1 && !ex.includes(u)); if (q >= 0) ts[q] = t; else ts.push(t) }
+      ts.sort((u, v) => u - v).forEach((t) => { const id = nd(xa + t, z); ids.push(id); if (ex.includes(t)) pt.push({ t, node: id }) })
       ids.push(b)
-      for (let q = 0; q < n; q++) els.push(add(ids[q], ids[q + 1], EAc(sec.b, sec.h), EIr(sec.b, sec.h, 0.35), g))
-      mem.push({ g, j, els, L: xb - xa, x0: xa, lev })
+      for (let q = 0; q < ids.length - 1; q++) els.push(add(ids[q], ids[q + 1], EAc(sec.b, sec.h), EIr(sec.b, sec.h, 0.35), g))
+      mem.push({ g, j, els, L: xb - xa, x0: xa, lev, pt })
     } }
     span(T_ ? "B1" : "B2", T_ ? B1 : B2, zf, "f"); span("RB", RB, ze, "e"); span("TB", TB, 0, "b")
     const F = { kind, k, T: T_, pos, nodes, el, sup, mem, cols, at: T_ ? X[k] : Y[k], bw: T_ ? bX[k] : bY[k] }
@@ -410,7 +462,7 @@ export function analyzeBuilding(s, ctx) {
       for (const q of m.els) {
         const ls = pSp[m.j], ta = Math.min(F.nodes[F.el[q].i].x, F.nodes[F.el[q].j].x) - m.x0, tb = ta + F.geo[q].l
         // rata-rata ordinat segitiga/trapesium 45° pada panjang elemen (integrasi 12 titik)
-        for (const sd of sides) { let f = 0; for (let k = 0; k < 12; k++) { const t = ta + (tb - ta) * (k + 0.5) / 12; f += Math.min(t, ls - t, sd.a / 2) / 12 } addW(D, q, 0, -qFD * f); addW(F.cases["L" + sd.p], q, 0, -qFL * f) }
+        for (const sd of sides) { if (BPL.cellBays.has(sd.p)) continue; let f = 0; for (let k = 0; k < 12; k++) { const t = ta + (tb - ta) * (k + 0.5) / 12; f += Math.min(t, ls - t, sd.a / 2) / 12 } addW(D, q, 0, -qFD * f); addW(F.cases["L" + sd.p], q, 0, -qFL * f) }
         const sec = F.T ? B1 : B2
         addW(D, q, 0, -GC * sec.b * Math.max(sec.h - tS, 0) / 1e6)
         if (edge) addW(D, q, 0, -qWall * Math.max(Hup * m.L - opA(sideOf(F), m.j), 0) / m.L)
@@ -433,8 +485,56 @@ export function analyzeBuilding(s, ctx) {
       F.mem.filter((m) => m.g === "post").forEach((m) => { const e = F.el[m.els[0]]; addN(D, e.i, 0, -kp.w * m.L / 2); addN(D, e.j, 0, -kp.w * m.L / 2) })
     }
   }
+  // ---- helper: balok induk di tepi panel lantai (l/r = B1 as i / i+1, b/t = B2 as j / j+1) & elemen pada posisi t
+  const memAt = (F, span) => F.mem.find((x) => (x.g === "B1" || x.g === "B2") && x.j === span)
+  const edgeMem = (i, j, k) => { const F = k === "l" ? TF[i] : k === "r" ? TF[i + 1] : k === "b" ? LF[j] : LF[j + 1], span = k === "l" || k === "r" ? j : i; return { F, m: memAt(F, span), span } }
+  const elAt = (F, m, t) => { for (const q of m.els) { const xa = Math.min(F.nodes[F.el[q].i].x, F.nodes[F.el[q].j].x) - m.x0; if (t >= xa - 1e-9 && t <= xa + F.geo[q].l + 1e-9) return q } return m.els[m.els.length - 1] }
+  const beamNm = (F, m, span) => `${m.g} ${F.T ? `${L("as", "line")} ${gridN(F.k)} · ${gridL(span)}–${gridL(span + 1)}` : `${L("as", "line")} ${gridL(F.k)} · ${gridN(span)}–${gridN(span + 1)}`}`
+  // beban garis pada balok induk dari kumpulan (t, P): dijumlah per elemen lalu dibagi panjang elemen
+  const lineToMem = (F, m, list, Cs) => { const sumE = new Map(); for (const [t, P] of list) { const q = elAt(F, m, t); sumE.set(q, (sumE.get(q) || 0) + P) } sumE.forEach((v, q) => addW(Cs, q, 0, -v / F.geo[q].l)) }
+  BPL.lines.forEach((q) => { const nb = Math.max(10, Math.round(q.L / 0.1)); q.nb = nb; q.binD = new Float64Array(nb); q.binL = new Float64Array(nb); q.binE = new Float64Array(nb) })
+  const binOf = (q, t) => clamp(Math.floor(t / q.L * q.nb), 0, q.nb - 1)
+  // ---- panel lantai dengan void / BP: pelat dibagi sel 0,1 m; tiap sel (bukan void) ke tumpuan terdekat (tepi balok induk atau garis BP) — garis leleh 45° panel-anak
+  BPL.cellBays.forEach((p) => {
+    const i = Math.floor(p / ny), j = p % ny, lx = sx[i], ly = sy[j], nxC = Math.max(8, Math.round(lx / 0.1)), nyC = Math.max(8, Math.round(ly / 0.1)), dA = (lx / nxC) * (ly / nyC)
+    const lns = BPL.lines.filter((q) => q.p === p), vos = BPL.voids.filter((v) => v.p === p), acc = { l: [], r: [], b: [], t: [] }
+    for (let a = 0; a < nxC; a++) for (let b = 0; b < nyC; b++) {
+      const u = (a + 0.5) * lx / nxC, v = (b + 0.5) * ly / nyC, gx = X[i] + u, gy = Y[j] + v, hx = lx / nxC / 2, hy = ly / nyC / 2
+      // bagian sel yang bukan void (irisan persegi sel dengan persegi void) → luas pelat tepat
+      const fr = 1 - vos.reduce((acc, o) => acc + Math.max(0, Math.min(gx + hx, o.x1) - Math.max(gx - hx, o.x0)) * Math.max(0, Math.min(gy + hy, o.y1) - Math.max(gy - hy, o.y0)), 0) / dA
+      if (fr <= 1e-9) continue
+      const d = { l: u, r: lx - u, b: v, t: ly - v }
+      let k = Object.keys(d).reduce((p0, q0) => (d[q0] < d[p0] - 1e-9 ? q0 : p0)), dm = d[k], bl = null
+      for (const q of lns) { const dd = Math.abs((q.dir === "x" ? gy : gx) - q.c); if (dd < dm - 1e-9) { dm = dd; bl = q } }
+      if (bl) { const n0 = binOf(bl, (bl.dir === "x" ? gx : gy) - bl.s0); bl.binD[n0] += qFD * dA * fr; bl.binL[n0] += qFL * dA * fr }
+      else acc[k].push([k === "l" || k === "r" ? v : u, dA * fr])
+    }
+    for (const [k, ts] of Object.entries(acc)) {
+      if (!ts.length) continue
+      const { F, m } = edgeMem(i, j, k)
+      lineToMem(F, m, ts.map(([t, A]) => [t, qFD * A]), F.cases.D); lineToMem(F, m, ts.map(([t, A]) => [t, qFL * A]), F.cases["L" + p])
+    }
+  })
   // ---- peralatan → balok lantai: tiap sel tapak (± 0,1 m) ke tepi panel terdekat (garis leleh 45°), dijumlah per elemen balok sebagai beban garis
+  //      panel di atas void: setengah berat ke tiap dudukannya (BP atau balok induk) sebagai beban garis sepanjang panel
   EQ.forEach((e) => {
+    e.edge = {}
+    if (e.vd && e.sup) {
+      e.slab = null
+      e.sup.forEach((sp, sI) => {
+        const P = e.W / 2, r0 = e.dir === "x" ? e.x0 : e.y0, r1 = e.dir === "x" ? e.x1 : e.y1, nC = Math.max(2, Math.ceil((r1 - r0) / 0.1)), hz = e.dir === "x"
+        if (sp.kind === "bp") {
+          const q = sp.ln
+          for (let c = 0; c < nC; c++) { const n0 = binOf(q, r0 + (c + 0.5) * (r1 - r0) / nC - q.s0); q.binD[n0] += P / nC; q.binE[n0] += P / nC }
+          e.edge["bp" + sI] = { P, t0: r0 - q.s0, t1: r1 - q.s0, beam: `${q.id} (${L("balok dudukan", "support beam")})`, bp: q.id, hz, line: q.c, base: q.s0 }
+        } else {
+          const { F, m, span } = edgeMem(e.i, e.j, sp.side), base = hz ? X[e.i] : Y[e.j]
+          lineToMem(F, m, Array.from({ length: nC }, (_, c) => [r0 + (c + 0.5) * (r1 - r0) / nC - base, P / nC]), F.cases.D)
+          e.edge[sp.side] = { P, t0: r0 - base, t1: r1 - base, beam: beamNm(F, m, span), hz, line: sp.c, base }
+        }
+      })
+      return
+    }
     const nxC = Math.max(2, Math.ceil(e.a / 0.1)), nyC = Math.max(2, Math.ceil(e.b / 0.1)), w = e.W / (nxC * nyC), lx = sx[e.i], ly = sy[e.j]
     const acc = { l: [], r: [], b: [], t: [] }
     for (let a = 0; a < nxC; a++) for (let b = 0; b < nyC; b++) {
@@ -442,19 +542,25 @@ export function analyzeBuilding(s, ctx) {
       const d = { l: u, r: lx - u, b: v, t: ly - v }, k = Object.keys(d).reduce((p, q) => (d[q] < d[p] - 1e-9 ? q : p))
       acc[k].push(k === "l" || k === "r" ? v : u)
     }
-    e.edge = {}
     for (const [k, ts] of Object.entries(acc)) {
       if (!ts.length) continue
-      const F = k === "l" ? TF[e.i] : k === "r" ? TF[e.i + 1] : k === "b" ? LF[e.j] : LF[e.j + 1], span = k === "l" || k === "r" ? e.j : e.i
-      const m = F.mem.find((x) => (x.g === "B1" || x.g === "B2") && x.j === span), sumE = new Map()
-      e.edge[k] = { P: ts.length * w, t0: Math.min(...ts), t1: Math.max(...ts), beam: `${m.g} ${F.T ? `${L("as", "line")} ${gridN(F.k)} · ${gridL(span)}–${gridL(span + 1)}` : `${L("as", "line")} ${gridL(F.k)} · ${gridN(span)}–${gridN(span + 1)}`}` }
-      for (const t of ts) {
-        let q = m.els[m.els.length - 1]
-        for (const qq of m.els) { const xa = Math.min(F.nodes[F.el[qq].i].x, F.nodes[F.el[qq].j].x) - m.x0; if (t >= xa - 1e-9 && t <= xa + F.geo[qq].l + 1e-9) { q = qq; break } }
-        sumE.set(q, (sumE.get(q) || 0) + w)
-      }
-      sumE.forEach((v, q) => addW(F.cases.D, q, 0, -v / F.geo[q].l))
+      const { F, m, span } = edgeMem(e.i, e.j, k), hz = k === "b" || k === "t"
+      e.edge[k] = { P: ts.length * w, t0: Math.min(...ts), t1: Math.max(...ts), beam: beamNm(F, m, span), hz, line: k === "l" ? X[e.i] : k === "r" ? X[e.i + 1] : k === "b" ? Y[e.j] : Y[e.j + 1], base: hz ? X[e.i] : Y[e.j] }
+      lineToMem(F, m, ts.map((t) => [t, w]), F.cases.D)
     }
+  })
+  // ---- BP → balok induk: reaksi tumpuan sederhana (D: pelat + panel + berat sendiri; L: pola hidup panel lantainya) sebagai beban titik di simpul
+  BPL.lines.forEach((q) => {
+    const dt = q.L / q.nb
+    let D0 = wtBP * q.L / 2, D1 = D0, L0 = 0, L1 = 0
+    for (let k = 0; k < q.nb; k++) { const f = (k + 0.5) * dt / q.L; D0 += q.binD[k] * (1 - f); D1 += q.binD[k] * f; L0 += q.binL[k] * (1 - f); L1 += q.binL[k] * f }
+    q.R = { D: [D0, D1], L: [L0, L1] }
+    const t = q.dir === "x" ? q.c - Y[q.j] : q.c - X[q.i], ends = q.dir === "x" ? [[TF[q.i], q.j], [TF[q.i + 1], q.j]] : [[LF[q.j], q.i], [LF[q.j + 1], q.i]]
+    q.sup = ends.map(([F, span], sI) => {
+      const m = memAt(F, span), pt = m.pt.reduce((a, u) => (!a || Math.abs(u.t - t) < Math.abs(a.t - t) ? u : a), null)
+      addN(F.cases.D, pt.node, 0, -q.R.D[sI]); addN(F.cases["L" + q.p], pt.node, 0, -q.R.L[sI])
+      return beamNm(F, m, span)
+    })
   })
   // ---- angin: dinding (beban titik di kolom tepi per tributari) & atap (beban garis normal permukaan)
   const gableArea = (y0, y1) => { let a = 0; const n = 24; for (let t = 0; t < n; t++) { const y = y0 + (y1 - y0) * (t + 0.5) / n; a += Math.max(zr(y) - hE, 0) * (y1 - y0) / n } return a }
@@ -597,7 +703,7 @@ export function analyzeBuilding(s, ctx) {
     const P1 = plate(lx, ly, ed), P0 = plate(lx, ly, SSSS), qa = quD + quL / 2, qb = quL / 2, qt = quD + quL
     // peralatan: beban tapak (beda hingga, 16 × 16) — lapangan: rata-rata tepi aktual & sendi (panel tetangga tanpa alat); tumpuan: tepi aktual
     const ex = { mxP: 0, myP: 0, mxN: 0, myN: 0 }
-    for (const e of EQ.filter((x) => x.p === p)) {
+    for (const e of EQ.filter((x) => x.p === p && !(x.vd && x.sup))) {
       const pt = { x0: e.x0 - X[i], x1: e.x1 - X[i], y0: e.y0 - Y[j], y1: e.y1 - Y[j] }, Q1 = plate(lx, ly, ed, 0.2, 16, pt), Q0 = plate(lx, ly, SSSS, 0.2, 16, pt)
       const q1 = 1.2 * e.W / (Q1.nIn * Q1.cell), q0 = 1.2 * e.W / (Q0.nIn * Q0.cell)
       e.slab = { mxP: 0.5 * (q1 * Q1.mx + q0 * Q0.mx), myP: 0.5 * (q1 * Q1.my + q0 * Q0.my), mxN: q1 * Math.min(Q1.mxL, Q1.mxR), myN: q1 * Math.min(Q1.myB, Q1.myT) }
@@ -627,7 +733,7 @@ export function analyzeBuilding(s, ctx) {
   checks.push(chk(gS, L("Jarak tulangan pelat ≤ min(2h; 450 mm)", "Slab bar spacing ≤ min(2h; 450 mm)"), "SNI 2847 §8.7.2.2", Math.max(SX.pos.b.s, SY.pos.b.s, SX.neg.b.s, SY.neg.b.s), smaxS, "mm", { d: 0 }))
   const lS = Math.min(...PAN.map((p) => Math.min(p.lx, p.ly))), lSmax = Math.max(...PAN.map((p) => Math.min(p.lx, p.ly)))
   // geser satu arah: merata (bentang pendek terbesar) atau merata panel + beban alat yang jatuh ke satu tepi dibagi lebar (rentang tapak + 2d)
-  const VuEq = Math.max(0, ...EQ.flatMap((e) => Object.values(e.edge || {}).map((g) => (quD + quL) * Math.min(sx[e.i], sy[e.j]) / 2 + 1.2 * g.P / (g.t1 - g.t0 + 0.1 + 2 * dIn / 1000))))
+  const VuEq = Math.max(0, ...EQ.filter((e) => !(e.vd && e.sup)).flatMap((e) => Object.values(e.edge || {}).map((g) => (quD + quL) * Math.min(sx[e.i], sy[e.j]) / 2 + 1.2 * g.P / (g.t1 - g.t0 + 0.1 + 2 * dIn / 1000))))
   const VuS = Math.max((quD + quL) * lSmax / 2, VuEq), phiVcS = 0.75 * vcOne(fc, 1, SX.pos.b.As / (1000 * dIn), dIn) * dIn
   checks.push(chk(gS, L("Geser satu arah pelat di muka balok", "Slab one-way shear at beam face"), "SNI 2847 §22.5", VuS, phiVcS, "W", { note: "U2", d: 1 }))
   // tebal minimum §8.3.1.2 (αfm dari balok persegi — konservatif)
@@ -805,6 +911,81 @@ export function analyzeBuilding(s, ctx) {
         agg(chk(g, L(`Gaya ikat tekan 0,1·SDS·Pu = ${nf(Ttie, 1)} kN ≤ φPn`, `Tie compression 0.1·SDS·Pu = ${nf(Ttie, 1)} kN ≤ φPn`), "SNI 2847 §18.13.3.1", Ttie, phiPn, "F", { d: 1 }), `${g}|tieC`)
       }
     }
+  }
+
+  // ================================================================ BALOK DUDUKAN PANEL (BP) — tumpuan sederhana di balok induk, LRFD 1,4D & 1,2D + 1,6L
+  // momen tumpuan (jepit sebagian, monolit) diambil Mu+/3 untuk tulangan atas; lendutan: integrasi M·m̄ dengan Ie (Bischoff/Branson)
+  const bpDes = BPL.lines.map((q) => {
+    const b = BP.b, h = BP.h, Lm = q.L, nb2 = q.nb, dt = Lm / nb2, ts = Array.from({ length: nb2 }, (_, k) => (k + 0.5) * dt)
+    const PD = Array.from(q.binD, (v) => v + wtBP * dt), PL = Array.from(q.binL), face = (q.dir === "x" ? B1.b : B2.b) / 2000
+    const xs = Array.from({ length: nb2 + 1 }, (_, k) => k * dt)
+    const mom = (P) => { const R0 = P.reduce((a, v, k) => a + v * (1 - ts[k] / Lm), 0); return xs.map((x) => { let M = R0 * x; for (let k = 0; k < nb2 && ts[k] < x; k++) M -= P[k] * (x - ts[k]); return M }) }
+    const shear = (P) => { const tot = P.reduce((a, v) => a + v, 0), R0 = P.reduce((a, v, k) => a + v * (1 - ts[k] / Lm), 0), R1 = tot - R0
+      let vl = R0, vr = R1; for (let k = 0; k < nb2; k++) { if (ts[k] < face) vl -= P[k]; if (ts[k] > Lm - face) vr -= P[k] } return Math.max(Math.abs(vl), Math.abs(vr)) }
+    const MD = mom(PD), ML = mom(PL), PU1 = PD.map((v) => 1.4 * v), PU2 = PD.map((v, k) => 1.2 * v + 1.6 * PL[k])
+    const MU = MD.map((v, k) => Math.max(1.4 * v, 1.2 * v + 1.6 * ML[k])), Mu = Math.max(...MU), Vu = Math.max(shear(PU1), shear(PU2))
+    const kM = MU.indexOf(Mu), gov = 1.4 * MD[kM] >= 1.2 * MD[kM] + 1.6 * ML[kM] ? "1,4D" : "1,2D + 1,6L"
+    const ds = 10, d0 = h - cov - ds - 16 / 2, AsMin = Math.max(0.25 * sqfc(fc), 1.4) / fy * b * d0
+    const reqB = asFlex(Mu, b, d0, fc, fy), bot = fitBars(Math.max(reqB.As || 1e9, AsMin), b, 13, ds), MnegU = Mu / 3
+    const reqT = asFlex(MnegU, b, d0, fc, fy), top = fitBars(Math.max(reqT.As || 1e9, AsMin), b, 13, ds)
+    const dB = h - cov - ds - bot.db / 2, dT = h - cov - ds - top.db / 2
+    const phiMnB = phiMn(bot.As, b, dB, fc, fy), phiMnT = phiMn(top.As, b, dT, fc, fy), etB = etOf(bot.As, b, dB, fc, fy)
+    // geser (§22.5, §9.7.6.2.2): Av/s ≥ (Vu/φ − Vc)/(fyt·d) dan ≥ Av,min/s bila Vu > ½φVc
+    const Vc = 0.17 * sqfc(fc) * b * dB / 1000, Vs0 = Math.max(Vu / 0.75 - Vc, 0)
+    let st = null
+    for (const dv of [10, 13]) {
+      const Av = 2 * barA(dv), avs = Math.max(Vs0 * 1000 / (fyt * dB), Vu > 0.5 * 0.75 * Vc ? Math.max(0.062 * sqfc(fc), 0.35) * b / fyt : 0)
+      const smax = Vs0 > 0.33 * sqfc(fc) * b * dB / 1000 ? Math.min(dB / 4, 300) : Math.min(dB / 2, 600), sv = fl25(Math.min(avs > 0 ? Av / avs : 1e9, smax))
+      st = { ds: dv, Av, avs, smax, s: sv }; if (sv >= 100) break
+    }
+    const Vs = st.Av * fyt * dB / st.s / 1000, VsMax = 0.66 * sqfc(fc) * b * dB / 1000, phiVn = 0.75 * (Vc + Math.min(Vs, VsMax))
+    // lendutan layan di tengah bentang
+    const EcM = 4700 * Math.sqrt(fc), nE = ES / EcM, Ig = b * h ** 3 / 12, Mcr = 0.62 * sqfc(fc) * Ig / (h / 2) / 1e6
+    const nA = nE * bot.As, xk = (-nA + Math.sqrt(nA * nA + 2 * b * nA * dB)) / b, Icr = b * xk ** 3 / 3 + nA * (dB - xk) ** 2
+    const Ie = (Ma) => { Ma = Math.abs(Ma); if (Ma <= 1e-9) return Ig; if (CODE.aci === "14") { const r = Math.min(Mcr / Ma, 1) ** 3; return Math.min(Ig, r * Ig + (1 - r) * Icr) } return Ma <= 2 / 3 * Mcr ? Ig : Math.min(Ig, Icr / (1 - (2 / 3 * Mcr / Ma) ** 2 * (1 - Icr / Ig))) }
+    const dlt = (M, I) => { let a = 0; for (let k = 0; k < xs.length; k++) { const w = k === 0 || k === xs.length - 1 ? 0.5 : 1, mb = Math.min(xs[k], Lm - xs[k]) / 2; a += w * M[k] * mb * dt } return a / (EcM * 1000 * I * 1e-12) * 1000 }
+    const MDL = MD.map((v, k) => v + ML[k]), MDm = Math.max(...MD), MDLm = Math.max(...MDL)
+    const dD = dlt(MD, Ie(MDm)), dDL = dlt(MDL, Ie(MDLm)), dL = Math.max(dDL - dD, 0), lam = 2 / (1 + 50 * top.As / (b * dT)), dLT = lam * dD + dL
+    const hmin = Lm * 1000 / 16 * (0.4 + fy / 700)
+    const PDt = PD.reduce((a, v) => a + v, 0), PLt = PL.reduce((a, v) => a + v, 0), PEt = q.binE.reduce((a, v) => a + v, 0)
+    return { q, id: q.id, b, h, L: Lm, face, Mu, Vu, gov, MDm, MLm: Math.max(...ML), MnegU, d: dB, dT, AsMin, reqB, bot, top, phiMnB, phiMnT, etB, Vc, st, Vs, VsMax, phiVn,
+      defl: { Ig, Icr, Mcr, dD, dDL, dL, lam, dLT, limL: Lm * 1000 / 360, limLT: Lm * 1000 / 480 }, hmin, PDt, PLt, PEt, wsw: wtBP, R: q.R, sup: q.sup, Ru: [1.2 * q.R.D[0] + 1.6 * q.R.L[0], 1.2 * q.R.D[1] + 1.6 * q.R.L[1]],
+      M: { D: MD, L: ML, U: MU, x: xs } }
+  })
+  const gBP = L(`Balok dudukan panel BP ${BP.b}×${BP.h} (LRFD)`, `Panel support beam BP ${BP.b}×${BP.h} (LRFD)`)
+  for (const r of bpDes) {
+    const loc = `${r.id} · ${r.q.at}`
+    agg(chk(gBP, L(`Lentur lapangan (bawah ${r.bot.n}D${r.bot.db}): Mu+ ≤ φMn`, `Midspan flexure (bottom ${r.bot.n}D${r.bot.db}): Mu+ ≤ φMn`), "SNI 2847 §9.5, §22.3", r.Mu, r.phiMnB, "M", { note: `${loc} · ${r.gov}`, d: 1 }), `${gBP}|flexB`)
+    agg(chk(gBP, L(`Lentur tumpuan monolit (atas ${r.top.n}D${r.top.db}): Mu+/3 ≤ φMn`, `Monolithic support flexure (top ${r.top.n}D${r.top.db}): Mu+/3 ≤ φMn`), "SNI 2847 §9.5, §6.5.2", r.MnegU, r.phiMnT, "M", { note: loc, d: 1 }), `${gBP}|flexT`)
+    agg(chk(gBP, L("Regangan tarik εt ≥ 0,004 (komponen lentur)", "Tensile strain εt ≥ 0.004 (flexural member)"), "SNI 2847 §9.3.3.1", r.etB, 0.004, "", { mode: "ge", d: 4, note: loc }), `${gBP}|et`)
+    agg(chk(gBP, L("As ≥ As,min = maks(0,25√fc'; 1,4)·b·d/fy", "As ≥ As,min = max(0.25√fc'; 1.4)·b·d/fy"), "SNI 2847 §9.6.1.2", r.bot.As, r.AsMin, "mm²", { mode: "ge", d: 0, note: loc }), `${gBP}|asmin`)
+    agg(chk(gBP, L("Jarak bersih tulangan satu lapis ≥ maks(25 mm; db)", "Clear bar spacing, one layer ≥ max(25 mm; db)"), "SNI 2847 §25.2.1", Math.min(r.top.cl, r.bot.cl), Math.max(25, r.top.db, r.bot.db), "mm", { mode: "ge", d: 0, note: loc }), `${gBP}|cl`)
+    agg(chk(gBP, L(`Geser di muka balok induk Vu ≤ φVn (sengkang 2kaki D${r.st.ds}-${r.st.s})`, `Shear at main-beam face Vu ≤ φVn (2-leg D${r.st.ds}-${r.st.s} stirrups)`), "SNI 2847 §22.5, §9.7.6.2", r.Vu, r.phiVn, "F", { note: loc, d: 1 }), `${gBP}|v`)
+    agg(chk(gBP, L("Spasi sengkang ≤ d/2 (≤ d/4 bila Vs > 0,33√fc'·b·d)", "Stirrup spacing ≤ d/2 (≤ d/4 if Vs > 0.33√fc'·b·d)"), "SNI 2847 §9.7.6.2.2", r.st.s, r.st.smax, "mm", { d: 0, note: loc }), `${gBP}|s`)
+    agg(chk(gBP, L("Vs ≤ 0,66√fc'·b·d (penampang cukup)", "Vs ≤ 0.66√fc'·b·d (section adequate)"), "SNI 2847 §22.5.1.2", Math.max(r.Vu / 0.75 - r.Vc, 0), r.VsMax, "F", { d: 1, note: loc }), `${gBP}|vsmax`)
+    agg(chk(gBP, L("Lendutan seketika beban hidup ≤ ℓ/360", "Immediate live-load deflection ≤ ℓ/360"), "SNI 2847 Tabel 24.2.2", r.defl.dL, r.defl.limL, "mm", { d: 2, note: loc + " · " + L("layan", "service") }), `${gBP}|dl`)
+    agg(chk(gBP, L("Lendutan jangka panjang λΔD + ΔL ≤ ℓ/480 (menumpu panel — pintu & busbar sejajar)", "Long-term deflection λΔD + ΔL ≤ ℓ/480 (supports panels — doors & busbars aligned)"), "SNI 2847 Tabel 24.2.2, §24.2.4", r.defl.dLT, r.defl.limLT, "mm", { d: 2, note: loc + " · " + L("layan", "service") }), `${gBP}|dlt`)
+    agg(chk(gBP, L("Tinggi h ≥ ℓ/16·(0,4 + fy/700) (tumpuan sederhana; bila kurang, lendutan dihitung di atas)", "Depth h ≥ ℓ/16·(0.4 + fy/700) (simply supported; if less, deflection is computed above)"), "SNI 2847 Tabel 9.3.1.1", BP.h, r.hmin, "mm", { mode: "ge", d: 0, note: loc, info: BP.h < r.hmin }), `${gBP}|hmin`)
+  }
+  // ---- void kabel: lebar bersih & tulangan tambahan tepi bukaan (tulangan terputus ditambahkan di sisi bukaan, ½ tiap sisi — SNI 2847 §8.5.4.2)
+  const gVO = L("Void kabel di bawah panel (bukaan pelat)", "Cable voids under panels (slab openings)")
+  const dbT = Math.max(s.dbS, 13), voDes = BPL.voids.map((v) => {
+    const Ax = SX.pos.b.As, Ay = SY.pos.b.As, alongX = v.dir === "x"
+    // sisi pendek (ujung void) bebas: tulangan tegak lurus sisi panjang yang terputus sepanjang void → ½ di tiap ujung
+    const AsEnd = (alongX ? Ay : Ax) * v.len / 2, nEnd = Math.max(2, Math.ceil(AsEnd / barA(dbT) - 1e-9))
+    // sisi panjang yang tidak dibingkai BP (dudukan di balok induk): tulangan sejajar sisi panjang yang terputus selebar void → ½
+    const AsSide = (alongX ? Ax : Ay) * v.w / 2, nSide = Math.max(2, Math.ceil(AsSide / barA(dbT) - 1e-9))
+    const ld = Math.max(300, Math.ceil(40 * dbT / 50) * 50) / 1000
+    return { v, AsEnd, nEnd, AsSide, nSide, db: dbT, ld, Lend: v.w + 2 * ld, Lside: v.len + 2 * ld, free: v.fr.filter((f) => !f).length }
+  })
+  if (voDes.length) {
+    const vmin = voDes.reduce((a, b) => (b.v.w < a.v.w ? b : a))
+    checks.push(chk(gVO, L("Lebar bersih void untuk kabel masuk dari bawah ≥ 150 mm", "Clear void width for bottom cable entry ≥ 150 mm"), L("praktik desain (radius tekuk kabel daya)", "design practice (power cable bend radius)"), vmin.v.w * 1000, 150, "mm", { mode: "ge", d: 0, note: `${vmin.v.nm} · ${nf(vmin.v.w * 1000, 0)} × ${nf(vmin.v.len * 1000, 0)} mm` }))
+    const te = voDes.reduce((a, b) => (b.AsEnd > a.AsEnd ? b : a))
+    checks.push(chk(gVO, L(`Tulangan tambahan ujung void ${te.nEnd}D${te.db} ≥ ½ tulangan pelat terputus`, `Extra bars at void ends ${te.nEnd}D${te.db} ≥ ½ of interrupted slab bars`), "SNI 2847 §8.5.4.2", te.nEnd * barA(te.db), te.AsEnd, "mm²", { mode: "ge", d: 0, note: `${te.v.nm} · ${L("panjang", "length")} ${nf(te.Lend, 2)} m` }))
+    const ts2 = voDes.filter((x) => x.free)
+    if (ts2.length) { const t2 = ts2.reduce((a, b) => (b.AsSide > a.AsSide ? b : a)); checks.push(chk(gVO, L(`Tulangan tambahan sisi panjang tanpa BP ${t2.nSide}D${t2.db} ≥ ½ tulangan pelat terputus`, `Extra bars along long side without BP ${t2.nSide}D${t2.db} ≥ ½ of interrupted slab bars`), "SNI 2847 §8.5.4.2", t2.nSide * barA(t2.db), t2.AsSide, "mm²", { mode: "ge", d: 0, note: t2.v.nm })) }
+    checks.push(chk(gVO, L(`Luas void total ${nf(BPL.Avoid, 2)} m² ≤ 10 % luas lantai (pelat tetap bekerja dua arah)`, `Total void area ${nf(BPL.Avoid, 2)} m² ≤ 10 % of floor area (slab still acts two-way)`), L("praktik desain", "design practice"), BPL.Avoid, 0.1 * Lx * Ly, "m²", { d: 2, info: true }))
   }
 
   // ================================================================ KOLOM
@@ -1077,6 +1258,7 @@ export function analyzeBuilding(s, ctx) {
     load: { qSlab, qFD, qFL, qPur, qRD, qWall, Hup, Hlow, lrF, lrP, fL }, EL, WF, WE, wind: { qh, hMean, cpW, cpLWr, cpLy, cpLx, hLy, hLx, pNeg, pPos, Kd: s.Kd },
     PAN, SX, SY, AsMinS, thk: tk, beams, cols, colDes, scwb, QS, curves, phiPmaxC, bars, rhoC, AstC, hx, s0, nfX,
     envOf, pmPts, cw, gD, gR, gP, gC, gS,
+    BP, BPL, bpDes, voDes, gBP, gVO, wtBP,
     rw, pw, rdef, pur: { pc, pW, pV, phiMx, phiMxU, phiMy, Vn, Lp, Ls, Rf, At, lrP, wD, wLr }, Tsag, nPur, Tbr, Fgw, FgE, Vbr, drift, Ttie, PuDL,
   }
 }

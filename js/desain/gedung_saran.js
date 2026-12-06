@@ -20,6 +20,8 @@ const nextBar = (d) => BARS.find((b) => b > d) || d
 const GROUPS = () => [
   { id: "sys", re: /Sistem penahan|seismic force-resisting/i, nm: L("Sistem penahan gempa", "Seismic system") },
   { id: "slab", re: /Pelat lantai|Floor slab/i, nm: L("Pelat lantai S1", "Floor slab S1") },
+  { id: "bp", re: /dudukan panel|Panel support beam/i, nm: L("Balok dudukan panel BP", "Panel support beam BP") },
+  { id: "void", re: /Void kabel|Cable void/i, nm: L("Void kabel", "Cable voids") },
   { id: "b1", re: /Balok lantai B1|Floor beam B1/i, nm: L("Balok B1 (arah Y)", "Beam B1 (Y dir.)") },
   { id: "b2", re: /Balok lantai B2|Floor beam B2/i, nm: L("Balok B2 (arah X)", "Beam B2 (X dir.)") },
   { id: "rb", re: /Balok ring|Ring beam/i, nm: L("Balok ring RB", "Ring beam RB") },
@@ -39,6 +41,9 @@ const WHY = () => [
   [/Pelat/i, /Tebal pelat|thickness/i, L("Tebal minimum pelat dua arah (SNI 2847 §8.3.1.2) untuk ℓn & β panel terbesar tidak terpenuhi: pertebal pelat atau perkecil bentang (tambah as / balok anak).", "Minimum two-way slab thickness (SNI 2847 §8.3.1.2) for the largest ℓn & β is not met: thicken the slab or shorten the span (extra grid line / secondary beam).")],
   [/Pelat/i, /Geser|shear/i, L("Geser satu arah di muka balok — termasuk beban tapak panel di dekat tepi — melebihi φVc: pertebal pelat; peralatan berat lebih baik diletakkan rapat as balok.", "One-way shear at the beam face — including panel footprint loads near the edge — exceeds φVc: thicken the slab; heavy equipment is better placed against a beam line.")],
   [/Pelat/i, /./, L("Momen pelat (beban merata + momen lokal tapak peralatan) melebihi kapasitas tulangan pada jarak terkecil: pakai D13 atau pertebal pelat (d naik). Momen lokal tapak turun bila panel diletakkan rapat as balok.", "Slab moment (uniform + local equipment footprint moment) exceeds the bar capacity at the minimum spacing: use D13 or a thicker slab (larger d). Local footprint moments drop when panels sit against a beam line.")],
+  [/dudukan panel|Panel support beam/i, /Lendutan|deflection/i, L("Lendutan balok dudukan BP (tumpuan sederhana, menumpu pelat tributari + ½ panel) melebihi ℓ/480: pertinggi BP — kekakuan ≈ h³ — atau letakkan panel rapat as balok induk sehingga satu sisinya duduk di balok induk.", "BP support beam deflection (simply supported, carrying tributary slab + ½ panel) exceeds ℓ/480: deepen the BP — stiffness ≈ h³ — or place the panel against a main-beam line so one side sits on the main beam.")],
+  [/dudukan panel|Panel support beam/i, /./, L("Momen/geser balok dudukan BP (pelat tributari + ½ berat panel, tumpuan sederhana) melebihi kapasitas: pertinggi BP (paling efektif) atau perlebar.", "BP support beam moment/shear (tributary slab + ½ panel weight, simply supported) exceeds capacity: deepen the BP (most effective) or widen it.")],
+  [/Void kabel|Cable void/i, /Lebar|width/i, L("Void di antara dua BP terlalu sempit karena panel dangkal: perkecil lebar BP, letakkan panel rapat balok induk, atau pakai kotak kabel / trench untuk panel ini (hapus centang Void).", "The void between two BPs is too narrow because the panel is shallow: reduce the BP width, place the panel against a main beam, or use a cable box / trench for this panel (untick Void).")],
   [/Balok|beam|Sloof/i, /Ve|Geser|shear|Vs/i, L("Geser kapasitas SRPMK Ve = (Mpr,a + Mpr,b)/ℓn + Vg dengan Vc = 0 melebihi φVs maksimum: perlebar/pertinggi balok (Vs,maks = 0,66√fc'·b·d) atau sengkang lebih besar.", "SMF capacity shear Ve = (Mpr,a + Mpr,b)/ℓn + Vg with Vc = 0 exceeds the maximum φVs: widen/deepen the beam (Vs,max = 0.66√fc'·b·d) or larger stirrups.")],
   [/Balok|beam|Sloof/i, /Lendutan|deflection|Δ/i, L("Lendutan jangka panjang melebihi batas (ℓ/480 bila menumpu dinding / ℓ/360 hidup): pertinggi balok — kekakuan ≈ h³.", "Long-term deflection exceeds the limit (ℓ/480 supporting walls / ℓ/360 live): deepen the beam — stiffness ≈ h³.")],
   [/Balok|beam|Sloof/i, /Torsi|torsion/i, L("Torsi kompatibilitas balok tepi (dari pelat & peralatan) melebihi batas penampang: perlebar dan/atau pertinggi balok tepi.", "Compatibility torsion in the edge beam (from slab & equipment) exceeds the section limit: widen and/or deepen the edge beam.")],
@@ -59,7 +64,7 @@ const WHY = () => [
   [/footing|Geoteknik|Geotechnical|pedestal|stub|pile cap/i, /./, L("Pondasi F1 (satu tipe untuk semua kolom) kurang untuk kolom & kombinasi kritis: pakai ukuran otomatis dari beban & qa, perbesar/pertebal telapak, atau perdalam Df.", "Footing F1 (one type for all columns) is insufficient for the critical column & combination: use automatic sizing from loads & qa, enlarge/thicken the footing, or deepen Df.")],
 ]
 export const gedungWhy = (c) => { const w = WHY().find(([g, i]) => g.test(c.grp) && i.test(c.item)); return w ? w[2] : "" }
-export const gedungHint = () => L("menghitung ulang variasi pelat, balok, kolom, sloof, profil atap & pondasi (ukuran, kedalaman, tiang)", "re-runs variations of slab, beams, columns, tie beam, roof sections & foundation (size, depth, piles)")
+export const gedungHint = () => L("menghitung ulang variasi pelat, balok, balok dudukan panel, kolom, sloof, profil atap & pondasi (ukuran, kedalaman, tiang)", "re-runs variations of slab, beams, panel support beams, columns, tie beam, roof sections & foundation (size, depth, piles)")
 
 // satu langkah tuas untuk kelompok g, dari keadaan s & pemeriksaan gagal kelompok itu. null = tuas habis.
 const PILE_K = ["pk", "pD", "pt", "popen", "pFy", "pfc", "pn", "pdb", "pL", "pmeth", "pfsC", "pfsT", "pfsL", "pyAllow"]
@@ -76,6 +81,11 @@ function bump(g, s, bad, r, ctx) {
       if (s[kh] < 900) return { [kh]: s[kh] + 50, ...(s[kh] + 50 > 2.5 * s[kb] ? { [kb]: s[kb] + 50 } : {}) }
       return s[kb] < 600 ? { [kb]: s[kb] + 50 } : null
     }
+    case "bp":
+      if (has(/Geser|shear|Vs/i) && s.bph / s.bpb >= 1.6 && s.bpb < 400) return { bpb: s.bpb + 50 }
+      if (s.bph < 900) return { bph: s.bph + 50 }
+      return s.bpb < 400 ? { bpb: s.bpb + 50 } : null
+    case "void": return has(/Lebar|width/i) && s.bpb > 200 ? { bpb: s.bpb - 50 } : null
     case "col": {
       const ag = s.cB * s.cH, rho = s.nbC * Math.PI / 4 * s.dbC ** 2 / ag
       if (has(/kolom pendek|short column/i) && s.dTB < 1.5 - 1e-9) return { dTB: +(s.dTB + 0.25).toFixed(2) }
@@ -122,7 +132,7 @@ function bump(g, s, bad, r, ctx) {
     default: return null
   }
 }
-const KEYS = { sys: ["sys"], slab: ["ts", "dbS"], b1: ["b1b", "b1h"], b2: ["b2b", "b2h"], rb: ["rbb", "rbh"], tb: ["tbb", "tbh"], col: ["cB", "cH", "nbC", "dbC", "dsC", "dTB"], drift: ["cB", "cH"], raf: ["rafSec", "fly"], pur: ["pur", "nSag", "pSp"], stair: ["stRmax", "stT", "stW", "stLd", "rail"], fd: ["fSize", "Df", "fMin", "fdType", "pSrc", ...PILE_K] }
+const KEYS = { sys: ["sys"], slab: ["ts", "dbS"], bp: ["bpb", "bph"], void: ["bpb"], b1: ["b1b", "b1h"], b2: ["b2b", "b2h"], rb: ["rbb", "rbh"], tb: ["tbb", "tbh"], col: ["cB", "cH", "nbC", "dbC", "dsC", "dTB"], drift: ["cB", "cH"], raf: ["rafSec", "fly"], pur: ["pur", "nSag", "pSp"], stair: ["stRmax", "stT", "stW", "stLd", "rail"], fd: ["fSize", "Df", "fMin", "fdType", "pSrc", ...PILE_K] }
 
 // baris perubahan (lama → baru)
 function chRows(s0, ch, ctx) {
@@ -131,6 +141,7 @@ function chRows(s0, ch, ctx) {
   if (has("ts")) rows.push([L("Tebal pelat", "Slab thickness"), `${s0.ts} → ${ch.ts} mm`])
   if (has("dbS")) rows.push([L("Tulangan pelat", "Slab bars"), `D${s0.dbS} → D${ch.dbS}`])
   for (const [kb, kh, nm] of [["b1b", "b1h", "B1"], ["b2b", "b2h", "B2"], ["rbb", "rbh", L("Balok ring", "Ring beam")], ["tbb", "tbh", L("Sloof", "Tie beam")]]) if (has(kb) || has(kh)) rows.push([nm, `${mm(s0[kb], s0[kh])} → ${mm(ch[kb] ?? s0[kb], ch[kh] ?? s0[kh])} mm`])
+  if (has("bpb") || has("bph")) rows.push([L("Balok dudukan panel BP", "Panel support beam BP"), `${mm(s0.bpb, s0.bph)} → ${mm(ch.bpb ?? s0.bpb, ch.bph ?? s0.bph)} mm`])
   if (has("cB") || has("cH")) rows.push([L("Kolom K1", "Column K1"), `${mm(s0.cB, s0.cH)} → ${mm(ch.cB ?? s0.cB, ch.cH ?? s0.cH)} mm`])
   if (has("nbC") || has("dbC")) rows.push([L("Tulangan kolom", "Column bars"), `${s0.nbC} D${s0.dbC} → ${ch.nbC ?? s0.nbC} D${ch.dbC ?? s0.dbC}`])
   if (has("dsC")) rows.push([L("Sengkang kolom", "Column hoops"), `D${s0.dsC} → D${ch.dsC}`])

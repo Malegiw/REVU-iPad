@@ -17,6 +17,7 @@ import { FLR, FLR_OPTS, archOf, archTables, archMto, archPlan, archElev, eqLoadP
 import { gedungSuggest, gedungWhy, gedungHint } from "./gedung_saran.js"
 import { mepOf, mepChecks, mepTables, mepMto, mepSteps, mepPlan, acPlan, roofDrainPlan, LAMP_OPTS, ACU_OPTS } from "./gedung_mep.js"
 import { stairDesign, stairChecks, stairTable, stairSteps, stairDetail } from "./gedung_stair.js"
+import { bpTables, bpSteps, bpMto, bpDetail } from "./gedung_bp.js"
 
 export const id = "gedung"
 export const icon = "🏢"
@@ -36,6 +37,8 @@ export function defaults() {
     fc: 30, fy: 420, fyt: 280, cov: 40, cB: 500, cH: 500, nbC: 8, dbC: 22, dsC: 10,
     b1b: 300, b1h: 500, b2b: 300, b2h: 450, rbb: 250, rbh: 400, tbb: 300, tbh: 450, dbB: 16, dsB: 10,
     ts: 150, dbS: 10, cvS: 20, cvT: 20,
+    // void kabel di bawah panel + balok dudukan panel BP
+    cvOn: true, bpb: 300, bph: 500,
     // beban
     qFin: 0.68, qEq: 0, qL: 4.79, qSheet: 0.07, qMisc: 0.05, qCeil: 0.18, Lo: 0.96, gW: 6, tW: 150, gPl: 20, tPl: 15,
     // atap baja
@@ -99,8 +102,11 @@ export function form(s) {
       { k: "gPl", lab: L("Berat jenis plester", "Plaster unit weight"), u: "G", lo: 15, hi: 24 }, { k: "tPl", lab: L("Tebal plester tiap sisi", "Plaster thickness per face"), u: "mm", lo: 0, hi: 30 },
     ] },
     { id: "eq", icon: "🗄️", t: L("Peralatan di lantai (panel MCC, switchgear, UPS …)", "Floor equipment (MCC, switchgear, UPS panels …)"), badge: `${(s.eq || []).length} ${L("unit", "items")} · ${nf((s.eq || []).reduce((a, e) => a + (e.kg || 0), 0) / 1000, 1)} t`,
-      note: L("Tiap peralatan diletakkan di panel lantai (antara as) dengan tapak & beratnya sendiri — bukan dirata-ratakan. Berat operasi = panel + busbar + kabel terpasang (lihat data vendor). Beban mengalir: tapak → pelat panel (momen & geser lokal) → balok di sekeliling panel → kolom → pondasi, dan ikut berat seismik.", "Each item sits in a floor bay (between grid lines) with its own footprint & weight — not smeared. Operating weight = panel + busbar + installed cables (see vendor data). Load path: footprint → slab panel (local moment & shear) → beams around the bay → columns → footings, and part of the seismic weight."),
-      fields: [{ type: "custom", render: (st, oc) => eqEditor(st, oc) }] },
+      note: L("Tiap peralatan diletakkan di panel lantai (antara as) dengan tapak & beratnya sendiri — bukan dirata-ratakan. Berat operasi = panel + busbar + kabel terpasang (lihat data vendor). Beban mengalir: tapak → pelat panel (momen & geser lokal) → balok di sekeliling panel → kolom → pondasi, dan ikut berat seismik. Panel bertanda \"Void\" (kabel masuk dari bawah): pelat di bawahnya dibuka (void kabel) dan panel duduk di balok dudukan BP di sisi depan & belakangnya.", "Each item sits in a floor bay (between grid lines) with its own footprint & weight — not smeared. Operating weight = panel + busbar + installed cables (see vendor data). Load path: footprint → slab panel (local moment & shear) → beams around the bay → columns → footings, and part of the seismic weight. Panels marked \"Void\" (bottom cable entry): the slab below is opened (cable void) and the panel sits on BP support beams along its front & rear."),
+      fields: [{ type: "custom", render: (st, oc) => eqEditor(st, oc) },
+        { k: "cvOn", type: "chk", lab: L("Void kabel di bawah panel + balok dudukan panel BP (kolom \"Void\" di tabel)", "Cable void under panels + BP panel support beams (\"Void\" column in the table)") },
+        { k: "bpb", lab: L("Lebar balok dudukan BP", "BP support beam width"), u: "mm", lo: 150, hi: 500, show: (x) => x.cvOn !== false, help: L("Sisi panel duduk di tengah BP; void = tapak − ½ lebar BP tiap sisi. BP lebih lebar → void lebih sempit.", "The panel edge sits on the BP centreline; void = footprint − ½ BP width each side. Wider BP → narrower void.") },
+        { k: "bph", lab: L("Tinggi balok dudukan BP", "BP support beam depth"), u: "mm", lo: 250, hi: 1000, show: (x) => x.cvOn !== false, help: L("Total termasuk tebal pelat. Bentang = jarak as balok induk; awal ℓ/10 (lendutan ≤ ℓ/480 karena menumpu panel).", "Overall incl. slab. Span = main-beam spacing; start at ℓ/10 (deflection ≤ ℓ/480 as it carries panels).") }] },
     { id: "arch", icon: "🚪", t: L("Arsitektur: bukaan, finishing & tangga", "Architecture: openings, finishes & stairs"), badge: `${(s.open || []).reduce((a, q) => a + (q.n || 1), 0)} ${L("bukaan", "openings")} · ${FLR_OPTS()[s.flr] || ""}`,
       note: L("Pintu, jendela & louver di dinding tepi; jenis lantai mengisi beban finishing; plafon mengisi beban plafon. Hasilnya: denah & tampak arsitektur, jadwal pintu/jendela, tangga + bordes, dan MTO arsitektur.", "Doors, windows & louvers on the perimeter walls; the floor type sets the finish load; the ceiling sets the ceiling load. Output: architectural plan & elevations, door/window schedule, stairs + landings, and the architectural MTO."), fields: [
       { type: "custom", render: (st, oc) => openEditor(st, oc) },
@@ -286,6 +292,7 @@ export function run(s, ctx) {
   tables.push({ title: L("Balok — desain per bentang (LRFD)", "Beams — design per span (LRFD)"), cols: [L("Balok", "Beam"), "b×h", `|Mu−| (${uM})`, `Mu+ (${uM})`, L("Atas", "Top"), L("Bawah", "Bottom"), `Ve (${uF})`, L("Sengkang (2h / luar)", "Stirrups (2h / outside)"), `Tu (${uM})`, "Δ L/LT (mm)"],
     rows: o.beams.map((x) => [x.nm, `${x.sec.b}×${x.sec.h}`, toDisp("M", x.r.Mneg), toDisp("M", Math.max(x.r.Mpos, x.r.MposF)), `${x.r.top.n}D${x.r.top.db}`, `${x.r.bot.n}D${x.r.bot.db}`, toDisp("F", x.r.Ve), `${x.r.st.nl}${L("kk", "L")} D${x.r.st.ds}-${x.r.st.sH} / ${x.r.st.sO}`, x.r.tor ? toDisp("M", x.r.tor.Tu) : "–", x.r.defl ? `${nf(x.r.defl.dL, 1)} / ${nf(x.r.defl.dLT, 1)}` : "–"]),
     dec: [null, null, 1, 1, null, null, 1, null, 2, null], align: ["l", "l", "r", "r", "l", "l", "r", "l", "r", "r"] })
+  tables.push(...bpTables(o))
   tables.push({ title: L("Kolom — gaya & desain (LRFD)", "Columns — forces & design (LRFD)"), cols: [L("Kolom", "Column"), `Pu maks (${uF})`, `Pu min (${uF})`, L("Penentu", "Governing"), `Mux (${uM})`, `Muy (${uM})`, "UR P–M", `Ve ${L("bawah", "lower")} (${uF})`, L("Sengkang ℓo bawah / atas", "Hoops ℓo lower / upper")],
     rows: o.cols.map((c, i) => { const d = o.colDes[i]; return { cells: [c.lab, toDisp("F", c.Pmax), toDisp("F", c.Pmin), c.w.cb, toDisp("M", c.w.Mx), toDisp("M", c.w.My), c.w.ur, toDisp("F", Math.max(d.st[0].VeY, d.st[0].VeX)), `D${d.st[0].ds}-${d.st[0].sLo} / D${d.st[1].ds}-${d.st[1].sLo}`], cls: c.w.ur > 1 ? "bad" : "" } }),
     dec: [null, 1, 1, null, 1, 1, 3, 1, null], align: ["l", "r", "r", "l", "r", "r", "r", "r", "l"], note: L(`Momen orde-2 dengan δs = 1/(1 − Q) per tingkat & arah. Q maks ${nf(Math.max(o.QS.X[0].Q, o.QS.X[1].Q, o.QS.Y[0].Q, o.QS.Y[1].Q), 4)}.`, `Second-order moments with δs = 1/(1 − Q) per storey & direction. Max Q ${nf(Math.max(o.QS.X[0].Q, o.QS.X[1].Q, o.QS.Y[0].Q, o.QS.Y[1].Q), 4)}.`) })
@@ -309,6 +316,7 @@ export function run(s, ctx) {
   const drawings = [
     { make: (md) => planDraw(o, palette(md)), cap: L("Denah struktur lantai: kolom, balok B1/B2, pelat dan tulangannya", "Floor framing plan: columns, B1/B2 beams, slab and its bars") },
     ...(o.EQ.length ? [{ make: (md) => eqLoadPlan(o, palette(md)), cap: L("Penyaluran beban peralatan (panel) ke pelat & balok", "Equipment (panel) load transfer to slab & beams") }] : []),
+    ...(o.voDes.length ? [{ make: (md) => bpDetail(o, s, palette(md)), cap: L("Detail void kabel di bawah panel & balok dudukan panel BP", "Cable void under panels & BP panel support beam detail") }] : []),
     { make: (md) => archPlan(o, s, A, palette(md)), cap: L("Denah arsitektur: dinding, pintu, jendela, tangga & tata letak peralatan", "Architectural plan: walls, doors, windows, stairs & equipment layout") },
     { make: (md) => archElev(o, s, A, palette(md)), cap: L("Tampak depan, belakang & samping", "Front, rear & side elevations") },
     ...(SD ? [{ make: (md) => stairDetail(o, s, A, SD, palette(md)), cap: L("Detail tangga & bordes: potongan, denah, tulangan, balok/kolom/pondasi bordes", "Stair & landing detail: section, plan, reinforcement, landing beam/columns/footings") }] : []),
@@ -366,7 +374,8 @@ export function run(s, ctx) {
   // ================================================================ MTO
   const mto = mtoBag(), hookB = (db) => 12 * db / 1000, lap = (len, db) => Math.max(0, Math.ceil(len / 12 - 1e-9) - 1) * 40 * db / 1000
   const fcS = `fc' ${nf(s.fc, 0)} MPa`
-  mto.add("conc", `${L("Pelat lantai", "Floor slab")} ${fcS}`, `${nf(o.Lx, 2)} × ${nf(o.Ly, 2)} × ${nf(o.tS / 1000, 3)} m`, o.Lx * o.Ly * o.tS / 1000, "m³")
+  const Av = o.BPL.Avoid
+  mto.add("conc", `${L("Pelat lantai", "Floor slab")} ${fcS}`, `${nf(o.Lx, 2)} × ${nf(o.Ly, 2)} × ${nf(o.tS / 1000, 3)} m${Av > 0 ? ` − void ${nf(Av, 2)} m²` : ""}`, (o.Lx * o.Ly - Av) * o.tS / 1000, "m³")
   const bmG = { B1: [L("Balok lantai B1", "Floor beam B1"), true], B2: [L("Balok lantai B2", "Floor beam B2"), true], RB: [L("Balok ring", "Ring beam"), false], TB: [L("Sloof", "Tie beam"), false] }
   for (const g of ["B1", "B2", "RB", "TB"]) {
     const xs = o.beams.filter((x) => x.m.g === g); if (!xs.length) continue
@@ -398,7 +407,8 @@ export function run(s, ctx) {
     const mnS = Math.min(...o.sx, ...o.sy), topLen = (b, nLines, lineLen, ext) => nLines * (lineLen / (b.s / 1000) + 1) * (ext ? 0.3 * mnS + hookB(b.db) : 0.6 * mnS + 0.3)
     const tX = topLen(o.SX.neg.b, o.nx - 1, o.Ly, false) + topLen(o.SX.ext.b, 2, o.Ly, true), tY = topLen(o.SY.neg.b, o.ny - 1, o.Lx, false) + topLen(o.SY.ext.b, 2, o.Lx, true)
     mto.add("rebar", L("Tulangan atas pelat (tumpuan & tepi)", "Slab top bars (supports & edges)"), `X ${o.SX.neg.b.txt} / ${o.SX.ext.b.txt} · Y ${o.SY.neg.b.txt} / ${o.SY.ext.b.txt} · ${L("panjang 0,3ℓn tiap sisi", "0.3ℓn each side")}`, tX * barKgM(o.SX.neg.b.db) + tY * barKgM(o.SY.neg.b.db), "kg", { db: o.SX.neg.b.db }) }
-  mto.add("form", L("Bekisting alas pelat", "Slab soffit formwork"), L("luas lantai", "floor area"), o.Lx * o.Ly, "m²")
+  mto.add("form", L("Bekisting alas pelat", "Slab soffit formwork"), Av > 0 ? L(`luas lantai − void ${nf(Av, 2)} m² (+ tepi void)`, `floor area − voids ${nf(Av, 2)} m² (+ void edges)`) : L("luas lantai", "floor area"), o.Lx * o.Ly - Av + o.voDes.reduce((a, x) => a + 2 * (x.v.w + x.v.len) * o.tS / 1000, 0), "m²")
+  bpMto(mto, o, s)
   // baja atap
   const cs = Math.cos(G.th * Math.PI / 180), rp = props(secOf(s.rafSec)), kp = props(secOf(s.kpSec)), perimI = (p) => (2 * p.bf * 2 + 2 * p.d - 2 * p.tw) / 1000
   steelMember(mto, L("Rafter", "Rafter"), secOf(s.rafSec).nm, kgM(rp.w), G.Lraf, o.nx + 1, perimI(rp))
@@ -415,7 +425,7 @@ export function run(s, ctx) {
   mto.notes.push(MTO_NOTE(), L("Arsitektur: dinding bersih = panjang dinding antar kolom × tinggi (di atas & di bawah lantai) − luas bukaan; plester 2 sisi; cat = dinding 2 sisi + muka kolom & balok tepi; lantai & plafon = luas dalam bersih; atap = panjang rafter × (panjang gedung + 0,3 m); tangga tiap pintu: optrede ≤ 175 mm, antrede 280 mm, pelat 150 mm, tulangan ± 100 kg/m³ (perkiraan). Merk & spesifikasi mengikuti dokumen proyek.", "Architecture: net wall = wall length between columns × height (above & below the floor) − openings; plaster both faces; paint = walls both faces + edge column & beam faces; floor & ceiling = net inside area; roof = rafter length × (building length + 0.3 m); stairs at each door: risers ≤ 175 mm, 280 mm treads, 150 mm waist, rebar ± 100 kg/m³ (estimate). Brands & specifications per project documents."), L("Gedung: tulangan balok = jumlah batang × (bentang c/c + kait 12db) + lewatan 40db tiap 12 m; sengkang di 2h dari muka kolom pada jarak sendi plastis, sisanya jarak luar; tulangan atas pelat 0,3ℓn tiap sisi tumpuan. Baja: berat profil × panjang; ikatan angin + 0,2 m untuk turnbuckle.", "Building: beam bars = bar count × (c/c span + 12db hooks) + 40db laps every 12 m; stirrups within 2h of the column face at hinge spacing, the rest at outside spacing; slab top bars 0.3ℓn each side of supports. Steel: section weight × length; bracing + 0.2 m for turnbuckles."))
 
   // ================================================================ LEMBAR HITUNG
-  const steps = [flowStep(flow), ...bldSteps(o, s, ctx, F_, M_, Q_), ...stairSteps(SD), ...mepSteps(M), ...(deep ? DB.steps : [...(qs && qs.r ? [{ h: L("Daya dukung izin dari data tanah", "Allowable bearing from soil data"), rows: qs.r.rows }] : [])]), ...footingSteps(m, r, rc, prc, "F1")]
+  const steps = [flowStep(flow), ...bldSteps(o, s, ctx, F_, M_, Q_), ...bpSteps(o), ...stairSteps(SD), ...mepSteps(M), ...(deep ? DB.steps : [...(qs && qs.r ? [{ h: L("Daya dukung izin dari data tanah", "Allowable bearing from soil data"), rows: qs.r.rows }] : [])]), ...footingSteps(m, r, rc, prc, "F1")]
 
   return { mto, nSup: o.nCol, rbAuto: rbOf(r.reinf), file: "Gedung_ControlRoom", title: L("Desain Gedung Control Room / MCC", "Control Room / MCC Building Design"),
     sub: `${nf(o.Lx, 2)} × ${nf(o.Ly, 2)} m · ${o.nx}×${o.ny} ${L("bentang", "bays")} · +${nf(G.hF, 2)} / +${nf(G.hE, 2)} m · ${o.smf ? L("SRPMK", "SMF") : s.sys === "imf" ? L("SRPMM", "IMF") : L("SRPMB", "OMF")} · F1 ${nf(m.B, 2)} × ${nf(m.L, 2)} m${deep ? ` · ${m.piles.length} ${L("tiang", "piles")}` : ""}`,

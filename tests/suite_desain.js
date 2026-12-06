@@ -530,15 +530,46 @@ export async function run({ check }) {
     truthy("sloof di muka tanah (contoh acuan): kolom pendek ℓu 0,8 m gagal geser kapasitas SRPMK", sc && !sc.ok)
     truthy("SRPMM di KDS D ditolak (Tabel 12)", runM(mGd, { sys: "imf" }).checks.some((c) => /SRPMM|IMF/.test(c.item) && !c.ok))
     // peralatan per panel lantai: konservasi beban ke balok & dasar kolom, berat seismik, letak tapak, momen pelat lokal
-    const o0 = runM(mGd, { eq: [] }).out.bld, sumD = (Bx) => Bx.cases.D.reduce((a, v, i) => a + (i % 5 === 0 ? v : 0), 0)
+    // (tanpa void kabel: panel duduk di pelat, jadi pembanding eq:[] memakai pelat & balok yang sama persis)
+    const oV = runM(mGd, { cvOn: false }), V0 = oV.out.bld, o0 = runM(mGd, { eq: [] }).out.bld, sumD = (Bx) => Bx.cases.D.reduce((a, v, i) => a + (i % 5 === 0 ? v : 0), 0)
+    const sumK = (Bx, k) => Bx.cases[k].reduce((a, v, i) => a + (i % 5 === 0 ? v : 0), 0)
     truthy("peralatan: Σ bagian ke balok = berat tiap peralatan (W = kg·g)", B.EQ.length === 5 && B.EQ.every((e) => Math.abs(Object.values(e.edge).reduce((a, g) => a + g.P, 0) - e.W) < 1e-9 && Math.abs(e.W - e.kg * 9.80665e-3) < 1e-12))
-    near("peralatan: Σ reaksi D dasar kolom naik tepat ΣW peralatan", Math.abs(sumD(B) - sumD(o0)), B.WeqT, 1e-6)
-    near("peralatan: berat seismik W naik tepat ΣW peralatan", B.EL.W - o0.EL.W, B.WeqT, 1e-9)
-    const mcc = B.EQ.find((e) => e.k === "mcc")
+    near("peralatan (tanpa void): Σ reaksi D dasar kolom naik tepat ΣW peralatan", Math.abs(sumD(V0) - sumD(o0)), V0.WeqT, 1e-6)
+    near("peralatan (tanpa void): berat seismik W naik tepat ΣW peralatan", V0.EL.W - o0.EL.W, V0.WeqT, 1e-9)
+    const mcc = B.EQ.find((e) => e.k === "mcc"), mc0 = V0.EQ.find((e) => e.k === "mcc")
     near("tapak 'rapat as C': tepi atas = as C − (½ b balok B2 + 0,1 m)", mcc.y1, B.Y[2] - (B.B2.b / 2000 + 0.1), 1e-12)
-    truthy("MCC rapat as C: > 85 % beban ke balok B2 as C", mcc.edge.t && mcc.edge.t.P > 0.85 * mcc.W && /B2 as C/.test(mcc.edge.t.beam))
-    const oM = runM(mGd, { eq: [{ k: "mcc", nm: "X", kg: 3000, L: 1.2, D: 1.2, bay: "1,0", rot: "x", pos: "c" }] }).out.bld, oN = runM(mGd, { eq: [] }).out.bld
-    truthy("panel di tengah panel lantai menaikkan momen lapangan pelat", oM.EQ[0].slab.mxP > 0 && oM.EQ[0].slab.myP > 0)
+    truthy("MCC rapat as C (tanpa void): > 85 % beban ke balok B2 as C", mc0.edge.t && mc0.edge.t.P > 0.85 * mc0.W && /B2 as C/.test(mc0.edge.t.beam))
+    const oM = runM(mGd, { eq: [{ k: "mcc", nm: "X", kg: 3000, L: 1.2, D: 1.2, bay: "1,0", rot: "x", pos: "c", vd: false }] }).out.bld, oN = runM(mGd, { eq: [] }).out.bld
+    truthy("panel di tengah panel lantai (tanpa void) menaikkan momen lapangan pelat", oM.EQ[0].slab.mxP > 0 && oM.EQ[0].slab.myP > 0)
+    // void kabel di bawah panel + balok dudukan panel BP
+    {
+      const BL = B.BPL, lenBP = BL.lines.reduce((a, q) => a + q.L, 0), A = B.Lx * B.Ly
+      truthy("void kabel default: MCC/SWG/UPS/DCS ber-void, baterai tidak; 4 balok BP", BL.voids.length === 4 && BL.lines.length === 4 && B.EQ.every((e) => !!e.vo === (e.k !== "bat")) && BL.lines.every((q, k) => q.id === `BP-${k + 1}`))
+      truthy("void: lebar bersih ≥ 150 mm & di antara muka BP / 0,1 m dari tepi tapak di balok induk", BL.voids.every((v) => v.w >= 0.15 && v.len > 0) && B.EQ.filter((e) => e.vo).every((e) => e.sup.length === 2 && e.vo.w < (e.dir === "x" ? e.b : e.a)))
+      near("MCC rapat as C + void: ½W ke B2 as C, ½W ke balok dudukan BP", mcc.edge.t.P, mcc.W / 2, 1e-9)
+      truthy("MCC: sisi lain duduk di BP (bukan di pelat — pelat lokal tidak dihitung)", Object.values(mcc.edge).some((g) => g.bp && /^BP-\d+$/.test(g.bp) && Math.abs(g.P - mcc.W / 2) < 1e-9) && mcc.slab === null)
+      near("berat seismik: pelat = qFD·(LxLy − ΣA void)", B.WF.slab, B.load.qFD * (A - BL.Avoid), 1e-9)
+      near("berat seismik: balok + wBP·ΣℓBP", B.WF.beams - V0.WF.beams, B.wtBP * lenBP, 1e-9)
+      near("konservasi D: ΔΣ reaksi = −ΣA void·qFD + wBP·ΣℓBP (galat kuadratur garis leleh ≤ 0,05 kN)", sumD(B) - sumD(V0), -BL.Avoid * B.load.qFD + B.wtBP * lenBP, 0.05)
+      near("konservasi L: ΔΣ reaksi = −ΣA void·qL", Math.abs(sumK(B, "L")) - Math.abs(sumK(V0, "L")), -BL.Avoid * B.load.qFL, 0.05)
+      truthy("BP: Σ reaksi D tumpuan = beban D total BP; ΣPD ≥ ½W panel di atasnya", B.bpDes.length === 4 && B.bpDes.every((r) => Math.abs(r.R.D[0] + r.R.D[1] - r.PDt) < 1e-6 && r.PDt > r.wsw * r.L))
+      const gB = oG.checks.filter((c) => c.grp === B.gBP), gV = oG.checks.filter((c) => c.grp === B.gVO)
+      truthy("pemeriksaan BP (lentur, geser, sengkang, lendutan, h min) ada & lulus", gB.length >= 10 && gB.every((c) => c.ok || c.info), gB.filter((c) => !c.ok).map((c) => c.item).join("; "))
+      truthy("pemeriksaan void (lebar, tulangan ujung & sisi, luas — yang menentukan) ada & lulus", gV.length >= 4 && gV.every((c) => c.ok || c.info), gV.filter((c) => !c.ok).map((c) => c.item).join("; "))
+      truthy("tulangan tambahan ujung void ≥ ½·As terpotong (SNI 2847 §8.5.4.2)", B.voDes.every((x) => x.AsEnd > 0 && x.nEnd * core.barA(x.db) >= x.AsEnd - 1e-9))
+      truthy("tanpa void (cvOn off): tanpa BP, MCC kembali dihitung di pelat", V0.BPL.lines.length === 0 && V0.BPL.voids.length === 0 && mc0.slab && !oV.checks.some((c) => c.grp === V0.gBP || c.grp === V0.gVO))
+      const oT = runM(mGd, { eq: [{ k: "mcc", nm: "TIPIS", kg: 600, L: 2.0, D: 0.4, bay: "1,0", rot: "x", pos: "c" }] }).out.bld
+      truthy("panel tipis (D 0,4 m < b BP + 150 mm): tanpa void + peringatan", oT.BPL.voids.length === 0 && oT.warn.some((w) => /TIPIS/.test(w) && /void/.test(w)))
+      const mo = (O, re) => O.mto.items.find((x) => re.test(x.item))
+      near("MTO beton pelat berkurang ΣA void·ts", mo(oV, /^(Pelat lantai|Floor slab)/).qty - mo(oG, /^(Pelat lantai|Floor slab)/).qty, BL.Avoid * B.tS / 1000, 1e-9)
+      near("MTO beton BP = b·(h − ts)·ΣℓBP bersih", mo(oG, /^(Balok dudukan panel|Panel support beam)/).qty, B.BP.b * (B.BP.h - B.tS) / 1e6 * B.bpDes.reduce((a, r) => a + Math.max(r.L - 2 * r.face, 0.3), 0), 1e-9)
+      near("MTO penutup firestop = ΣA void", mo(oG, /firestop/i).qty, BL.Avoid, 1e-9)
+      truthy("MTO: siku bingkai void L50.50.5 & tulangan tepi/diagonal void", !!mo(oG, /L50\.50\.5/) && !!mo(oG, /(tepi void|void edge)/i) && !!mo(oG, /(diagonal sudut void|void corner)/i))
+      truthy("gambar detail void kabel & BP ada; denah struktur memuat BP-1", oG.drawings.some((d) => /Detail void kabel|Cable void detail/.test(d.cap)) && /BP-1/.test(oG.drawings[0].make("light").outerHTML || ""))
+      const sgB0 = { ...mGd.defaults(), bph: 350 }; mGd.form(sgB0, () => {})
+      const sgB = await mGd.suggest(sgB0, mctx, () => {})
+      truthy("saran: BP 300×350 gagal lendutan → BP dipertinggi & lulus", sgB.options[0].ok && sgB.options[0].changes.bph > 350)
+    }
     // bukaan: beban dinding di balok tepi berkurang qw·A bukaan
     const oO = runM(mGd, { open: [] }).out.bld
     near("bukaan: Σ reaksi D berkurang qw·ΣA bukaan (dinding di atas lantai)", sumD(oO) - sumD(B), B.load.qWall * B.AopT, 1e-6)
