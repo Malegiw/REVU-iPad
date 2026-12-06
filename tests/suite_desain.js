@@ -23,6 +23,8 @@ import * as mPole from "../js/desain/m_pole.js"
 import * as po from "../js/desain/pole.js"
 import * as mPs from "../js/desain/m_pipesup.js"
 import * as psu from "../js/desain/pipesup.js"
+import * as mGd from "../js/desain/m_gedung.js"
+import * as gd from "../js/desain/gedung.js"
 import * as mt from "../js/desain/mto.js"
 import * as mTiang from "../js/desain/m_tiang.js"
 import * as kb from "../js/desain/kombinasi.js"
@@ -490,6 +492,41 @@ export async function run({ check }) {
     const vh = runM(mVessel, { pedShape: "hex", fdType: fd }), bad = vh.checks.filter((c) => !c.ok && !c.info)
     const ch = vh.checks.find((c) => /As ≥/.test(c.item))
     truthy(`vessel heksagon ${fd === "deep" ? "dalam" : "dangkal"}: semua OK, Ag heksagon, tulangan kelipatan 6`, !bad.length && ch && Math.abs(ch.cap - 0.005 * Math.sqrt(3) / 2 * 4e6) < 1e-6 && /(\d+) D19/.test(ch.note) && Number(ch.note.match(/(\d+) D19/)[1]) % 6 === 0, bad.map((c) => c.item).join("; "))
+  }
+
+  // ---- gedung control room / MCC: pelat beda hingga vs Timoshenko (ν 0,3), reduksi Lr, KDS, ELF, kesetimbangan, desain default
+  {
+    const SS = { l: "S", r: "S", b: "S", t: "S" }, CC = { l: "C", r: "C", b: "C", t: "C" }
+    const pS = gd.plate(4, 4, SS, 0.3), pR = gd.plate(4, 8, SS, 0.3), pC = gd.plate(4, 4, CC, 0.3)
+    near("pelat bujur sangkar tumpuan sederhana: w = 0,00406·qa⁴/D", pS.w / 256, 0.00406, 0.01)
+    near("pelat bujur sangkar tumpuan sederhana: Mx = 0,0479·qa²", pS.mx / 16, 0.0479, 0.015)
+    near("pelat b/a = 2 tumpuan sederhana: Mx = 0,1017·qa², My = 0,0464·qa²", pR.mx / 16 + pR.my / 16, 0.1017 + 0.0464, 0.015)
+    near("pelat bujur sangkar terjepit: M tengah = 0,0231·qa²", pC.mx / 16, 0.0231, 0.02)
+    near("pelat bujur sangkar terjepit: M tepi = −0,0513·qa²", pC.mxL / 16, -0.0513, 0.05)
+    truthy("bentang: '4; 4; 4,5' · '3x4' · '4,5 5,5' · teks salah → kosong", JSON.stringify([gd.parseSpans("4; 4; 4,5"), gd.parseSpans("3x4"), gd.parseSpans("4,5 5,5"), gd.parseSpans("abc")]) === "[[4,4,4.5],[4,4,4],[4.5,5.5],[]]")
+    const lr = gd.lrRed(0.96, 12, 20 * Math.PI / 180), lr2 = gd.lrRed(0.96, 30, 20 * Math.PI / 180)
+    near("Lr θ 20°, At 12 m²: R1 = 1, R2 = 1,2 − 0,05·12·tan20° → Lr = 0,96·R2", lr.Lr, 0.96 * (1.2 - 0.05 * 12 * Math.tan(20 * Math.PI / 180)), 1e-12)
+    near("Lr At 30 m²: R1 = 1,2 − 0,011·30 = 0,87 (luas tributari elemen, bukan atap total)", lr2.R1, 0.87, 1e-12)
+    truthy("KDS: SDS 0,63 / SD1 0,455 → D; SDS 0,30 / SD1 0,10 → B (II) / C (IV)", gd.sdcOf(0.629, 0.455, 0.35, "IV") === "D" && gd.sdcOf(0.3, 0.1, 0.1, "II") === "B" && gd.sdcOf(0.3, 0.1, 0.1, "IV") === "C")
+    const E1 = gd.elf({ hn: 4.8, SDS: 0.629, SD1: 0.455, S1: 0.35, R: 8, Ie: 1.5, TL: 8, levels: [{ z: 1.3, W: 1000 }, { z: 4.8, W: 500 }] })
+    near("ELF: Ta = 0,0466·4,8^0,9; Cs = SDS/(R/Ie)", E1.Cs, 0.629 / (8 / 1.5), 1e-12)
+    near("ELF: ΣFx = V, k = 1 (T ≤ 0,5 s)", E1.F[0].F + E1.F[1].F, E1.V, 1e-12)
+    truthy("kombinasi gedung: A9 memuat 0,75L, U2 memuat 0,5Lr, U3 memakai fL = 0,5 (L ≤ 4,79 kPa)", /0[,.]75L/.test(gd.bldFormula(gd.bldTpls(0.5).find((t) => t.id === "A9").f, 0.105, 1.3)) && gd.bldTpls(0.5).find((t) => t.id === "U2").f.Lr === 0.5 && gd.bldTpls(0.5).find((t) => t.id === "U3").f.L === 0.5)
+    const oG = runM(mGd, {}), B = oG.out.bld, bad = oG.checks.filter((c) => !c.ok && !c.info)
+    truthy("gedung default: semua pemeriksaan OK (struktur atas + pondasi F1)", !bad.length && oG.checks.length > 100, bad.map((c) => `${c.item} ${c.ur}`).join("; "))
+    truthy("gedung default: KDS D, SRPMK R 8, ρ 1,3, Ie 1,5", B.sdc === "D" && B.sys.R === 8 && B.rho === 1.3 && B.Ie === 1.5)
+    const sumC = (k, o) => B.cases[k].reduce((a, v, i) => a + (i % 5 === o ? v : 0), 0)
+    // lantai kaku: tiap rangka menerima 1/n + 0,05·L·|x − c|/Σ(x − c)² dari gaya lantai (torsi tak terduga hanya menambah); atap lentur: tributari
+    const tAdd = (pos, Lt) => { const c = Lt / 2, d2 = pos.reduce((a, x) => a + (x - c) ** 2, 0); return 0.05 * Lt * pos.reduce((a, x) => a + Math.abs(x - c), 0) / d2 }
+    const Ff = B.EL.F.find((f) => Math.abs(f.z - B.geo.hF) < 1e-9).F
+    near("kesetimbangan gempa X: Σ geser dasar kolom = V + torsi tak terduga lantai (rangka as A–C)", Math.abs(sumC("Ex", 1)), B.EL.V + Ff * tAdd(B.Y, B.Ly), 1e-6)
+    near("kesetimbangan gempa Y: Σ geser dasar kolom = V + torsi tak terduga lantai (rangka as 1–4)", Math.abs(sumC("Ey", 2)), B.EL.V + Ff * tAdd(B.X, B.Lx), 1e-6)
+    truthy("kesetimbangan gempa: tanpa geser tegak lurus arah gempa (torsi seimbang)", Math.abs(sumC("Ex", 2)) < 1e-6 * B.EL.V && Math.abs(sumC("Ey", 1)) < 1e-6 * B.EL.V)
+    truthy("simpangan memakai tinggi tingkat hsx (bukan bentang): bawah = hF + dTB, atas = hE − hF", Math.abs(B.drift[0].hsx - 1.8) < 1e-9 && Math.abs(B.drift[1].hsx - 3.5) < 1e-9)
+    truthy("kombinasi pondasi ‘kode · kolom’ ikut di daftar kombinasi & ada pemeriksaan F1", oG.combos.some((c) => / · [A-Z]\d+$/.test(c.id)) && oG.checks.some((c) => / · F1$/.test(c.grp)))
+    const oS = runM(mGd, { dTB: 0 }), sc = oS.checks.find((c) => /Geser kapasitas/.test(c.item) && /kolom pendek|short column/.test(c.item))
+    truthy("sloof di muka tanah (contoh acuan): kolom pendek ℓu 0,8 m gagal geser kapasitas SRPMK", sc && !sc.ok)
+    truthy("SRPMM di KDS D ditolak (Tabel 12)", runM(mGd, { sys: "imf" }).checks.some((c) => /SRPMM|IMF/.test(c.item) && !c.ok))
   }
 
   // ---- simpan perhitungan (localStorage; kunci asli dipulihkan setelah uji)
