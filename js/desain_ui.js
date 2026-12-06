@@ -1,4 +1,4 @@
-// Halaman "Desain Pondasi": hub 5 kalkulator + halaman modul (formulir, beban, kombinasi, hasil beranimasi, ekspor Excel/PDF).
+// Halaman "Desain": hub 8 kalkulator + halaman modul (formulir, beban, kombinasi, hasil beranimasi, ekspor Excel/PDF).
 // Rumus ada di js/desain/*.js (fungsi murni, diuji di tests/suite_desain.js). Teks dua bahasa lewat L(id, en).
 import { L, lang, units, nf, AUTHOR, govern, uName, setCode, relabel, edLabel, windCode, aciCode } from "./desain/core.js"
 import { el, loadState, saveState, siteCtx, renderForm, comboEditor, comboGovMark, checksView, metricsView, tableView, exportBar, reveal, field, fmtCheck, urClass } from "./desain/ui.js"
@@ -10,6 +10,7 @@ import * as dinamis from "./desain/m_dinamis.js"
 import * as trafo from "./desain/m_trafo.js"
 import * as pole from "./desain/m_pole.js"
 import * as pipesup from "./desain/m_pipesup.js"
+import * as gedung from "./desain/m_gedung.js"
 import { projLoad, projSave, soilDS, soilDSOf, seisSite, stepper, modSoil } from "./project.js"
 import { ico, MOD_ICO } from "./icons.js"
 import { QA_METHOD } from "./desain/soil.js"
@@ -19,7 +20,7 @@ import { whyOf } from "./desain/saran.js"
 import { asCase, settleDetail } from "./desain/settle_view.js"
 import { critFields, CRIT_NOTE, settleBody, mountManualSettle } from "./penurunan_ui.js"
 
-export const MODS = [tiang, tangki, vessel, dinamis, trafo, pole, pipesup]
+export const MODS = [tiang, tangki, vessel, dinamis, trafo, pole, pipesup, gedung]
 const CMB0 = () => ({ en: {}, fx: {}, ortho: false, wp: 0.5 })
 function defaults() {
   return {
@@ -85,7 +86,7 @@ export function loadDesign() {
   for (const m of MODS) {
     const o = raw && raw.m && raw.m[m.id]
     if (!o) continue
-    if (m.id === "pole" || m.id === "pipesup") continue
+    if (m.id === "pole" || m.id === "pipesup" || m.id === "gedung") continue
     if (o.qaSrc === undefined && o.qa !== undefined && m.id !== "tiang") S.m[m.id].qaSrc = "manual"
     if (m.id === "tiang" && o.soilSrc === undefined && o.layers) S.m[m.id].soilSrc = "manual"
     // sebelum tulangan pedestal otomatis (ρmin·Ag): pertahankan jumlah tulangan pedestal yang sudah diisi pengguna
@@ -318,7 +319,7 @@ function page(root, S, mod) {
     if (out.rbAuto && st.rbMan !== "man") st.rbAuto = out.rbAuto
     const cnt = { ASD: 0, LRFD: 0 }; out.combos.forEach((c) => cnt[c.kind]++)
     cmbCount.textContent = `${out.combos.length} · ASD ${cnt.ASD} · LRFD ${cnt.LRFD}`
-    if (redrawCmb || !cmbBox.childNodes.length) comboEditor(cmbBox, cmb, out.cases, out.combos, (x) => { saveState(S); clearTimeout(timer); timer = setTimeout(() => compute(true), 80) })
+    if (redrawCmb || !cmbBox.childNodes.length) comboEditor(cmbBox, cmb, out.cases, out.combos, (x) => { saveState(S); clearTimeout(timer); timer = setTimeout(() => compute(true), 80) }, { tpls: out.tpls })
     renderResults(out)
     comboGovMark(cmbBox, out)
     reveal(root)

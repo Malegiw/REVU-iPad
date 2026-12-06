@@ -205,13 +205,15 @@ export function comboEditor(box, cmb, cases, out, onChange, opts = {}) {
   box.append(head)
   const g = el("div", "dz-grid")
   g.append(field({ k: "ortho", type: "chk", lab: L("Gempa ortogonal 100%–30% (SNI 1726 §7.5.3)", "Orthogonal seismic 100%–30% (SNI 1726 §7.5.3)") }, cmb, onChange))
-  g.append(field({ k: "wp", lab: L("Fraksi angin saat uji (Wp/W)", "Wind fraction during test (Wp/W)"), u: "", lo: 0, hi: 1, help: L("PIP STC01015: angin parsial selama uji hidrostatik.", "PIP STC01015: partial wind during hydrotest.") }, cmb, onChange))
+  if (!opts.tpls) g.append(field({ k: "wp", lab: L("Fraksi angin saat uji (Wp/W)", "Wind fraction during test (Wp/W)"), u: "", lo: 0, hi: 1, help: L("PIP STC01015: angin parsial selama uji hidrostatik.", "PIP STC01015: partial wind during hydrotest.") }, cmb, onChange))
   box.append(g)
   const tw = el("div", "dz-tw"), tb = el("table", "dz-cmb")
   const hd = el("tr"); [L("Aktif", "On"), L("Kode", "Code"), L("Jenis", "Type"), L("Kombinasi", "Combination"), L("Faktor (dapat diubah)", "Factors (editable)"), L("Acuan", "Ref."), L("Varian", "Variants"), L("Menentukan", "Governs")].forEach((h) => hd.append(el("th", null, h)))
   tb.append(hd)
-  const has = (k) => (k === "W" || k === "Wp" ? ["Wx", "Wy"] : k === "E" ? ["Ex", "Ey"] : k === "Dyn" ? ["Dyn1", "Dyn2"] : [k]).some((q) => cases[q] && cases[q].some((x) => Math.abs(x) > 1e-12))
-  for (const tpl of COMBOS) {
+  // kasus beban: W → semua kasus angin (Wx, Wy, Wx1…, Wy6), E → Ex/Ey, Dyn → Dyn1/Dyn2; modul boleh membawa templat kombinasinya sendiri (opts.tpls)
+  const keysOf = (k) => (k === "W" || k === "Wp" ? Object.keys(cases).filter((q) => /^W[xy]\d*$/.test(q)) : k === "E" ? ["Ex", "Ey"] : k === "Dyn" ? ["Dyn1", "Dyn2"] : [k])
+  const has = (k) => keysOf(k).some((q) => cases[q] && cases[q].some((x) => Math.abs(x) > 1e-12))
+  for (const tpl of opts.tpls || COMBOS) {
     if (opts.hide && opts.hide.includes(tpl.id)) continue
     const relevant = tpl.need.every(has)
     const tr = el("tr", relevant ? "" : "dim")

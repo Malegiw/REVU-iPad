@@ -131,7 +131,7 @@ export function seismicCoef(p) {
 // ---------------------------------------------------------------- kombinasi beban
 // Tipe beban dasar: D (mati: struktur + peralatan kosong + pondasi), Do (isi operasi), Dt (isi uji hidrostatik), L (hidup/platform), T (termal/gesek pipa),
 // W (angin; kasus Wx & Wy), Wp (angin parsial saat uji = fraksi W), E (gempa horizontal; kasus Ex & Ey; Ev = koef·SDS·D otomatis), Dyn (mesin), SC (hubung singkat)
-export const LOAD_KEYS = ["D", "Do", "Dt", "L", "T", "W", "E", "Wp", "Dyn", "SC"]
+export const LOAD_KEYS = ["D", "Do", "Dt", "L", "Lr", "T", "W", "E", "Wp", "Dyn", "SC"]
 const C = (id, kind, nm, f, o = {}) => ({ id, kind, nm, f, ev: o.ev || 0, stab: !!o.stab, temp: !!o.temp, acc: !!o.acc, need: o.need || [], ref: o.ref || "" })
 export const COMBOS = [
   C("A1", "ASD", ["Operasi", "Operating"], { D: 1, Do: 1 }, { ref: "SNI 1727:2020 §2.4.1 (1)" }),
