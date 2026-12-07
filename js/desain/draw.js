@@ -5,9 +5,11 @@ import { pedPoly } from "./footing.js"
 
 export function palette(mode) {
   const dark = mode !== "print" && document.documentElement.dataset.theme === "dark"
+  // dark: true di palet gelap (dipakai pemanggil untuk memilih warna kontras). Latar layar terang mengikuti kertas lembar
+  // (tokens.css --color-paper); latar cetak/PDF tetap seperti sebelumnya.
   return dark
-    ? { bg: "#13202C", ink: "#E8EDF3", mut: "#9FB0C0", line: "#3A4C5E", conc: "#5B6570", concD: "#8A939C", concL: "#46505A", steel: "#9BC7D6", clay: "#6E5440", sand: "#857245", fillS: "#6B6656", water: "#5FB0E8", liq: "#2C6AA3", liqT: "#4E8FCC", acc: "#E3A857", ok: "#4cc27a", bad: "#ff8a7a", wind: "#7CC7E8", arw: "#F59E5B", grid: "#22303D", reb: "#ff9b8a", fill: "#1A2633", machine: "#6F8FAF", machine2: "#4D6A86" }
-    : { bg: "#FAF9F7", ink: "#1F2430", mut: "#5C6573", line: "#C3C8CF", conc: "#CFC9BE", concD: "#8F887D", concL: "#E4DFD6", steel: "#3F5A75", clay: "#C9A586", sand: "#E9D9AE", fillS: "#D3CBB8", water: "#3D8FD1", liq: "#5E9BD3", liqT: "#87B6E2", acc: "#D18A2E", ok: "#1a7f37", bad: "#b42318", wind: "#2F7FA8", arw: "#C2410C", grid: "#E7E3DB", reb: "#B42318", fill: "#FFFFFF", machine: "#4A6078", machine2: "#27323F" }
+    ? { dark: true, bg: "#13202C", ink: "#E8EDF3", mut: "#9FB0C0", line: "#3A4C5E", conc: "#5B6570", concD: "#8A939C", concL: "#46505A", steel: "#9BC7D6", clay: "#6E5440", sand: "#857245", fillS: "#6B6656", water: "#5FB0E8", liq: "#2C6AA3", liqT: "#4E8FCC", acc: "#E3A857", ok: "#4cc27a", bad: "#ff8a7a", wind: "#7CC7E8", arw: "#F59E5B", grid: "#22303D", reb: "#ff9b8a", fill: "#1A2633", machine: "#6F8FAF", machine2: "#4D6A86" }
+    : { dark: false, bg: mode === "print" ? "#FAF9F7" : "#F3F6FA", ink: "#1F2430", mut: "#5C6573", line: "#C3C8CF", conc: "#CFC9BE", concD: "#8F887D", concL: "#E4DFD6", steel: "#3F5A75", clay: "#C9A586", sand: "#E9D9AE", fillS: "#D3CBB8", water: "#3D8FD1", liq: "#5E9BD3", liqT: "#87B6E2", acc: "#D18A2E", ok: "#1a7f37", bad: "#b42318", wind: "#2F7FA8", arw: "#C2410C", grid: "#E7E3DB", reb: "#B42318", fill: "#FFFFFF", machine: "#4A6078", machine2: "#27323F" }
 }
 const FONT = "Helvetica, Arial, sans-serif"
 export function root(W, H, P, label) {

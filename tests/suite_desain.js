@@ -671,6 +671,24 @@ export async function run({ check }) {
     for (const [k, v] of Object.entries(keep)) { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v) }
   }
 
+  // ---- keamanan: data proyek/impor tidak boleh menjadi markup (XSS tersimpan lewat file .json bersama)
+  const PAY = '<img src=x onerror="window.__xssT=1">'
+  truthy("esc: & < > \" ' di-escape", core.esc(`a&b<c>"d'`) === "a&amp;b&lt;c&gt;&quot;d&#39;" && core.esc(null) === "" && core.esc(3) === "3")
+  truthy("safeNote: <b>/<i> polos tetap, tag lain & atribut jadi teks", core.safeNote("<b>x</b> <i>y</i>" + PAY) === "<b>x</b> <i>y</i>&lt;img src=x onerror=&quot;window.__xssT=1&quot;&gt;" && core.safeNote('<b onclick="z">q</b>').startsWith("&lt;b onclick"))
+  {
+    const box = document.createElement("div")
+    dui.renderForm(box, [{ id: "sx", t: "Uji", note: "Catatan <b>tebal</b> " + PAY, fields: [] }], {}, () => {})
+    const n = box.querySelector(".dz-note")
+    truthy("catatan bagian: <b> dirender, <img onerror> tetap teks", !!n && n.querySelector("b") && !n.querySelector("img") && n.textContent.includes("<img src=x"))
+  }
+  {
+    const keepS = localStorage.getItem("ymd.saved.v1")
+    try {
+      const imp = sim.importText('{"name":"P","P":{"info":{},"__proto__":{"polluted":1},"soils":[{"name":"BH<x>"}]},"S":{"m":{},"constructor":{"prototype":{"polluted":1}}}}')
+      truthy("impor: kunci __proto__/constructor dibuang, nama tetap data mentah", !("polluted" in imp.P) && !Object.prototype.hasOwnProperty.call(imp.P, "__proto__") && !Object.prototype.hasOwnProperty.call(imp.S, "constructor") && imp.P.soils[0].name === "BH<x>" && ({}).polluted === undefined)
+    } finally { if (keepS == null) localStorage.removeItem("ymd.saved.v1"); else localStorage.setItem("ymd.saved.v1", keepS) }
+  }
+
   // ---- narasi suara: nama berkas rekaman = FNV-1a 32-bit dari kalimat (sama di aplikasi & tools/tts_elevenlabs.mjs)
   truthy("FNV-1a: '' → 811c9dc5, 'a' → e40c292c, 'foobar' → bf9cf968", hashText("") === "811c9dc5" && hashText("a") === "e40c292c" && hashText("foobar") === "bf9cf968")
   truthy("hash mengabaikan spasi berlebih", hashText("  Rig   mengebor ") === hashText("Rig mengebor"))

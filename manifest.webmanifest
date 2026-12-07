@@ -1,13 +1,13 @@
 {
-  "name": "YMD-CAL · Kalkulator Desain Pondasi & Sipil Migas",
+  "name": "YMD-CAL: Kalkulator Desain Pondasi & Sipil Migas",
   "short_name": "YMD-CAL",
   "description": "Kalkulator desain pondasi & sipil migas, berjalan offline di iPad.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#E9E6DF",
-  "theme_color": "#27323F",
+  "background_color": "#F3F6FA",
+  "theme_color": "#1C3F6E",
   "icons": [
     {
       "src": "icons/icon-192.png",

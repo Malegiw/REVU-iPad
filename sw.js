@@ -1,5 +1,5 @@
 // Semula dibuat oleh ipad_build.py; daftar berkas & VERSION diperbarui untuk YMD-CAL (lihat README). Menyimpan semua berkas supaya app jalan tanpa internet; versi baru menunggu sampai pengguna menekan Muat ulang.
-const VERSION = "b2a1c7cfdf"
+const VERSION = "fe6b4a0f7d"
 const CACHE = "ymd-ipad-" + VERSION
 const FILES = [
  "./",
@@ -51,6 +51,19 @@ const FILES = [
  "assets/flowd_9_cloud_en.svg",
  "assets/flowd_9_dark.svg",
  "assets/flowd_9_dark_en.svg",
+ "assets/fonts/chakra-petch-latin-600-normal.woff2",
+ "assets/fonts/chakra-petch-latin-ext-600-normal.woff2",
+ "assets/fonts/ibm-plex-mono-latin-500-normal.woff2",
+ "assets/fonts/ibm-plex-mono-latin-ext-500-normal.woff2",
+ "assets/fonts/ibm-plex-sans-greek-400-normal.woff2",
+ "assets/fonts/ibm-plex-sans-greek-500-normal.woff2",
+ "assets/fonts/ibm-plex-sans-greek-600-normal.woff2",
+ "assets/fonts/ibm-plex-sans-latin-400-normal.woff2",
+ "assets/fonts/ibm-plex-sans-latin-500-normal.woff2",
+ "assets/fonts/ibm-plex-sans-latin-600-normal.woff2",
+ "assets/fonts/ibm-plex-sans-latin-ext-400-normal.woff2",
+ "assets/fonts/ibm-plex-sans-latin-ext-500-normal.woff2",
+ "assets/fonts/ibm-plex-sans-latin-ext-600-normal.woff2",
  "assets/hero_cloud.svg",
  "assets/hero_cloud_en.svg",
  "assets/hero_dark.svg",
@@ -68,12 +81,15 @@ const FILES = [
  "assets/pid2_dark.svg",
  "assets/pid2_dark_en.svg",
  "css/app.css",
+ "css/base.css",
  "css/desain.css",
  "css/flow.css",
+ "css/fonts.css",
  "css/fx.css",
  "css/home.css",
  "css/proyek.css",
  "css/rts.css",
+ "css/tokens.css",
  "data/flow_en_cloud.json",
  "data/flow_en_dark.json",
  "data/flow_id_cloud.json",
@@ -176,7 +192,7 @@ function voiceFetch(req) {
 }
 self.addEventListener("fetch", (e) => {
   const req = e.request
-  if (req.method !== "GET") return
+  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return      // hanya berkas app sendiri yang dilayani/disimpan
   if (req.url.includes("/assets/voice/")) { if (!req.headers.has("range")) e.respondWith(voiceFetch(req)); return }
   e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).catch(() => (req.mode === "navigate" ? caches.match("./index.html") : Response.error()))))
 })

@@ -11,12 +11,12 @@ const store = {
 let lang = store.get("ymd.lang", (navigator.language || "id").startsWith("en") ? "en" : "id")
 const EN = {}                                   // terjemahan antarmuka lama (alat baru memakai L(id, en) langsung di kode)
 const SHELL = {
-  sub: { id: "Desain pondasi & sipil migas · offline", en: "O&G foundation & civil design · offline" },
+  sub: { id: "Desain pondasi & sipil migas, offline", en: "O&G foundation & civil design, offline" },
   home: { id: "Beranda", en: "Home" }, penurunan: { id: "Penurunan Pondasi", en: "Foundation Settlement" }, alur: { id: "Alur Produksi Migas", en: "Oil & Gas Production Flow" },
   desain: { id: "Desain Pondasi", en: "Foundation Design" }, tanah: { id: "Data Tanah", en: "Soil Data" }, gempa: { id: "Parameter Gempa", en: "Seismic Parameters" }, laporan: { id: "Laporan Proyek", en: "Project Report" }, rts: { id: "RTS · Rokan Technical Standard", en: "RTS · Rokan Technical Standard" },
   nHome: { id: "Beranda", en: "Home" }, nPenurunan: { id: "Penurunan", en: "Settlement" }, nAlur: { id: "Alur Migas", en: "Oil & Gas Flow" }, nDesain: { id: "Desain", en: "Design" },
   nTanah: { id: "Tanah", en: "Soil" }, nGempa: { id: "Gempa", en: "Seismic" }, nLaporan: { id: "Laporan", en: "Report" }, nRts: { id: "RTS", en: "RTS" },
-  offlineOk: { id: "✓ Siap offline", en: "✓ Offline ready" }, newVer: { id: "Versi baru siap.", en: "A new version is ready." }, reload: { id: "Muat ulang", en: "Reload" },
+  offlineOk: { id: "Siap offline", en: "Offline ready" }, newVer: { id: "Versi baru siap.", en: "A new version is ready." }, reload: { id: "Muat ulang", en: "Reload" },
   load: { id: "Memuat…", en: "Loading…" }, fail: { id: "Gagal memuat. Periksa sambungan lalu coba lagi.", en: "Could not load. Check the connection and try again." },
   themeTip: { id: "Tema: otomatis / terang / gelap", en: "Theme: auto / light / dark" },
   disc: { id: "Alat bantu desain & pembanding; angka bawaan hanya contoh umum. Ikuti Design Basis dan kode yang berlaku.", en: "Design aid & cross-check; default values are general examples. Follow the Design Basis and governing codes." },
@@ -28,14 +28,19 @@ const FLOW_LABEL = { tangki: { id: "Desain Pondasi Tangki", en: "Tank Foundation
 const S = (k) => SHELL[k][lang]
 const t = (s) => (lang === "en" ? (EN[s] ?? s) : s)
 
-// ---------------------------------------------------------------- tema
+// ---------------------------------------------------------------- tema (ikon garis: otomatis = lingkaran setengah, terang = matahari, gelap = bulan)
+const THEME_ICO = {
+  auto: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16z" fill="currentColor" stroke="none"/></svg>',
+  light: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>',
+  dark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg>',
+}
 let theme = store.get("ymd.theme", "auto")                 // auto | light | dark
 const dark = () => theme === "dark" || (theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches)
 function applyTheme() {
   document.documentElement.dataset.theme = dark() ? "dark" : "light"
-  $("#btnTheme").textContent = theme === "auto" ? "◐" : theme === "dark" ? "🌙" : "☀️"
-  $("#btnTheme").title = S("themeTip")
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark() ? "#0B2229" : "#27323F"
+  const tb = $("#btnTheme"); tb.innerHTML = THEME_ICO[theme] || THEME_ICO.auto
+  tb.title = S("themeTip"); tb.setAttribute("aria-label", S("themeTip") + " (" + theme + ")")
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = dark() ? "#1C3F6E" : "#F3F6FA" })
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (theme === "auto") { applyTheme(); route() } })
 
@@ -128,7 +133,7 @@ if ("serviceWorker" in navigator && location.search.includes("nosw")) {         
   if (self.caches) caches.keys().then((ks) => ks.forEach((k) => caches.delete(k)))
 } else if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
   navigator.serviceWorker.register("sw.js").then((reg) => {
-    const ready = () => { const c = $("#offline"); c.textContent = S("offlineOk"); c.hidden = false }
+    const ready = () => { const c = $("#offline"); c.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'; c.append(S("offlineOk")); c.hidden = false }
     navigator.serviceWorker.ready.then(ready)
     reg.addEventListener("updatefound", () => {
       const w = reg.installing

@@ -7,11 +7,13 @@ export function initUnits() {
   try { const o = JSON.parse(localStorage.getItem("ymd.desain.v1") || "null"); setUnits(o && o.units) } catch (e) { setUnits("si") }
 }
 export function hero(kicker, title, text, chips = []) {
+  // blok judul lembar: judul, satu paragraf, kode acuan dalam sel. Nomor langkah (kicker) sudah tampil di stepper di atasnya,
+  // jadi hanya dipakai sebagai label aksesibel bagian ini.
   const h = el("section", "dz-hero pj-hero dz-in")
-  h.innerHTML = `<div class="dz-hero-bg" aria-hidden="true"><i></i><i></i><i></i></div>`
+  if (kicker) h.setAttribute("aria-label", `${title}: ${kicker}`)
   const t = el("div", "dz-hero-tx")
-  t.append(el("span", "dz-kicker", kicker), el("h1", null, title), el("p", null, text))
-  if (chips.length) { const c = el("div", "dz-chips"); chips.forEach((x) => c.append(el("span", "dz-chip", x))); t.append(c) }
+  t.append(el("h1", null, title), el("p", null, text))
+  if (chips.length) { const c = el("div", "dz-chips"); chips.forEach((x) => c.append(el("span", "dz-chip", String(x).replace(/ · /g, ", ")))); t.append(c) }
   h.append(t)
   return h
 }
@@ -27,7 +29,7 @@ export function card(id, icon, title, badge, body, open = true) {
   if (body) d.append(...[].concat(body))
   return d
 }
-export const footer = () => { const f = el("p", "dz-foot"); f.innerHTML = `© ${AUTHOR} · YMD-CAL · ${L("pembanding desain, ikuti Design Basis & kode yang berlaku", "design cross-check; follow the Design Basis & governing codes")}`; return f }
+export const footer = () => el("p", "dz-foot", `© ${AUTHOR}. YMD-CAL ${L("adalah pembanding desain; ikuti Design Basis dan kode yang berlaku.", "is a design cross-check; follow the Design Basis and governing codes.")}`)
 export function nextBtn(href, label, sub) {
   const a = el("a", "pj-next dz-in"); a.href = href
   a.append(el("span", null, label), el("small", null, sub || ""), el("b", null, "→"))

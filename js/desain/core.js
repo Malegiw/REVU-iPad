@@ -42,6 +42,11 @@ export function nf(x, d = 2) {
 export const nd = (k, v, d = 2) => nf(toDisp(k, v), d)                  // angka dalam satuan tampilan
 export const ndu = (k, v, d = 2) => `${nd(k, v, d)} ${uName(k)}`
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
+// teks data (nama titik, isian impor) → HTML aman: data tidak pernah menjadi markup
+const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }
+export const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ESC[c])
+// catatan bagian: semua di-escape, lalu hanya tag format polos tanpa atribut yang dikembalikan
+export const safeNote = (x) => esc(x).replace(/&lt;(\/?)(b|i|em|strong|sub|sup|small|br)&gt;/g, "<$1$2>")
 export const deg = (r) => r * 180 / Math.PI
 export const rad = (d) => d * Math.PI / 180
 export function interp(xs, ys, x) {

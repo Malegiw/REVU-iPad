@@ -28,11 +28,11 @@ export function mountTanah(box, ctx) {
   let timer = 0, last = null, bankSig = ""
   const quota = (ok) => {
     qBox.textContent = ""
-    if (!ok) qBox.append(el("p", "warn dz-in", L("⚠ Penyimpanan iPad penuh — perubahan terakhir belum tersimpan. Hapus titik atau simpanan perhitungan yang tidak dipakai (tombol Simpan di Desain), atau unduh file simpanan sebagai cadangan.", "⚠ iPad storage is full — the latest change was not saved. Delete unused points or saved calculations (Save button in Design), or download a save file as a backup.")))
+    if (!ok) qBox.append(el("p", "warn dz-in", L("⚠︎ Penyimpanan iPad penuh — perubahan terakhir belum tersimpan. Hapus titik atau simpanan perhitungan yang tidak dipakai (tombol Simpan di Desain), atau unduh file simpanan sebagai cadangan.", "⚠︎ iPad storage is full — the latest change was not saved. Delete unused points or saved calculations (Save button in Design), or download a save file as a backup.")))
   }
   const changed = (structural) => { quota(projSave(P)); if (structural) drawInputs(); clearTimeout(timer); timer = setTimeout(drawResults, structural ? 0 : 160) }
   const pick = (id) => { if (P.soilEdit === id) return; P.soilEdit = id; projSave(P); drawInputs(); drawResults() }
-  // kartu bank titik: digambar ulang hanya bila tampilannya berubah (nama, jenis, kedalaman, MAT, acuan, ⚠, pemakaian)
+  // kartu bank titik: digambar ulang hanya bila tampilannya berubah (nama, jenis, kedalaman, MAT, acuan, ⚠︎, pemakaian)
   function drawBank(force) {
     const so = editSoil(P), u = usage(P)
     const sig = JSON.stringify([P.soilEdit, P.soilRef, P.soils.map((x) => [x.id, x.name, x.test, x.gwt, x.tpl, x.layers.reduce((a, l) => a + (+l.h || 0), 0), u.get(x.id)]), lang.cur])
@@ -49,7 +49,7 @@ export function mountTanah(box, ctx) {
     const so = editSoil(P), g = invFields(so, changed)
     const sub = (t) => el("div", "dz-sub", t)
     inBox.append(card("t-inv", "🔎", L(`Penyelidikan tanah — ${so.name}`, `Site investigation — ${so.name}`), `${so.test === "cpt" ? "CPT" : "N-SPT"}${so.id === P.soilRef ? " · ★ " + L("acuan", "reference") : ""}`,
-      [...(so.tpl ? [el("p", "dz-note pj-warn", L(`⚠ ${so.name} masih berisi data contoh (templat / salinan). Isi atau tempel hasil penyelidikan titik ini di tabel lapisan — tanda ⚠ hilang setelah lapisan diubah.`, `⚠ ${so.name} still holds sample data (template / copy). Enter or paste this point's investigation results in the layer table — the ⚠ mark clears once the layers are edited.`))] : []),
+      [...(so.tpl ? [el("p", "dz-note pj-warn", L(`⚠︎ ${so.name} masih berisi data contoh (templat / salinan). Isi atau tempel hasil penyelidikan titik ini di tabel lapisan — tanda ⚠︎ hilang setelah lapisan diubah.`, `⚠︎ ${so.name} still holds sample data (template / copy). Enter or paste this point's investigation results in the layer table — the ⚠︎ mark clears once the layers are edited.`))] : []),
         g, sub(L("Lokasi titik (opsional — untuk denah titik & laporan)", "Point location (optional — for the point plan & report)")), locFields(so, changed)]))
     const lay = (x) => { if (so.tpl) delete so.tpl; changed(x) }
     inBox.append(card("t-lay", "🧱", L(`Lapisan tanah ${so.name} / data per kedalaman (dari muka tanah ke bawah)`, `Soil layers ${so.name} / data by depth (from grade down)`), `${so.layers.length} ${L("baris", "rows")} · ${nf(so.layers.reduce((a, l) => a + (+l.h || 0), 0), 1)} m`, layersTable(so, lay)))
@@ -158,7 +158,7 @@ function nsfChart(r, fsl, ds, P, uF, Pa) {
   const XA = (v) => x0a + Math.min(v * 1000, sMax) / sMax * wa
   let dS = ""
   for (let k = 0; k <= 80; k++) { const z = zMax * k / 80; dS += `${k ? "L" : "M"}${XA(fsl.remAt(z)).toFixed(1)},${Y(z).toFixed(1)} ` }
-  s.append(sv("path", { d: dS, fill: "none", stroke: P.clay === "#C9A586" ? "#8A5A2B" : P.acc, "stroke-width": 2.6, class: "dz-draw", pathLength: 1 }))
+  s.append(sv("path", { d: dS, fill: "none", stroke: !P.dark ? "#8A5A2B" : P.acc, "stroke-width": 2.6, class: "dz-draw", pathLength: 1 }))
   s.append(sv("path", { d: r.prof.map((p, i) => `${i ? "L" : "M"}${XA(p.sp).toFixed(1)},${Y(p.z).toFixed(1)}`).join(" "), fill: "none", stroke: P.steel, "stroke-width": 2.6, "stroke-dasharray": "7 4" }))
   // gaya aksial
   const qMax = Math.max(r.Qmax, r.prof[0].Qup, Pa || 0, 1) * 1.08
@@ -174,7 +174,7 @@ function nsfChart(r, fsl, ds, P, uF, Pa) {
   T(s, x0a + wa + 6, Y(r.zt) + 4, L("ujung", "toe"), { c: P.mut, fs: 10 })
   s.append(sv("line", { x1: x0a, x2: x0b + wb, y1: Y(r.zt), y2: Y(r.zt), stroke: P.line, "stroke-width": 1 }))
   // legenda
-  const lg = [[P.clay === "#C9A586" ? "#8A5A2B" : P.acc, L("tanah", "soil"), ""], [P.steel, L("tiang", "pile"), "7 4"], [P.bad, "Qd + Qn", "6 4"], [P.ok, "Rt + Rs", "6 4"], [P.ink, "Q(z)", ""]]
+  const lg = [[!P.dark ? "#8A5A2B" : P.acc, L("tanah", "soil"), ""], [P.steel, L("tiang", "pile"), "7 4"], [P.bad, "Qd + Qn", "6 4"], [P.ok, "Rt + Rs", "6 4"], [P.ink, "Q(z)", ""]]
   lg.forEach(([c, t, d], i) => { const x = 70 + i * 132; s.append(sv("line", { x1: x, x2: x + 26, y1: H - 10, y2: H - 10, stroke: c, "stroke-width": 2.6, ...(d ? { "stroke-dasharray": d } : {}) })); T(s, x + 32, H - 6, t, { c: P.ink, fs: 11 }) })
   return s
 }

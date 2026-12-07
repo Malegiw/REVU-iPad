@@ -59,7 +59,7 @@ export function bankBody(P, so, on) {
     const mk = el("i", "sb-mk " + (isCpt(x) ? "cpt" : "bh")); mk.setAttribute("aria-hidden", "true")
     const tx = el("span", "sb-tx")
     tx.append(el("b", null, x.name + (x.id === P.soilRef ? " ★" : "")), el("small", null, `${isCpt(x) ? "CPT" : "N-SPT"} · ${nf(depthOf(x), 1)}\u00a0m · MAT\u00a0${nf(x.gwt, 1)}\u00a0m`))
-    if (x.tpl) tx.append(el("small", "sb-tag", L("⚠ data contoh", "⚠ sample data")))
+    if (x.tpl) tx.append(el("small", "sb-tag", L("⚠︎ data contoh", "⚠︎ sample data")))
     const us = u.get(x.id)
     if (us) tx.append(el("small", "sb-use", us.join(" · ")))
     b.append(mk, tx)
@@ -112,7 +112,7 @@ function bulkPanel(P, so, on) {
     bulk.msg = L(`${r.made.length} titik dibuat${r.skip.length ? ` · ${r.skip.length} dilewati (nama sudah ada / bank penuh): ${r.skip.slice(0, 6).join(", ")}${r.skip.length > 6 ? "…" : ""}` : ""}.`, `${r.made.length} point(s) created${r.skip.length ? ` · ${r.skip.length} skipped (name exists / bank full): ${r.skip.slice(0, 6).join(", ")}${r.skip.length > 6 ? "…" : ""}` : ""}.`)
     on.changed(true)
   }
-  msg.textContent = L("Titik baru berisi data contoh (ditandai ⚠) sampai lapisannya diisi / ditempel dari Excel. Nama yang sudah ada dilewati.", "New points hold sample data (marked ⚠) until their layers are entered / pasted from Excel. Existing names are skipped.")
+  msg.textContent = L("Titik baru berisi data contoh (ditandai ⚠︎) sampai lapisannya diisi / ditempel dari Excel. Nama yang sudah ada dilewati.", "New points hold sample data (marked ⚠︎) until their layers are entered / pasted from Excel. Existing names are skipped.")
   w.append(pre, g, go, msg)
   return w
 }
@@ -155,14 +155,14 @@ export function bankTable(P) {
   const u = usage(P), b = P.bear
   const rows = P.soils.map((so) => {
     const r = ptRes(P, so)
-    return { cells: [so.name + (so.id === P.soilRef ? " ★" : "") + (so.tpl ? " ⚠" : ""), isCpt(so) ? "CPT" : "N-SPT", so.x != null ? so.x : "–", so.y != null ? so.y : "–", so.elev != null ? so.elev : "–", r.ds.depth, r.ds.gwt, r.sc.Nbar, r.sc.cls,
+    return { cells: [so.name + (so.id === P.soilRef ? " ★" : "") + (so.tpl ? " ⚠︎" : ""), isCpt(so) ? "CPT" : "N-SPT", so.x != null ? so.x : "–", so.y != null ? so.y : "–", so.elev != null ? so.elev : "–", r.ds.depth, r.ds.gwt, r.sc.Nbar, r.sc.cls,
       isFinite(r.qa) ? toDisp("Q", r.qa) : "–", isFinite(r.Qa) ? toDisp("F", r.Qa) : "–", (u.get(so.id) || []).join(", ") || "–"] }
   })
   return { title: L(`Ringkasan titik penyelidikan (${P.soils.length} titik)`, `Investigation points summary (${P.soils.length} points)`),
     cols: [L("Titik", "Point"), L("Uji", "Test"), "X (m)", "Y (m)", L("Elev. (m)", "Elev. (m)"), L("Kedalaman (m)", "Depth (m)"), L("MAT (m)", "GWT (m)"), "N̄30", L("Kelas situs", "Site class"), `qa (${uName("Q")})`, `Qa ${L("tiang", "pile")} (${uName("F")})`, L("Dipakai", "Used by")],
     rows, dec: [null, null, 2, 2, 2, 1, 2, 1, null, 0, 0, null], align: ["l", "l", "r", "r", "r", "r", "r", "r", "l", "r", "r", "l"],
-    note: L(`qa: pondasi bujur sangkar B = ${nf(b.B, 2)} m, Df = ${nf(b.Df, 2)} m, FS ${nf(b.FS, 1)} (metode aktif tab Tanah). Qa tiang: tiang rencana tab Tanah (Ø${nf(P.pile.D, 0)} mm, L ${nf(P.pile.L, 1)} m, z0 ${nf(P.pile.z0, 2)} m). ★ = titik acuan proyek; ⚠ = masih data contoh.`,
-      `qa: square footing B = ${nf(b.B, 2)} m, Df = ${nf(b.Df, 2)} m, FS ${nf(b.FS, 1)} (active Soil tab method). Pile Qa: Soil tab design pile (Ø${nf(P.pile.D, 0)} mm, L ${nf(P.pile.L, 1)} m, z0 ${nf(P.pile.z0, 2)} m). ★ = project reference point; ⚠ = still sample data.`) }
+    note: L(`qa: pondasi bujur sangkar B = ${nf(b.B, 2)} m, Df = ${nf(b.Df, 2)} m, FS ${nf(b.FS, 1)} (metode aktif tab Tanah). Qa tiang: tiang rencana tab Tanah (Ø${nf(P.pile.D, 0)} mm, L ${nf(P.pile.L, 1)} m, z0 ${nf(P.pile.z0, 2)} m). ★ = titik acuan proyek; ⚠︎ = masih data contoh.`,
+      `qa: square footing B = ${nf(b.B, 2)} m, Df = ${nf(b.Df, 2)} m, FS ${nf(b.FS, 1)} (active Soil tab method). Pile Qa: Soil tab design pile (Ø${nf(P.pile.D, 0)} mm, L ${nf(P.pile.L, 1)} m, z0 ${nf(P.pile.z0, 2)} m). ★ = project reference point; ⚠︎ = still sample data.`) }
 }
 export const hasPlan = (P) => P.soils.filter((so) => so.x != null && so.y != null).length >= 2
 

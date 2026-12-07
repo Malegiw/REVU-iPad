@@ -52,12 +52,18 @@ const P = {
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',
   spark: '<path d="M12 3.5 13.8 10.2 20.5 12l-6.7 1.8L12 20.5l-1.8-6.7L3.5 12l6.7-1.8z"/>',
   open: '<path d="M13.5 4.5h6v6"/><path d="M19.5 4.5 11 13"/><path d="M17.5 14v5.5h-13v-13H10"/>',
+  cabinet: '<rect x="5" y="3.5" width="14" height="17"/><path d="M5 9.2h14M5 14.8h14M10.5 6.4h3M10.5 12h3M10.5 17.6h3"/>',
+  door: '<path d="M6.5 20.5v-17h11v17"/><path d="M3.5 20.5h17"/><path d="M14.5 11.5v1.5"/>',
+  bulb: '<path d="M9.5 17.5h5M10.5 20.5h3"/><path d="M12 3.5a5.5 5.5 0 0 0-3.3 9.9c.6.5 1 1.2 1 2v.6h4.6v-.6c0-.8.4-1.5 1-2A5.5 5.5 0 0 0 12 3.5z"/>',
+  flame: '<path d="M12 20.5a5.5 5.5 0 0 0 5.5-5.5c0-3.6-2.8-5.4-3.4-9-2 1.4-3.1 3.2-3.1 5.2-.9-.7-1.5-1.8-1.6-3-1.7 1.6-2.9 4-2.9 6.8a5.5 5.5 0 0 0 5.5 5.5z"/>',
+  print: '<path d="M7 9.5v-6h10v6"/><path d="M7 16.5H3.5v-7h17v7H17"/><path d="M7 13.5h10v7H7z"/>',
 }
 // emoji lama → nama ikon
 const E = {
   "🏠": "home", "🛢️": "tank", "🛢": "pit", "📍": "pile", "⚗️": "vessel", "⚙️": "pump", "⚡": "trafo", "📁": "project", "🧱": "soil", "✅": "check", "⬇️": "loads",
   "🔩": "bolt", "🏗️": "found", "🏗": "found", "🧩": "group", "🔗": "link", "🧊": "block", "🔎": "search", "🧮": "calc", "📈": "chart", "🌐": "seismic", "📉": "settle",
   "📑": "report", "🧾": "report", "📋": "list", "🔬": "search", "✍️": "edit", "🧭": "compass", "📐": "ruler", "📊": "chart", "🌬️": "wind", "🏢": "building",
+  "🗄️": "cabinet", "🗄": "cabinet", "🚪": "door", "💡": "bulb", "🔥": "flame", "🖨": "print", "🖨️": "print", "🔍": "search", "⚙": "pump", "⚡️": "trafo",
 }
 const SVG = (n, cls) => `<svg class="ico${cls ? " " + cls : ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`
 export const icoName = (x) => (P[x] ? x : E[x] || null)

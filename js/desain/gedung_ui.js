@@ -5,6 +5,7 @@ import { L, nf, uFac, uName, uDp, toDisp } from "./core.js"
 import { el, sv, parseIn, uLab } from "./ui.js"
 import { palette, root, T, R } from "./draw.js"
 import { parseSpans, gridN, gridL, bayLab, EQ_KIND, eqLayout, OP_KIND, OP0, openLayout, hasVoid, bpLayout } from "./gedung.js"
+import { icoHTML } from "../icons.js"
 
 const up = (v, r) => Math.ceil(v / r - 1e-9) * r
 const cum = (a) => a.reduce((o, v) => (o.push(o[o.length - 1] + v), o), [0])
@@ -161,7 +162,7 @@ export function memberEditor(st, onChange) {
   // ukuran awal otomatis
   const bar = el("div", "gd-prebar")
   const go = el("button", "dz-add gd-auto"); go.type = "button"
-  go.innerHTML = `<b>⚡ ${L("Ukuran awal otomatis", "Automatic preliminary sizes")}</b>`
+  go.innerHTML = `${icoHTML("calc")}<b>${L("Ukuran awal otomatis", "Automatic preliminary sizes")}</b>`
   go.title = L("Balok ℓ/11–ℓ/12, pelat ℓn(0,8 + fy/1400)/(36 + 9β), kolom dari beban tributari & kolom kuat–balok lemah", "Beams ℓ/11–ℓ/12, slab ℓn(0.8 + fy/1400)/(36 + 9β), columns from tributary load & strong column–weak beam")
   go.onclick = () => {
     const p = prelimSize(st), prev = Object.fromEntries(MEM_KEYS.map((k) => [k, st[k]]))
@@ -185,7 +186,7 @@ export function memberEditor(st, onChange) {
 // ================================================================ PERALATAN (panel MCC, switchgear, UPS …)
 export const EQ0 = { mcc: { kg: 2000, L: 3.2, D: 0.6, kW: 1.0 }, swg: { kg: 2000, L: 2.4, D: 1.0, kW: 0.8 }, ups: { kg: 800, L: 1.2, D: 0.8, kW: 1.2 }, bat: { kg: 1800, L: 2.0, D: 0.8, kW: 0.1 }, dcs: { kg: 900, L: 2.4, D: 0.8, kW: 0.8 }, hvac: { kg: 600, L: 1.7, D: 0.9, kW: 0 }, oth: { kg: 500, L: 1.0, D: 1.0, kW: 0.3 } }
 export const eqCol = (k, P) => {
-  const dark = P.bg !== "#FAF9F7"
+  const dark = !!P.dark
   const C = dark ? { mcc: "#E3A857", swg: "#8FB8E0", ups: "#4cc27a", bat: "#ff8a7a", dcs: "#B79CE8", hvac: "#7CC7E8", oth: "#9FB0C0" } : { mcc: "#C2731B", swg: "#3F5A75", ups: "#1a7f37", bat: "#b42318", dcs: "#6B4FA0", hvac: "#2F7FA8", oth: "#5C6573" }
   return C[k] || C.oth
 }

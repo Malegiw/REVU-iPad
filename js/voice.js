@@ -44,7 +44,7 @@ export function quality(v) {
   if (has(v.name, ROBOTIC) || s.includes("eloquence")) q -= 100
   return q
 }
-export const qualityTag = (v) => { const q = quality(v); return q >= 35 ? "★★★" : q >= 20 ? "★★" : q > -50 ? "" : "⚠" }
+export const qualityTag = (v) => { const q = quality(v); return q >= 35 ? "★★★" : q >= 20 ? "★★" : q > -50 ? "" : "⚠︎" }
 // pilih suara: Indonesia wanita, Inggris pria; pilihan pengguna diutamakan bila masih tersedia
 export function pickVoice(lang) {
   const all = voices(), pref = store.get()[lang]
