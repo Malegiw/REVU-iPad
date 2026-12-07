@@ -24,15 +24,15 @@ A drawing sheet from the engineer's own document set: keylines instead of cards,
   --color-paper: oklch(35% 0.105 256); --color-paper-2: oklch(31% 0.1 257); --color-paper-3: oklch(26.5% 0.095 258);
   --color-ink: oklch(97% 0.012 240); --color-muted: oklch(82% 0.045 244);
 }
---font-display: "Chakra Petch" 600; --font-body: "IBM Plex Sans" 400/500/600; --font-outlier: "IBM Plex Mono" 500;
+--font-display: "Plus Jakarta Sans" 600/700; --font-body: "Inter" 400/500/600; --font-outlier: "Inter" 500 + tabular-nums;
 --radius-card: 0; --radius-pill: 0; --rule-hair: 1px; --rule-heavy: 2px; --shadow-card: none;
 ```
-Fonts are self-hosted in `assets/fonts/` (SIL OFL) so the app stays offline.
+Fonts are self-hosted variable woff2 in `assets/fonts/` (SIL OFL) so the app stays offline. The pairing follows the reference libraries: bencho.dev (Inter UI + Plus Jakarta Sans heads, numbers in the UI face) and Arc (Inter for body and controls).
 
 ## Type
-- Chakra Petch 600 for h1/h2 (uppercase, line-height 1.02) and the wordmark; h3 in sentence case. Never on labels, buttons or data.
-- IBM Plex Sans 400 body, 500 labels and controls, 600 row titles. Type scale ratio 1.125, fixed rem.
-- IBM Plex Mono 500 only for a measurement with its unit, a UR / figure, a code or a drawing number.
+- Plus Jakarta Sans 600 for h1/h2/h3 and the wordmark (700 for the home title), sentence case, tracking -0.014em with word-spacing 0.06em, line-height 1.08. Never on labels, buttons or data.
+- Inter 400 body, 500 labels and controls, 600 row titles, tracking -0.006em. Type scale ratio 1.125, fixed rem.
+- Measurements, UR values, codes and drawing numbers use Inter 500 with `font-variant-numeric: tabular-nums` so columns align without a monospace face; codes and standard names (ASCE 7-22, ACI 318-19) stay proportional.
 - Labels, table heads and captions: body face a step smaller, sentence case, never tracked capitals.
 
 ## Surfaces

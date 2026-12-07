@@ -1,5 +1,5 @@
 // Semula dibuat oleh ipad_build.py; daftar berkas & VERSION diperbarui untuk YMD-CAL (lihat README). Menyimpan semua berkas supaya app jalan tanpa internet; versi baru menunggu sampai pengguna menekan Muat ulang.
-const VERSION = "fe6b4a0f7d"
+const VERSION = "70224b34f4"
 const CACHE = "ymd-ipad-" + VERSION
 const FILES = [
  "./",
@@ -51,19 +51,11 @@ const FILES = [
  "assets/flowd_9_cloud_en.svg",
  "assets/flowd_9_dark.svg",
  "assets/flowd_9_dark_en.svg",
- "assets/fonts/chakra-petch-latin-600-normal.woff2",
- "assets/fonts/chakra-petch-latin-ext-600-normal.woff2",
- "assets/fonts/ibm-plex-mono-latin-500-normal.woff2",
- "assets/fonts/ibm-plex-mono-latin-ext-500-normal.woff2",
- "assets/fonts/ibm-plex-sans-greek-400-normal.woff2",
- "assets/fonts/ibm-plex-sans-greek-500-normal.woff2",
- "assets/fonts/ibm-plex-sans-greek-600-normal.woff2",
- "assets/fonts/ibm-plex-sans-latin-400-normal.woff2",
- "assets/fonts/ibm-plex-sans-latin-500-normal.woff2",
- "assets/fonts/ibm-plex-sans-latin-600-normal.woff2",
- "assets/fonts/ibm-plex-sans-latin-ext-400-normal.woff2",
- "assets/fonts/ibm-plex-sans-latin-ext-500-normal.woff2",
- "assets/fonts/ibm-plex-sans-latin-ext-600-normal.woff2",
+ "assets/fonts/inter-greek-wght-normal.woff2",
+ "assets/fonts/inter-latin-ext-wght-normal.woff2",
+ "assets/fonts/inter-latin-wght-normal.woff2",
+ "assets/fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2",
+ "assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2",
  "assets/hero_cloud.svg",
  "assets/hero_cloud_en.svg",
  "assets/hero_dark.svg",
