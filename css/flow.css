@@ -9,7 +9,7 @@
 .ymd-flow .hl { position: absolute; pointer-events: none; border: 2px dashed var(--hl); background: transparent; box-shadow: 0 0 0 2px var(--color-paper); transition: opacity var(--dur-short) var(--ease-out); }
 .ymd-flow .hl[hidden] { display: block; opacity: 0; }
 .ymd-flow .dot, .ymd-flow .chip { font-family: var(--font-outlier); font-weight: 600; font-size: var(--text-xs); line-height: 1; border: 2px solid var(--dfg); background: var(--dbg); color: var(--dtx); cursor: pointer; padding: 0;
-  transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+  transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); font-variant-numeric: tabular-nums; }
 .ymd-flow .dot { position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 50%; }
 .ymd-flow .dot:hover, .ymd-flow .dot:focus-visible { transform: translate(-50%, -50%) scale(1.15); }
 .ymd-flow .dot.on, .ymd-flow .chip.on { background: var(--son); color: var(--sfg); border-color: var(--dfg); }
@@ -30,7 +30,7 @@
 .ymd-flow .panel { margin: var(--space-sm) var(--space-md) var(--space-2xs); padding: var(--space-md) var(--space-lg); background: var(--color-paper); color: var(--color-ink); border: var(--rule-hair) solid var(--color-rule); border-top: var(--rule-heavy) solid var(--color-ink); line-height: 1.5; scroll-margin-top: calc(var(--hh, 60px) + var(--space-sm)); }
 .ymd-flow .panel[hidden] { display: none; }
 .ymd-flow .ph { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-xs) var(--space-sm); padding-bottom: var(--space-xs); border-bottom: var(--rule-hair) solid var(--color-rule-2); }
-.ymd-flow .num { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--color-ink); background: var(--color-paper); color: var(--color-ink); font-family: var(--font-outlier); font-weight: 600; font-size: var(--text-md); }
+.ymd-flow .num { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--color-ink); background: var(--color-paper); color: var(--color-ink); font-family: var(--font-outlier); font-weight: 600; font-size: var(--text-md); font-variant-numeric: tabular-nums; }
 .ymd-flow .tt { flex: 1 1 220px; min-width: 0; }
 .ymd-flow .tt h3 { margin: 0; padding: 0; font-size: var(--text-xl); line-height: 1.2; color: var(--color-ink); }
 .ymd-flow .tt .al { font-size: var(--text-sm); color: var(--color-muted); }
@@ -48,10 +48,10 @@
 .ymd-flow li { margin: 0 0 var(--space-2xs); font-size: var(--text-md); }
 .ymd-flow ol.steps { list-style: none; padding-left: 0; counter-reset: st; }
 .ymd-flow ol.steps li { counter-increment: st; position: relative; padding-left: var(--space-xl); min-height: 24px; }
-.ymd-flow ol.steps li::before { content: counter(st); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; border: var(--rule-hair) solid var(--color-ink); color: var(--color-ink); display: grid; place-items: center; font-family: var(--font-outlier); font-weight: 600; font-size: var(--text-xs); }
+.ymd-flow ol.steps li::before { content: counter(st); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; border: var(--rule-hair) solid var(--color-ink); color: var(--color-ink); display: grid; place-items: center; font-family: var(--font-outlier); font-weight: 600; font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
 .ymd-flow ul.parts { list-style: none; padding-left: 0; margin: 0; }
 .ymd-flow ul.parts li { display: flex; gap: var(--space-xs); align-items: flex-start; font-size: var(--text-sm); }
-.ymd-flow ul.parts .lt { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border: var(--rule-hair) solid var(--color-ink); color: var(--color-ink); font-family: var(--font-outlier); font-weight: 600; font-size: var(--text-xs); margin-top: 1px; }
+.ymd-flow ul.parts .lt { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border: var(--rule-hair) solid var(--color-ink); color: var(--color-ink); font-family: var(--font-outlier); font-weight: 600; font-size: var(--text-xs); margin-top: 1px; font-variant-numeric: tabular-nums; }
 .ymd-flow .io { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2xs) var(--space-sm); margin-top: var(--space-2xs); font-size: var(--text-sm); }
 .ymd-flow .io dt { font-weight: 600; }
 .ymd-flow .io dd { margin: 0; }
@@ -79,8 +79,8 @@
 .ymd-flow .diag table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); margin: var(--space-2xs) 0 var(--space-xs); }
 .ymd-flow .diag th, .ymd-flow .diag td { text-align: left; padding: var(--space-2xs) var(--space-xs); border-bottom: var(--rule-hair) solid var(--color-rule-2); vertical-align: top; }
 .ymd-flow .diag th { font-size: var(--text-xs); font-weight: 600; border-bottom: var(--rule-heavy) solid var(--color-ink); }
-.ymd-flow .diag td.tg { font-family: var(--font-outlier); font-weight: 500; white-space: nowrap; }
-.ymd-flow .diag .go { font-family: var(--font-outlier); font-weight: 600; font-size: var(--text-xs); width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--color-ink); background: var(--color-paper); color: var(--color-ink); cursor: pointer; margin-right: var(--space-2xs); padding: 0; }
+.ymd-flow .diag td.tg { font-family: var(--font-outlier); font-weight: 500; white-space: nowrap }
+.ymd-flow .diag .go { font-family: var(--font-outlier); font-weight: 600; font-size: var(--text-xs); width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--color-ink); background: var(--color-paper); color: var(--color-ink); cursor: pointer; margin-right: var(--space-2xs); padding: 0; font-variant-numeric: tabular-nums; }
 .ymd-flow .diag .go:hover { background: var(--color-ink); color: var(--color-accent-ink); }
 .ymd-flow .diag ul { margin: var(--space-2xs) 0 var(--space-3xs); padding-left: 1.2rem; }
 .ymd-flow .diag li { font-size: var(--text-sm); margin: 0 0 var(--space-2xs); }

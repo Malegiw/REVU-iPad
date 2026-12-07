@@ -10,10 +10,10 @@
   --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
   --container: 1180px; --gutter: 24px; --gap-columns: 16px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
-  --font-display: "Chakra Petch", "IBM Plex Sans", ui-sans-serif, sans-serif; --font-body: "IBM Plex Sans", -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --font-outlier: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --font-display: "Plus Jakarta Sans", "Inter", -apple-system, "Helvetica Neue", Arial, sans-serif; --font-body: "Inter", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-outlier: "Inter", -apple-system, "Helvetica Neue", Arial, sans-serif;      /* angka hasil: Inter dengan angka tabular (seperti --font-num bencho.dev) */
   --radius-card: 0; --radius-pill: 0; --rule-hair: 1px; --rule-heavy: 2px; --shadow-card: none;
-  --tracking-display: -0.012em; --display-weight: 600; --sheet-inset: 20px; --tick: 14px;
+  --tracking-display: -0.014em; --tracking-body: -0.006em; --display-weight: 600; --sheet-inset: 20px; --tick: 14px;
   --ctl: 44px; --ctl-s: 36px;
 
   /* whiteprint */

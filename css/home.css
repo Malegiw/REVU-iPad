@@ -3,7 +3,7 @@
 /* ---------------------------------------------------------------- blok judul */
 .hm-tb { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); border: var(--rule-heavy) solid var(--color-ink); margin: 0 0 var(--space-xl); }
 .hm-tb-main { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-lg); border-right: var(--rule-hair) solid var(--color-rule); min-width: 0; }
-.hm-tb-main h1 { font-size: 2.566rem; letter-spacing: 0.01em; }
+.hm-tb-main h1 { font-size: 2.566rem; font-weight: 700; letter-spacing: -0.03em; }
 .hm-lede { font-size: var(--text-lg); line-height: 1.45; max-width: 44ch; }
 .hm-cta { display: flex; gap: var(--space-xs); flex-wrap: wrap; margin-top: auto; padding-top: var(--space-sm); }
 .hm-btn { display: inline-flex; align-items: center; min-height: var(--ctl); padding: 0 var(--space-md); font-weight: 500; font-size: var(--text-sm); text-decoration: none; color: var(--color-ink); border: var(--rule-hair) solid var(--color-rule); background: transparent; }
@@ -16,7 +16,7 @@
 .hm-cell.wide { grid-column: 1 / -1; }
 .hm-cell:last-child { border-bottom: 0; }
 .hm-cell dt { font-size: var(--text-xs); font-weight: 500; color: var(--color-muted); }
-.hm-cell dd { margin: var(--space-3xs) 0 0; font-family: var(--font-outlier); font-weight: 500; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.hm-cell dd { margin: var(--space-3xs) 0 0; font-family: var(--font-outlier); font-weight: 500; font-size: var(--text-sm); overflow-wrap: anywhere }
 
 /* ---------------------------------------------------------------- bagian */
 .hm-sec { margin: 0 0 var(--space-xl); }
@@ -52,7 +52,7 @@
 .hm-pill { display: inline-flex; align-items: center; gap: var(--space-2xs); font-size: var(--text-xs); font-weight: 600; padding: var(--space-3xs) var(--space-xs); border: var(--rule-hair) solid currentColor; white-space: nowrap; }
 .hm-pill.ok { color: var(--color-ok); } .hm-pill.bad { color: var(--color-bad); }
 .hm-urc { min-width: 140px; }
-.hm-ur { display: block; font-family: var(--font-outlier); font-weight: 500; font-size: var(--text-sm); }
+.hm-ur { display: block; font-family: var(--font-outlier); font-weight: 500; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 .hm-ur.bad { color: var(--color-bad); } .hm-ur.warn { color: var(--color-warn); }
 .hm-bar { position: relative; display: block; height: 4px; margin-top: var(--space-2xs); background: var(--color-rule-2); }
 .hm-bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--f, 0)); background: var(--color-ink); }
