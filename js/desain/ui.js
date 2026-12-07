@@ -1,12 +1,12 @@
 // Kerangka antarmuka modul Desain: penyimpanan, formulir berbasis skema (dengan konversi satuan kN ↔ tf), editor beban pengguna & lapisan,
 // editor kombinasi beban, tampilan hasil (status, metrik hitung-naik, batang rasio beranimasi, tabel), dan ekspor Excel/PDF dengan hak cipta.
-import { L, lang, units, UNITS, uName, uFac, uDp, nf, toDisp, COMBOS, comboName, comboFormula, LOAD_KEYS, copyright, stamp, AUTHOR, govern, seismicParams, SITES } from "./core.js"
+import { L, lang, units, UNITS, uName, uFac, uDp, nf, toDisp, COMBOS, comboName, comboFormula, LOAD_KEYS, copyright, stamp, AUTHOR, govern, seismicParams, SITES, safeNote } from "./core.js"
 import { glide, badge, rollKey } from "../fx.js"
 import { buildXlsx, ST } from "./xlsx.js"
 import { reportPdf } from "./pdf.js"
 import { mtoTables } from "./mto.js"
 import { KSHORT, kindNote, comboTables, governBy, govLines, comboTxt } from "./kombinasi.js"
-import { ico } from "../icons.js"
+import { ico, icoHTML } from "../icons.js"
 
 export const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e }
 const svgNS = "http://www.w3.org/2000/svg"
@@ -64,7 +64,7 @@ export function renderForm(box, sections, st, onChange) {
     const sm = el("summary"); const ic = el("span", "dz-ico"); ic.append(ico(sec.icon || "•")); sm.append(ic, el("span", "dz-st", sec.t))
     if (sec.badge) sm.append(el("span", "dz-badge", sec.badge))
     d.append(sm)
-    if (sec.note) { const p = el("p", "dz-note"); p.innerHTML = sec.note; d.append(p) }
+    if (sec.note) { const p = el("p", "dz-note"); p.innerHTML = safeNote(sec.note); d.append(p) }
     if (sec.sketch) {
       const sk = el("figure", "dz-sketch")
       const draw = () => { sk.textContent = ""; try { sk.append(sec.sketch(st)) } catch (e) { console.error(e) } }
@@ -422,7 +422,7 @@ export function exportBar(box, getOut, S) {
   const g = el("div", "dz-exp")
   const bx = el("button", "dz-btn xl"), bp = el("button", "dz-btn pdf"), bpr = el("button", "dz-btn ghost")
   bx.innerHTML = `<span class="ic">▦</span><span><b>Excel</b><small>.xlsx</small></span>`; bp.innerHTML = `<span class="ic">⎙</span><span><b>PDF</b><small>${L("lembar hitungan", "calc sheet")}</small></span>`
-  bpr.innerHTML = `<span class="ic">🖨</span><span><b>${L("Cetak", "Print")}</b><small>${L("dari peramban", "from browser")}</small></span>`
+  bpr.innerHTML = `<span class="ic">${icoHTML("print")}</span><span><b>${L("Cetak", "Print")}</b><small>${L("dari peramban", "from browser")}</small></span>`
   ;[bx, bp, bpr].forEach((b) => { b.type = "button" })
   const busy = (b, on) => { b.disabled = on; b.classList.toggle("busy", on) }
   bx.onclick = () => { busy(bx, true); try { const o = getOut(); const now = new Date(); dl(`YMD_${o.file}_${(S.project.doc || "calc").replace(/[^\w-]+/g, "_")}_${fileStamp(now)}.xlsx`, xlsxFrom(o, S, now), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") } finally { busy(bx, false) } }

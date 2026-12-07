@@ -204,10 +204,10 @@ export const STEPS = () => [
 export function stepSubs(P) {
   const ds = soilDS(P), ss = seisSite(P)
   return {
-    tanah: P.soils.length > 1 ? `${P.soils.length} ${L("titik", "points")} · ★ ${P.soil.name || "BH"}` : `${P.soil.name || "BH"} · ${P.soil.test === "cpt" ? "CPT" : "N-SPT"} · ${ds.layers.length} ${L("lapis", "layers")}`,
-    gempa: `${L("Kelas", "Class")} ${ss.cls} · SDS ${nf(ss.sp.SDS, 3)}`,
-    desain: L(`8 kalkulator · penurunan izin ${nf(P.settle.allow, 0)} / ${nf(P.settle.allowDeep, 0)} mm`, `8 calculators · settlement limit ${nf(P.settle.allow, 0)} / ${nf(P.settle.allowDeep, 0)} mm`),
-    laporan: "PDF · Excel",
+    tanah: P.soils.length > 1 ? `${P.soils.length} ${L("titik", "points")}, ★ ${P.soil.name || "BH"}` : `${P.soil.name || "BH"}, ${P.soil.test === "cpt" ? "CPT" : "N-SPT"}, ${ds.layers.length} ${L("lapis", "layers")}`,
+    gempa: `${L("Kelas", "Class")} ${ss.cls}, SDS ${nf(ss.sp.SDS, 3)}`,
+    desain: L(`8 kalkulator, penurunan izin ${nf(P.settle.allow, 0)} / ${nf(P.settle.allowDeep, 0)} mm`, `8 calculators, settlement limit ${nf(P.settle.allow, 0)} / ${nf(P.settle.allowDeep, 0)} mm`),
+    laporan: L("PDF dan Excel", "PDF and Excel"),
   }
 }
 export function stepper(active, P) {

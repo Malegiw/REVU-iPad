@@ -48,7 +48,8 @@ export const fileName = (e) => {
 // baca file .json: satu simpanan YMD-CAL (atau cadangan mentah { P, S }) → entri baru di daftar
 export function importText(txt, fallbackName) {
   let o
-  try { o = JSON.parse(txt) } catch (e) { throw new Error(L("File bukan JSON yang valid.", "The file is not valid JSON.")) }
+  // kunci prototipe dibuang saat membaca file dari luar (tidak pernah dipakai app)
+  try { o = JSON.parse(txt, (k, v) => (k === "__proto__" || k === "constructor" || k === "prototype" ? undefined : v)) } catch (e) { throw new Error(L("File bukan JSON yang valid.", "The file is not valid JSON.")) }
   if (!isSnap(o)) throw new Error(L("File ini bukan simpanan YMD-CAL (tidak ada data proyek & desain).", "This file is not a YMD-CAL save (no project & design data)."))
   const list = saveList()
   let nm = String(o.name || fallbackName || L("Impor", "Imported")).trim()

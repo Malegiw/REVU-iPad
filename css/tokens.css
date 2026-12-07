@@ -1,0 +1,54 @@
+/* YMD-CAL · Blueprint (Hallmark, deal 1/3) untuk layar aplikasi: dua lembar gambar kerja.
+   Terang = whiteprint (kertas putih, tinta biru prusia); gelap = cyanotype (lembar biru prusia, garis putih).
+   Garis adalah satu-satunya aksen; hijau / merah / kuning hanya untuk status pemeriksaan (OK, tidak OK, mendekati). */
+:root {
+  color-scheme: light;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.125rem; --text-xl: 1.266rem; --text-2xl: 1.424rem; --text-3xl: 1.602rem;
+  --text-display-s: 1.424rem; --text-display: 1.802rem; --text-section: 1.266rem; --text-title: 1rem; --text-lead: 1rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --container: 1180px; --gutter: 24px; --gap-columns: 16px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  --font-display: "Chakra Petch", "IBM Plex Sans", ui-sans-serif, sans-serif; --font-body: "IBM Plex Sans", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-outlier: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --radius-card: 0; --radius-pill: 0; --rule-hair: 1px; --rule-heavy: 2px; --shadow-card: none;
+  --tracking-display: -0.012em; --display-weight: 600; --sheet-inset: 20px; --tick: 14px;
+  --ctl: 44px; --ctl-s: 36px;
+
+  /* whiteprint */
+  --color-paper: oklch(97.5% 0.006 240); --color-paper-2: oklch(95.2% 0.011 245); --color-paper-3: oklch(91.8% 0.018 248);
+  --color-ink: oklch(35% 0.105 256); --color-ink-2: oklch(29% 0.09 257); --color-muted: oklch(50% 0.07 255);
+  --color-rule: oklch(35% 0.105 256 / 0.62); --color-rule-2: oklch(35% 0.105 256 / 0.2);
+  --color-grid: oklch(35% 0.105 256 / 0.06); --color-grid-2: oklch(35% 0.105 256 / 0.13);
+  --color-accent: oklch(35% 0.105 256); --color-accent-ink: oklch(97.5% 0.006 240); --color-focus: oklch(35% 0.105 256);
+  --color-hover: oklch(35% 0.105 256 / 0.06); --color-select: oklch(35% 0.105 256 / 0.1);
+  --color-ok: oklch(45% 0.12 150); --color-bad: oklch(50% 0.19 27); --color-warn: oklch(52% 0.12 70);
+  --color-ok-bg: oklch(45% 0.12 150 / 0.1); --color-bad-bg: oklch(50% 0.19 27 / 0.09); --color-warn-bg: oklch(70% 0.14 80 / 0.16);
+  --color-error: var(--color-bad); --color-success: var(--color-ok);
+  --color-scrim: oklch(29% 0.09 257 / 0.5);
+  /* halaman dokumen PDF di penampil: selalu kertas putih, di kedua tema */
+  --color-sheet: oklch(99.4% 0.005 240); --color-sheet-2: oklch(95.5% 0.006 240);
+  --color-mark: oklch(88% 0.14 92 / 0.55); --color-mark-2: oklch(35% 0.105 256 / 0.16); --color-mark-line: oklch(35% 0.105 256 / 0.55);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  /* cyanotype */
+  --color-paper: oklch(35% 0.105 256); --color-paper-2: oklch(31% 0.1 257); --color-paper-3: oklch(26.5% 0.095 258);
+  --color-ink: oklch(97% 0.012 240); --color-ink-2: oklch(90% 0.025 242); --color-muted: oklch(82% 0.045 244);
+  --color-rule: oklch(93% 0.02 240 / 0.7); --color-rule-2: oklch(93% 0.02 240 / 0.26);
+  --color-grid: oklch(97% 0.01 240 / 0.09); --color-grid-2: oklch(97% 0.01 240 / 0.2);
+  --color-accent: oklch(97% 0.012 240); --color-accent-ink: oklch(33% 0.105 256); --color-focus: oklch(97% 0.012 240);
+  --color-hover: oklch(97% 0.012 240 / 0.07); --color-select: oklch(97% 0.012 240 / 0.12);
+  --color-ok: oklch(84% 0.15 150); --color-bad: oklch(80% 0.12 28); --color-warn: oklch(87% 0.13 88);
+  --color-ok-bg: oklch(84% 0.15 150 / 0.14); --color-bad-bg: oklch(80% 0.12 28 / 0.16); --color-warn-bg: oklch(87% 0.13 88 / 0.14);
+  --color-scrim: oklch(20% 0.08 258 / 0.6);
+}
+/* nama lama yang masih dipakai komponen: semuanya menunjuk ke token lembar */
+:root {
+  --bg1: var(--color-paper); --bg2: var(--color-paper); --card: var(--color-paper); --cardsolid: var(--color-paper); --field: var(--color-paper-2);
+  --ink: var(--color-ink); --muted: var(--color-muted); --accent: var(--color-ink); --accent2: var(--color-ink-2); --btn1: var(--color-ink); --btn2: var(--color-ink);
+  --line: var(--color-rule-2); --ok: var(--color-ok); --bad: var(--color-bad); --warnbg: var(--color-warn-bg); --warnink: var(--color-ink); --gold: var(--color-ink);
+  --dz-ok: var(--color-ok); --dz-warn: var(--color-warn); --dz-bad: var(--color-bad); --dz-ease: var(--ease-out); --dz-r: 0; --dz-glow: var(--color-select);
+  --fx-ease: var(--ease-out); --fx-spring: var(--ease-out);
+}

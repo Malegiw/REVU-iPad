@@ -12,7 +12,7 @@ import os
 import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PATTERNS = ["assets/*", "css/*.css", "data/*.json", "icons/*", "js/*.js", "js/desain/*.js", "js/vendor/*.mjs", "index.html", "manifest.webmanifest"]
+PATTERNS = ["assets/*", "assets/fonts/*.woff2", "css/*.css", "data/*.json", "icons/*", "js/*.js", "js/desain/*.js", "js/vendor/*.mjs", "index.html", "manifest.webmanifest"]
 
 
 def main():

@@ -2,7 +2,7 @@
 // manual) atau DALAM (kelompok tiang di bawah telapak yang menjadi pile cap). Untuk tiang: tata letak otomatis, kapasitas aksial dari tab Tanah
 // (α/β, N-SPT, CPT), efisiensi kelompok, lateral (Broms umum + Winkler kepala jepit), struktur tiang (AISC 360 pipa / SNI 2847 bor), pons tiang
 // pada cap, pelat tangki di atas tiang, kekakuan tiang (indikatif) untuk pondasi mesin, dan penurunan kelompok (rakit ekuivalen + pemendekan elastis).
-import { L, chk, nf, toDisp, uName, barA, GAMMA_C, clamp, govern } from "./core.js"
+import { L, chk, nf, toDisp, uName, barA, GAMMA_C, clamp, govern, esc } from "./core.js"
 import { pileAxial, pileLayers, settleGroup, settleShallow, shallowQa, AXIAL_METHOD, QA_METHOD, soilBlocks, nsfModel, fillName, layerAt } from "./soil.js"
 import { winkler, bromsGeneral, nhAuto, profile, pmGroup, convLab, topZone } from "./pile.js"
 import { pipeCapacity, h1, E_STEEL } from "./steel.js"
@@ -76,10 +76,10 @@ function projSoilCard(st) {
   try {
     const P = projLoad(), ms = modSoil(st, P), so = ms.so, ds = ms.kind === "ref" ? soilDS(P) : soilDSOf(so, P), sc = siteClass(ds)
     const loc = [so.x != null ? `X ${nf(so.x, 1)}` : "", so.y != null ? `Y ${nf(so.y, 1)}` : "", so.elev != null ? `${L("elev.", "elev.")} ${nf(so.elev, 2)} m` : ""].filter(Boolean).join(" · ")
-    box.innerHTML = `<b>${ms.kind === "pt" ? L(`Titik ${so.name} dari tab Tanah`, `Point ${so.name} from the Soil tab`) : L(`Titik acuan proyek ★ ${so.name}`, `Project reference point ★ ${so.name}`)}</b><span>${ds.test === "cpt" ? "CPT" : "N-SPT"} · ${ds.layers.length} ${L("baris", "rows")} · ${nf(ds.depth, 1)} m · MAT ${nf(ds.gwt, 2)} m · ${L("kelas situs", "site class")} ${sc.cls}${ds.fill ? ` · ${L("timbunan", "fill")} ${nf(ds.fill.H, 1)} m` : ""}${loc ? " · " + loc : ""}</span>`
+    box.innerHTML = `<b>${ms.kind === "pt" ? L(`Titik ${esc(so.name)} dari tab Tanah`, `Point ${esc(so.name)} from the Soil tab`) : L(`Titik acuan proyek ★ ${esc(so.name)}`, `Project reference point ★ ${esc(so.name)}`)}</b><span>${ds.test === "cpt" ? "CPT" : "N-SPT"} · ${ds.layers.length} ${L("baris", "rows")} · ${nf(ds.depth, 1)} m · MAT ${nf(ds.gwt, 2)} m · ${L("kelas situs", "site class")} ${esc(sc.cls)}${ds.fill ? ` · ${L("timbunan", "fill")} ${nf(ds.fill.H, 1)} m` : ""}${loc ? " · " + esc(loc) : ""}</span>`
       + (ms.lost ? `<span class="pj-warn">${L("Titik yang dipilih sudah dihapus dari tab Tanah — sekarang memakai titik acuan.", "The selected point was deleted from the Soil tab — the reference point is used now.")}</span>` : "")
-      + (so.tpl ? `<span class="pj-warn">${L("⚠ Titik ini masih berisi data contoh (belum diisi hasil penyelidikan).", "⚠ This point still holds sample data (no investigation results entered yet).")}</span>` : "")
-      + `<a href="#/tanah">${L(`Ubah ${so.name} atau tambah titik di tab Tanah →`, `Edit ${so.name} or add points in the Soil tab →`)}</a><small class="hint">${L(`${P.soils.length} titik di bank data tanah proyek. Pilih <i>Isi di modul ini</i> bila data tanah hanya untuk modul ini.`, `${P.soils.length} point(s) in the project soil data bank. Choose <i>Enter in this module</i> for soil data used by this module only.`)}</small>`
+      + (so.tpl ? `<span class="pj-warn">${L("⚠︎ Titik ini masih berisi data contoh (belum diisi hasil penyelidikan).", "⚠︎ This point still holds sample data (no investigation results entered yet).")}</span>` : "")
+      + `<a href="#/tanah">${L(`Ubah ${esc(so.name)} atau tambah titik di tab Tanah`, `Edit ${esc(so.name)} or add points in the Soil tab`)}</a><small class="hint">${L(`${P.soils.length} titik di bank data tanah proyek. Pilih <i>Isi di modul ini</i> bila data tanah hanya untuk modul ini.`, `${P.soils.length} point(s) in the project soil data bank. Choose <i>Enter in this module</i> for soil data used by this module only.`)}</small>`
     box.querySelector("a").onclick = () => openPt(so.id)
   } catch (e) { box.textContent = e.message }
   return box
@@ -164,7 +164,7 @@ function projPileCard(st) {
     const I = effPile({ pSrc: "proj" }, { pile: p }), sp = singlePile(I, ds, p.z0)
     box.innerHTML = `<b>${L("Tiang rencana dari tab Tanah", "Design pile from Soil tab")}</b><span>${p.kind === "bored" ? L("Bor beton", "Bored") : L("Pipa baja", "Steel pipe")} Ø${nf(p.D, 0)}${p.kind === "pipe" ? " × " + nf(p.t, 1) : ""} mm · L ${nf(p.L, 1)} m · ${AXIAL_METHOD()[p.method].split(" (")[0]}</span>`
       + `<span class="pj-kv"><i>Qa ${L("tekan", "comp.")}</i> ${F_(sp.Qad)} <i>${L("tarik", "tension")}</i> ${F_(sp.Qat)} <i>${L("lateral", "lateral")}</i> ${F_(sp.Ha, 1)}</span><a href="#/tanah">${L("Ubah di tab Tanah →", "Edit in Soil tab →")}</a>`
-      + `<small class="hint">${L(`Nilai di atas pada kepala tiang z0 = ${nf(p.z0, 2)} m, ${own ? "memakai data tanah modul ini" : `titik ${ms.so.name} (tab Tanah)`}. Modul ini menghitung ulang Qa pada dasar pondasinya sendiri — lihat langkah 1 di Alur perhitungan.`, `Values above at pile head z0 = ${nf(p.z0, 2)} m, ${own ? "using this module's soil data" : `point ${ms.so.name} (Soil tab)`}. This module recomputes Qa at its own foundation base — see step 1 of the Calculation flow.`)}</small>`
+      + `<small class="hint">${L(`Nilai di atas pada kepala tiang z0 = ${nf(p.z0, 2)} m, ${own ? "memakai data tanah modul ini" : `titik ${esc(ms.so.name)} (tab Tanah)`}. Modul ini menghitung ulang Qa pada dasar pondasinya sendiri — lihat langkah 1 di Alur perhitungan.`, `Values above at pile head z0 = ${nf(p.z0, 2)} m, ${own ? "using this module's soil data" : `point ${esc(ms.so.name)} (Soil tab)`}. This module recomputes Qa at its own foundation base — see step 1 of the Calculation flow.`)}</small>`
   } catch (e) { box.textContent = e.message }
   return box
 }

@@ -42,7 +42,7 @@ export function mountLaporan(box, ctx) {
     const row = (n, ic, t, sub, ok, href) => { const a = el("a", "pj-frow dz-in " + (ok === true ? "ok" : ok === false ? "bad" : "")); a.href = href; const icw = el("span", "pj-ic"); icw.append(ico(ic)); a.append(el("span", "pj-n", n), icw); const x = el("span", "pj-tx"); x.append(el("b", null, t), el("small", null, sub)); a.append(x, el("span", "pj-st", ok === true ? "✓" : ok === false ? "!" : "•")); return a }
     const sc = soil.sc
     const tpl = P.soils.filter((x) => x.tpl && soil.used.has(x.id))
-    state.append(row("1", "🧱", L("Data tanah", "Soil data"), `${P.soils.length > 1 ? `${P.soils.length} ${L("titik", "points")} (${soil.used.size} ${L("dipakai", "used")}) · ★ ` : ""}${P.soil.name} · ${P.soil.test === "cpt" ? "CPT" : "N-SPT"} · ${soil.ds.layers.length} ${L("lapis", "layers")} · ${L("kelas situs", "site class")} ${sc.cls} · qa: ${QA_METHOD()[P.bear.method]}${tpl.length ? ` · ⚠ ${L("data contoh", "sample data")}: ${tpl.map((x) => x.name).join(", ")}` : ""}`, !tpl.length, "#/tanah"))
+    state.append(row("1", "🧱", L("Data tanah", "Soil data"), `${P.soils.length > 1 ? `${P.soils.length} ${L("titik", "points")} (${soil.used.size} ${L("dipakai", "used")}) · ★ ` : ""}${P.soil.name} · ${P.soil.test === "cpt" ? "CPT" : "N-SPT"} · ${soil.ds.layers.length} ${L("lapis", "layers")} · ${L("kelas situs", "site class")} ${sc.cls} · qa: ${QA_METHOD()[P.bear.method]}${tpl.length ? ` · ⚠︎ ${L("data contoh", "sample data")}: ${tpl.map((x) => x.name).join(", ")}` : ""}`, !tpl.length, "#/tanah"))
     state.append(row("2", "🌐", L("Parameter gempa", "Seismic parameters"), `SDS ${nf(seis.sp.SDS, 3)} · SD1 ${nf(seis.sp.SD1, 3)} · ${L("kelas", "class")} ${seis.cls} · KDS ${seis.SDC}`, true, "#/gempa"))
     const okN = mods.filter((m) => m.out && m.out.checks.every((c) => c.ok || c.info)).length
     const sb = settle.results.filter((x) => !x.r.error), bad = sb.filter((x) => x.r.s > x.r.allow).length
@@ -61,7 +61,7 @@ export function mountLaporan(box, ctx) {
       const lb = el("label", "pj-chk"), c = el("input"); c.type = "checkbox"; c.checked = !!OPT.mods[m.id] && !error; c.disabled = !!error
       c.onchange = () => { OPT.mods[m.id] = c.checked }
       const ok = out && out.checks.every((k) => k.ok || k.info)
-      const icm = el("span", "pj-chk-ic"); icm.append(ico(MOD_ICO[m.id])); lb.append(c, icm, el("span", null, m.title()), el("small", ok ? "uok" : "ubad", error ? error : ok ? "OK" : "NOT OK"))
+      const icm = el("span", "pj-chk-ic"); icm.append(ico(MOD_ICO[m.id])); lb.append(c, icm, el("span", null, m.title()), el("small", ok ? "uok" : "ubad", error ? error : ok ? "OK" : L("tidak OK", "not OK")))
       list.append(lb)
     })
     optBox.append(card("r-opt", "🧾", L("Isi laporan", "Report content"), null, [g2, el("div", "dz-sub", L("Modul desain yang disertakan", "Design modules to include")), list]))
@@ -93,7 +93,7 @@ function compose(P, B) {
   const sumOut = { title: "", metrics: [], checks: [], kv: [], tables: [sum], steps: [], notes: [], drawings: [] }
   // bab data tanah: ringkasan bank (bila > 1 titik) + lembar data tiap titik (yang dipakai / semua)
   const pts = B.soil.pts.filter((x) => OPT.soils === "all" || B.soil.used.has(x.so.id)), multi = P.soils.length > 1
-  const ptSub = (x) => `${x.out.sub}${x.so.id === P.soilRef ? ` · ★ ${L("titik acuan", "reference point")}` : ""}${x.users.length ? ` · ${L("dipakai", "used by")}: ${x.users.join(", ")}` : ""}${x.so.tpl ? ` · ⚠ ${L("data contoh, belum diisi", "sample data, not entered yet")}` : ""}`
+  const ptSub = (x) => `${x.out.sub}${x.so.id === P.soilRef ? ` · ★ ${L("titik acuan", "reference point")}` : ""}${x.users.length ? ` · ${L("dipakai", "used by")}: ${x.users.join(", ")}` : ""}${x.so.tpl ? ` · ⚠︎ ${L("data contoh, belum diisi", "sample data, not entered yet")}` : ""}`
   const bankOut = B.soil.bank ? { title: "", metrics: [], checks: [], kv: [], tables: [B.soil.bank.table], steps: [], notes: [], drawings: [...(B.soil.bank.plan ? [{ make: B.soil.bank.plan, cap: L("Denah titik penyelidikan", "Investigation point plan"), maxH: 360 }] : []), { make: B.soil.bank.overlay, cap: L("Perbandingan N60 (bor) dan qc (sondir) semua titik", "N60 (boreholes) and qc (CPT) of all points"), maxH: 340 }] } : null
   const soilCh = [...(bankOut ? [{ title: L("Bank Data Tanah — Ringkasan Titik", "Soil Data Bank — Points Summary"), sub: L(`${P.soils.length} titik penyelidikan · titik acuan ★ ${P.soil.name}`, `${P.soils.length} investigation points · reference point ★ ${P.soil.name}`), out: bankOut, noImg: !OPT.img }] : []),
     ...pts.map((x) => ({ title: multi ? `${L("Data Tanah", "Soil Data")} — ${x.so.name}` : L("Data Tanah", "Soil Data"), sub: ptSub(x), out: x.out, noImg: !OPT.img }))]

@@ -100,11 +100,11 @@ export function mountRts(box, ctx) {
   heroT.innerHTML = `<div class="rt-hero-bg" aria-hidden="true"><i></i><i></i></div>`
   const hx = el("div", "rt-hero-tx")
   const meta = el("div", "rt-hero-meta")
-  const m1 = el("span"); m1.append(ico("lock"), el("span", null, L("Hanya di perangkat ini · offline", "This device only · offline")))
-  meta.append(m1, el("span", null, "PDF · DOCX · XLSX"), el("span", null, L("Sinonim ID ↔ EN", "ID ↔ EN synonyms")))
-  hx.append(el("small", "rt-hero-k", "Rokan Technical Standard"), el("h1", null, L("Cari persyaratan RTS", "Find RTS requirements")),
-    el("p", null, L("Tanya bebas dalam bahasa Indonesia atau Inggris. Hasil menunjuk dokumen, pasal & halaman; nilainya bisa ditetapkan lalu dicek ke modul Desain.",
-      "Ask in Indonesian or English. Results point to the document, clause & page; values can be pinned and checked against the Design modules.")), meta)
+  const m1 = el("span"); m1.append(ico("lock"), el("span", null, L("Hanya di perangkat ini, offline", "This device only, offline")))
+  meta.append(m1, el("span", null, "PDF, DOCX, XLSX"), el("span", null, L("Sinonim ID ↔ EN", "ID ↔ EN synonyms")))
+  hx.append(el("h1", null, L("Cari persyaratan RTS", "Find RTS requirements")),
+    el("p", null, L("Rokan Technical Standard. Tanya bebas dalam bahasa Indonesia atau Inggris. Hasil menunjuk dokumen, pasal & halaman; nilainya bisa ditetapkan lalu dicek ke modul Desain.",
+      "Rokan Technical Standard. Ask in Indonesian or English. Results point to the document, clause & page; values can be pinned and checked against the Design modules.")), meta)
   heroT.append(hx)
   const tiles = {}
   const mkTile = (id, icon, label, go) => {
@@ -397,7 +397,7 @@ export function mountRts(box, ctx) {
       await loadDocs(true)
       const scan = r.done.filter((d) => d.warn === "scan")
       importList = [...r.done.map((d) => ({ name: d.fileName || d.docNo, type: d.type, ok: d.warn !== "scan", note: d.warn === "scan" ? L("scan tanpa teks", "scan, no text") : d.docNo })), ...r.errs.map((e) => ({ name: e.name, type: (e.name.match(/\.(\w+)$/) || [])[1] || "?", ok: false, note: e.msg }))]
-      importMsg = ptx.textContent = `✓ ${L("Selesai", "Done")}: ${r.done.length} ${L("dokumen", "documents")}${r.errs.length ? ` · ${r.errs.length} ${L("gagal", "failed")}` : ""}${scan.length ? ` · ⚠️ ${scan.length} ${L("PDF hasil scan tanpa teks (perlu OCR di komputer dulu)", "scanned PDFs without text (OCR them on a computer first)")}` : ""}`
+      importMsg = ptx.textContent = `✓ ${L("Selesai", "Done")}: ${r.done.length} ${L("dokumen", "documents")}${r.errs.length ? ` · ${r.errs.length} ${L("gagal", "failed")}` : ""}${scan.length ? ` · ⚠︎ ${scan.length} ${L("PDF hasil scan tanpa teks (perlu OCR di komputer dulu)", "scanned PDFs without text (OCR them on a computer first)")}` : ""}`
       bar.style.width = "100%"
       drawAll(); repairTitles()
     }
@@ -442,7 +442,7 @@ export function mountRts(box, ctx) {
       row.addEventListener("toggle", () => { if (row.open) { openDocs.add(d.id); prefetch(d.id) } else openDocs.delete(d.id) })
       const sm = el("summary")
       const tx = el("span", "rt-doc-tx")
-      tx.append(el("b", null, d.docNo + (d.rev ? ` · Rev.${d.rev}` : "")), el("span", null, docTitle(d) || d.fileName || "–"), el("small", null, `${d.pages} ${L("hal.", "pp.")} · ${d.secs.length} ${L("pasal", "clauses")}${d.size ? " · " + kb(d.size) : ""}${FILES.has(d.id) ? "" : " · " + L("tanpa berkas asli", "no original file")}${d.warn === "scan" ? " · ⚠️ " + L("scan, teks kosong", "scanned, no text") : ""}`))
+      tx.append(el("b", null, d.docNo + (d.rev ? ` · Rev.${d.rev}` : "")), el("span", null, docTitle(d) || d.fileName || "–"), el("small", null, `${d.pages} ${L("hal.", "pp.")} · ${d.secs.length} ${L("pasal", "clauses")}${d.size ? " · " + kb(d.size) : ""}${FILES.has(d.id) ? "" : " · " + L("tanpa berkas asli", "no original file")}${d.warn === "scan" ? " · ⚠︎ " + L("scan, teks kosong", "scanned, no text") : ""}`))
       const chev = el("span", "rt-chev"); chev.append(ico("chevR"))
       sm.append(el("span", "rt-type t-" + d.type, d.type.toUpperCase()), tx, chev)
       row.append(sm)
