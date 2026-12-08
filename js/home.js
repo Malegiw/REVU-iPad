@@ -11,7 +11,7 @@ export function mountHome(app, ctx) {
   // ---- blok judul: identitas + aksi di kiri, sel data proyek di kanan
   const tb = el("section", "hm-tb"); tb.setAttribute("aria-labelledby", "hm-title")
   const main = el("div", "hm-tb-main")
-  const h1 = el("h1", null, "YMD-CAL"); h1.id = "hm-title"
+  const h1 = el("h1", "wm wm-xl", "YMD-CAL"); h1.id = "hm-title"
   main.append(h1, el("p", "hm-lede", L("Kalkulator desain pondasi dan sipil migas yang berjalan penuh di iPad tanpa internet.", "Oil & gas foundation and civil design calculator that runs entirely on the iPad, offline.")))
   const cta = el("div", "hm-cta")
   cta.append(link("hm-btn pri", L("Mulai dari data tanah", "Start with soil data"), "#/tanah"), link("hm-btn", L("Desain", "Design"), "#/desain"),

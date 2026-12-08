@@ -46,6 +46,18 @@
   --color-scrim: oklch(8% 0.005 65 / 0.6);
   --color-mark-2: oklch(94.5% 0.006 85 / 0.14); --color-mark-line: oklch(94.5% 0.006 85 / 0.5);
 }
+/* Wordmark YMD-CAL: gradien logam hangat (perunggu, emas, sampanye, rose gold) + sisi 3D yang lebih gelap.
+   Terang: muka logam sedang di atas sisi cokelat tua. Gelap: muka logam terang (sampai mutiara) di atas sisi perunggu. */
+:root {
+  --wm-1: #7A4519; --wm-2: #B07A30; --wm-3: #E0B66C; --wm-4: #9C5A34;
+  --wm-d1: #5C3A1C; --wm-d2: #4C2F17; --wm-d3: #3C2511; --wm-d4: #2C1B0C;
+  --wm-shadow: rgb(60 40 20 / 0.2);
+}
+:root[data-theme="dark"] {
+  --wm-1: #B8743A; --wm-2: #E9C27D; --wm-3: #FBF1DF; --wm-4: #D9906E;
+  --wm-d1: #8A5A2E; --wm-d2: #6E4523; --wm-d3: #52331A; --wm-d4: #3A2412;
+  --wm-shadow: rgb(0 0 0 / 0.38);
+}
 /* nama lama yang masih dipakai komponen: semuanya menunjuk ke token lembar */
 :root {
   --bg1: var(--color-paper); --bg2: var(--color-paper); --card: var(--color-paper); --cardsolid: var(--color-paper); --field: var(--color-paper-2);

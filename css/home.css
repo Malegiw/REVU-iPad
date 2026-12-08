@@ -3,7 +3,7 @@
 /* ---------------------------------------------------------------- blok judul */
 .hm-tb { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); border: var(--rule-heavy) solid var(--color-rule-strong); margin: 0 0 var(--space-xl); border-radius: var(--radius-box); }
 .hm-tb-main { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-lg); border-right: var(--rule-hair) solid var(--color-rule); min-width: 0; }
-.hm-tb-main h1 { font-size: 3.247rem; font-weight: 400; letter-spacing: -0.015em; line-height: 1; }
+.hm-tb-main h1 { font-size: 4.1rem; align-self: flex-start; margin-bottom: var(--space-2xs); }
 .hm-lede { font-size: var(--text-lg); line-height: 1.45; max-width: 44ch; }
 .hm-cta { display: flex; gap: var(--space-xs); flex-wrap: wrap; margin-top: auto; padding-top: var(--space-sm); }
 .hm-btn { display: inline-flex; align-items: center; min-height: var(--ctl); padding: 0 var(--space-md); font-weight: 500; font-size: var(--text-sm); text-decoration: none; color: var(--color-ink); border: var(--rule-hair) solid var(--color-rule); background: transparent; border-radius: var(--radius-ctl); }
@@ -79,7 +79,7 @@
 
 @media (max-width: 54rem) {
   .hm-tb { grid-template-columns: 1fr; } .hm-tb-main { border-right: 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
-  .hm-tb-main h1 { font-size: 2.566rem; }
+  .hm-tb-main h1 { font-size: 3.2rem; }
   .hm-stats { grid-template-columns: 1fr; } .hm-stat { border-right: 0; border-bottom: var(--rule-hair) solid var(--color-rule-2); min-height: 0; } .hm-stat:last-child { border-bottom: 0; }
   .hm-flow { grid-template-columns: 1fr; } .hm-flow-tx { border-right: 0; border-bottom: var(--rule-hair) solid var(--color-rule); } .hm-flow-fig { min-height: 180px; }
 }
