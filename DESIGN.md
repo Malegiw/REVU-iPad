@@ -24,15 +24,15 @@ A calm calculation sheet from the engineer's own document set: hairline boxes wi
   --color-paper: oklch(19% 0.006 65); --color-paper-2: oklch(22.5% 0.007 65); --color-paper-3: oklch(26% 0.008 65);
   --color-ink: oklch(94.5% 0.006 85); --color-muted: oklch(71% 0.01 75);
 }
---font-display: "Instrument Serif" 400; --font-body: "Inter" 400/500/600; --font-outlier: "Inter" 500 + tabular-nums;
+--font-display: "Instrument Serif" 400; --font-body: "Instrument Sans" 400/500/600 (Inter as glyph fallback); --font-outlier: "Instrument Sans" 500 + tabular-nums;
 --radius-box: 14px; --radius-ctl: 10px; --radius-sm: 6px; --radius-chip: 999px; --rule-hair: 1px; --rule-heavy: 1px; --shadow-card: none;
 ```
-Fonts are self-hosted woff2 in `assets/fonts/` (SIL OFL) so the app stays offline: Instrument Serif (latin, latin-ext) and Inter variable (latin, latin-ext, greek for φ γ σ in formulas).
+Fonts are self-hosted woff2 in `assets/fonts/` (SIL OFL) so the app stays offline: Instrument Serif (latin, latin-ext), Instrument Sans variable (latin, latin-ext) and Inter variable (latin, greek) kept only as a fallback for the glyphs Instrument Sans lacks: φ γ σ in formulas, superscripts, arrows.
 
 ## Type
 - Instrument Serif 400 for h1/h2 and the wordmark, sentence case, tracking -0.012em, line-height 1.05; page titles 2.281rem, section titles 1.602rem, the home title 3.247rem. Never on labels, buttons, card titles or data.
-- Inter 600 for h3 and card titles; Inter 400 body, 500 labels and controls, 600 row titles, tracking -0.006em. Type scale ratio 1.125, fixed rem.
-- Measurements, UR values and drawing numbers use Inter 500 with `font-variant-numeric: tabular-nums` so columns align without a monospace face; codes and standard names (ASCE 7-22, ACI 318-19) stay proportional.
+- Instrument Sans 600 for h3 and card titles; Instrument Sans 400 body, 500 labels and controls, 600 row titles, no extra tracking. It shares its family with the Instrument Serif headings, so the pairing reads as one voice. Type scale ratio 1.125, fixed rem.
+- Measurements, UR values and drawing numbers use Instrument Sans 500 with `font-variant-numeric: tabular-nums` so columns align without a monospace face; codes and standard names (ASCE 7-22, ACI 318-19) stay proportional.
 - Labels, table heads and captions: body face a step smaller, sentence case, never tracked capitals.
 
 ## Surfaces

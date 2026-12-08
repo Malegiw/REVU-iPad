@@ -56,7 +56,7 @@ Dua bahasa (Indonesia dan Inggris), tema terang, gelap, atau otomatis. Ikon anta
 Seluruh app memakai satu bahasa visual yang tenang seperti lembar hitungan (rincian di `DESIGN.md`, konteks produk di `PRODUCT.md`):
 
 - **Dua lembar**: terang = kertas gading hangat dengan tinta grafit, gelap = arang hangat dengan tinta gading (tanpa nuansa biru). Semua warna, huruf, jarak, sudut, dan tebal garis lewat token di `css/tokens.css`; tidak ada warna lepas di luar blok token.
-- **Huruf** (disimpan di app, `assets/fonts/`, lisensi OFL): *Instrument Serif* untuk judul halaman dan bagian, *Inter* untuk teks, kontrol, dan angka hasil hitungan (angka tabular, jadi kolom tetap rata).
+- **Huruf** (disimpan di app, `assets/fonts/`, lisensi OFL): *Instrument Serif* untuk judul halaman dan bagian, *Instrument Sans* untuk teks, kontrol, dan angka hasil hitungan (angka tabular, jadi kolom tetap rata). *Inter* hanya dipakai sebagai cadangan untuk huruf Yunani (φ, γ, σ) dan pangkat.
 - **Garis tipis, sudut lembut**: garis 1 px berwarna lembut, sudut membulat bertingkat (bidang 14 px, kontrol 10 px, label 6 px, chip bulat penuh), tanpa bayangan atau gradasi; isian grafit menandai yang aktif/utama. Warna status hanya tiga: OK, tidak OK, peringatan.
 - **Tanda khas**: blok judul (title block) di kepala tiap halaman dan pengisi angka bergaya garis ukur (dimension string).
 - Gerak hanya `transform`/`opacity` dan berhenti bila *Kurangi gerakan* aktif di iPad.
