@@ -40,7 +40,7 @@ function applyTheme() {
   document.documentElement.dataset.theme = dark() ? "dark" : "light"
   const tb = $("#btnTheme"); tb.innerHTML = THEME_ICO[theme] || THEME_ICO.auto
   tb.title = S("themeTip"); tb.setAttribute("aria-label", S("themeTip") + " (" + theme + ")")
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = dark() ? "#1C3F6E" : "#F3F6FA" })
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = dark() ? "#161311" : "#FAF9F6" })
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (theme === "auto") { applyTheme(); route() } })
 

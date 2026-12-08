@@ -1,18 +1,18 @@
 /* Alur Migas (js/flow.js): lembar gambar dengan ilustrasi proses. Bingkai dan kontrol memakai token; titik nomor di atas ilustrasi memakai warna dari data ilustrasi (--dbg/--dfg/--dtx/--son/--sfg/--hl, diset js/flow.js) agar tetap kontras terhadap gambarnya. */
 
-.ymd-flow { position: relative; margin: 0 0 var(--space-md); color: var(--color-ink); background: var(--color-paper); border: var(--rule-heavy) solid var(--color-ink); padding: var(--space-md) 0 var(--space-sm); text-align: left; }
+.ymd-flow { position: relative; margin: 0 0 var(--space-md); color: var(--color-ink); background: var(--color-paper); border: var(--rule-heavy) solid var(--color-rule-strong); padding: var(--space-md) 0 var(--space-sm); text-align: left; border-radius: var(--radius-box); }
 .ymd-flow h2 { margin: 0 0 var(--space-2xs); padding: 0 var(--space-lg); font-size: var(--text-section); line-height: 1.2; color: var(--color-ink); }
 .ymd-flow .lead { margin: 0; padding: 0 var(--space-lg) var(--space-sm); font-size: var(--text-md); line-height: 1.55; max-width: 96ch; }
-.ymd-flow .stage { position: relative; line-height: 0; margin: var(--space-2xs) var(--space-md) 0; border: var(--rule-hair) solid var(--color-rule); }
+.ymd-flow .stage { position: relative; line-height: 0; margin: var(--space-2xs) var(--space-md) 0; border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-box); }
 .ymd-flow .stage img.art { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
 /* sorotan area: langsung pindah (posisi tidak dianimasikan), hanya muncul/hilang yang memudar */
 .ymd-flow .hl { position: absolute; pointer-events: none; border: 2px dashed var(--hl); background: transparent; box-shadow: 0 0 0 2px var(--color-paper); transition: opacity var(--dur-short) var(--ease-out); }
 .ymd-flow .hl[hidden] { display: block; opacity: 0; }
 .ymd-flow .dot, .ymd-flow .chip { font-family: var(--font-outlier); font-weight: 600; font-size: var(--text-xs); line-height: 1; border: 2px solid var(--dfg); background: var(--dbg); color: var(--dtx); cursor: pointer; padding: 0;
-  transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); font-variant-numeric: tabular-nums; }
+  transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); font-variant-numeric: tabular-nums; border-radius: var(--radius-chip); }
 .ymd-flow .dot { position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 50%; }
 .ymd-flow .dot:hover, .ymd-flow .dot:focus-visible { transform: translate(-50%, -50%) scale(1.15); }
-.ymd-flow .dot.on, .ymd-flow .chip.on { background: var(--son); color: var(--sfg); border-color: var(--dfg); }
+.ymd-flow .dot.on, .ymd-flow .chip.on { background: var(--son); color: var(--sfg); border-color: var(--dfg); border-radius: var(--radius-chip); }
 .ymd-flow .dot.on::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--hl); }
 .ymd-flow button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .ymd-flow .chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); padding: var(--space-sm) var(--space-lg) var(--space-2xs); line-height: 1.2; }
@@ -21,25 +21,25 @@
 .ymd-flow .grp b { font-size: var(--text-sm); font-weight: 600; margin-right: var(--space-3xs); }
 .ymd-flow .chip { width: 32px; height: 32px; border-radius: 50%; }
 .ymd-flow .chip:hover { transform: scale(1.08); }
-.ymd-flow .tour, .ymd-flow .nav { font-family: var(--font-body); font-weight: 500; font-size: var(--text-sm); border: var(--rule-hair) solid var(--color-rule); background: transparent; color: var(--color-ink); cursor: pointer; padding: 0 var(--space-md); min-height: var(--ctl-s); transition: background-color var(--dur-micro) var(--ease-out); }
+.ymd-flow .tour, .ymd-flow .nav { font-family: var(--font-body); font-weight: 500; font-size: var(--text-sm); border: var(--rule-hair) solid var(--color-rule); background: transparent; color: var(--color-ink); cursor: pointer; padding: 0 var(--space-md); min-height: var(--ctl-s); transition: background-color var(--dur-micro) var(--ease-out); border-radius: var(--radius-box); }
 .ymd-flow .tour { background: var(--color-ink); color: var(--color-accent-ink); border-color: var(--color-ink); }
 .ymd-flow .tour:hover { background: var(--color-ink-2); }
 .ymd-flow .nav:hover:not(:disabled) { background: var(--color-hover); }
 .ymd-flow .nav:disabled { opacity: 0.55; cursor: not-allowed; }
 /* panel tahap: bidang berbingkai dengan garis atas tebal */
-.ymd-flow .panel { margin: var(--space-sm) var(--space-md) var(--space-2xs); padding: var(--space-md) var(--space-lg); background: var(--color-paper); color: var(--color-ink); border: var(--rule-hair) solid var(--color-rule); border-top: var(--rule-heavy) solid var(--color-ink); line-height: 1.5; scroll-margin-top: calc(var(--hh, 60px) + var(--space-sm)); }
+.ymd-flow .panel { margin: var(--space-sm) var(--space-md) var(--space-2xs); padding: var(--space-md) var(--space-lg); background: var(--color-paper); color: var(--color-ink); border: var(--rule-hair) solid var(--color-rule); border-top: var(--rule-heavy) solid var(--color-rule-strong); line-height: 1.5; scroll-margin-top: calc(var(--hh, 60px) + var(--space-sm)); border-radius: var(--radius-box); }
 .ymd-flow .panel[hidden] { display: none; }
 .ymd-flow .ph { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-xs) var(--space-sm); padding-bottom: var(--space-xs); border-bottom: var(--rule-hair) solid var(--color-rule-2); }
 .ymd-flow .num { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--color-ink); background: var(--color-paper); color: var(--color-ink); font-family: var(--font-outlier); font-weight: 600; font-size: var(--text-md); font-variant-numeric: tabular-nums; }
 .ymd-flow .tt { flex: 1 1 220px; min-width: 0; }
 .ymd-flow .tt h3 { margin: 0; padding: 0; font-size: var(--text-xl); line-height: 1.2; color: var(--color-ink); }
 .ymd-flow .tt .al { font-size: var(--text-sm); color: var(--color-muted); }
-.ymd-flow .x { width: 44px; height: 44px; border: var(--rule-hair) solid var(--color-rule); background: transparent; color: var(--color-ink); cursor: pointer; font-size: var(--text-md); line-height: 1; padding: 0; }
+.ymd-flow .x { width: 44px; height: 44px; border: var(--rule-hair) solid var(--color-rule); background: transparent; color: var(--color-ink); cursor: pointer; font-size: var(--text-md); line-height: 1; padding: 0; border-radius: var(--radius-ctl); }
 .ymd-flow .x:hover { background: var(--color-hover); }
 .ymd-flow .gist { margin: var(--space-sm) 0 var(--space-2xs); font-size: var(--text-md); font-weight: 600; max-width: 90ch; }
 .ymd-flow .cols { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: var(--space-lg); margin-top: var(--space-sm); align-items: start; }
 .ymd-flow figure { margin: 0; }
-.ymd-flow figure img { display: block; width: 100%; height: auto; background: var(--color-paper); border: var(--rule-hair) solid var(--color-rule); }
+.ymd-flow figure img { display: block; width: 100%; height: auto; background: var(--color-paper); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-sm); }
 .ymd-flow figcaption { font-size: var(--text-xs); color: var(--color-muted); margin: var(--space-2xs) 0 var(--space-xs); }
 .ymd-flow h4 { margin: var(--space-md) 0 var(--space-2xs); padding: 0 0 var(--space-3xs); font-size: var(--text-md); color: var(--color-ink); border-bottom: var(--rule-hair) solid var(--color-rule-2); }
 .ymd-flow h4:first-child { margin-top: 0; }
@@ -51,26 +51,26 @@
 .ymd-flow ol.steps li::before { content: counter(st); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; border: var(--rule-hair) solid var(--color-ink); color: var(--color-ink); display: grid; place-items: center; font-family: var(--font-outlier); font-weight: 600; font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
 .ymd-flow ul.parts { list-style: none; padding-left: 0; margin: 0; }
 .ymd-flow ul.parts li { display: flex; gap: var(--space-xs); align-items: flex-start; font-size: var(--text-sm); }
-.ymd-flow ul.parts .lt { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border: var(--rule-hair) solid var(--color-ink); color: var(--color-ink); font-family: var(--font-outlier); font-weight: 600; font-size: var(--text-xs); margin-top: 1px; font-variant-numeric: tabular-nums; }
+.ymd-flow ul.parts .lt { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border: var(--rule-hair) solid var(--color-ink); color: var(--color-ink); font-family: var(--font-outlier); font-weight: 600; font-size: var(--text-xs); margin-top: 1px; font-variant-numeric: tabular-nums; border-radius: var(--radius-box); }
 .ymd-flow .io { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2xs) var(--space-sm); margin-top: var(--space-2xs); font-size: var(--text-sm); }
 .ymd-flow .io dt { font-weight: 600; }
 .ymd-flow .io dd { margin: 0; }
 .ymd-flow .more { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-2xs) var(--space-lg); margin-top: var(--space-2xs); }
-.ymd-flow .note { margin-top: var(--space-sm); font-size: var(--text-sm); padding: var(--space-xs) var(--space-sm); background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule-2); }
+.ymd-flow .note { margin-top: var(--space-sm); font-size: var(--text-sm); padding: var(--space-xs) var(--space-sm); background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-box); }
 .ymd-flow .calc { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-sm); }
-.ymd-flow .calc button { font-family: var(--font-body); font-weight: 500; font-size: var(--text-sm); border: var(--rule-hair) solid var(--color-ink); background: var(--color-ink); color: var(--color-accent-ink); cursor: pointer; padding: 0 var(--space-md); min-height: var(--ctl-s); }
+.ymd-flow .calc button { font-family: var(--font-body); font-weight: 500; font-size: var(--text-sm); border: var(--rule-hair) solid var(--color-ink); background: var(--color-ink); color: var(--color-accent-ink); cursor: pointer; padding: 0 var(--space-md); min-height: var(--ctl-s); border-radius: var(--radius-ctl); }
 .ymd-flow .calc button:hover { background: var(--color-ink-2); }
 /* diagram proses (PFD/P&ID): seksi dibatasi garis, bukan kartu di dalam kartu */
 .ymd-flow .diag { margin: var(--space-2xs) 0 var(--space-md); padding: var(--space-md) var(--space-lg) var(--space-sm); border-top: var(--rule-hair) solid var(--color-rule); border-bottom: var(--rule-hair) solid var(--color-rule); line-height: 1.5; text-align: left; }
 .ymd-flow .diag h3 { margin: 0 0 var(--space-2xs); padding: 0; font-size: var(--text-lg); color: var(--color-ink); }
 .ymd-flow .diag .dintro { margin: 0 0 var(--space-sm); font-size: var(--text-sm); max-width: 96ch; }
-.ymd-flow .dtabs { display: flex; flex-wrap: wrap; gap: 0; margin-bottom: var(--space-sm); border: var(--rule-hair) solid var(--color-rule); width: fit-content; max-width: 100%; }
-.ymd-flow .dtab { font-family: var(--font-body); font-weight: 500; font-size: var(--text-sm); border: 0; border-right: var(--rule-hair) solid var(--color-rule-2); background: transparent; color: var(--color-ink); cursor: pointer; padding: 0 var(--space-md); min-height: var(--ctl-s); }
+.ymd-flow .dtabs { display: flex; flex-wrap: wrap; gap: 0; margin-bottom: var(--space-sm); border: var(--rule-hair) solid var(--color-rule); width: fit-content; max-width: 100%; border-radius: var(--radius-ctl); overflow: clip; }
+.ymd-flow .dtab { font-family: var(--font-body); font-weight: 500; font-size: var(--text-sm); border: 0; border-right: var(--rule-hair) solid var(--color-rule-2); background: transparent; color: var(--color-ink); cursor: pointer; padding: 0 var(--space-md); min-height: var(--ctl-s); border-radius: 0; }
 .ymd-flow .dtab:last-child { border-right: 0; }
 .ymd-flow .dtab:hover:not(.on) { background: var(--color-hover); }
 .ymd-flow .dtab.on { background: var(--color-ink); color: var(--color-accent-ink); }
 .ymd-flow .diag figure { margin: 0; }
-.ymd-flow .diag figure img { display: block; width: 100%; height: auto; border: var(--rule-hair) solid var(--color-rule); }
+.ymd-flow .diag figure img { display: block; width: 100%; height: auto; border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-sm); }
 .ymd-flow .diag .blurb { margin: var(--space-xs) 0 var(--space-2xs); font-size: var(--text-sm); }
 .ymd-flow .diag details { margin-top: 0; border-bottom: var(--rule-hair) solid var(--color-rule-2); padding: 0; }
 .ymd-flow .diag details:first-of-type { border-top: var(--rule-hair) solid var(--color-rule-2); margin-top: var(--space-xs); }
@@ -78,7 +78,7 @@
 .ymd-flow .diag summary:hover { background: var(--color-hover); }
 .ymd-flow .diag table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); margin: var(--space-2xs) 0 var(--space-xs); }
 .ymd-flow .diag th, .ymd-flow .diag td { text-align: left; padding: var(--space-2xs) var(--space-xs); border-bottom: var(--rule-hair) solid var(--color-rule-2); vertical-align: top; }
-.ymd-flow .diag th { font-size: var(--text-xs); font-weight: 600; border-bottom: var(--rule-heavy) solid var(--color-ink); }
+.ymd-flow .diag th { font-size: var(--text-xs); font-weight: 600; border-bottom: var(--rule-heavy) solid var(--color-rule-strong); }
 .ymd-flow .diag td.tg { font-family: var(--font-outlier); font-weight: 500; white-space: nowrap }
 .ymd-flow .diag .go { font-family: var(--font-outlier); font-weight: 600; font-size: var(--text-xs); width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--color-ink); background: var(--color-paper); color: var(--color-ink); cursor: pointer; margin-right: var(--space-2xs); padding: 0; font-variant-numeric: tabular-nums; }
 .ymd-flow .diag .go:hover { background: var(--color-ink); color: var(--color-accent-ink); }
@@ -94,20 +94,20 @@
   .ymd-flow .panel { margin: var(--space-xs) var(--space-xs) var(--space-2xs); padding: var(--space-sm); } .ymd-flow .io { grid-template-columns: 1fr; }
 }
 @media (max-width: 35rem) { .ymd-flow .dot { width: 18px; height: 18px; border-width: 1.5px; } .ymd-flow .dot.on::after { inset: -5px; } .ymd-flow .grp b { flex: 1 1 100%; } .ymd-flow .stage { margin: var(--space-2xs) var(--space-xs) 0; } }
-@media (pointer: coarse) { .ymd-flow .dot::before { content: ""; position: absolute; inset: -9px; } .ymd-flow .chip { width: 44px; height: 44px; } .ymd-flow .tour, .ymd-flow .nav, .ymd-flow .calc button, .ymd-flow .dtab { min-height: 44px; } }
+@media (pointer: coarse) { .ymd-flow .dot::before { content: ""; position: absolute; inset: -9px; } .ymd-flow .chip { width: 44px; height: 44px; border-radius: var(--radius-chip); } .ymd-flow .tour, .ymd-flow .nav, .ymd-flow .calc button, .ymd-flow .dtab { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .ymd-flow .hl, .ymd-flow .panel, .ymd-flow .dot, .ymd-flow .chip { animation: none !important; transition: none !important; } }
 
 /* narasi suara (js/voice.js): bar pemutar & sorotan kalimat yang sedang dibacakan */
-.ymd-flow .vbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); margin: var(--space-sm) 0 var(--space-2xs); padding: var(--space-xs) var(--space-sm); background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule); }
+.ymd-flow .vbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); margin: var(--space-sm) 0 var(--space-2xs); padding: var(--space-xs) var(--space-sm); background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-box); }
 .ymd-flow .vbar.live { border-color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-ink); }
 .ymd-flow .vhead { display: flex; align-items: center; gap: var(--space-xs); margin-right: auto; color: var(--color-ink); }
 .ymd-flow .vhead .ico { width: 22px; height: 22px; color: var(--color-ink); }
 .ymd-flow .vhead b { font-size: var(--text-sm); } .ymd-flow .vhead small { font-size: var(--text-xs); color: var(--color-muted); }
 .ymd-flow .vplay, .ymd-flow .vstop { display: inline-flex; align-items: center; gap: var(--space-2xs); min-height: var(--ctl); padding: 0 var(--space-md); font-family: var(--font-body); font-weight: 600; font-size: var(--text-sm); cursor: pointer; }
-.ymd-flow .vplay { border: var(--rule-hair) solid var(--color-ink); color: var(--color-accent-ink); background: var(--color-ink); }
+.ymd-flow .vplay { border: var(--rule-hair) solid var(--color-ink); color: var(--color-accent-ink); background: var(--color-ink); border-radius: var(--radius-ctl); }
 .ymd-flow .vplay:hover { background: var(--color-ink-2); }
 .ymd-flow .vplay.on { background: var(--color-paper); color: var(--color-ink); }
-.ymd-flow .vstop { border: var(--rule-hair) solid var(--color-rule); background: transparent; color: var(--color-ink); }
+.ymd-flow .vstop { border: var(--rule-hair) solid var(--color-rule); background: transparent; color: var(--color-ink); border-radius: var(--radius-ctl); }
 .ymd-flow .vstop:hover { background: var(--color-hover); }
 .ymd-flow .vplay .ico, .ymd-flow .vstop .ico { width: 18px; height: 18px; }
 .ymd-flow .vplay .ico path { fill: currentColor; }
@@ -118,7 +118,7 @@
 @keyframes veq { 0%, 100% { transform: scaleY(0.22); } 50% { transform: scaleY(1); } }
 .ymd-flow .vauto { display: inline-flex; align-items: center; gap: var(--space-2xs); font-size: var(--text-sm); color: var(--color-ink); min-height: 44px; }
 .ymd-flow .vauto input { width: 20px; height: 20px; accent-color: var(--color-ink); }
-.ymd-flow .vrate, .ymd-flow .vname { min-height: 40px; border: var(--rule-hair) solid var(--color-rule); background: var(--color-paper); color: var(--color-ink); font-size: var(--text-sm); padding: 0 var(--space-xs); max-width: 240px; }
+.ymd-flow .vrate, .ymd-flow .vname { min-height: 40px; border: var(--rule-hair) solid var(--color-rule); background: var(--color-paper); color: var(--color-ink); font-size: var(--text-sm); padding: 0 var(--space-xs); max-width: 240px; border-radius: var(--radius-ctl); }
 .ymd-flow .vnote { font-size: var(--text-sm); color: var(--color-muted); }
 .ymd-flow .say { background: var(--color-select); box-shadow: 0 0 0 2px var(--color-select); transition: background-color var(--dur-short) var(--ease-out); }
 .ymd-flow .gist.say { box-shadow: 0 0 0 3px var(--color-select); }
