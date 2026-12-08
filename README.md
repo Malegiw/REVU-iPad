@@ -58,8 +58,9 @@ Seluruh app memakai satu bahasa visual yang tenang seperti lembar hitungan (rinc
 - **Dua lembar**: terang = kertas gading hangat dengan tinta grafit, gelap = arang hangat dengan tinta gading (tanpa nuansa biru). Semua warna, huruf, jarak, sudut, dan tebal garis lewat token di `css/tokens.css`; tidak ada warna lepas di luar blok token.
 - **Huruf** (disimpan di app, `assets/fonts/`, lisensi OFL): *Instrument Serif* untuk judul halaman dan bagian, *Instrument Sans* untuk teks, kontrol, dan angka hasil hitungan (angka tabular, jadi kolom tetap rata). *Inter* hanya dipakai sebagai cadangan untuk huruf Yunani (φ, γ, σ) dan pangkat.
 - **Garis tipis, sudut lembut**: garis 1 px berwarna lembut, sudut membulat bertingkat (bidang 14 px, kontrol 10 px, label 6 px, chip bulat penuh), tanpa bayangan atau gradasi; isian grafit menandai yang aktif/utama. Warna status hanya tiga: OK, tidak OK, peringatan.
+- **Logo & ikon**: tulisan *YMD-CAL* bergaya huruf 3D dengan gradien logam hangat (perunggu, emas, sampanye, rose gold) yang mengalir pelan; di beranda hurufnya juga bergoyang lembut secara 3D (berhenti bila *Kurangi gerakan* aktif). Ikon app bergaya *liquid glass*: tetesan minyak kaca amber di atas pile cap kaca dan tiang yang tertanam di lapisan tanah buram, di atas latar arang dengan cahaya giok dan tembaga.
 - **Tanda khas**: blok judul (title block) di kepala tiap halaman dan pengisi angka bergaya garis ukur (dimension string).
-- Gerak hanya `transform`/`opacity` dan berhenti bila *Kurangi gerakan* aktif di iPad.
+- Gerak hanya `transform`/`opacity` (kecuali aliran gradien pada tulisan YMD-CAL) dan berhenti bila *Kurangi gerakan* aktif di iPad.
 
 ## Keamanan
 

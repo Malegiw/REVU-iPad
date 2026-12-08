@@ -30,7 +30,7 @@ A calm calculation sheet from the engineer's own document set: hairline boxes wi
 Fonts are self-hosted woff2 in `assets/fonts/` (SIL OFL) so the app stays offline: Instrument Serif (latin, latin-ext), Instrument Sans variable (latin, latin-ext) and Inter variable (latin, greek) kept only as a fallback for the glyphs Instrument Sans lacks: φ γ σ in formulas, superscripts, arrows.
 
 ## Type
-- Instrument Serif 400 for h1/h2 and the wordmark, sentence case, tracking -0.012em, line-height 1.05; page titles 2.281rem, section titles 1.602rem, the home title 3.247rem. Never on labels, buttons, card titles or data.
+- Instrument Serif 400 for h1/h2, sentence case, tracking -0.012em, line-height 1.05; page titles 2.281rem, section titles 1.602rem. Never on labels, buttons, card titles or data.
 - Instrument Sans 600 for h3 and card titles; Instrument Sans 400 body, 500 labels and controls, 600 row titles, no extra tracking. It shares its family with the Instrument Serif headings, so the pairing reads as one voice. Type scale ratio 1.125, fixed rem.
 - Measurements, UR values and drawing numbers use Instrument Sans 500 with `font-variant-numeric: tabular-nums` so columns align without a monospace face; codes and standard names (ASCE 7-22, ACI 318-19) stay proportional.
 - Labels, table heads and captions: body face a step smaller, sentence case, never tracked capitals.
@@ -40,6 +40,10 @@ Fonts are self-hosted woff2 in `assets/fonts/` (SIL OFL) so the app stays offlin
 - One radius per nesting level: boxes 14px, controls and segmented groups 10px (their cells square, clipped by the group), tags and icon tiles 6px, chips and status pills fully round. Cell grids (title block cells, metrics, checks) stay square inside their box.
 - Depth is a one-step darker ground (`paper-2` for fields and toolbars, `paper-3` for table heads and bands).
 - The drawing grid (24px minor / 120px major) only under a drawing or sketch; drawings share the paper colour.
+
+## Wordmark and icon
+- **Wordmark** `YMD-CAL` (`.wm`, top bar and the home title): Instrument Sans 700, tracking -0.035em, filled with one warm metal ramp (bronze, gold, champagne, rose gold; tokens `--wm-1..4`, hues within 40°) that drifts slowly across the letters (14 s, alternate). The 3D side is a stack of 1px `drop-shadow`s in darker bronze (`--wm-d1..4`) plus one soft shadow. The home title (`.wm-xl`, 4.1rem, 3.2rem on phones) also sways in perspective (±9° rotateY, 10 s). Reduced motion stops both; forced colours and print fall back to solid ink. This is the one gradient and the one shadow in the app, by request; nothing else copies it.
+- **Icon** (`icons/logo.svg`, master 1024): liquid-glass style. An amber glass oil drop rests on a frosted glass pile cap; three piles sink into a frosted soil layer. Background: warm charcoal with a jade glow top-left and a copper glow bottom-right. PNGs are rendered from the SVG: `icon-192/512` (rounded, transparent corners), `icon-maskable-512` (full bleed, glyph at 80% for the safe zone), `apple-touch-icon` (180, full bleed; iOS applies the mask).
 
 ## Signature
 The **title block**: every page head is a hairline block of cells (label top-left, value below), like the title block of a drawing sheet: project, document, codes, units, status and the governing UR. Sequences (the project flow) run along a dimension string with a tick per step.
@@ -51,7 +55,7 @@ The **title block**: every page head is a hairline block of cells (label top-lef
 - Touch targets ≥ 44px; disabled = opacity 0.55 + not-allowed cursor + the native attribute.
 
 ## Motion
-Static, drafted. Only state changes move (120–220 ms, ease-out); engineering animations inside drawings stay because they explain behaviour, and stop under reduced motion. No reveals, no hover lifts, no springs.
+Static, drafted, except the wordmark (see above). Only state changes move (120–220 ms, ease-out); engineering animations inside drawings stay because they explain behaviour, and stop under reduced motion. No reveals, no hover lifts, no springs.
 
 ## Do-nots
-Never a filled card, a card in a card, a radius outside the four steps (or the same radius on a box and the cell inside it), a shadow, a gradient, a blue cast on the paper, an emoji as icon, an eyebrow label, gradient text, or an invented figure.
+Never a filled card, a card in a card, a radius outside the four steps (or the same radius on a box and the cell inside it), a shadow, a gradient, a blue cast on the paper, an emoji as icon, an eyebrow label, gradient text (the wordmark is the single exception), or an invented figure.

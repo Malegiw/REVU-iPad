@@ -4,6 +4,7 @@
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S (signature) — the title block and dimension-string steps carry it; serif heads and warm ink add the voice */
 /* Hallmark · answered F4 · graphite fill marks the one primary action and the selected cell of a segment; both are the same sheet rule, not competing buttons */
 /* Hallmark · answered F7 · one hairline box per role; roles differ by radius step (box 14 / control 10 / tag 6 / chip pill) and by graphite fill, never by shadow */
+/* Hallmark · waive 2b · one warm metal ramp from four tokens, hues within 40 degrees · the user asked for the YMD-CAL wordmark in 3D with a moving elegant gradient; all other text stays solid ink */
 @import url("./tokens.css");
 @import url("./fonts.css");
 @import url("./base.css");
@@ -23,10 +24,22 @@ h3 { margin: var(--space-lg) 0 var(--space-xs); }
   background: var(--color-paper); color: var(--color-ink); border-bottom: var(--rule-hair) solid var(--color-rule); flex-wrap: wrap; min-height: 60px; }
 .brand { display: flex; align-items: center; gap: var(--space-sm); color: var(--color-ink); text-decoration: none; min-height: 44px; }
 .logo { width: 36px; height: 36px; flex: 0 0 36px; display: block; }
-.logo svg { width: 100%; height: 100%; display: block; }
+.logo img { width: 100%; height: 100%; display: block; }
 .bt { display: flex; flex-direction: column; line-height: 1.15; font-family: var(--font-display); font-size: var(--text-lg); }
-.bt b { font-family: var(--font-display); font-weight: 400; font-size: var(--text-2xl); letter-spacing: -0.005em; line-height: 1; }
-.bt b i { font-style: normal; }
+.bt b { font-size: var(--text-2xl); }
+/* Wordmark YMD-CAL: huruf 3D bergradien logam yang mengalir pelan (permintaan pengguna). Sisi 3D = tumpukan drop-shadow 1 px. */
+.wm { display: inline-block; font-family: var(--font-body); font-weight: 700; letter-spacing: -0.035em; line-height: 1; padding: 0 0.08em 0.06em 0;
+  background-image: linear-gradient(105deg, var(--wm-1) 0%, var(--wm-2) 16%, var(--wm-3) 26%, var(--wm-2) 34%, var(--wm-4) 50%, var(--wm-1) 66%, var(--wm-2) 82%, var(--wm-3) 90%, var(--wm-1) 100%); background-size: 220% 100%; background-position: 0% 50%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 var(--wm-d1)) drop-shadow(0 1px 0 var(--wm-d3)) drop-shadow(0 3px 4px var(--wm-shadow));
+  animation: wm-flow 14s ease-in-out infinite alternate; }
+.wm-xl { letter-spacing: -0.045em; transform-origin: 30% 60%; transform: perspective(900px) rotateX(8deg) rotateY(-6deg);
+  filter: drop-shadow(0 1px 0 var(--wm-d1)) drop-shadow(0 1px 0 var(--wm-d2)) drop-shadow(0 1px 0 var(--wm-d3)) drop-shadow(0 1px 0 var(--wm-d4)) drop-shadow(0 9px 10px var(--wm-shadow));
+  animation: wm-flow 14s ease-in-out infinite alternate, wm-tilt 10s ease-in-out infinite; }
+@keyframes wm-flow { to { background-position: 100% 50%; } }
+@keyframes wm-tilt { 0%, 100% { transform: perspective(900px) rotateX(10deg) rotateY(-9deg); } 50% { transform: perspective(900px) rotateX(5deg) rotateY(9deg); } }
+@media (prefers-reduced-motion: reduce) { .wm, .wm-xl { animation: none; } }
+@media (forced-colors: active) { .wm { background: none; color: CanvasText; -webkit-text-fill-color: CanvasText; filter: none; } }
 .bt small { font-family: var(--font-body); color: var(--color-muted); font-size: var(--text-xs); }
 .nav { display: flex; gap: var(--space-2xs); flex: 1; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; align-self: stretch; }
 .nav::-webkit-scrollbar { display: none; }
@@ -122,6 +135,7 @@ div.note, p.note { background: var(--color-paper-2); border: var(--rule-hair) so
 @media (max-width: 44rem) { .top { gap: 0 var(--space-xs); } .nav { order: 3; flex-basis: 100%; margin: 0 calc(var(--space-xs) * -1); } }
 @media print {
   .top, .tabs, .btns, .toast, .ghost { display: none !important; }
+  .wm { background: none; color: var(--color-ink); -webkit-text-fill-color: currentColor; filter: none; animation: none; transform: none; }
   body { background: var(--color-paper); color: var(--color-ink); }
   :root { --color-paper: oklch(99.4% 0.002 85); --color-paper-2: oklch(96% 0.004 80); --color-ink: oklch(18% 0.01 60); --color-rule: oklch(55% 0.01 70); --color-rule-2: oklch(82% 0.006 75); --color-rule-strong: oklch(40% 0.01 65); }
 }
