@@ -371,7 +371,7 @@ table.dz-cmb td.dz-gv { font-family: var(--font-outlier); font-weight: 500; whit
 
 /* ---------------------------------------------------------------- editor gedung: grid (gelembung as seperti di gambar), jadwal elemen, peralatan, bukaan */
 .gd-ed { display: grid; gap: var(--space-sm); margin: var(--space-xs) 0 var(--space-sm); }
-.gd-ax { padding: var(--space-sm); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-chip); }
+.gd-ax { padding: var(--space-sm); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-box); }
 .gd-axh { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-3xs) var(--space-sm); margin-bottom: var(--space-xs); }
 .gd-axh b { font-size: var(--text-sm); font-weight: 600; }
 .gd-sum { font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-muted) }
@@ -390,7 +390,7 @@ table.dz-cmb td.dz-gv { font-family: var(--font-outlier); font-weight: 500; whit
 .gd-chip { min-height: var(--ctl-s); padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-rule); background: transparent; color: var(--color-ink); font-family: var(--font-outlier); font-size: var(--text-xs); font-weight: 500; border-radius: var(--radius-chip); }
 .gd-chip:hover:not(.on) { background: var(--color-hover); border-radius: var(--radius-chip); }
 .gd-chip.on { background: var(--color-ink); color: var(--color-accent-ink); border-color: var(--color-ink); border-radius: var(--radius-chip); }
-.gd-mark { display: inline-grid; place-items: center; min-width: 40px; height: 30px; padding: 0 var(--space-2xs); font-family: var(--font-outlier); font-size: var(--text-xs); font-weight: 500; color: var(--color-ink); border: var(--rule-hair) solid var(--color-ink); background: var(--color-paper); font-variant-numeric: tabular-nums; border-radius: var(--radius-chip); }
+.gd-mark { display: inline-grid; place-items: center; min-width: 40px; height: 30px; padding: 0 var(--space-2xs); font-family: var(--font-outlier); font-size: var(--text-xs); font-weight: 500; color: var(--color-ink); border: var(--rule-hair) solid var(--color-ink); background: var(--color-paper); font-variant-numeric: tabular-nums; border-radius: var(--radius-sm); }
 .gd-mark.k { background: var(--color-ink); color: var(--color-accent-ink); }
 .gd-mark.b { border-width: var(--rule-heavy); }
 .gd-mark.r, .gd-mark.t { border-style: dashed; }

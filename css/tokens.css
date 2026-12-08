@@ -10,11 +10,11 @@
   --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
   --container: 1180px; --gutter: 24px; --gap-columns: 16px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
-  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif; --font-body: "Inter", -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --font-outlier: "Inter", -apple-system, "Helvetica Neue", Arial, sans-serif;      /* angka hasil: Inter dengan angka tabular (seperti --font-num bencho.dev) */
+  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif; --font-body: "Instrument Sans", "Inter", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-outlier: "Instrument Sans", "Inter", -apple-system, "Helvetica Neue", Arial, sans-serif;      /* angka hasil: Instrument Sans dengan angka tabular */
   --radius-box: 14px; --radius-ctl: 10px; --radius-sm: 6px; --radius-chip: 999px; --radius-card: var(--radius-box); --radius-pill: var(--radius-chip);
   --rule-hair: 1px; --rule-heavy: 1px; --shadow-card: none;
-  --tracking-display: -0.012em; --tracking-body: -0.006em; --display-weight: 400; --sheet-inset: 20px; --tick: 14px;
+  --tracking-display: -0.012em; --tracking-body: 0em; --display-weight: 400; --sheet-inset: 20px; --tick: 14px;
   --ctl: 44px; --ctl-s: 36px;
 
   /* stone: gading hangat + grafit */

@@ -1,5 +1,5 @@
 // Semula dibuat oleh ipad_build.py; daftar berkas & VERSION diperbarui untuk YMD-CAL (lihat README). Menyimpan semua berkas supaya app jalan tanpa internet; versi baru menunggu sampai pengguna menekan Muat ulang.
-const VERSION = "94e0f7073c"
+const VERSION = "7c4ccf6a00"
 const CACHE = "ymd-ipad-" + VERSION
 const FILES = [
  "./",
@@ -51,10 +51,11 @@ const FILES = [
  "assets/flowd_9_cloud_en.svg",
  "assets/flowd_9_dark.svg",
  "assets/flowd_9_dark_en.svg",
+ "assets/fonts/instrument-sans-latin-ext-wght-normal.woff2",
+ "assets/fonts/instrument-sans-latin-wght-normal.woff2",
  "assets/fonts/instrument-serif-latin-400-normal.woff2",
  "assets/fonts/instrument-serif-latin-ext-400-normal.woff2",
  "assets/fonts/inter-greek-wght-normal.woff2",
- "assets/fonts/inter-latin-ext-wght-normal.woff2",
  "assets/fonts/inter-latin-wght-normal.woff2",
  "assets/hero_cloud.svg",
  "assets/hero_cloud_en.svg",
