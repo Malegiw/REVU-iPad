@@ -51,13 +51,13 @@ Alur ini tampil sebagai langkah 1–4 di atas setiap tab dan di Beranda.
 
 Dua bahasa (Indonesia dan Inggris), tema terang, gelap, atau otomatis. Ikon antarmuka berupa SVG garis yang seragam (`js/icons.js`).
 
-## Tampilan: lembar gambar kerja
+## Tampilan: Stone & Ink
 
-Seluruh app memakai satu bahasa visual seperti lembar gambar kerja / lembar hitungan (rincian di `DESIGN.md`, konteks produk di `PRODUCT.md`):
+Seluruh app memakai satu bahasa visual yang tenang seperti lembar hitungan (rincian di `DESIGN.md`, konteks produk di `PRODUCT.md`):
 
-- **Dua lembar**: terang = *whiteprint* (kertas biru-abu pucat, tinta biru tua), gelap = *cyanotype* (biru tua, garis terang). Semua warna, huruf, jarak, dan tebal garis lewat token di `css/tokens.css`; tidak ada warna lepas di luar blok token.
-- **Huruf** (disimpan di app, `assets/fonts/`, font variabel, lisensi OFL), mengikuti pustaka acuan bencho.dev dan Arc: *Plus Jakarta Sans* untuk judul, *Inter* untuk teks, kontrol, dan angka hasil hitungan (angka tabular, jadi kolom tetap rata).
-- **Garis, bukan bayangan**: tanpa sudut membulat, bayangan, atau gradasi. Garis tipis 1 px memisahkan sel, garis tebal 2 px membingkai bagian; isian tinta penuh menandai yang aktif/utama. Warna status hanya tiga: OK, tidak OK, peringatan.
+- **Dua lembar**: terang = kertas gading hangat dengan tinta grafit, gelap = arang hangat dengan tinta gading (tanpa nuansa biru). Semua warna, huruf, jarak, sudut, dan tebal garis lewat token di `css/tokens.css`; tidak ada warna lepas di luar blok token.
+- **Huruf** (disimpan di app, `assets/fonts/`, lisensi OFL): *Instrument Serif* untuk judul halaman dan bagian, *Inter* untuk teks, kontrol, dan angka hasil hitungan (angka tabular, jadi kolom tetap rata).
+- **Garis tipis, sudut lembut**: garis 1 px berwarna lembut, sudut membulat bertingkat (bidang 14 px, kontrol 10 px, label 6 px, chip bulat penuh), tanpa bayangan atau gradasi; isian grafit menandai yang aktif/utama. Warna status hanya tiga: OK, tidak OK, peringatan.
 - **Tanda khas**: blok judul (title block) di kepala tiap halaman dan pengisi angka bergaya garis ukur (dimension string).
 - Gerak hanya `transform`/`opacity` dan berhenti bila *Kurangi gerakan* aktif di iPad.
 
