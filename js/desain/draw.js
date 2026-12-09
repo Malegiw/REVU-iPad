@@ -7,9 +7,14 @@ export function palette(mode) {
   const dark = mode !== "print" && document.documentElement.dataset.theme === "dark"
   // dark: true di palet gelap (dipakai pemanggil untuk memilih warna kontras). Latar layar terang mengikuti kertas lembar
   // (tokens.css --color-paper); latar cetak/PDF tetap seperti sebelumnya.
-  return dark
+  const P = dark
     ? { dark: true, bg: "#161311", ink: "#EFECE8", mut: "#A29E98", line: "#3D3935", conc: "#5B6570", concD: "#8A939C", concL: "#46505A", steel: "#9BC7D6", clay: "#6E5440", sand: "#857245", fillS: "#6B6656", water: "#5FB0E8", liq: "#2C6AA3", liqT: "#4E8FCC", acc: "#E3A857", ok: "#4cc27a", bad: "#ff8a7a", wind: "#7CC7E8", arw: "#F59E5B", grid: "#22303D", reb: "#ff9b8a", fill: "#1A2633", machine: "#6F8FAF", machine2: "#4D6A86" }
     : { dark: false, bg: mode === "print" ? "#FAF9F7" : "#FAF9F6", ink: "#211C17", mut: "#68625C", line: "#D4D0CB", conc: "#CFC9BE", concD: "#8F887D", concL: "#E4DFD6", steel: "#3F5A75", clay: "#C9A586", sand: "#E9D9AE", fillS: "#D3CBB8", water: "#3D8FD1", liq: "#5E9BD3", liqT: "#87B6E2", acc: "#D18A2E", ok: "#1a7f37", bad: "#b42318", wind: "#2F7FA8", arw: "#C2410C", grid: "#E7E3DB", reb: "#B42318", fill: "#FFFFFF", machine: "#4A6078", machine2: "#27323F" }
+  // gaya Raven & Poppy: latar, tinta, dan garis mengikuti kertas tema (cetak/PDF tetap palet biasa)
+  if (mode !== "print" && document.documentElement.dataset.scheme === "poppy")
+    Object.assign(P, dark ? { bg: "#0B0707", ink: "#F2F7FB", mut: "#9EABB6", line: "#34393F", grid: "#1A1D22", fill: "#151011" }
+      : { bg: "#E4F0F9", ink: "#0E0707", mut: "#4D5A66", line: "#B4CADB", grid: "#D2E4F1" })
+  return P
 }
 const FONT = "Helvetica, Arial, sans-serif"
 export function root(W, H, P, label) {

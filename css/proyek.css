@@ -13,14 +13,14 @@
 .pj-tx b { font-size: var(--text-sm); font-weight: 600; line-height: 1.25; }
 .pj-tx small { font-size: var(--text-xs); color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pj-step.on::before { height: var(--rule-heavy); top: 9px; }
-.pj-step.on .pj-n { background: var(--color-ink); color: var(--color-accent-ink); }
+.pj-step.on .pj-n { background: var(--color-cta); color: var(--color-cta-ink); }
 .pj-step.done .pj-n { border-color: var(--color-ok); color: var(--color-ok); }
 @media (max-width: 54rem) { .pj-tx small { display: none; } }
 @media (max-width: 40rem) { .pj-steps { overflow-x: auto; grid-auto-columns: minmax(96px, 1fr); } .pj-tx b { font-size: var(--text-xs); } }
 
 .pj-hero { margin-top: 0; }
-.pj-next { display: flex; align-items: center; gap: var(--space-sm); margin: var(--space-md) 0 var(--space-2xs); padding: var(--space-sm) var(--space-md); text-decoration: none; color: var(--color-accent-ink); background: var(--color-ink); min-height: 56px; }
-.pj-next:hover { background: var(--color-ink-2); }
+.pj-next { display: flex; align-items: center; gap: var(--space-sm); margin: var(--space-md) 0 var(--space-2xs); padding: var(--space-sm) var(--space-md); text-decoration: none; color: var(--color-cta-ink); background: var(--color-cta); min-height: 56px; }
+.pj-next:hover { background: var(--color-cta-2); }
 .pj-next span { font-weight: 600; } .pj-next small { opacity: 0.85; flex: 1; } .pj-next b { font-size: var(--text-lg); }
 
 /* tautan ke tab lain (di kartu proyek Desain) */
@@ -125,7 +125,7 @@
 /* tab Tanah: input per interval */
 .pj-soilbar { margin: var(--space-2xs) 0 var(--space-xs); }
 .pj-soilbar .dz-add { margin-top: 0; }
-.pj-soilbar .dz-add.on { background: var(--color-ink); color: var(--color-accent-ink); border-style: solid; border-color: var(--color-ink); }
+.pj-soilbar .dz-add.on { background: var(--color-accent); color: var(--color-accent-ink); border-style: solid; border-color: var(--color-accent); }
 .pj-soilbar .dz-add.warn { border-color: var(--color-warn); color: var(--color-warn); }
 .pj-soilinfo { margin-left: auto; font-size: var(--text-sm); }
 .pj-soilwrap { max-height: 62vh; overflow: auto; border: var(--rule-hair) solid var(--color-rule); padding: 0 var(--space-2xs); border-radius: var(--radius-box); }
@@ -137,7 +137,7 @@
 .pj-paste { width: 100%; min-height: 140px; font: 0.8125rem/1.45 var(--font-outlier); padding: var(--space-xs); border: var(--rule-hair) solid var(--color-rule); background: var(--color-paper); color: var(--color-ink); resize: vertical; font-variant-numeric: tabular-nums; border-radius: var(--radius-ctl); }
 .pj-pastemsg { display: flex; flex-direction: column; gap: var(--space-3xs); font-size: var(--text-sm); }
 .pj-pastemsg .bad { color: var(--color-bad); }
-.pj-apply { align-self: flex-start; min-height: var(--ctl); padding: 0 var(--space-md); border: 0; color: var(--color-accent-ink); font-weight: 500; background: var(--color-ink); }
+.pj-apply { align-self: flex-start; min-height: var(--ctl); padding: 0 var(--space-md); border: 0; color: var(--color-cta-ink); font-weight: 500; background: var(--color-cta); }
 .pj-apply:disabled { opacity: 0.55; cursor: not-allowed; }
 
 /* catatan status di tab Tanah */
