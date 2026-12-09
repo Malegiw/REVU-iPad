@@ -8,8 +8,8 @@
 .hm-cta { display: flex; gap: var(--space-xs); flex-wrap: wrap; margin-top: auto; padding-top: var(--space-sm); }
 .hm-btn { display: inline-flex; align-items: center; min-height: var(--ctl); padding: 0 var(--space-md); font-weight: 500; font-size: var(--text-sm); text-decoration: none; color: var(--color-ink); border: var(--rule-hair) solid var(--color-rule); background: transparent; border-radius: var(--radius-ctl); }
 .hm-btn:hover { background: var(--color-hover); }
-.hm-btn.pri { background: var(--color-ink); color: var(--color-accent-ink); border-color: var(--color-ink); }
-.hm-btn.pri:hover { background: var(--color-ink-2); }
+.hm-btn.pri { background: var(--color-cta); color: var(--color-cta-ink); border-color: var(--color-cta); }
+.hm-btn.pri:hover { background: var(--color-cta-2); }
 .hm-tb-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; align-content: stretch; }
 .hm-cell { padding: var(--space-xs) var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule-2); min-width: 0; }
 .hm-cell:nth-child(odd):not(.wide) { border-right: var(--rule-hair) solid var(--color-rule-2); }

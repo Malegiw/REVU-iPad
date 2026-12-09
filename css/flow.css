@@ -22,8 +22,8 @@
 .ymd-flow .chip { width: 32px; height: 32px; border-radius: 50%; }
 .ymd-flow .chip:hover { transform: scale(1.08); }
 .ymd-flow .tour, .ymd-flow .nav { font-family: var(--font-body); font-weight: 500; font-size: var(--text-sm); border: var(--rule-hair) solid var(--color-rule); background: transparent; color: var(--color-ink); cursor: pointer; padding: 0 var(--space-md); min-height: var(--ctl-s); transition: background-color var(--dur-micro) var(--ease-out); border-radius: var(--radius-box); }
-.ymd-flow .tour { background: var(--color-ink); color: var(--color-accent-ink); border-color: var(--color-ink); }
-.ymd-flow .tour:hover { background: var(--color-ink-2); }
+.ymd-flow .tour { background: var(--color-cta); color: var(--color-cta-ink); border-color: var(--color-cta); }
+.ymd-flow .tour:hover { background: var(--color-cta-2); }
 .ymd-flow .nav:hover:not(:disabled) { background: var(--color-hover); }
 .ymd-flow .nav:disabled { opacity: 0.55; cursor: not-allowed; }
 /* panel tahap: bidang berbingkai dengan garis atas tebal */
@@ -68,7 +68,7 @@
 .ymd-flow .dtab { font-family: var(--font-body); font-weight: 500; font-size: var(--text-sm); border: 0; border-right: var(--rule-hair) solid var(--color-rule-2); background: transparent; color: var(--color-ink); cursor: pointer; padding: 0 var(--space-md); min-height: var(--ctl-s); border-radius: 0; }
 .ymd-flow .dtab:last-child { border-right: 0; }
 .ymd-flow .dtab:hover:not(.on) { background: var(--color-hover); }
-.ymd-flow .dtab.on { background: var(--color-ink); color: var(--color-accent-ink); }
+.ymd-flow .dtab.on { background: var(--color-accent); color: var(--color-accent-ink); }
 .ymd-flow .diag figure { margin: 0; }
 .ymd-flow .diag figure img { display: block; width: 100%; height: auto; border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-sm); }
 .ymd-flow .diag .blurb { margin: var(--space-xs) 0 var(--space-2xs); font-size: var(--text-sm); }
@@ -81,7 +81,7 @@
 .ymd-flow .diag th { font-size: var(--text-xs); font-weight: 600; border-bottom: var(--rule-heavy) solid var(--color-rule-strong); }
 .ymd-flow .diag td.tg { font-family: var(--font-outlier); font-weight: 500; white-space: nowrap }
 .ymd-flow .diag .go { font-family: var(--font-outlier); font-weight: 600; font-size: var(--text-xs); width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--color-ink); background: var(--color-paper); color: var(--color-ink); cursor: pointer; margin-right: var(--space-2xs); padding: 0; font-variant-numeric: tabular-nums; }
-.ymd-flow .diag .go:hover { background: var(--color-ink); color: var(--color-accent-ink); }
+.ymd-flow .diag .go:hover { background: var(--color-accent); color: var(--color-accent-ink); }
 .ymd-flow .diag ul { margin: var(--space-2xs) 0 var(--space-3xs); padding-left: 1.2rem; }
 .ymd-flow .diag li { font-size: var(--text-sm); margin: 0 0 var(--space-2xs); }
 .ymd-flow .diag .dnote { margin: var(--space-2xs) 0 0; font-size: var(--text-xs); color: var(--color-muted); }
@@ -104,8 +104,8 @@
 .ymd-flow .vhead .ico { width: 22px; height: 22px; color: var(--color-ink); }
 .ymd-flow .vhead b { font-size: var(--text-sm); } .ymd-flow .vhead small { font-size: var(--text-xs); color: var(--color-muted); }
 .ymd-flow .vplay, .ymd-flow .vstop { display: inline-flex; align-items: center; gap: var(--space-2xs); min-height: var(--ctl); padding: 0 var(--space-md); font-family: var(--font-body); font-weight: 600; font-size: var(--text-sm); cursor: pointer; }
-.ymd-flow .vplay { border: var(--rule-hair) solid var(--color-ink); color: var(--color-accent-ink); background: var(--color-ink); border-radius: var(--radius-ctl); }
-.ymd-flow .vplay:hover { background: var(--color-ink-2); }
+.ymd-flow .vplay { border: var(--rule-hair) solid var(--color-cta); color: var(--color-cta-ink); background: var(--color-cta); border-radius: var(--radius-ctl); }
+.ymd-flow .vplay:hover { background: var(--color-cta-2); }
 .ymd-flow .vplay.on { background: var(--color-paper); color: var(--color-ink); }
 .ymd-flow .vstop { border: var(--rule-hair) solid var(--color-rule); background: transparent; color: var(--color-ink); border-radius: var(--radius-ctl); }
 .ymd-flow .vstop:hover { background: var(--color-hover); }

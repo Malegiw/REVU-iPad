@@ -1,4 +1,4 @@
-// Kerangka app: menu (hash), bahasa Indonesia/Inggris, tema terang/gelap/otomatis, pemasangan offline (service worker). Tiap alat dimuat saat dibuka.
+// Kerangka app: menu (hash), bahasa Indonesia/Inggris, tema terang/gelap/otomatis, gaya tampilan (Stone & Ink / Raven & Poppy), pemasangan offline (service worker). Tiap alat dimuat saat dibuka.
 import { glide } from "./fx.js"
 const $ = (s) => document.querySelector(s)
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e }
@@ -19,6 +19,7 @@ const SHELL = {
   offlineOk: { id: "Siap offline", en: "Offline ready" }, newVer: { id: "Versi baru siap.", en: "A new version is ready." }, reload: { id: "Muat ulang", en: "Reload" },
   load: { id: "Memuat…", en: "Loading…" }, fail: { id: "Gagal memuat. Periksa sambungan lalu coba lagi.", en: "Could not load. Check the connection and try again." },
   themeTip: { id: "Tema: otomatis / terang / gelap", en: "Theme: auto / light / dark" },
+  skinTip: { id: "Gaya tampilan: Stone & Ink / Raven & Poppy", en: "Style: Stone & Ink / Raven & Poppy" }, skinNow: { id: "Gaya tampilan: ", en: "Style: " },
   disc: { id: "Alat bantu desain & pembanding; angka bawaan hanya contoh umum. Ikuti Design Basis dan kode yang berlaku.", en: "Design aid & cross-check; default values are general examples. Follow the Design Basis and governing codes." },
 }
 // Tombol "kalkulator" di Alur Migas: arahkan ke modul Desain yang sesuai (indeks tahap pada data/flow_*.json)
@@ -35,12 +36,22 @@ const THEME_ICO = {
   dark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg>',
 }
 let theme = store.get("ymd.theme", "auto")                 // auto | light | dark
+// gaya tampilan (dua tema warna + huruf): stone = Stone & Ink, poppy = Raven & Poppy (Helvetica, raven / biru bedak / merah poppy)
+const SKIN_NAME = { stone: "Stone & Ink", poppy: "Raven & Poppy" }
+let skin = store.get("ymd.skin", "stone"); if (!SKIN_NAME[skin]) skin = "stone"
+const SKIN_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5" fill="currentColor"/></svg>'
+const PAPER = { stone: ["#FAF9F6", "#161311"], poppy: ["#E4F0F9", "#0B0707"] }      // warna bilah status = kertas tiap tema (terang, gelap)
 const dark = () => theme === "dark" || (theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches)
 function applyTheme() {
-  document.documentElement.dataset.theme = dark() ? "dark" : "light"
+  const de = document.documentElement
+  de.dataset.theme = dark() ? "dark" : "light"
+  if (skin === "stone") delete de.dataset.scheme; else de.dataset.scheme = skin
   const tb = $("#btnTheme"); tb.innerHTML = THEME_ICO[theme] || THEME_ICO.auto
   tb.title = S("themeTip"); tb.setAttribute("aria-label", S("themeTip") + " (" + theme + ")")
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = dark() ? "#161311" : "#FAF9F6" })
+  const sb = $("#btnSkin"); sb.innerHTML = SKIN_ICO
+  sb.title = S("skinTip"); sb.setAttribute("aria-label", S("skinTip") + " (" + SKIN_NAME[skin] + ")")
+  const logo = $(".logo img"); if (logo) logo.src = skin === "poppy" ? "icons/logo-poppy.svg" : "icons/logo.svg"
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = PAPER[skin][dark() ? 1 : 0] })
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (theme === "auto") { applyTheme(); route() } })
 
@@ -118,6 +129,7 @@ async function home(app, my) {
 // ---------------------------------------------------------------- tombol
 $("#btnLang").onclick = () => { lang = lang === "id" ? "en" : "id"; store.set("ymd.lang", lang); route() }
 $("#btnTheme").onclick = () => { theme = { auto: "light", light: "dark", dark: "auto" }[theme]; store.set("ymd.theme", theme); route() }
+$("#btnSkin").onclick = () => { skin = skin === "stone" ? "poppy" : "stone"; store.set("ymd.skin", skin); route(); toast(S("skinNow") + SKIN_NAME[skin]) }
 addEventListener("hashchange", route)
 const setHH = () => document.documentElement.style.setProperty("--hh", ($(".top") ? $(".top").offsetHeight : 64) + "px")
 if (self.ResizeObserver) new ResizeObserver(setHH).observe($(".top")); else addEventListener("resize", setHH)

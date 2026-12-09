@@ -23,6 +23,7 @@
   --color-rule: oklch(23% 0.012 60 / 0.15); --color-rule-2: oklch(23% 0.012 60 / 0.085); --color-rule-strong: oklch(23% 0.012 60 / 0.4);
   --color-grid: oklch(23% 0.012 60 / 0.045); --color-grid-2: oklch(23% 0.012 60 / 0.09);
   --color-accent: oklch(23% 0.012 60); --color-accent-ink: oklch(98.2% 0.0035 85); --color-focus: oklch(23% 0.012 60);
+  --color-cta: oklch(23% 0.012 60); --color-cta-2: oklch(31% 0.012 60); --color-cta-ink: oklch(98.2% 0.0035 85);   /* aksi utama */
   --color-hover: oklch(23% 0.012 60 / 0.045); --color-select: oklch(23% 0.012 60 / 0.08);
   --color-ok: oklch(49% 0.1 155); --color-bad: oklch(53% 0.17 27); --color-warn: oklch(57% 0.12 68);
   --color-ok-bg: oklch(49% 0.1 155 / 0.09); --color-bad-bg: oklch(53% 0.17 27 / 0.08); --color-warn-bg: oklch(78% 0.12 80 / 0.18);
@@ -40,6 +41,7 @@
   --color-rule: oklch(94.5% 0.006 85 / 0.15); --color-rule-2: oklch(94.5% 0.006 85 / 0.085); --color-rule-strong: oklch(94.5% 0.006 85 / 0.38);
   --color-grid: oklch(94.5% 0.006 85 / 0.05); --color-grid-2: oklch(94.5% 0.006 85 / 0.1);
   --color-accent: oklch(94.5% 0.006 85); --color-accent-ink: oklch(19% 0.006 65); --color-focus: oklch(94.5% 0.006 85);
+  --color-cta: oklch(94.5% 0.006 85); --color-cta-2: oklch(87% 0.008 85); --color-cta-ink: oklch(19% 0.006 65);
   --color-hover: oklch(94.5% 0.006 85 / 0.06); --color-select: oklch(94.5% 0.006 85 / 0.1);
   --color-ok: oklch(78% 0.12 155); --color-bad: oklch(74% 0.13 28); --color-warn: oklch(83% 0.11 85);
   --color-ok-bg: oklch(78% 0.12 155 / 0.12); --color-bad-bg: oklch(74% 0.13 28 / 0.14); --color-warn-bg: oklch(83% 0.11 85 / 0.12);
@@ -57,6 +59,47 @@
   --wm-1: #B8743A; --wm-2: #E9C27D; --wm-3: #FBF1DF; --wm-4: #D9906E;
   --wm-d1: #8A5A2E; --wm-d2: #6E4523; --wm-d3: #52331A; --wm-d4: #3A2412;
   --wm-shadow: rgb(0 0 0 / 0.38);
+}
+/* ---------------------------------------------------------------- tema kedua: Raven & Poppy
+   Dari referensi pengguna: Raven Black #090303, Powder Blue #BEDDF3, Poppy Red #CF2F2E; huruf keluarga Helvetica.
+   Terang = kertas biru bedak dengan tinta raven; gelap = raven dengan tinta putih dingin dan isian biru bedak.
+   Merah Poppy hanya untuk aksi utama, menu aktif, dan logo (aksen mengambil ruang paling sedikit). Helvetica Neue
+   sudah ada di iPad/iPhone/Mac, jadi tidak ada berkas huruf tambahan; perangkat lain memakai Arial yang ukurannya sama. */
+:root[data-scheme="poppy"] {
+  --font-display: "Helvetica Neue", Helvetica, "Nimbus Sans", Arial, sans-serif;
+  --font-body: "Helvetica Neue", Helvetica, "Nimbus Sans", Arial, sans-serif;
+  --font-outlier: "Helvetica Neue", Helvetica, "Nimbus Sans", Arial, sans-serif;
+  --display-weight: 700; --tracking-display: -0.025em;
+  --color-paper: #E4F0F9; --color-paper-2: #D5E8F5; --color-paper-3: #C3DFF3;
+  --color-ink: #0E0707; --color-ink-2: #2B2324; --color-muted: #4D5A66;
+  --color-rule: rgb(14 7 7 / 0.16); --color-rule-2: rgb(14 7 7 / 0.09); --color-rule-strong: rgb(14 7 7 / 0.42);
+  --color-grid: rgb(14 7 7 / 0.05); --color-grid-2: rgb(14 7 7 / 0.1);
+  --color-accent: #0E0707; --color-accent-ink: #E4F0F9; --color-focus: #0E0707;
+  --color-cta: #CF2F2E; --color-cta-2: #B32523; --color-cta-ink: #FFF6F4;
+  --color-hover: rgb(14 7 7 / 0.05); --color-select: rgb(14 7 7 / 0.09);
+  --color-ok: #1E7A47; --color-bad: #A11D1B; --color-warn: #8F5E00;
+  --color-ok-bg: rgb(30 122 71 / 0.1); --color-bad-bg: rgb(161 29 27 / 0.09); --color-warn-bg: rgb(222 170 40 / 0.2);
+  --color-scrim: rgb(9 3 3 / 0.45);
+  --color-mark-2: rgb(14 7 7 / 0.12); --color-mark-line: rgb(14 7 7 / 0.5);
+  --wm-1: #2A0807; --wm-2: #CF2F2E; --wm-3: #F2796D; --wm-4: #7E1513;
+  --wm-d1: #4A0D0C; --wm-d2: #360908; --wm-d3: #240605; --wm-d4: #140303;
+  --wm-shadow: rgb(60 10 10 / 0.22);
+}
+:root[data-scheme="poppy"][data-theme="dark"] {
+  --color-paper: #0B0707; --color-paper-2: #151011; --color-paper-3: #1F191A;
+  --color-ink: #F2F7FB; --color-ink-2: #D2E4F2; --color-muted: #9EABB6;
+  --color-rule: rgb(242 247 251 / 0.15); --color-rule-2: rgb(242 247 251 / 0.085); --color-rule-strong: rgb(242 247 251 / 0.38);
+  --color-grid: rgb(242 247 251 / 0.05); --color-grid-2: rgb(242 247 251 / 0.1);
+  --color-accent: #BEDDF3; --color-accent-ink: #090303; --color-focus: #BEDDF3;
+  --color-cta: #D7322F; --color-cta-2: #E5483F; --color-cta-ink: #FFF6F4;
+  --color-hover: rgb(242 247 251 / 0.06); --color-select: rgb(190 221 243 / 0.14);
+  --color-ok: #63CB8C; --color-bad: #FF7A70; --color-warn: #F0C24E;
+  --color-ok-bg: rgb(99 203 140 / 0.12); --color-bad-bg: rgb(255 122 112 / 0.13); --color-warn-bg: rgb(240 194 78 / 0.12);
+  --color-scrim: rgb(0 0 0 / 0.6);
+  --color-mark-2: rgb(242 247 251 / 0.14); --color-mark-line: rgb(242 247 251 / 0.5);
+  --wm-1: #CF2F2E; --wm-2: #FF5A4C; --wm-3: #FFE6E2; --wm-4: #8E1714;
+  --wm-d1: #5C0F0D; --wm-d2: #440B0A; --wm-d3: #2E0706; --wm-d4: #1C0404;
+  --wm-shadow: rgb(0 0 0 / 0.45);
 }
 /* nama lama yang masih dipakai komponen: semuanya menunjuk ke token lembar */
 :root {
