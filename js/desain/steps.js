@@ -205,6 +205,21 @@ export function tankSteps(I, T, out) {
     [L("Tarik hoop terfaktor", "Factored hoop tension"), "Tu = 1,6·T", "", F(R.Tu)],
     [L("Tulangan hoop perlu", "Required hoop steel"), "As = max(Tu/(0,9·fy) ; 0,0025·b·h)", `${nf(R.AsH, 0)} ; ${nf(R.AsHmin, 0)}`, `${nf(Math.max(R.AsH, R.AsHmin), 0)} mm² → ${R.nb} D${I.dbH}`],
   ]))
+  else if (out.type === "pring") {
+    const b = R.b, sB = R.sArc
+    s.push(sec(L("Ringwall di atas tiang (balok cincin menerus)", "Ringwall on piles (continuous ring beam)"), [
+      [L("Tata letak tiang", "Pile layout"), L("n per baris = ⌈2πR/s⌉ ; 2 baris zig-zag bila 1 baris tidak cukup", "n per row = ⌈2πR/s⌉ ; 2 staggered rows if 1 row is not enough"), `${R.nRows} ${L("baris", "row(s)")}, ce ${nf(R.ce, 2)} m`, `${R.n} ${L("tiang", "piles")}, s ${m(sB)}`],
+      [L("Beban vertikal per kombinasi", "Vertical load per combination"), "P = (w + Wrw + p·b/2)·π·D", `Wrw = b·h·γc = ${nf(b, 2)} × ${nf(I.rh, 2)} × ${G(GAMMA_C)}`, `${Wl(R.wrw, 2)}`],
+      [L("Reaksi tiang", "Pile reaction"), "Pi = P/n ± (M + V·h)·x/Σx²", "", `${L("maks LRFD", "max LRFD")} ${F(R.Ru)} (${R.cR})`],
+      [L("Beban garis ekuivalen", "Equivalent line load"), "wu = Ru·nbaris/s", `${F(R.Ru)} × ${R.nRows} / ${nf(sB, 3)}`, Wl(R.wu)],
+      [L("Bentang bersih", "Clear span"), "ln = s − 0,89·Dh", `${nf(sB, 3)} − 0,89 × ${nf(R.Dh, 3)}`, m(R.ln, 3)],
+      [L("Momen negatif / positif", "Negative / positive moment"), "M− = wu·ln²/11 ; M+ = wu·ln²/16", "", `${Mo(R.Mneg)} / ${Mo(R.Mpos)}`],
+      [L("Tulangan lentur", "Flexural bars"), "As dari Mu, ≥ max(0,25√fc'/fy ; 1,4/fy)·b·d", `d = ${nf(R.d, 0)} mm`, `${L("atas", "top")} ${R.nTop} D${I.dbH} · ${L("bawah", "bottom")} ${R.nBot} D${I.dbH}`],
+      [L("Geser", "Shear"), "Vu = wu·(s/2 − Dh/2 − d) ≤ φ(Vc + Vs) ; Vc = 0,17√fc'·b·d", `Vc ${F(R.Vc)}, Vs ${F(R.Vs)} (D13-${R.sSt})`, `${F(R.Vu)} ≤ ${F(0.75 * (R.Vc + R.Vs))}`],
+      [L("Tarik hoop", "Hoop tension"), "Tu = 1,6·K(γ·h²/2 + p·h)·D/2 ; As = Tu/(0,9fy) ≥ 0,0025·b·h", "", `${F(R.Tu)} → ${R.nb} D${I.dbH}`],
+    ]))
+    for (const st of deepSteps(I, R)) s.push(st)
+  }
   else if (out.type === "piled") {
     s.push(sec(L("Pelat di atas tiang (pelat datar terbalik, metode desain langsung)", "Slab on piles (inverted flat plate, direct design)"), [
       [L("Diameter pelat", "Slab diameter"), "Ds = D + 2a", `${nf(I.D, 2)} + 2 × ${nf(I.proj, 2)}`, m(R.Ds)],
@@ -224,6 +239,19 @@ export function tankSteps(I, T, out) {
     [L("Tulangan", "Reinforcement"), "As dari Mu, ≥ 0,5·ρts·b·h per muka", "", `${L("bawah", "bottom")} ${R.bot.txt} · ${L("atas", "top")} ${R.top.txt}`],
     (() => { const rho = R.bot.As / (1000 * R.d), cap = CODE.aci === "14" ? 0.75 * 0.17 * sqfc(I.fc) * R.d : 0.75 * Math.min(0.66 * lamS(R.d) * Math.cbrt(rho) * sqfc(I.fc), 0.42 * sqfc(I.fc)) * R.d; return vcRow(L("Geser satu arah (kantilever)", "One-way shear (cantilever)"), I.fc, R.d, rho, cap, R.Vc, Wl) })(),
   ]))
+  // geser dua arah (pons) beban terpusat: kolom atap & tiang
+  const pz = [R.punchCol, R.pad && R.pad.punch, R.punchPile].filter(Boolean)
+  for (const p of pz) {
+    const sq = p.circ ? L("D kepala tiang", "pile head D") : L("sisi persegi ekuivalen c", "equivalent square side c")
+    s.push(sec(`${L("Geser dua arah (pons)", "Two-way (punching) shear")} — ${p.lab}`, [
+      [L("Beban terfaktor", "Factored load"), "Pu", p.combo || "", F(p.Pu)],
+      [L("Tinggi efektif", "Effective depth"), "d", "", `${nf(p.d, 0)} mm`],
+      [L("Keliling kritis", "Critical perimeter"), p.circ ? "b0 = π·(D + d) (" + L("tiang tepi: terpotong", "edge pile: truncated") + ")" : p.full ? "b0 = 4·(c + d)" : L("b0 = sisi penampang d/2 yang berada di dalam beton", "b0 = sides of the d/2 section inside the concrete"), `${sq} = ${nf((p.c || 0) * 1000, 0)} mm`, `${nf(p.b0, 0)} mm`],
+      [L("Tegangan geser", "Shear stress"), "vu = Pu/(b0·d)", `${nf(toDisp("F", p.Pu), 1)}·10³ / (${nf(p.b0, 0)} × ${nf(p.d, 0)})`, `${nf(p.vu, 3)} MPa`],
+      [L("Kuat geser beton", "Concrete shear strength"), "φvc = 0,75·min(0,33 ; 0,17(1 + 2/β) ; 0,083(2 + αs·d/b0))·λs·√fc'", `αs ${p.aS}, fc' ${nf(I.fc, 0)} MPa`, `${nf(p.phiVc, 3)} MPa`],
+      [L("Rasio", "Ratio"), "UR = vu/φvc ≤ 1", "", `${nf(p.ur, 3)} ${p.ur <= 1 ? "OK" : "NOT OK"}`],
+    ]))
+  }
   return s
 }
 

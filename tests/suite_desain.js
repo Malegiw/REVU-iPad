@@ -211,6 +211,30 @@ export async function run({ check }) {
   const nOf = (o) => Number(String(o.flow[2].v).replace(/\D/g, ""))
   truthy("trafo dalam: jarak maks tiang lebih besar → tiang tidak bertambah", nOf(runM(mTrafo, { fdType: "deep", psMax: 5 })) <= nOf(runM(mTrafo, { fdType: "deep" })))
   truthy("tangki dalam: denah tiang radial", /radial/.test(runM(mTangki, { fdType: "deep" }).flow[2].sub))
+  // ---- tangki: pilihan sistem (pelat penuh / ringwall) juga di atas tiang, tiang helical, cek pons
+  {
+    const tR = runM(mTangki, { fdType: "deep", found: "ring" }), bR = tR.checks.filter((c) => !c.ok && !c.info)
+    truthy("tangki ringwall di atas tiang: semua pemeriksaan OK, judul & alur 7 langkah", !bR.length && /Ringwall di atas Tiang/.test(tR.title) && tR.flow.length === 7, bR.map((c) => c.item).join("; "))
+    truthy("tangki ringwall di atas tiang: tabel balok cincin + reaksi tiang + pons", ["ringwall di atas tiang", "Reaksi tiang", "pons"].every((k) => tR.tables.some((t) => t.title.includes(k))))
+    truthy("tangki ringwall di atas tiang: pons tiang menembus ringwall & pad kolom diperiksa", tR.checks.some((c) => /Pons tiang menembus ringwall/.test(c.item)) && tR.checks.some((c) => /pons.*pad kolom/i.test(c.item)))
+    const t2 = runM(mTangki, { fdType: "deep", found: "ring", pRows: 2 }), R2 = t2.checks.find((c) => /Jarak/.test(c.item) && /tiang/i.test(c.item))
+    truthy("tangki ringwall 2 baris zig-zag: jumlah tiang genap per baris, jarak ≥ s minimum", /×\d*[02468]$/.test(t2.metrics[0].val) && R2 && R2.ok, t2.metrics[0].val)
+    const tS = runM(mTangki, { fdType: "deep", found: "slab" })
+    truthy("tangki pelat penuh di atas tiang: judul pelat + pons tiang & kolom atap", /Pelat di atas Tiang/.test(tS.title) && tS.checks.some((c) => /Pons tiang/.test(c.item)) && tS.checks.some((c) => /pons\) kolom atap/.test(c.item)))
+    const tD = runM(mTangki, { fdType: "shallow", found: "slab", D: 8 })
+    truthy("tangki pelat penuh dangkal: pons kolom atap pada pelat diperiksa", tD.checks.some((c) => /pons\) kolom atap pada pelat/.test(c.item)) && tD.tables.some((t) => /pons/.test(t.title)))
+    const HEL = { fdType: "deep", pSrc: "own", pk: "helical", pD: 141.3, pt: 9.5, pFy: 345, pHel: [300, 350, 400], pL: 9, pTq: 30 }
+    const tH = runM(mTangki, { ...HEL, preset: "surge", D: 6, Hs: 7.32, H: 6.2, SG: 0.9, Ht: 7, roof: "self", nCol: 0, found: "ring" })
+    truthy("tangki tiang helical: nama & jumlah helix tampil, cek jarak 3D + benam helix + korelasi torsi", /helical/i.test(tH.sub + JSON.stringify(tH.kv)) && ["3 × helix", "tertanam", "Kt"].every((k) => tH.checks.some((c) => c.item.includes(k))), tH.checks.map((c) => c.item).filter((x) => /helix|Kt/.test(x)).join("; "))
+    const hp = tH.tables.find((t) => /Kapasitas aksial/.test(t.title))
+    truthy("tangki tiang helical: tabel kapasitas memuat baris per helix", hp && hp.rows.filter((r) => /helix/i.test(JSON.stringify(r))).length >= 3)
+    const hel3 = tH.drawings.find((d) => d.d3), hs = hel3 && hel3.make("print")
+    truthy("tangki tiang helical: 3D & gambar potongan tergambar", hs && hs.querySelectorAll("polygon").length > 40 && tH.drawings.length >= 4)
+    const tk = await import("../js/desain/tank.js"), pz = tk.punch(500, 0.4, 400, 30, {})
+    const v0 = 0.75 * 0.33 * Math.sqrt(30), pe = tk.punch(500, 0.4, 400, 30, { eOut: 0.2 })
+    truthy("pons: b0 = 4(c+d) interior, φvc = 0,75·0,33·λs·√fc (λs ≤ 1)", Math.abs(pz.b0 - 4 * 800) < 1e-6 && pz.phiVc <= v0 + 1e-9 && pz.phiVc >= v0 * Math.sqrt(2 / (1 + 0.004 * 400)) - 1e-9 && pz.aS === 40, JSON.stringify(pz))
+    truthy("pons tepi: penampang kritis terpotong → b0 lebih kecil, αs 30", pe.b0 < pz.b0 && pe.aS === 30 && pe.cut && pe.ur > pz.ur)
+  }
 
   // ---- power pole: beban kawat dari span, guy tarik-saja, superposisi Winkler, modul lengkap (Type A/C/D/TP, pipa & helical)
   {

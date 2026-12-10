@@ -148,32 +148,62 @@ export function skTank(st) {
   return s
 }
 export function skTankFound(st) {
-  const P = palette("screen"), ring = st.found === "auto" ? st.D > st.dLim : st.found === "ring"
-  const s = base(300, P, ring ? L("Ringwall: potongan", "Ringwall: section") : L("Pelat penuh: potongan", "Full slab: section"))
+  const P = palette("screen"), deep = st.fdType === "deep", ring = st.found === "auto" ? (!deep && st.D > st.dLim) : st.found === "ring"
+  const hel = deep && st.pSrc === "own" && st.pk === "helical", pn = hel ? L("tiang helical", "helical pile") : L("tiang", "pile")
+  const title = ring ? (deep ? L("Ringwall di atas tiang: potongan", "Ringwall on piles: section") : L("Ringwall: potongan", "Ringwall: section"))
+    : (deep ? L("Pelat di atas tiang: potongan", "Slab on piles: section") : L("Pelat penuh: potongan", "Full slab: section"))
+  const s = base(deep ? 340 : 300, P, title)
   const gy = 160
   ground(s, gy, P, 14, 600)
+  // tiang (pipa/bor) atau helical (shaft + pelat helix) dari y0 sepanjang len
+  const pile = (x, y0, len, w = 14) => {
+    if (!hel) { R(s, x - w / 2, y0, w, len, P.steel, null); return }
+    R(s, x - 3, y0, 6, len, P.steel, null)
+    for (const f of [0.55, 0.78, 0.97]) { const y = y0 + len * f; s.append(sv("ellipse", { cx: x, cy: y, rx: 13, ry: 4, fill: "none", stroke: P.steel, "stroke-width": 3, transform: `rotate(-8 ${x} ${y})` })) }
+  }
+  // penampang kritis pons pada d/2 dari muka tumpuan (garis putus)
+  const pz = (x1, y1, x2, y2) => s.append(sv("line", { x1, y1, x2, y2, stroke: P.acc, "stroke-width": 1.4, "stroke-dasharray": "5 4" }))
   if (ring) {
-    const x = 220, b = 70, h = 110
-    R(s, x + b, gy - 40, 300, 40 + (st.hpad > 0 ? 0 : 0), P.sand, P.concD, { op: 0.9 })
-    T(s, x + b + 150, gy - 16, L("urugan/pad terpadatkan", "compacted pad"), { c: P.ink, fs: 10.5, a: "middle" })
+    const x = 220, b = deep ? 96 : 70, h = 110
+    const pw = deep ? 270 : 300
+    R(s, x + b, gy - 40, pw, 40, P.sand, P.concD, { op: 0.9 })
+    T(s, x + b + pw / 2 - 20, gy - 16, L("urugan/pad terpadatkan", "compacted pad"), { c: P.ink, fs: 10.5, a: "middle" })
     conc(s, x, gy - 40, b, h, P)
-    if (st.rbf > st.rb) conc(s, x - 40, gy - 40 + h, b + 80, 34, P)
+    if (!deep && st.rbf > st.rb) conc(s, x - 40, gy - 40 + h, b + 80, 34, P)
     s.append(sv("line", { x1: x + b / 2, y1: gy - 40, x2: x + b / 2, y2: 40, stroke: P.steel, "stroke-width": 5 }))
     T(s, x + b / 2 + 8, 52, L("shell tangki (di tengah ringwall)", "tank shell (centred on ringwall)"), { c: P.mut, fs: 10.5 })
-    dl(s, x, gy - 52, x + b, gy - 52, `b = ${m2(st.rb)}`, P)
+    dl(s, x, gy - 52, x + b, gy - 52, `b = ${m2(st.rb)}${deep ? "+" : ""}`, P)
     dl(s, x - 20, gy - 40, x - 20, gy - 40 + h, `h = ${m2(st.rh)}`, P, { left: true })
-    if (st.rbf > st.rb) { dl(s, x - 40, gy - 40 + h + 50, x + b + 40, gy - 40 + h + 50, `bf = ${m2(st.rbf)}`, P, { below: true }); dl(s, x + b + 56, gy - 40 + h, x + b + 56, gy - 40 + h + 34, `tf`, P) }
-    dl(s, x + b + 320, gy - 40, x + b + 320, gy, `hpad = ${m2(st.hpad)}`, P, { left: true })
-    T(s, 345, 225, L("Tarik hoop: T = K·(γ·h²/2 + p·h)·D/2", "Hoop tension: T = K·(γ·h²/2 + p·h)·D/2"), { c: P.mut, fs: 11 })
+    if (!deep && st.rbf > st.rb) { dl(s, x - 40, gy - 40 + h + 50, x + b + 40, gy - 40 + h + 50, `bf = ${m2(st.rbf)}`, P, { below: true }); dl(s, x + b + 56, gy - 40 + h, x + b + 56, gy - 40 + h + 34, `tf`, P) }
+    dl(s, x + b + pw + 20, gy - 40, x + b + pw + 20, gy, `hpad = ${m2(st.hpad)}`, P, { left: true })
+    if (deep) {
+      const two = st.pRows === 2, yb = gy - 40 + h, xs = two ? [x + 26, x + b - 26] : [x + b / 2]
+      xs.forEach((px, i) => { pile(px, yb - 26, 120); if (i === 1) T(s, x - 12, yb + 60, L("2 baris zig-zag", "2 staggered rows"), { c: P.mut, fs: 10.5, a: "end" }) })
+      const px = xs[0]; pz(px - 22, yb - 26 - 10, px - 22, yb - 64); pz(px + 22, yb - 26 - 10, px + 22, yb - 64)
+      T(s, x - 30, yb - 6, L("pons d/2", "punch d/2"), { c: P.acc, fs: 10.5, a: "end" })
+      T(s, x + b + 40, yb + 30, `${pn}${st.pRows === 2 ? L(", 2 baris", ", 2 rows") : st.pRows === 1 ? L(", 1 baris", ", 1 row") : L(", 1–2 baris (otomatis)", ", 1–2 rows (auto)")}`, { c: P.acc, fs: 11.5, b: true })
+      T(s, x + b + 40, yb + 50, L("jarak busur s di sepanjang keliling shell", "arc spacing s along the shell circle"), { c: P.mut, fs: 10.5 })
+      T(s, x + b + 40, yb + 70, L("balok cincin: M = wu·ln²/11 · /16; tarik hoop", "ring beam: M = wu·ln²/11 · /16; hoop tension"), { c: P.mut, fs: 10.5 })
+      T(s, x + b + 40, yb + 90, L("pelat dasar tangki di atas pad (tanah)", "tank bottom on pad (grade)"), { c: P.mut, fs: 10.5 })
+    } else T(s, 345, 225, L("Tarik hoop: T = K·(γ·h²/2 + p·h)·D/2", "Hoop tension: T = K·(γ·h²/2 + p·h)·D/2"), { c: P.mut, fs: 11 })
   } else {
     const x = 60, w = 460, h = 46
     conc(s, x, gy - 10, w, h, P)
     s.append(sv("line", { x1: x + 60, y1: gy - 10, x2: x + 60, y2: 40, stroke: P.steel, "stroke-width": 5 })); s.append(sv("line", { x1: x + w - 60, y1: gy - 10, x2: x + w - 60, y2: 40, stroke: P.steel, "stroke-width": 5 }))
     R(s, x + 63, 70, w - 126, gy - 80, P.liq, null, { op: 0.35 })
     dl(s, x + 60, 30, x + w - 60, 30, `D = ${m2(st.D)}`, P, { ext: true })
-    dl(s, x, gy + 56, x + 60, gy + 56, `a = ${m2(st.proj)}`, P, { below: true })
-    dl(s, x, gy + 92, x + w, gy + 92, `Ds = D + 2a`, P, { below: true, ext: true })
-    dl(s, x + w + 18, gy - 10, x + w + 18, gy + h - 10, `h = ${m2(st.sh)}`, P)
+    if (st.nCol > 0) { const cx = x + w / 2; R(s, cx - 5, 40, 10, gy - 50, P.steel, null); pz(cx - 30, gy - 10, cx - 30, gy + h - 14); pz(cx + 30, gy - 10, cx + 30, gy + h - 14); T(s, cx + 36, gy + 30, L("pons kolom atap", "roof-column punch"), { c: P.acc, fs: 10.5 }) }
+    if (deep) {
+      const yb = gy + h - 10, xs = [x + 30, x + 140, x + 250, x + 360, x + w - 30]
+      xs.forEach((px) => pile(px, yb - 20, 120))
+      pz(xs[0] - 24, yb - 30, xs[0] - 24, gy - 10); pz(xs[0] + 24, yb - 30, xs[0] + 24, gy - 10)
+      T(s, x + 6, yb + 140, `${pn} ${L("pola radial (cincin konsentris)", "radial pattern (concentric rings)")} · ${L("pons tiang tepi & kolom", "edge-pile & column punching")}`, { c: P.acc, fs: 11, b: true })
+      dl(s, x + w + 18, gy - 10, x + w + 18, gy + h - 10, `h`, P)
+    } else {
+      dl(s, x, gy + 56, x + 60, gy + 56, `a = ${m2(st.proj)}`, P, { below: true })
+      dl(s, x, gy + 92, x + w, gy + 92, `Ds = D + 2a`, P, { below: true, ext: true })
+      dl(s, x + w + 18, gy - 10, x + w + 18, gy + h - 10, `h = ${m2(st.sh)}`, P)
+    }
   }
   return s
 }

@@ -118,7 +118,8 @@ export function pileMto(bag, P, n, lab = "", nm) {
   bag.add("misc", `${L("Panjang tiang total", "Total pile length")}${sfx(lab)}`, `${ttl} ${L("pipa", "pipe")} Ø${nf(P.D, 1)}`, P.L * n, "m")
 }
 // tiang dari masukan modul pondasi dalam bersama (deep.js: pk, pD, pt, pL, pfc, pn, pdb)
-export const pileOf = (I) => ({ kind: I.pk === "bored" ? "bored" : "pipe", D: I.pD, t: I.pt, L: I.pL, fc: I.pfc, nBars: I.pn, db: I.pdb })
+export const pileOf = (I) => (I.pk === "helical" ? { kind: "helical", ds: I.pD, ts: I.pt, L: I.pL, helices: Array.isArray(I.pHel) && I.pHel.length ? I.pHel : [300, 350, 400] }
+  : { kind: I.pk === "bored" ? "bored" : "pipe", D: I.pD, t: I.pt, L: I.pL, fc: I.pfc, nBars: I.pn, db: I.pdb })
 
 // ---------------------------------------------------------------- baja struktur (panjang × berat per meter) & luas cat
 export function steelMember(bag, nm, spec, kgM, len, n, perim, lab) {
