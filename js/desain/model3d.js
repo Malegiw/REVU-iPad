@@ -24,6 +24,8 @@ function annulus(S, r0, r1, z0, z1, m, o = {}) {
 // tiang (pipa baja / bor) dari kepala zt ke bawah sepanjang Ls
 function pileCyl(S, x, y, zt, Ls, D, kind, o = {}) {
   S.cyl([x, y, zt], [x, y, zt - Ls], D / 2, kind === "bored" ? "conc" : "steel", { g: o.g || "fdn", n: o.n || 14, seg: 99, cap0: false })
+  // tiang helical: pelat helix dari bawah, jarak 3 × diameter helix di bawahnya
+  if (kind === "helical" && o.hel) { let z = zt - Ls + 0.25; o.hel.forEach((Dh) => { if (z < zt - 0.3) S.cyl([x, y, z - 0.02], [x, y, z + 0.02], Dh / 2, "galv", { g: o.g || "fdn", n: o.n || 14, seg: 99 }); z += 3 * Dh }) }
 }
 // telapak/pile cap + lantai kerja + pedestal + tiang dari model pondasi m (footing.js); (ox, oy) = pusat telapak di dunia
 function fdnM(S, m, o = {}) {
@@ -75,28 +77,36 @@ function ibarX(S, a, b, d, bf, tf, tw, m, o = {}) {
 
 // ---------------------------------------------------------------- tangki timbun
 export function tank3d(I, out) {
-  const ring = out.type === "ring", piled = out.type === "piled", Rr = out.R || {}
+  const pring = out.type === "pring", ring = out.type === "ring" || pring, piled = out.type === "piled", Rr = out.R || {}
+  const hel = I.pk === "helical" ? (Array.isArray(I.pHel) && I.pHel.length ? I.pHel : [300, 350, 400]).map((v) => v / 1000) : null
   const base = I.z0 ?? 0.3, Hs = I.Hs, hr = out.T ? out.T.hr : I.D / 2 * Math.tan((I.slope || 9.5) * D2R), R0 = I.D / 2
   const nm = I.preset === "wash" ? "Wash Tank" : I.preset === "surge" ? "Surge Tank" : L("Tangki", "Tank")
   const all = ["fdn", "shell", "roof", "acc", "lab"]
-  const S = new Scene({ title: `${nm} Ø${nf(I.D, 2)} × ${nf(Hs, 2)} m · ${ring ? "Ringwall" : piled ? L("pelat di atas tiang", "slab on piles") : L("pelat penuh", "full slab")}`, view: { yaw: 30, pitch: 20 },
+  const S = new Scene({ title: `${nm} Ø${nf(I.D, 2)} × ${nf(Hs, 2)} m · ${pring ? L("ringwall di atas tiang", "ringwall on piles") : ring ? "Ringwall" : piled ? L("pelat di atas tiang", "slab on piles") : L("pelat penuh", "full slab")}`, view: { yaw: 30, pitch: 20 },
     modes: [{ id: "ext", lab: L("Tampak", "Exterior"), show: all }, { id: "cut", lab: L("Isi cairan", "Liquid"), show: [...all, "liq"], op: { shell: 0.18, roof: 0.18, acc: 0.5 } }] })
-  const Rs = ring ? R0 + Math.max(I.rbf || 0, I.rb) / 2 : (Rr.Ds || I.D + 2 * (I.proj || 0)) / 2, rG = Rs + 1.5
+  const rb = pring ? Rr.b : I.rb
+  const Rs = ring ? R0 + Math.max(pring ? 0 : I.rbf || 0, rb) / 2 : (Rr.Ds || I.D + 2 * (I.proj || 0)) / 2, rG = Rs + 1.5
   S.veil = [-rG, -rG, rG, rG, "soil", 0.3]
   if (ring) {
     const zb = base - I.rh
-    annulus(S, R0 - I.rb / 2, R0 + I.rb / 2, zb, base, "conc", { g: "fdn" })
-    if ((I.rbf || 0) > I.rb) annulus(S, R0 - I.rbf / 2, R0 + I.rbf / 2, zb, zb + (I.rtf || 0.4), "conc", { g: "fdn" })
-    S.cyl([0, 0, base - Math.min(I.hpad || 0.6, I.rh)], [0, 0, base - 0.02], R0 - I.rb / 2, "gravel", { g: "fdn", n: 48, seg: 99, cap: false })
-    S.label([R0 + I.rb / 2, 0, base - I.rh * 0.4], `Ringwall ${nf(I.rb, 2)} × ${nf(I.rh, 2)} m${I.rbf > I.rb ? ` · ${L("telapak", "footing")} ${nf(I.rbf, 2)} m` : ""}`, { g: "lab" })
+    annulus(S, R0 - rb / 2, R0 + rb / 2, zb, base, "conc", { g: "fdn" })
+    if (!pring && (I.rbf || 0) > rb) annulus(S, R0 - I.rbf / 2, R0 + I.rbf / 2, zb, zb + (I.rtf || 0.4), "conc", { g: "fdn" })
+    S.cyl([0, 0, base - Math.min(I.hpad || 0.6, I.rh)], [0, 0, base - 0.02], R0 - rb / 2, "gravel", { g: "fdn", n: 48, seg: 99, cap: false })
+    S.label([R0 + rb / 2, 0, base - I.rh * 0.4], `Ringwall ${nf(rb, 2)} × ${nf(I.rh, 2)} m${!pring && I.rbf > rb ? ` · ${L("telapak", "footing")} ${nf(I.rbf, 2)} m` : ""}`, { g: "lab" })
+    if (pring && Rr.m && Rr.m.piles) {
+      const D = Rr.D || (I.pD || 400) / 1000, Lp = I.pL || 18, Ls = Math.min(Lp, Math.max(Hs * 0.6, 4)), np = Rr.m.piles.length
+      Rr.m.piles.forEach((p) => pileCyl(S, p.x, p.y, zb, Ls, D, I.pk, { n: np > 120 ? 8 : 12, hel }))
+      const p0 = Rr.m.piles.reduce((a, p) => (p.x - p.y > a.x - a.y ? p : a), Rr.m.piles[0])
+      S.label([p0.x, p0.y, zb - Ls * 0.6], `${np} ${L("tiang", "piles")}${hel ? " helical" : ""} Ø${nf(D * 1000, 0)} L ${nf(Lp, 1)} m · ${Rr.nRows} ${L("baris", "row")}${Lp > Ls ? L(" (dipotong)", " (cut)") : ""}`, { g: "lab" })
+    }
   } else {
     S.cyl([0, 0, base - I.sh], [0, 0, base], Rs, "conc", { g: "fdn", n: 48, seg: 99 })
     S.label([Rs * 0.7, -Rs * 0.7, base], `${L("Pelat", "Slab")} Ø${nf(2 * Rs, 2)} × ${nf(I.sh, 2)} m`, { g: "lab" })
     if (piled && Rr.m && Rr.m.piles) {
       const D = Rr.D || (I.pD || 400) / 1000, Lp = I.pL || 18, Ls = Math.min(Lp, Math.max(Hs * 0.6, 4)), np = Rr.m.piles.length
-      Rr.m.piles.forEach((p) => pileCyl(S, p.x, p.y, base - I.sh, Ls, D, I.pk, { n: np > 120 ? 8 : 12 }))
+      Rr.m.piles.forEach((p) => pileCyl(S, p.x, p.y, base - I.sh, Ls, D, I.pk, { n: np > 120 ? 8 : 12, hel }))
       const p0 = Rr.m.piles.reduce((a, p) => (p.x - p.y > a.x - a.y ? p : a), Rr.m.piles[0])
-      S.label([p0.x, p0.y, base - I.sh - Ls * 0.6], `${np} ${L("tiang", "piles")} Ø${nf(D * 1000, 0)} L ${nf(Lp, 1)} m${Lp > Ls ? L(" (dipotong)", " (cut)") : ""}`, { g: "lab" })
+      S.label([p0.x, p0.y, base - I.sh - Ls * 0.6], `${np} ${L("tiang", "piles")}${hel ? " helical" : ""} Ø${nf(D * 1000, 0)} L ${nf(Lp, 1)} m${Lp > Ls ? L(" (dipotong)", " (cut)") : ""}`, { g: "lab" })
     }
   }
   // shell, sambungan pelat tiap 2,44 m, atap kerucut, bibir atap

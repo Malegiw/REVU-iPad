@@ -51,10 +51,11 @@ export function pileStubs(s, xs, yTop, yBot, wpx, P, deep) {
   const uniq = [...new Set(xs.map((x) => Math.round(x * 10) / 10))]
   uniq.forEach((x, i) => {
     g.append(sv("rect", { x: (x - wpx / 2).toFixed(1), y: yTop, width: wpx.toFixed(1), height: yBot - yTop, fill: deep.pk === "bored" ? P.concD : P.steel, stroke: P.ink, "stroke-width": 1, class: "dz-grow", style: `--i:${i}` }))
-    g.append(sv("path", { d: `M${x - wpx},${yBot - 10} l${wpx * 0.7},-6 l${wpx * 0.6},12 l${wpx * 0.7},-6`, stroke: P.ink, "stroke-width": 1.5, fill: "none" }))
+    if (deep.pk === "helical") for (let h = 0; h < 3; h++) { const yh = yBot - 18 - h * 16, hw = wpx * (2.4 - h * 0.3); g.append(sv("path", { d: `M${(x - hw).toFixed(1)},${yh + 3} L${(x + hw).toFixed(1)},${yh - 3}`, stroke: P.steel, "stroke-width": 3, "stroke-linecap": "round" })) }
+    else g.append(sv("path", { d: `M${x - wpx},${yBot - 10} l${wpx * 0.7},-6 l${wpx * 0.6},12 l${wpx * 0.7},-6`, stroke: P.ink, "stroke-width": 1.5, fill: "none" }))
   })
   s.append(g)
-  T(s, Math.max(...uniq) + wpx + 8, (yTop + yBot) / 2 + 4, `${deep.n} × ${deep.pk === "bored" ? L("bor", "bored") : L("pipa", "pipe")} Ø${nf(deep.pD, 0)} · Lp ${nf(deep.pL, 1)} m`, { c: P.ink, fs: 11.5, b: true })
+  T(s, Math.max(...uniq) + wpx + 8, (yTop + yBot) / 2 + 4, `${deep.n} × ${deep.pk === "bored" ? L("bor", "bored") : deep.pk === "helical" ? "helical" : L("pipa", "pipe")} Ø${nf(deep.pD, 0)} · Lp ${nf(deep.pL, 1)} m`, { c: P.ink, fs: 11.5, b: true })
 }
 function windArrows(s, x, y0, y1, P, n = 4, len = 52) {
   for (let i = 0; i < n; i++) {
@@ -192,20 +193,20 @@ export function pileConnection(I, Rr, P) {
 // ---------------------------------------------------------------- tangki
 export function tankDraw(I, out, P) {
   const W = 960, H = 560, s = root(W, H, P, L("Tangki dan pondasinya", "Tank and its foundation"))
-  const T0 = out.T, ring = out.type === "ring", Hs = I.Hs, hr = T0.hr
+  const T0 = out.T, pring = out.type === "pring", ring = out.type === "ring" || pring, Hs = I.Hs, hr = T0.hr
   const k = Math.min(700 / (I.D + 2.5), 360 / (Hs + hr + 2.2)), cx = 470, gy = 120 + (Hs + hr) * k + 30
   const X = (x) => cx + x * k, Y = (z) => gy - z * k
   const piled = out.type === "piled"
-  T(s, 30, 34, `${I.preset === "wash" ? "Wash Tank" : I.preset === "surge" ? "Surge Tank" : L("Tangki", "Tank")} Ø${nf(I.D, 2)} × ${nf(Hs, 2)} m · ${ring ? L("pondasi RINGWALL", "RINGWALL foundation") : piled ? L("PELAT DI ATAS TIANG", "SLAB ON PILES") : L("pondasi PELAT PENUH", "FULL SLAB foundation")}`, { c: P.ink, fs: 15, b: true })
+  T(s, 30, 34, `${I.preset === "wash" ? "Wash Tank" : I.preset === "surge" ? "Surge Tank" : L("Tangki", "Tank")} Ø${nf(I.D, 2)} × ${nf(Hs, 2)} m · ${pring ? L("RINGWALL DI ATAS TIANG", "RINGWALL ON PILES") : ring ? L("pondasi RINGWALL", "RINGWALL foundation") : piled ? L("PELAT DI ATAS TIANG", "SLAB ON PILES") : L("pondasi PELAT PENUH", "FULL SLAB foundation")}`, { c: P.ink, fs: 15, b: true })
   R(s, 20, gy, W - 40, H - gy - 10, P.sand, null, { op: 0.45 })
   s.append(sv("line", { x1: 20, y1: gy, x2: W - 20, y2: gy, stroke: P.ink, "stroke-width": 2 }))
   const base = 0.25
   if (ring) {
-    const b = I.rb, hh = I.rh
+    const b = pring ? out.R.b : I.rb, hh = I.rh
     for (const sgn of [-1, 1]) {
       const xr = X(sgn * I.D / 2) - b * k / 2
       R(s, xr, Y(base), b * k, hh * k, P.conc, P.concD); R(s, xr, Y(base), b * k, hh * k, s.hatch, null)
-      if ((I.rbf || 0) > b) R(s, X(sgn * I.D / 2) - I.rbf * k / 2, Y(base - hh + I.rtf), I.rbf * k, I.rtf * k, P.conc, P.concD)
+      if (!pring && (I.rbf || 0) > b) R(s, X(sgn * I.D / 2) - I.rbf * k / 2, Y(base - hh + I.rtf), I.rbf * k, I.rtf * k, P.conc, P.concD)
       for (let q = 0; q < 3; q++) s.append(sv("circle", { cx: xr + b * k * (0.25 + 0.25 * q), cy: Y(base) + hh * k * 0.5, r: 3, fill: P.reb }))
     }
     R(s, X(-I.D / 2) + I.rb * k / 2, Y(base), (I.D - I.rb) * k, (I.hpad || 0.5) * k * 0.6, P.sand, P.concD, { op: 0.9 })
@@ -236,6 +237,7 @@ export function tankDraw(I, out, P) {
   dim(s, X(I.D / 2) + 130, Y(base + I.H), X(I.D / 2) + 130, Y(base), `H = ${nf(I.H, 2)} m`, P, 0, true)
   // tekanan tanah
   if (piled) { pileStubs(s, out.R.m.piles.map((p) => X(p.x)), Y(base - I.sh), H - 6, Math.max(out.R.D * k, 5), P, { ...I, pk: I.pk, pD: I.pD, pL: I.pL, n: out.R.n }); return s }
+  if (pring) { const Rr = out.R, cut = Rr.m.piles.filter((p) => Math.abs(p.y) < Rr.sArc / 2 + 1e-6); pileStubs(s, cut.map((p) => X(p.x)), Y(base - I.rh), H - 6, Math.max(Rr.D * k, 5), P, { ...I, pk: I.pk, pD: I.pD, pL: I.pL, n: Rr.n }); return s }
   const qv = out.R.wq ? (ring ? out.R.wq.q : out.R.wq.pr.qmax) : 0
   const n = 14, x0 = ring ? -I.D / 2 - I.rb : -(I.D / 2 + I.proj), x1 = -x0
   for (let i = 0; i <= n; i++) { const x = X(x0 + (x1 - x0) * i / n); if (ring && Math.abs(x0 + (x1 - x0) * i / n) < I.D / 2 - I.rb) continue; arrow(s, x, H - 14, x, Y(base - (ring ? I.rh : I.sh)) + 6, P.arw, 2, "dz-grow") }

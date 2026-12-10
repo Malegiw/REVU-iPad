@@ -54,7 +54,7 @@ export function form(s, onChange) {
       { k: "helices", type: "list", lab: L("Diameter helix Dh1, Dh2, … dari bawah (mm, pisah koma)", "Helix diameters Dh1, Dh2, … from bottom (mm, comma-separated)"), show: hel, wide: true },
       { k: "zTip", lab: L("Kedalaman helix terbawah zTip", "Lead helix depth zTip"), u: "m", lo: 1, hi: 40, show: hel },
       { k: "ratio", lab: L("Jarak helix s / Dh bawah", "Helix spacing s / lower Dh"), u: "×D", lo: 1, hi: 6, show: hel },
-      { k: "Kt", lab: L("Faktor torsi Kt", "Torque factor Kt"), u: "1/m", lo: 5, hi: 60, show: hel, help: L("AC358: 33 (Ø73), 30 (Ø89), 23 (Ø114) m⁻¹.", "AC358: 33 (Ø73), 30 (Ø89), 23 (Ø114) m⁻¹.") },
+      { k: "Kt", lab: L("Faktor torsi Kt", "Torque factor Kt"), u: "1/m", lo: 5, hi: 60, show: hel, help: L("AC358: 33 (batang □38), 30 (Ø73), 23 (Ø89) m⁻¹; Perko: Kt ≈ 1433/d^0,92 (d mm) → Ø114: 18, Ø141: 15 m⁻¹.", "AC358: 33 (□38 bar), 30 (Ø73), 23 (Ø89) m⁻¹; Perko: Kt ≈ 1433/d^0.92 (d in mm) → Ø114: 18, Ø141: 15 m⁻¹.") },
       { k: "T", lab: L("Torsi instalasi (0 = abaikan)", "Installation torque (0 = ignore)"), u: "M", lo: 0, hi: 500, show: hel },
       { k: "plateCap", lab: L("Kapasitas pelat helix pabrikan (0 = abaikan)", "Manufacturer helix plate capacity (0 = ignore)"), u: "F", lo: 0, hi: 5000, show: hel },
       { k: "shaft", type: "chk", lab: L("Hitung gesek shaft di atas helix teratas", "Include shaft friction above top helix"), show: hel },

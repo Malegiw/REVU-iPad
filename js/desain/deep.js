@@ -4,7 +4,7 @@
 // pada cap, pelat tangki di atas tiang, kekakuan tiang (indikatif) untuk pondasi mesin, dan penurunan kelompok (rakit ekuivalen + pemendekan elastis).
 import { L, chk, nf, toDisp, uName, barA, GAMMA_C, clamp, govern, esc } from "./core.js"
 import { pileAxial, pileLayers, settleGroup, settleShallow, shallowQa, AXIAL_METHOD, QA_METHOD, soilBlocks, nsfModel, fillName, layerAt } from "./soil.js"
-import { winkler, bromsGeneral, nhAuto, profile, pmGroup, convLab, topZone } from "./pile.js"
+import { winkler, bromsGeneral, nhAuto, profile, pmGroup, convLab, topZone, axialHelical } from "./pile.js"
 import { pipeCapacity, h1, E_STEEL } from "./steel.js"
 import { pmCapacity, circlePoly, barsOnCircle, vcTwo, vcOne, asFlex, pickBars, phiMn, rhoTS, manBars, manChecks } from "./rc.js"
 import { inside, planPoly, weights, resultant, pileGroup, pileReact, analyzeFooting, pedPoly } from "./footing.js"
@@ -18,9 +18,20 @@ import { siteClass } from "./soil.js"
 // beban | "grid" = tata letak manual (s, ce) di telapak yang diisi; psD/pceD: jarak tiang & tepi dalam kelipatan D; tAuto: tebal cap/pelat dari geser & pons
 export const DEEP0 = { rbMan: "auto", bxD: 16, bxS: 200, byD: 16, byS: 200, txD: 16, txS: 0, tyD: 16, tyS: 0, soilSrc: "project", soilPt: "", soilOwn: null, fdType: "shallow", qaSrc: "soil", fSize: "auto", pSrc: "proj", pLay: "auto", psD: 3, pceD: 1, psMax: 0, tAuto: true,
   pk: "pipe", pD: 406.4, pt: 12.7, popen: true, pFy: 310, pL: 18, pmeth: "api", psx: 1.25, pce: 0.5,
-  pfc: 30, pn: 8, pdb: 19, pfsC: 2.5, pfsT: 3.0, pfsL: 2.5, pyAllow: 12, sAllow: 0 }
+  pfc: 30, pn: 8, pdb: 19, pfsC: 2.5, pfsT: 3.0, pfsL: 2.5, pyAllow: 12, sAllow: 0, pHel: [300, 350, 400], pKt: 23, pTq: 0, pPlate: 0, pBrk: 250 }
 const BAR = { 13: "D13", 16: "D16", 19: "D19", 22: "D22", 25: "D25", 29: "D29", 32: "D32" }
 export const isDeep = (s) => s.fdType === "deep"
+// tiang helical (ulir baja): shaft pipa + pelat helix; kapasitas aksial metode tahanan helix individual (Perko 2009 / ICC-ES AC358)
+export const isHel = (s) => s.pk === "helical"
+export const helM = (s) => (Array.isArray(s.pHel) && s.pHel.length ? s.pHel : [300, 350, 400]).map((v) => Math.max(+v || 0, 0) / 1000).filter((v) => v > 0)
+// diameter acuan jarak & tepi: helix terbesar (tiang helical) atau diameter tiang
+export const pileDeff = (s) => (isHel(s) ? Math.max(...helM(s), s.pD / 1000) : s.pD / 1000)
+export const axMeth = (s) => (isHel(s) ? L("Tahanan helix individual (Perko / AC358)", "Individual helix bearing (Perko / AC358)") : AXIAL_METHOD()[s.pmeth])
+export function pileName(s, short) {
+  if (s.pk === "bored") return short ? `${L("bor", "bored")} Ø${nf(s.pD, 0)}` : `${L("Bor beton", "Bored")} Ø${nf(s.pD, 0)} mm, fc' ${s.pfc} MPa, ${Math.round(s.pn)} D${s.pdb}`
+  if (isHel(s)) return short ? `helical Ø${nf(s.pD, 1)} · helix ${helM(s).map((v) => nf(v * 1000, 0)).join("/")}` : `Helical ${L("shaft", "shaft")} Ø${nf(s.pD, 1)} × ${nf(s.pt, 1)} mm, Fy ${s.pFy} MPa, helix ${helM(s).map((v) => nf(v * 1000, 0)).join(" / ")} mm`
+  return short ? `${L("pipa", "pipe")} Ø${nf(s.pD, 0)}` : `${L("Pipa baja", "Steel pipe")} Ø${nf(s.pD, 1)} × ${nf(s.pt, 1)} mm, Fy ${s.pFy} MPa, ${s.popen ? L("ujung terbuka", "open end") : L("ujung tertutup", "closed end")}`
+}
 // ---------------------------------------------------------------- formulir penulangan: otomatis (hasil desain) atau manual (diameter & jarak per lapis);
 // saat beralih ke manual, isian diisi dari hasil otomatis terakhir (st.rbAuto) supaya cukup mengubah yang perlu
 const RBB = { 10: "D10", 13: "D13", 16: "D16", 19: "D19", 22: "D22", 25: "D25", 29: "D29", 32: "D32" }
@@ -118,7 +129,7 @@ function ownSoilBox(st, oc) {
 // o: { tank, autoShallow (vessel/trafo), block (pondasi mesin: ukuran blok tetap) }
 export function fdSection(s, o = {}) {
   const sh = (x) => !isDeep(x), dp = (x) => isDeep(x), man = (x) => !isDeep(x) && x.qaSrc === "manual"
-  const own = (x) => isDeep(x) && x.pSrc === "own", pipe = (x) => own(x) && x.pk === "pipe", bor = (x) => own(x) && x.pk === "bored"
+  const own = (x) => isDeep(x) && x.pSrc === "own", pipe = (x) => own(x) && x.pk === "pipe", bor = (x) => own(x) && x.pk === "bored", hel = (x) => own(x) && isHel(x), stl = (x) => pipe(x) || hel(x)
   const grid = (x) => isDeep(x) && x.pLay === "grid", auto = (x) => isDeep(x) && x.pLay !== "grid"
   const projCard = { type: "custom", show: (x) => isDeep(x) && x.pSrc !== "own", render: (st) => projPileCard(st) }
   return { id: "fdt", icon: isDeep(s) ? "📍" : "🧱", sketch: (st) => skFound(st, o), badge: isDeep(s) ? L("DALAM · TIANG", "DEEP · PILES") : L("DANGKAL", "SHALLOW"),
@@ -133,22 +144,27 @@ export function fdSection(s, o = {}) {
       ...(o.autoShallow ? [{ k: "fSize", type: "seg", lab: L("Ukuran telapak", "Footing size"), opts: { auto: L("Otomatis dari beban & qa", "Automatic from loads & qa"), manual: L("Manual (isian B, L, t)", "Manual (B, L, t inputs)") }, show: sh, wide: true, struct: true }] : []),
       { k: "pSrc", type: "seg", lab: L("Tiang", "Pile"), opts: { proj: L("Tiang rencana (tab Tanah)", "Design pile (Soil tab)"), own: L("Atur di modul ini", "Set in this module") }, show: dp, wide: true, struct: true },
       projCard,
-      { k: "pk", type: "seg", lab: L("Jenis tiang", "Pile type"), opts: { pipe: L("Pipa baja (pancang)", "Steel pipe (driven)"), bored: L("Bor beton (cast in situ)", "Bored (cast in situ)") }, show: own, wide: true,
-        on: (st, v) => { if (v === "bored") Object.assign(st, { pD: 600, psx: 1.8, pce: 0.6 }); else Object.assign(st, { pD: 406.4, pt: 12.7, psx: 1.25, pce: 0.5 }) } },
-      { k: "pD", lab: L("Diameter tiang D", "Pile diameter D"), u: "mm", lo: 150, hi: 2000, show: own },
-      { k: "pt", lab: L("Tebal dinding t", "Wall thickness t"), u: "mm", lo: 4, hi: 50, show: pipe },
+      { k: "pk", type: "seg", lab: L("Jenis tiang", "Pile type"), opts: { pipe: L("Pipa baja (pancang)", "Steel pipe (driven)"), bored: L("Bor beton (cast in situ)", "Bored (cast in situ)"), helical: L("Helical (ulir baja)", "Helical (steel screw)") }, show: own, wide: true,
+        on: (st, v) => { if (v === "bored") Object.assign(st, { pD: 600, psx: 1.8, pce: 0.6 }); else if (v === "helical") Object.assign(st, { pD: 141.3, pt: 9.5, pFy: 345, pHel: [300, 350, 400], pL: 9, psx: 1.25, pce: 0.45 }); else Object.assign(st, { pD: 406.4, pt: 12.7, psx: 1.25, pce: 0.5 }) } },
+      { k: "pD", lab: isHel(s) ? L("Diameter shaft pipa", "Pipe shaft diameter") : L("Diameter tiang D", "Pile diameter D"), u: "mm", lo: isHel(s) ? 60 : 150, hi: 2000, show: own },
+      { k: "pt", lab: L("Tebal dinding t", "Wall thickness t"), u: "mm", lo: 4, hi: 50, show: stl },
       { k: "popen", type: "seg", lab: L("Ujung tiang", "Pile tip"), opts: { true: L("Terbuka", "Open"), false: L("Tertutup", "Closed") }, show: pipe, on: (st, v) => { st.popen = v === "true" } },
-      { k: "pFy", lab: "Fy", u: "MPa", lo: 200, hi: 600, show: pipe },
+      { k: "pFy", lab: "Fy", u: "MPa", lo: 200, hi: 600, show: stl },
+      { k: "pHel", type: "list", lab: L("Diameter helix dari bawah (mm, pisah koma)", "Helix diameters from the bottom (mm, comma-separated)"), show: hel, wide: true, help: L("Jarak antar helix 3 × diameter helix di bawahnya (AC358). Umum 200–600 mm.", "Helix spacing 3 × the diameter of the helix below (AC358). Typically 200–600 mm.") },
+      { k: "pKt", lab: L("Faktor torsi Kt", "Torque factor Kt"), u: "1/m", lo: 5, hi: 60, show: hel, help: L("Perko: Kt ≈ 1433/d^0,92 (d mm) → Ø89: 23, Ø114: 18, Ø141: 15 m⁻¹.", "Perko: Kt ≈ 1433/d^0.92 (d in mm) → Ø89: 23, Ø114: 18, Ø141: 15 m⁻¹.") },
+      { k: "pTq", lab: L("Torsi instalasi akhir T (0 = abaikan)", "Final installation torque T (0 = ignore)"), u: "kN·m", lo: 0, hi: 500, show: hel, help: L("Qu ≤ Kt·T (korelasi torsi, dicek saat instalasi).", "Qu ≤ Kt·T (torque correlation, verified during installation).") },
+      { k: "pPlate", lab: L("Kapasitas pelat helix pabrikan (0 = abaikan)", "Manufacturer helix plate capacity (0 = ignore)"), u: "F", lo: 0, hi: 5000, show: hel },
+      { k: "pBrk", lab: L("Pelat kepala (bracket) helical — sisi", "Helical head (bracket) plate — side"), u: "mm", lo: 100, hi: 600, show: hel, help: L("Pelat baja di ujung shaft yang tertanam di beton; menentukan keliling pons.", "Steel plate at the shaft top embedded in the concrete; sets the punching perimeter.") },
       { k: "pfc", lab: L("fc' tiang bor", "Bored pile fc'"), u: "MPa", lo: 20, hi: 50, show: bor },
       { k: "pn", lab: L("Jumlah tulangan memanjang", "Longitudinal bars"), u: "", lo: 6, hi: 40, show: bor },
       { k: "pdb", type: "sel", lab: L("Diameter tulangan", "Bar size"), opts: BAR, show: bor },
       { k: "pL", lab: L("Panjang tiang di bawah cap Lp", "Pile length below cap Lp"), u: "m", lo: 3, hi: 80, show: own },
-      { k: "pmeth", type: "seg", lab: L("Metode kapasitas aksial", "Axial capacity method"), opts: { api: "α/β", spt: "N-SPT", cpt: "CPT" }, show: own, help: L("α/β: API RP 2GEO (pancang) / FHWA GEC 10 (bor); N-SPT: Meyerhof; CPT: LCPC.", "α/β: API RP 2GEO (driven) / FHWA GEC 10 (bored); N-SPT: Meyerhof; CPT: LCPC.") },
+      { k: "pmeth", type: "seg", lab: L("Metode kapasitas aksial", "Axial capacity method"), opts: { api: "α/β", spt: "N-SPT", cpt: "CPT" }, show: (x) => own(x) && !isHel(x), help: L("α/β: API RP 2GEO (pancang) / FHWA GEC 10 (bor); N-SPT: Meyerhof; CPT: LCPC.", "α/β: API RP 2GEO (driven) / FHWA GEC 10 (bored); N-SPT: Meyerhof; CPT: LCPC.") },
       { k: "pfsC", lab: L("FS tekan", "FS compression"), u: "", lo: 1.5, hi: 4, show: own }, { k: "pfsT", lab: L("FS tarik", "FS tension"), u: "", lo: 1.5, hi: 5, show: own },
       { k: "pfsL", lab: L("FS lateral", "FS lateral"), u: "", lo: 1.5, hi: 4, show: own }, { k: "pyAllow", lab: L("Defleksi izin kepala", "Allowable head deflection"), u: "mm", lo: 3, hi: 100, show: own },
       { type: "hr", lab: L("Jumlah & susunan tiang", "Number & layout of piles"), show: dp },
       { k: "pLay", type: "seg", lab: o.tank ? L("Susunan radial", "Radial layout") : L("Jumlah tiang & ukuran cap", "Pile count & cap size"), opts: { auto: L("Otomatis dari kebutuhan beban", "Automatic from load demand"), grid: o.tank ? L("Jarak manual", "Manual spacing") : L("Grid manual di telapak", "Manual grid in footing") }, show: dp, wide: true, struct: true },
-      { k: "psD", lab: L("Jarak tiang minimum s", "Minimum pile spacing s"), u: "×D", lo: 2.5, hi: 8, show: auto, help: L("Praktik 3D (gesek) – 2,5D (ujung).", "Practice 3D (friction) – 2.5D (end bearing).") },
+      { k: "psD", lab: L("Jarak tiang minimum s", "Minimum pile spacing s"), u: "×D", lo: 2.5, hi: 8, show: auto, help: L("Praktik 3D (gesek) – 2,5D (ujung). Helical: D = helix terbesar, minimum 3D.", "Practice 3D (friction) – 2.5D (end bearing). Helical: D = largest helix, minimum 3D.") },
       { k: "pceD", lab: L("Pusat tiang ke tepi cap ce", "Pile centre to cap edge ce"), u: "×D", lo: 0.75, hi: 3, show: auto, help: L("≥ D/2 + 150 mm (diambil otomatis bila lebih besar).", "≥ D/2 + 150 mm (applied automatically if larger).") },
       ...(o.tank ? [] : [{ k: "psMax", lab: L("Jarak tiang maksimum", "Maximum pile spacing"), u: "m", lo: 0, hi: 8, show: auto, help: L("0 = otomatis maks(8D; 3 m). Jarak lebih besar → tiang lebih sedikit, cap lebih tebal.", "0 = automatic max(8D; 3 m). Larger spacing → fewer piles, thicker cap.") }]),
       { k: "psx", lab: o.tank ? L("Jarak radial & keliling s", "Radial & circumferential spacing s") : L("Jarak tiang s (grid)", "Pile spacing s (grid)"), u: "m", lo: 0.5, hi: 6, show: grid, struct: true },
@@ -211,7 +227,7 @@ export function ringLayout(Ds, ce, s) {
   return { piles, rings }
 }
 // jarak antar tiang & jarak tepi dari kelipatan D (min 2,5D; tepi ≥ D/2 + 150 mm)
-export function spacing(I) { const D = I.pD / 1000; return { s: Math.max(I.psD || 3, 2.5) * D, ce: Math.max((I.pceD || 1) * D, D / 2 + 0.15), D } }
+export function spacing(I) { const D = pileDeff(I); return { s: Math.max(I.psD || 3, isHel(I) ? 3 : 2.5) * D, ce: Math.max((I.pceD || 1) * D, D / 2 + 0.15), D } }
 // parameter tiang efektif: tiang rencana proyek (tab Tanah) atau milik modul
 export function effPile(s, ctx) {
   const p = ctx && ctx.pile
@@ -282,7 +298,7 @@ const up = (v, st = 0.05) => Math.ceil(v / st - 1e-9) * st
 const smaxOf = (I, D, s) => (I.psMax > 0 ? Math.max(I.psMax, s) : Math.max(8 * D, 3.0))
 export function autoCap(o) {
   const { m0, combos, I, ctx } = o, ds = ctx.soil
-  const sp1 = singlePile(I, ds, m0.Df), D = sp1.D, { s, ce } = spacing(I)
+  const sp1 = singlePile(I, ds, m0.Df), D = sp1.D, Dsp = sp1.pp.Dsp, { s, ce } = spacing(I)
   const asd = combos.filter((c) => c.kind === "ASD"), tf = (o.crit && o.crit.tempFac) ?? 1
   const tB = o.fixB ?? o.minB, tL = o.fixL ?? o.minL, asp = tB / tL
   const cand = []
@@ -295,11 +311,11 @@ export function autoCap(o) {
   for (const c of cand) {
     const [B, Lc] = dimOf(c), g = gridLayout(c.nx, c.ny, B, Lc, ce)
     const smin = Math.min(c.nx > 1 ? g.sx : 99, c.ny > 1 ? g.sy : 99), smax = smaxOf(I, D, s)
-    if (smin < 2.5 * D - 1e-9) continue
+    if (smin < (sp1.pp.helical ? 3 : 2.5) * Dsp - 1e-9) continue
     if (Math.max(g.sx, g.sy) > smax + 1e-9) continue                     // jarak maksimum: bentang cap/pelat antar tiang wajar (≤ maks(8D; 3 m))
     const m = { ...m0, shape: "rect", B, L: Lc, t: tGuess, Df: Math.max(m0.Df, tGuess), piles: g.piles, pileD: D }
     const W = weights(m, { A: B * Lc }), pg = pileGroup(g.piles)
-    const sEg = smin === 99 ? s : smin, Eg = c.n > 1 ? convLab(c.nx, c.ny, D, sEg) : 1
+    const sEg = smin === 99 ? s : smin, Eg = c.n > 1 && !sp1.pp.helical ? convLab(c.nx, c.ny, D, sEg) : 1
     const pmF = c.n > 1 ? Math.min(pmGroup(c.nx, sEg / D), pmGroup(c.ny, sEg / D)) : 1
     let worst = 0, Pmax = 0, cP = "", gov = ""
     for (const cb of asd) {
@@ -315,7 +331,7 @@ export function autoCap(o) {
   const pick = best || last
   // tebal cap dari geser & pons (grid kasar selama iterasi)
   let t = o.tAuto ? Math.max(0.5, up(D + 0.2)) : m0.t, r = null, wP = null, tries = 0
-  const runT = (tt, grid) => { const mt = { ...pick.m, t: tt, Df: Math.max(m0.Df, tt), grid }; const rr = analyzeFooting(mt, combos, { qa: 1, mu: 0.5 }, o.crit, o.rc, o.prc); return { mt, rr, wp: pilePunch(mt, rr, D, o.rc.fc) } }
+  const runT = (tt, grid) => { const mt = { ...pick.m, t: tt, Df: Math.max(m0.Df, tt), grid }; const rr = analyzeFooting(mt, combos, { qa: 1, mu: 0.5 }, o.crit, o.rc, o.prc); return { mt, rr, wp: pilePunch(mt, rr, sp1.pp.Dhead, o.rc.fc) } }
   for (; tries < 60; tries++) {
     const x = runT(t, 30); r = x.rr; wP = x.wp
     if (!o.tAuto || (capConcreteOk(r) && (!wP || wP.ur <= 1))) break
@@ -363,9 +379,18 @@ const edgeDist = (shape, B, Lf, p) => {
 const distinct = (a) => [...new Set(a.map((v) => Math.round(v * 1000)))].length
 
 // ---------------------------------------------------------------- properti & kapasitas satu tiang
+// helical: tahanan helix individual (q = 9cu lempung, σ'v·Nq' pasir, Nq' = 1 + 0,56(12φ)^(φ/54)); helix teratas ≥ 5D dari kepala;
+// gesek shaft diabaikan (konservatif, AC358). Tarik = tekan (pelat helix bekerja dua arah); dibatasi Kt·T & kapasitas pelat pabrikan.
+function helAxial(ds, s, z0) {
+  const D = s.pD / 1000, hel = helM(s), lay = pileLayers(ds, z0), gw = Math.max(ds.gwt - z0, 0)
+  const a = axialHelical({ layers: lay, gwt: gw, ds: D, helices: hel, zTip: s.pL, ratio: 3, Kt: s.pKt || 23, T: s.pTq || 0, plateCap: s.pPlate || 0, shaft: false })
+  const Qb = a.hel.reduce((x, h) => x + h.Q, 0), h0 = a.hel[0], tipL = layerAt(ds, z0 + s.pL - 1e-6)
+  return { Qso: 0, Qsi: 0, q: h0.q, Qb, plugged: true, Qc: a.Qc, Qt: a.Qt, Wp: 0, prof: [], tip: { type: tipL.type, coh: tipL.coh, z: z0 + s.pL }, method: "helical", Ag: Math.PI / 4 * h0.Dh * h0.Dh, Aan: Math.PI / 4 * h0.Dh * h0.Dh,
+    D: h0.Dh, Lp: s.pL, z0, bored: false, seg: null, helical: true, hel: a.hel, Qtq: a.Qtq, Qbear: a.Qbear, ztop: a.ztop, deep: a.deep }
+}
 export function pileProps(s, ds, z0) {
-  const D = s.pD / 1000, bored = s.pk === "bored"
-  const ax = pileAxial(ds, { D, t: (s.pt || 0) / 1000, Lp: s.pL, open: s.popen, method: s.pmeth, kind: s.pk, z0 })
+  const D = s.pD / 1000, bored = s.pk === "bored", helical = isHel(s)
+  const ax = helical ? helAxial(ds, s, z0) : pileAxial(ds, { D, t: (s.pt || 0) / 1000, Lp: s.pL, open: s.popen, method: s.pmeth, kind: s.pk, z0 })
   let EI, Ap, Ep, sec = null, rc = null
   if (bored) {
     Ep = 4700 * Math.sqrt(s.pfc) * 1000; Ap = Math.PI * D * D / 4
@@ -379,14 +404,17 @@ export function pileProps(s, ds, z0) {
     Ep = E_STEEL * 1000; Ap = sec.A * 1e-6
     EI = E_STEEL * 1000 * sec.I * 1e-12
   }
-  return { D, bored, ax, EI, Ap: bored ? Ap : Math.PI * D * D / 4, ApSt: Ap, Ep: bored ? Ep : Ep * Ap / (Math.PI * D * D / 4), sec, rc, z0 }
+  // helical: kepala pelat bracket persegi c → diameter ekivalen keliling pons πDe = 4c; ujung = helix terbawah (penurunan)
+  const Dhead = helical ? Math.max(D, 4 * (s.pBrk || 250) / 1000 / Math.PI) : D
+  return { D, bored, helical, ax, EI, Ap: bored ? Ap : Math.PI * D * D / 4, ApSt: Ap, Ep: bored ? Ep : Ep * Ap / (Math.PI * D * D / 4), sec, rc, z0, Dhead, Dtip: helical ? ax.D : D, Dsp: pileDeff(s) }
 }
 
 // kapasitas kelompok & lateral (Winkler kepala jepit, Broms umum, titik jepit Davisson–Robinson)
 function lateral(s, ds, pp, m) {
   const D = pp.D, n = m.piles.length, z0 = pp.z0
   const nx = m.eqGrid ? m.eqGrid[0] : distinct(m.piles.map((p) => p.x)), ny = m.eqGrid ? m.eqGrid[1] : distinct(m.piles.map((p) => p.y))
-  const Eg = n > 1 ? convLab(nx, ny, D, s.psx) : 1
+  // helical (tahanan ujung helix, jarak ≥ 3D): tanpa reduksi kelompok (Perko 2009 / AC358); lainnya Converse–Labarre
+  const Eg = n > 1 && !pp.helical ? convLab(nx, ny, D, s.psx) : 1
   const Qat = pp.ax.Qt / s.pfsT
   const lay = pileLayers(ds, z0), gw = Math.max(ds.gwt - z0, 0), P0 = profile(lay, gw)
   const pmF = n > 1 ? Math.min(pmGroup(Math.max(nx, 1), s.psx / D), pmGroup(Math.max(ny, 1), s.psx / D)) : 1
@@ -397,7 +425,7 @@ function lateral(s, ds, pp, m) {
   const Lf = top.type === "sand" ? 1.8 * Tch : 1.4 * Rch
   const My = pp.bored ? pp.rc.My0 : pp.sec.Mp
   const br = bromsGeneral(lay, gw, D, s.pL, 0, My, pmF), Hal = br.fixed / s.pfsL
-  const { Pstr, strTxt } = pileStr(s, pp, Lf), ns = ds.fill ? nsfDesign(ds, pp, s, Pstr) : null
+  const { Pstr, strTxt } = pileStr(s, pp, Lf), ns = ds.fill && !pp.helical ? nsfDesign(ds, pp, s, Pstr) : null
   const Qac = ns ? ns.QacEg(Eg) : pp.ax.Qc * Eg / s.pfsC
   return { nx, ny, Eg, Qac, Qat, lay, gw, pmF, uH, Tch, Rch, Lf, br, Hal, Pstr, strTxt, ns }
 }
@@ -407,7 +435,7 @@ const groupDims = (m, D) => { const xs = m.piles.map((p) => p.x), ys = m.piles.m
 export function groupStiffness(s, ctx, m, Q) {
   const ds = ctx.soil, pp = pileProps(s, ds, m.Df), lt = lateral(s, ds, pp, m), n = m.piles.length
   const [Bg, Lg] = groupDims(m, pp.D)
-  const st = settleGroup(ds, { D: pp.D, Lp: s.pL, Ap: pp.ApSt, Ep: pp.bored ? pp.Ep : E_STEEL * 1000, n, Bg, Lg, Q: Math.max(Q, n), Qb: pp.ax.Qb, Qu: pp.ax.Qc, qb: pp.ax.q, z0: m.Df, driven: !pp.bored, ax: pp.ax }, ctx.settle)
+  const st = settleGroup(ds, { D: pp.Dtip || pp.D, Lp: s.pL, Ap: pp.ApSt, Ep: pp.bored ? pp.Ep : E_STEEL * 1000, n, Bg, Lg, Q: Math.max(Q, n), Qb: pp.ax.Qb, Qu: pp.ax.Qc, qb: pp.ax.q, z0: m.Df, driven: !pp.bored, ax: pp.ax }, ctx.settle)
   return { ...pileStiffness({ st, Bg, D: pp.D, n, uH: lt.uH }, m), pp, lt }
 }
 
@@ -432,9 +460,15 @@ export function deepFooting(s, ctx, m, r, crit = {}) {
     Object.assign(g, { wC, wT, wH })
     if (ns) g.nsfC = nsfCheck(ns, wC.a.pk.max, gG, wC.a.c.id, g.checks)
   }
-  if (n > 1) g.checks.push(chk(gG, L("Jarak tiang ≥ 2,5D", "Pile spacing ≥ 2.5D"), "SNI 8460 / AASHTO", s.psx / D, 2.5, "D", { mode: "ge", d: 2 }))
+  if (n > 1) g.checks.push(pp.helical ? chk(gG, L("Jarak tiang helical ≥ 3 × helix terbesar", "Helical pile spacing ≥ 3 × largest helix"), "ICC-ES AC358 / Perko (2009)", s.psx / pp.Dsp, 3, "D", { mode: "ge", d: 2 })
+    : chk(gG, L("Jarak tiang ≥ 2,5D", "Pile spacing ≥ 2.5D"), "SNI 8460 / AASHTO", s.psx / D, 2.5, "D", { mode: "ge", d: 2 }))
   const minEdge = Math.min(...m.piles.map((p) => edgeDist(m.shape, m.B, m.L, p)))
-  g.checks.push(chk(gG, L("Tepi cap dari sisi tiang ≥ 150 mm", "Cap edge beyond pile face ≥ 150 mm"), "PIP STC01015 / IBC 1810", (minEdge - D / 2) * 1000, 150, "mm", { mode: "ge", d: 0 }))
+  g.checks.push(chk(gG, pp.helical ? L("Tepi cap dari sisi pelat bracket ≥ 150 mm", "Cap edge beyond bracket plate ≥ 150 mm") : L("Tepi cap dari sisi tiang ≥ 150 mm", "Cap edge beyond pile face ≥ 150 mm"), "PIP STC01015 / IBC 1810", (minEdge - (pp.helical ? (s.pBrk || 250) / 2000 : D / 2)) * 1000, 150, "mm", { mode: "ge", d: 0 }))
+  if (pp.helical) {
+    const ax = pp.ax, top = ax.hel[ax.hel.length - 1]
+    g.checks.push(chk(gG, L("Helix teratas tertanam ≥ 5 × diameternya (keruntuhan dalam)", "Top helix embedment ≥ 5 × its diameter (deep failure mode)"), "ICC-ES AC358 §3.13 / Perko", (top.z) / top.Dh, 5, "D", { mode: "ge", d: 1 }))
+    if (isFinite(ax.Qtq)) g.checks.push(chk(gG, L("Qu bearing ≤ korelasi torsi Kt·T (verifikasi instalasi)", "Bearing Qu ≤ torque correlation Kt·T (installation verification)"), "ICC-ES AC358 / Perko", ax.Qbear, ax.Qtq, "F", { d: 1, info: ax.Qbear <= ax.Qtq }))
+  }
   // struktur tiang (LRFD) & pons tiang pada cap
   let wS = null, wP = null
   const dmm = r.d, dm = dmm / 1000, fcCap = ctx.capFc || 30
@@ -454,14 +488,14 @@ export function deepFooting(s, ctx, m, r, crit = {}) {
     }
     if (!wS || ur > wS.ur) wS = { ur, combo: lr.c.id, ...info }
   }
-  wP = pilePunch(m, r, D, fcCap)
+  wP = pilePunch(m, r, pp.Dhead || D, fcCap)
   if (wS) g.checks.push(chk(gS, pp.bored ? L(`Tiang bor Ø${nf(s.pD, 0)}: P–M (${Math.round(s.pn)} D${s.pdb}), Mu = H·Mmaks Winkler`, `Bored pile Ø${nf(s.pD, 0)}: P–M (${Math.round(s.pn)} D${s.pdb}), Mu = H·Mmax Winkler`)
     : L(`Pipa Ø${nf(s.pD, 1)}×${nf(s.pt, 1)}: H1-1 (tekan/tarik + lentur, B1) & geser`, `Pipe Ø${nf(s.pD, 1)}×${nf(s.pt, 1)}: H1-1 (compression/tension + flexure, B1) & shear`), pp.bored ? "SNI 2847 §22.4" : "AISC 360-16 §H1, G5", wS.ur, 1, "", { note: wS.combo, d: 3 }))
   if (wP) g.checks.push(chk(gC, L(`Pons tiang ${wP.edge ? "tepi " : ""}menembus pile cap (b0 = ${nf(wP.b0, 0)} mm)`, `Punching of ${wP.edge ? "edge " : ""}pile through cap (b0 = ${nf(wP.b0, 0)} mm)`), "SNI 2847 §22.6, §13.4.2", wP.v, wP.cap, "MPa", { note: wP.combo, d: 3 }))
   // penurunan kelompok (A1 = D + Do, beban tetap)
   const a1 = r.asd.find((a) => a.c.base === "A1") || r.asd[0]
   const [Bg, Lg] = groupDims(m, D)
-  const st = settleGroup(ds, { D, Lp: s.pL, Ap: pp.ApSt, Ep: pp.bored ? pp.Ep : E_STEEL * 1000, n, Bg, Lg, Q: a1 ? a1.R.P : 0, Qb: pp.ax.Qb, Qu: pp.ax.Qc, qb: pp.ax.q, z0, driven: !pp.bored, ax: pp.ax }, ctx.settle)
+  const st = settleGroup(ds, { D: pp.Dtip || D, Lp: s.pL, Ap: pp.ApSt, Ep: pp.bored ? pp.Ep : E_STEEL * 1000, n, Bg, Lg, Q: a1 ? a1.R.P : 0, Qb: pp.ax.Qb, Qu: pp.ax.Qc, qb: pp.ax.q, z0, driven: !pp.bored, ax: pp.ax }, ctx.settle)
   Object.assign(g, { pp, ax: pp.ax, Eg, Qac, Qat, Hal, br, uH, Lf, Tch, Rch, pmF, n, nx, ny, Bg, Lg, st, wS, wP, rows, a1, D, minEdge, Pstr, ns })
   return g
 }
@@ -471,11 +505,11 @@ export function deepFooting(s, ctx, m, r, crit = {}) {
 // Tiang disusun RADIAL (cincin konsentris di bawah shell → pusat). pLay "auto": jarak s terbesar (jumlah tiang terkecil) yang reaksinya memenuhi;
 // "grid"/manual: s = psx, tepi = pce.
 export function piledSlab(I, Tk, combos, tot, ctx) {
-  const Ds = I.D + 2 * I.proj, D = I.pD / 1000, sp = spacing(I), auto = I.pLay !== "grid"
+  const Ds = I.D + 2 * I.proj, sp = spacing(I), auto = I.pLay !== "grid", D = sp.D
   const ce = auto ? sp.ce : I.pce, sp1 = singlePile(I, ctx.soil, I.sh)
   const asdC = combos.filter((c) => c.kind === "ASD"), tf = I.tempFac ?? 1
   const evalLay = (lay, sv) => {
-    const n = lay.piles.length, Sx2 = lay.piles.reduce((a, p) => a + p.x * p.x, 0), k = Math.max(1, Math.round(Math.sqrt(n))), Eg = n > 1 ? convLab(k, k, D, sv) : 1
+    const n = lay.piles.length, Sx2 = lay.piles.reduce((a, p) => a + p.x * p.x, 0), k = Math.max(1, Math.round(Math.sqrt(n))), Eg = n > 1 && !sp1.pp.helical ? convLab(k, k, D, sv) : 1
     let worst = 0, Pmax = 0, cP = ""
     for (const c of asdC) { const t = tot(c), fac = c.temp ? tf : 1, mx = t.P / n + (Sx2 > 0 ? Math.abs(t.M) * (Ds / 2 - ce) / Sx2 : 0), mn = t.P / n - (Sx2 > 0 ? Math.abs(t.M) * (Ds / 2 - ce) / Sx2 : 0)
       worst = Math.max(worst, mx / (sp1.Qad * Eg * fac), -mn / (sp1.Qat * fac)); if (t.P > Pmax) { Pmax = t.P; cP = c.id } }
@@ -500,7 +534,7 @@ export function piledSlab(I, Tk, combos, tot, ctx) {
   const out = deepFooting(I, { ...ctx, capFc: I.fc }, m, r, { tempFac: I.tempFac })
   Object.assign(out, { sp1, sUse, ce, rings: lay.rings, nAx: ev.Pmax / sp1.Qad, Pmax: ev.Pmax, cP: ev.cP, autoOk: ev.worst <= 1 })
   // lentur pelat datar terbalik (metode desain langsung, panel s × s): Mo = wu·s·ln²/8; lajur kolom s/2
-  const s = I.psx, ln = Math.max(s - 0.89 * D, 0.3)
+  const Dh = out.pp.Dhead || D, s = I.psx, ln = Math.max(s - 0.89 * Dh, 0.3)
   let Rm = 0, cR = ""
   for (const lr of lrfd) if (lr.pk.max > Rm) { Rm = lr.pk.max; cR = lr.c.id }
   const wu = Rm / (s * s), Mo = wu * s * ln * ln / 8
@@ -508,7 +542,7 @@ export function piledSlab(I, Tk, combos, tot, ctx) {
   const smax = Math.min(3 * h, 450), half = 0.5 * rhoTS(I.fy) * 1000 * h
   const mbP = manBars(I)
   const top = (mbP && mbP.x.top) || pickBars(Math.max(asFlex(Mneg, 1000, d, I.fc, I.fy).As || 0, half), smax, I.db), bot = (mbP && mbP.x.bot) || pickBars(Math.max(asFlex(Mpos, 1000, d, I.fc, I.fy).As || 0, half), smax, I.db)
-  const Vu = wu * Math.max(s / 2 - D / 2 - d / 1000, 0)
+  const Vu = wu * Math.max(s / 2 - Dh / 2 - d / 1000, 0)
   const gS = L("Pelat di atas tiang (LRFD)", "Slab on piles (LRFD)")
   out.checks.push(chk(gS, L(`Lentur negatif di atas tiang (atas, ${top.txt} dua arah)`, `Negative moment over piles (top, ${top.txt} both ways)`), L("SNI 2847 §8.10 (metode desain langsung)", "SNI 2847 §8.10 (direct design)"), Mneg, phiMn(top.As, 1000, d, I.fc, I.fy), "Mm", { note: cR, d: 1 }))
   out.checks.push(chk(gS, L(`Lentur positif lapangan (bawah, ${bot.txt} dua arah)`, `Positive span moment (bottom, ${bot.txt} both ways)`), L("SNI 2847 §8.10", "SNI 2847 §8.10"), Mpos, phiMn(bot.As, 1000, d, I.fc, I.fy), "Mm", { note: cR, d: 1 }))
@@ -567,9 +601,11 @@ export function deepTables(s, g) {
   const uF = uName("F"), uQ = uName("Q"), F = (v, d = 1) => nf(toDisp("F", v), d)
   const ax = g.ax, t = []
   t.push({ title: L("Kapasitas aksial tiang dari data tanah", "Pile axial capacity from soil data"), cols: [L("Komponen", "Component"), L("Nilai", "Value"), L("Satuan", "Unit")], rows: [
-    [L("Metode", "Method"), AXIAL_METHOD()[s.pmeth], ""], [L("Kepala tiang (dasar cap) z0 / ujung", "Pile head (cap base) z0 / tip"), `${nf(ax.z0, 2)} / ${nf(ax.tip.z, 2)}`, "m"],
+    [L("Metode", "Method"), axMeth(s), ""], [L("Kepala tiang (dasar cap) z0 / ujung", "Pile head (cap base) z0 / tip"), `${nf(ax.z0, 2)} / ${nf(ax.tip.z, 2)}`, "m"],
     [L("Gesek selimut Qs", "Shaft friction Qs"), toDisp("F", ax.Qso), uF], ...(ax.Qsi ? [[L("Gesek dalam Qs,in", "Inner friction Qs,in"), toDisp("F", ax.Qsi), uF]] : []),
-    [L("Tahanan ujung satuan q", "Unit end bearing q"), toDisp("Q", ax.q), uQ], [L("Tahanan ujung Qb", "End bearing Qb"), toDisp("F", ax.Qb), uF], [L("Qu tekan", "Qu compression"), toDisp("F", ax.Qc), uF],
+    ...(ax.helical ? ax.hel.map((h, i) => [`Helix ${i + 1} Ø${nf(h.Dh * 1000, 0)} @ z ${nf(ax.z0 + h.z, 2)} m — q ${nf(toDisp("Q", h.q), 0)} ${uQ} (${h.type === "clay" ? "9·cu" : "σ'v·Nq'"})${h.capped ? " · " + L("dibatasi pelat", "plate-capped") : ""}`, toDisp("F", h.Q), uF])
+      .concat(isFinite(ax.Qtq) ? [[L("Korelasi torsi Kt·T", "Torque correlation Kt·T"), toDisp("F", ax.Qtq), uF]] : [])
+      : [[L("Tahanan ujung satuan q", "Unit end bearing q"), toDisp("Q", ax.q), uQ]]), [ax.helical ? L("Σ tahanan helix Qb", "Σ helix bearing Qb") : L("Tahanan ujung Qb", "End bearing Qb"), toDisp("F", ax.Qb), uF], [L("Qu tekan", "Qu compression"), toDisp("F", ax.Qc), uF],
     [L("Qu tarik (+ berat tiang)", "Qu tension (+ pile weight)"), toDisp("F", ax.Qt), uF], [L("Efisiensi kelompok Eg (Converse–Labarre)", "Group efficiency Eg (Converse–Labarre)"), g.Eg, "–"],
     [`Qa ${L("tekan", "comp.")} = Qu·Eg/${nf(s.pfsC, 1)}`, toDisp("F", g.Qac), uF], [`Qa ${L("tarik", "tension")} = Qu,t/${nf(s.pfsT, 1)}`, toDisp("F", g.Qat), uF],
     [`Ha = Hu/${nf(s.pfsL, 1)} (Broms ${L("jepit", "fixed")})`, toDisp("F", g.Hal), uF], [L("Defleksi kepala per 1 kN (Winkler jepit)", "Head deflection per 1 kN (fixed Winkler)"), g.uH.y0 * 1000, "mm"],
@@ -583,9 +619,9 @@ export function deepTables(s, g) {
   return t
 }
 export function deepKv(s, g) {
-  return { title: L("Pondasi dalam (tiang)", "Deep foundation (piles)"), rows: [[L("Jenis tiang", "Pile type"), s.pk === "bored" ? `${L("Bor beton", "Bored")} Ø${nf(s.pD, 0)} mm, fc' ${s.pfc} MPa, ${Math.round(s.pn)} D${s.pdb}` : `${L("Pipa baja", "Steel pipe")} Ø${nf(s.pD, 1)} × ${nf(s.pt, 1)} mm, Fy ${s.pFy} MPa, ${s.popen ? L("ujung terbuka", "open end") : L("ujung tertutup", "closed end")}`],
+  return { title: L("Pondasi dalam (tiang)", "Deep foundation (piles)"), rows: [[L("Jenis tiang", "Pile type"), pileName(s)],
     [L("Panjang di bawah cap", "Length below cap"), s.pL, "m", 2], [L("Jumlah & tata letak", "Number & layout"), `${g.n} (${g.nx} × ${g.ny} grid, s ${nf(s.psx, 2)} m, ce ${nf(s.pce, 2)} m)`],
-    [L("Metode aksial", "Axial method"), AXIAL_METHOD()[s.pmeth]], ["FS " + L("tekan/tarik/lateral", "comp./tension/lateral"), `${s.pfsC} / ${s.pfsT} / ${s.pfsL}`],
+    [L("Metode aksial", "Axial method"), axMeth(s)], ["FS " + L("tekan/tarik/lateral", "comp./tension/lateral"), `${s.pfsC} / ${s.pfsT} / ${s.pfsL}`],
     ...(g.st && g.st.s1 > 0 ? (() => { const k1 = g.st.Qpile / g.st.s1, Rs = Math.sqrt(Math.max(g.Bg, g.D) / g.D); return [
       [L("Pegas vertikal tiang kv = Q/s1 (Vesic)", "Pile vertical spring kv = Q/s1 (Vesic)"), `${nf(k1, 0)} kN/m (Q ${nf(toDisp("F", g.st.Qpile), 0)} ${uName("F")}, s1 ${nf(g.st.s1 * 1000, 2)} mm)`],
       [L("kv per tiang dalam kelompok (÷ √(Bg/D))", "kv per pile in group (÷ √(Bg/D))"), `${nf(k1 / Rs, 0)} kN/m`]] })() : []),
@@ -593,11 +629,14 @@ export function deepKv(s, g) {
 }
 export function deepSteps(s, g) {
   const F = (v) => `${nf(toDisp("F", v), 1)} ${uName("F")}`, ax = g.ax
+  const helRows = ax.helical ? [
+    ...ax.hel.map((h, i) => [`Helix ${i + 1} Ø${nf(h.Dh * 1000, 0)} mm`, h.type === "clay" ? "Qh = Ah·9·cu, Ah = π(Dh² − d²)/4" : "Qh = Ah·σ'v·Nq', Nq' = 1 + 0,56(12φ)^(φ/54)", `z ${nf(ax.z0 + h.z, 2)} m · Ah ${nf(h.Ah, 4)} m² · q ${nf(toDisp("Q", h.q), 0)} ${uName("Q")}`, F(h.Q)]),
+    ["Qu", L("Σ Qh (gesek shaft diabaikan)", "Σ Qh (shaft friction ignored)") + (isFinite(ax.Qtq) ? " ≤ Kt·T" : ""), isFinite(ax.Qtq) ? `Kt·T = ${F(ax.Qtq)}` : "", F(ax.Qc)]] : null
   const rows = [
-    [L("Luas ujung Ag", "Tip area Ag"), "π·D²/4", `D = ${nf(g.D, 3)} m`, `${nf(ax.Ag, 4)} m²`],
+    ...(helRows || [[L("Luas ujung Ag", "Tip area Ag"), "π·D²/4", `D = ${nf(g.D, 3)} m`, `${nf(ax.Ag, 4)} m²`],
     [L("Gesek selimut", "Shaft friction"), s.pmeth === "spt" ? (s.pk === "bored" ? "fs = N60 ≤ 70 kPa (pasir); α·cu (lempung)" : "fs = 2·N60 ≤ 100 kPa (pasir); α·cu (lempung)") : s.pmeth === "cpt" ? "fs = qc/α_LCPC ≤ fs,maks" : (s.pk === "bored" ? "fs = 0,55cu; β·σ'v (β = 1,5 − 0,245√z)" : "fs = α·cu; K·σ'v·tan(φ − 5°) ≤ flim"), `z = ${nf(ax.z0, 2)} … ${nf(ax.tip.z, 2)} m`, F(ax.Qso)],
     [L("Tahanan ujung satuan", "Unit end bearing"), s.pmeth === "spt" ? "q = 40·N60·L/D ≤ 400·N60 (pancang); 9cu" : s.pmeth === "cpt" ? "q = kc·qc" : "q = Nq·σ'v ≤ qlim; 9cu", `${L("lapis ujung", "tip layer")}: ${ax.tip.type}`, `${nf(toDisp("Q", ax.q), 0)} ${uName("Q")}`],
-    ["Qu", "Qs + q·Ag", "", F(ax.Qc)], ["Eg", "1 − θ·[(n−1)m + (m−1)n]/(90·m·n), θ = atan(D/s)", `m ${g.nx}, n ${g.ny}, s ${nf(s.psx, 2)}`, nf(g.Eg, 3)],
+    ["Qu", "Qs + q·Ag", "", F(ax.Qc)]]), ["Eg", "1 − θ·[(n−1)m + (m−1)n]/(90·m·n), θ = atan(D/s)", `m ${g.nx}, n ${g.ny}, s ${nf(s.psx, 2)}`, nf(g.Eg, 3)],
     ["Qa", "Qu·Eg/FS", `FS ${s.pfsC}`, F(g.Qac)], ["Pi", "P/n ± My·x/Σx² ± Mx·y/Σy²", `n = ${g.n}`, g.wC ? `${L("maks", "max")} ${F(g.wC.a.pk.max)} (${g.wC.a.c.id})` : "–"],
     [L("Lateral", "Lateral"), "Hu Broms (jepit) / FS", `FS ${s.pfsL}`, F(g.Hal)],
     ...(g.ns && g.nsfC ? [
@@ -686,7 +725,7 @@ export function flowDeep(o) {
   const sp = o.sp1, I = o.I, cs = chkSum(o.checks)
   const govN = o.gov ? ` · ${L("penentu", "governing")}: ${o.gov}` : ""
   return [
-    { ic: "pile", t: L("Kapasitas tiang tunggal", "Single pile capacity"), v: `Qa ${F_(sp.Qad)}`, f: sp.ns ? (sp.ns.meth === "conv" ? L("Qa = (Qu − Rs,atas NP)/FS − Qn ≤ Pa − Qn", "Qa = (Qu − Rs,above NP)/FS − Qn ≤ Pa − Qn") : L("Qa = min(Qu/FS; Pa), Qd + Qn ≤ Pa di NP", "Qa = min(Qu/FS; Pa), Qd + Qn ≤ Pa at NP")) : L("Qa = min(Qu/FS; Pa struktur)", "Qa = min(Qu/FS; structural Pa)"), sub: `${I.pk === "bored" ? L("bor", "bored") : L("pipa", "pipe")} Ø${nf(I.pD, 0)} · L ${nf(I.pL, 1)} m · ${AXIAL_METHOD()[I.pmeth].split(" (")[0]} · ${L("tarik", "tension")} ${F_(sp.Qat)} · ${L("lateral", "lateral")} ${F_(sp.Ha, 1)}${sp.ns ? ` · ${L("gesekan negatif", "neg. skin friction")}: NP ${nf(sp.ns.r.zn, 1)} m, Qn ${F_(sp.ns.r.Qn)}` : ""}${I.pSrc !== "own" ? " · " + L("tab Tanah", "Soil tab") : ""}` },
+    { ic: "pile", t: L("Kapasitas tiang tunggal", "Single pile capacity"), v: `Qa ${F_(sp.Qad)}`, f: sp.ns ? (sp.ns.meth === "conv" ? L("Qa = (Qu − Rs,atas NP)/FS − Qn ≤ Pa − Qn", "Qa = (Qu − Rs,above NP)/FS − Qn ≤ Pa − Qn") : L("Qa = min(Qu/FS; Pa), Qd + Qn ≤ Pa di NP", "Qa = min(Qu/FS; Pa), Qd + Qn ≤ Pa at NP")) : L("Qa = min(Qu/FS; Pa struktur)", "Qa = min(Qu/FS; structural Pa)"), sub: `${pileName(I, true)} · L ${nf(I.pL, 1)} m · ${axMeth(I).split(" (")[0]} · ${L("tarik", "tension")} ${F_(sp.Qat)} · ${L("lateral", "lateral")} ${F_(sp.Ha, 1)}${sp.ns ? ` · ${L("gesekan negatif", "neg. skin friction")}: NP ${nf(sp.ns.r.zn, 1)} m, Qn ${F_(sp.ns.r.Qn)}` : ""}${I.pSrc !== "own" ? " · " + L("tab Tanah", "Soil tab") : ""}` },
     { ic: "loads", t: L("Beban struktur atas", "Superstructure loads"), v: `P ${F_(o.P)}`, f: L("P = Σ beban + berat cap & urugan (ASD terbesar)", "P = Σ loads + cap & backfill weight (max ASD)"), sub: `${o.loadSub || ""}${o.cP ? ` · ${o.cP}` : ""}${o.M ? ` · M ${nf(toDisp("M", o.M), 0)} ${uName("M")}` : ""}` },
     { ic: "group", t: L("Kebutuhan tiang", "Required piles"), v: `n = ${o.n}`, f: L("n ≥ P/(Qa·Eg), cek momen: Pi = P/n ± M·x/Σx²", "n ≥ P/(Qa·Eg), moment check: Pi = P/n ± M·x/Σx²"), sub: `P/Qa = ${nf(o.nAx, 2)} → ${o.layout}${o.auto ? govN : " (" + L("manual", "manual") + ")"}` },
     { ic: "found", t: o.capTitle || L("Ukuran pile cap", "Pile cap size"), v: o.cap, f: o.capF || L("B = (nx−1)s + 2ce ≥ denah peralatan; tebal dari geser & pons", "B = (nx−1)s + 2ce ≥ equipment footprint; depth from shear & punching"), sub: o.capSub || "" },
@@ -724,6 +763,8 @@ export function pilePlan(m, g, P, title) {
   const X = (x) => cx + x * k, Y = (y) => cy - y * k
   T(s, 20, 30, title || L("Denah pile cap · reaksi tiang kombinasi ASD penentu", "Pile cap plan · pile reactions, governing ASD combination"), { c: P.ink, fs: 14, b: true })
   s.append(sv("polygon", { points: poly.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(" "), fill: P.concL, stroke: P.ink, "stroke-width": 2.5 }))
+  // ringwall di atas tiang: lubang dalam (lantai di atas urugan pad)
+  if (m.ring && m.ringIn > 0) s.append(sv("circle", { cx: X(0), cy: Y(0), r: m.ringIn * k, fill: P.sand, stroke: P.ink, "stroke-width": 2.5, opacity: 0.9 }))
   for (const p of m.peds || []) {
     const pp = pedPoly(p)
     if (!pp) s.append(sv("circle", { cx: X(p.x), cy: Y(p.y), r: p.bx * k / 2, fill: "none", stroke: P.ink, "stroke-width": 2, "stroke-dasharray": "6 4" }))
@@ -749,18 +790,28 @@ export function pilePlan(m, g, P, title) {
 // potongan sederhana: telapak/cap + tiang + lapisan tanah
 export function pileSection(m, s0, g, ds, P) {
   const W = 760, H = 460, s = root(W, H, P, L("Potongan pondasi tiang", "Pile foundation section"))
-  const Bx = m.B, depth = m.Df + s0.pL + 2, kx = (W - 280) / Math.max(Bx, 1), ky = (H - 70) / depth, cx = (W - 120) / 2, top = 40
+  const Bx = m.B, depth = m.Df + s0.pL + 2, kx = (W - 320) / Math.max(Bx, 1), ky = (H - 70) / depth, cx = (W - 120) / 2 + 30, top = 40
   const X = (x) => cx + x * kx, Y = (z) => top + z * ky
   T(s, 20, 26, L("Potongan · tiang & profil tanah", "Section · piles & soil profile"), { c: P.ink, fs: 14, b: true })
   for (const l of soilBlocks(ds)) { if (l.z0 > depth) break; const hh = (Math.min(l.z1, depth) - l.z0) * ky; Rect(s, 20, Y(l.z0), W - 40, hh, l.fill ? P.fillS || P.sand : l.coh ? P.clay : P.sand, null, { op: l.fill ? 0.8 : 0.45 }); if (hh >= 18) T(s, W - 26, Y(l.z0) + 16, `${l.fill ? L("Timbunan", "Fill") + " · " : ""}${l.n > 1 ? "≈ " : ""}${l.coh ? "cu " + nf(l.cu, 0) : "φ " + nf(l.phi, 0) + "°"} · N60 ${nf(l.N60, 0)}`, { c: P.ink, fs: 10.5, a: "end" }) }
   if (ds.gwt < depth) { s.append(sv("line", { x1: 20, x2: W - 20, y1: Y(ds.gwt), y2: Y(ds.gwt), stroke: P.water, "stroke-width": 2, "stroke-dasharray": "8 5" })); T(s, 26, Y(ds.gwt) - 5, `▽ MAT ${nf(ds.gwt, 1)} m`, { c: P.water, fs: 11 }) }
   s.append(sv("line", { x1: 20, x2: W - 20, y1: Y(0), y2: Y(0), stroke: P.ink, "stroke-width": 2 }))
-  Rect(s, X(-Bx / 2), Y(m.Df - m.t), Bx * kx, m.t * ky, P.conc, P.ink, { sw: 2 })
-  const xsU = [...new Set(m.piles.map((p) => Math.round(p.x * 1000) / 1000))]
-  xsU.forEach((x, i) => { const r = Rect(s, X(x) - Math.max(g.D * kx, 4) / 2, Y(m.Df), Math.max(g.D * kx, 4), s0.pL * ky, s0.pk === "bored" ? P.concD : P.steel, P.ink, { sw: 1, cls: "dz-grow" }); r.style.setProperty("--i", i) })
-  dim(s, X(-Bx / 2) - 30, Y(m.Df), X(-Bx / 2) - 30, Y(m.Df + s0.pL), `Lp = ${nf(s0.pL, 1)} m`, P, 0, true)
+  // ringwall di atas tiang: dua potongan balok cincin, hanya tiang di dekat garis potong
+  const bw = m.ring ? Math.max(m.B / 2 - (m.ringIn || 0), 0.3) : 0
+  if (m.ring) for (const x0 of [-Bx / 2, Bx / 2 - bw]) Rect(s, X(x0), Y(m.Df - m.t), bw * kx, m.t * ky, P.conc, P.ink, { sw: 2 })
+  else Rect(s, X(-Bx / 2), Y(m.Df - m.t), Bx * kx, m.t * ky, P.conc, P.ink, { sw: 2 })
+  // ringwall: per baris & sisi, tiang terdekat garis potong (y = 0)
+  const near = new Map(); if (m.ring) for (const p of m.piles) { const k = `${p.row || 0}${p.x < 0 ? "L" : "R"}`, q = near.get(k); if (!q || Math.abs(p.y) < Math.abs(q.y)) near.set(k, p) }
+  const pcut = m.ring ? [...near.values()] : m.piles
+  const xsU = [...new Set((pcut.length ? pcut : m.piles).map((p) => Math.round(p.x * 1000) / 1000))]
+  const hel = isHel(s0), wP = Math.max((hel ? s0.pD / 1000 : g.D) * kx, 4), hs = hel ? helM(s0) : []
+  xsU.forEach((x, i) => {
+    const r = Rect(s, X(x) - wP / 2, Y(m.Df), wP, s0.pL * ky, s0.pk === "bored" ? P.concD : P.steel, P.ink, { sw: 1, cls: "dz-grow" }); r.style.setProperty("--i", i)
+    let z = s0.pL; for (const Dh of hs) { s.append(sv("ellipse", { cx: X(x), cy: Y(m.Df + z), rx: Math.max(Dh * kx / 2, 6), ry: 3, fill: "none", stroke: P.steel, "stroke-width": 2.5 })); z -= 3 * Dh }
+  })
+  dim(s, X(-Bx / 2) - 22, Y(m.Df), X(-Bx / 2) - 22, Y(m.Df + s0.pL), `Lp = ${nf(s0.pL, 1)} m`, P, -94, true)
   T(s, X(Bx / 2) + 10, Y(m.Df) + 4, `Df ${nf(m.Df, 2)} m`, { c: P.mut, fs: 11 })
-  T(s, 20, H - 12, `${g.n} × ${s0.pk === "bored" ? L("bor", "bored") : L("pipa", "pipe")} Ø${nf(s0.pD, 0)} · Qa ${nf(toDisp("F", g.Qac), 0)} ${uName("F")} · ${AXIAL_METHOD()[s0.pmeth]}`, { c: P.mut, fs: 12 })
+  T(s, 20, H - 12, `${g.n} × ${pileName(s0, true)} · Qa ${nf(toDisp("F", g.Qac), 0)} ${uName("F")} · ${axMeth(s0)}`, { c: P.mut, fs: 12 })
   return s
 }
 
@@ -792,8 +843,8 @@ export function skFound(st, o = {}) {
     dv(fx - 22, py, py + ph, `Lp = ${nf(st.pL, 1)} m`, true)
     const xl = x0 + 3 * sp
     s.append(sv("line", { x1: xl - pw / 2, x2: xl + pw / 2, y1: py + ph * 0.45, y2: py + ph * 0.45, stroke: P.ink, "stroke-width": 1.2 }))
-    T(s, xl + pw / 2 + 8, py + ph * 0.45 + 4, `D = ${nf(st.pD, 0)} mm${st.pk === "pipe" ? ` · t ${nf(st.pt, 1)}` : ""}`, { c: P.acc, fs: 11.5, b: true })
-    T(s, 14, 44, `${st.pk === "bored" ? L("Tiang bor beton", "Bored concrete piles") : L("Tiang pipa baja", "Steel pipe piles")} · ${AXIAL_METHOD()[st.pmeth]} · ${L("data tab Tanah", "Soil tab data")}`, { c: P.mut, fs: 11 })
+    T(s, xl + pw / 2 + 8, py + ph * 0.45 + 4, isHel(st) ? `helix ${helM(st).map((v) => nf(v * 1000, 0)).join("/")} mm` : `D = ${nf(st.pD, 0)} mm${st.pk === "pipe" ? ` · t ${nf(st.pt, 1)}` : ""}`, { c: P.acc, fs: 11.5, b: true })
+    T(s, 14, 44, `${st.pk === "bored" ? L("Tiang bor beton", "Bored concrete piles") : isHel(st) ? L("Tiang helical (ulir baja)", "Helical piles (steel screw)") : L("Tiang pipa baja", "Steel pipe piles")} · ${axMeth(st)} · ${L("data tab Tanah", "Soil tab data")}`, { c: P.mut, fs: 11 })
   } else {
     for (let i = 0; i <= 8; i++) { const x = fx + 8 + i * (fw - 16) / 8; s.append(sv("line", { x1: x, y1: fy + ft + 34, x2: x, y2: fy + ft + 8, stroke: P.arw, "stroke-width": 2 })); s.append(sv("polygon", { points: `${x},${fy + ft + 4} ${x - 4},${fy + ft + 12} ${x + 4},${fy + ft + 12}`, fill: P.arw })) }
     s.append(sv("line", { x1: fx, x2: fx + fw, y1: fy + ft + 34, y2: fy + ft + 34, stroke: P.arw, "stroke-width": 2 }))
