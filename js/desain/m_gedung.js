@@ -18,6 +18,8 @@ import { gedungSuggest, gedungWhy, gedungHint } from "./gedung_saran.js"
 import { mepOf, mepChecks, mepTables, mepMto, mepSteps, mepPlan, acPlan, roofDrainPlan, LAMP_OPTS, ACU_OPTS } from "./gedung_mep.js"
 import { stairDesign, stairChecks, stairTable, stairSteps, stairDetail } from "./gedung_stair.js"
 import { bpTables, bpSteps, bpMto, bpDetail } from "./gedung_bp.js"
+import { fig3d } from "./view3d.js"
+import { gedung3d } from "./gedung_3d.js"
 
 export const id = "gedung"
 export const icon = "🏢"
@@ -334,6 +336,10 @@ export function run(s, ctx) {
   if (deep) DB.drawings.forEach((d) => drawings.push(d))
   else drawings.push({ make: (md) => footingPlan(r, m, palette(md), L("Denah telapak F1 · tekanan tanah ASD penentu", "Footing F1 plan · governing ASD soil pressure")), cap: L("Denah telapak F1, kolom stub, dan peta tekanan", "Footing F1 plan, column stub and pressure map"), maxH: 300 })
   drawings.forEach((d, i) => { d.cap = `${L("Gambar", "Figure")} ${i + 1} — ${d.cap}` })
+  // model 3D (tampil sebagai tab pertama di layar): struktur berlabel & arsitektur
+  const g3 = () => gedung3d(s, { m, pile: deep ? { D: (I.pD || 400) / 1000, L: I.pL || 12, kind: I.pk } : null })
+  drawings.push(fig3d(g3, `${L("Gambar", "Figure")} ${drawings.length + 1} — ` + L("Model 3D struktur: rangka beton, sloof, pondasi, rangka atap baja & peralatan dengan label elemen", "3D structural model: RC frame, tie beams, footings, steel roof framing & equipment with member labels"), { id: "gd-str", mode: "str", tab: L("3D struktur", "3D structure") }))
+  drawings.push(fig3d(g3, `${L("Gambar", "Figure")} ${drawings.length + 1} — ` + L("Model 3D arsitektur: dinding, pintu, jendela, louver, atap metal, talang, tangga & railing", "3D architectural model: walls, doors, windows, louvers, metal roof, gutters, stairs & railing"), { id: "gd-arch", mode: "arch", tab: L("3D arsitektur", "3D architecture") }))
 
   // ================================================================ CATATAN (termasuk koreksi terhadap contoh)
   const notes = [

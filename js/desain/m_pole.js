@@ -12,6 +12,8 @@ import { WIRES, GUY_WIRES, wireOf, guyOf, applyPreset, poleH, wireSets, spans, p
 import { skPole, skSpan, skGuy, skPoleSoil, poleElevation, polePlan } from "./pole_draw.js"
 import { mtoBag, pileMto, steelMember, weldMto, pipeKgM, MTO_NOTE } from "./mto.js"
 import { poleSuggest } from "./saran.js"
+import { fig3d } from "./view3d.js"
+import { pole3d } from "./model3d.js"
 
 export const id = "pole"
 export const icon = "pole"
@@ -382,6 +384,7 @@ export function run(s, ctx) {
     ...(guy.on && R.an ? [{ ic: "found", t: L("Angkur guy", "Guy anchor"), v: R.an.type === "helical" ? "helical" : `V ${F(R.an.V)}`, f: R.an.type === "helical" ? "T ≤ Qu/FS" : "V ≤ Qt/FS ; H ≤ Hu/FS", sub: R.an.type === "helical" ? `Qa ${F(R.an.Qa)}` : `H ${F(R.an.H)}`, ok: R.checks.filter((c) => /angkur|anchor/i.test(c.item)).every((c) => c.ok) }] : []),
   ]
   // ---- catatan
+  drawings.push(fig3d(() => pole3d(s, draw), `${L("Gambar", "Figure")} ${drawings.length + 1} — ${L("Model 3D power pole, konduktor, guy & tiang di tanah berlapis", "3D model of the power pole, conductors, guys & pile in layered soil")}`, { id: "po3d", tab: "3D" }))
   const notes = [
     ...(react ? [L(`Reaksi beban diisi manual (${atBase ? "di dasar pole, dipindah ke muka tanah M + V·hs, ditambah berat & angin stub" : "di muka tanah"}); data kawat & span tidak dipakai.`, `Load reactions entered manually (${atBase ? "at the pole base, moved to the ground line M + V·hs, plus stub weight & wind" : "at the ground line"}); wire & span data are not used.`)] : []),
     L("Beban kawat: berat = w·g·Lv; resultan sudut = 2T·sin(θ/2) (garis bagi); dead-end = T penuh arah kawat; angin kawat = qz·Kd·Gw·Cf·d·Lw·cos(θ/2) pada tinggi tambat (konservatif terhadap tinggi efektif kawat).", "Wire loads: weight = w·g·Lv; angle resultant = 2T·sin(θ/2) (bisector); dead-end = full T along the line; wire wind = qz·Kd·Gw·Cf·d·Lw·cos(θ/2) at the attachment height (conservative vs. the effective wire height)."),

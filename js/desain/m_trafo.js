@@ -5,6 +5,8 @@ import { loadsEditor, addUserLoads } from "./ui.js"
 import { palette, trafoDraw, footingPlan } from "./draw.js"
 import { skTrafo } from "./sketch.js"
 import { trafoSteps } from "./steps.js"
+import { fig3d } from "./view3d.js"
+import { trafo3d } from "./model3d.js"
 import { footFrom } from "./settle.js"
 import { mtoBag, mtoFooting, pileOf, MTO_NOTE } from "./mto.js"
 import { rebarFields, rbOf, DEEP0, fdSection, qaFor, qaNote, isDeep, deepBundle, shallowSettle, effPile, autoCap, autoFoot, singlePile, flowDeep, flowShallow, flowStep, maxLoad, soilSection } from "./deep.js"
@@ -115,6 +117,7 @@ export function run(s, ctx) {
   const drawings = [{ make: (m) => trafoDraw(I, out, palette(m)), cap: L("Gambar 1 — Trafo, plinth, bak oli, dan telapak", "Figure 1 — Transformer, plinth, oil pit and footing") }]
   if (deep) DB.drawings.forEach((d, i) => drawings.push({ ...d, cap: `${L("Gambar", "Figure")} ${i + 2} — ${d.cap}` }))
   else drawings.push({ make: (m) => footingPlan(r, out.m, palette(m)), cap: L("Gambar 2 — Denah telapak dan tekanan tanah", "Figure 2 — Footing plan and soil pressure"), maxH: 300 })
+  drawings.push(fig3d(() => trafo3d(I, out), `${L("Gambar", "Figure")} ${drawings.length + 1} — ${L("Model 3D trafo, plinth, bak oli & pondasi", "3D model of the transformer, plinth, oil pit & foundation")}`, { id: "tf3d", tab: "3D" }))
   const ml = maxLoad(r.asd)
   const loadSub = `${L("trafo", "transformer")} ${nf(toDisp("F", I.W), 0)} + ${L("pondasi", "foundation")} ${nf(toDisp("F", r.W.total), 0)} ${uF} · ${L("angin", "wind")} ${nf(toDisp("F", Math.max(meta.fx.F, meta.fy.F)), 1)} · ${L("gempa", "seismic")} ${nf(toDisp("F", meta.Vs), 1)} ${uF}`
   const sp1 = deep ? (auto ? auto.sp1 : singlePile(I, ctx.soil, I.Df)) : null

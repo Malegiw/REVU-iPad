@@ -4,6 +4,8 @@ import { PRESETS, dynamics, dynCases, analyzeDynamic, dynModel } from "./dynamic
 import { palette, dynDraw, footingPlan } from "./draw.js"
 import { skDyn } from "./sketch.js"
 import { dynSteps } from "./steps.js"
+import { fig3d } from "./view3d.js"
+import { dyn3d } from "./model3d.js"
 import { footFrom } from "./settle.js"
 import { rebarFields, rbOf, DEEP0, fdSection, qaFor, qaNote, isDeep, deepBundle, shallowSettle, groupStiffness, pileLayout, effPile, autoCap, singlePile, flowDeep, flowShallow, flowStep, maxLoad, soilSection } from "./deep.js"
 import { avgOver } from "./soil.js"
@@ -134,6 +136,7 @@ export function run(s, ctx) {
   const drawings = [{ make: (m) => dynDraw(I, { ...out, Dy, pre }, palette(m)), cap: L("Gambar 1 — Blok mesin, model pegas–peredam, dan peta frekuensi", "Figure 1 — Machine block, spring–dashpot model and frequency map") }]
   if (deep) DB.drawings.forEach((d, i) => drawings.push({ ...d, cap: `${L("Gambar", "Figure")} ${i + 2} — ${d.cap}` }))
   else drawings.push({ make: (m) => footingPlan(out.r, out.m, palette(m)), cap: L("Gambar 2 — Denah blok dan tekanan tanah", "Figure 2 — Block plan and soil pressure"), maxH: 300 })
+  drawings.push(fig3d(() => dyn3d(I, { ...out, Dy }, pre), `${L("Gambar", "Figure")} ${drawings.length + 1} — ${L("Model 3D blok mesin, skid, penggerak & pompa/kompresor", "3D model of the machine block, skid, driver & pump/compressor")}`, { id: "dy3d", tab: "3D" }))
   const ml = maxLoad(out.r.asd)
   const loadSub = `${L("mesin", "machine")} ${nf(toDisp("F", I.Wm), 0)} + ${L("blok", "block")} ${nf(toDisp("F", Dy.Wb), 0)} ${uF} · Fo ${nf(toDisp("F", Dy.Fo), 2)} ${uF} · ${nf(I.rpm, 0)} rpm`
   const sp1 = deep ? (auto ? auto.sp1 : singlePile(I, ctx.soil, I.emb)) : null

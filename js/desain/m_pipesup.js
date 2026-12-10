@@ -12,6 +12,8 @@ import { axialPipe } from "./pile.js"
 import { pileAxial, pileLayers, AXIAL_METHOD } from "./soil.js"
 import { pileModel } from "./pole.js"
 import * as ps from "./pipesup.js"
+import { fig3d } from "./view3d.js"
+import { pipesup3d } from "./model3d.js"
 import { skSupport, skPipes, skBase, skWeld, supportElev, supportSide, legProfile } from "./pipesup_draw.js"
 import { mtoBag, mtoFooting, pileOf, steelMember, weldMto, plateKg, MTO_NOTE } from "./mto.js"
 
@@ -397,6 +399,7 @@ export function run(s0, ctx) {
     flow = [...flow, ...fl.slice(0, 1), ...fl.slice(2)]
   }
   // ---- catatan
+  drawings.push(fig3d(() => pipesup3d(s, draw), `${L("Gambar", "Figure")} ${drawings.length + 1} — ${L("Model 3D pipe support, pipa & pondasi/kaki tiang", "3D model of the pipe support, pipes & foundation/pile legs")}`, { id: "ps3d", tab: "3D" }))
   const notes = [
     L("Beban pipa per tumpuan = berat per meter × span L. Gesek μ·(D + Do) bekerja sepanjang pipa (arah Y) dan tidak digabung dengan angin/gempa; gaya angkur/guide diisi per pipa (kasus T). Uji hidro: D + air uji (kombinasi A10/U8/U9).", "Pipe load per support = weight per metre × span L. Friction μ·(D + Do) acts along the pipe (Y) and is not combined with wind/seismic; anchor/guide forces are entered per pipe (case T). Hydrotest: D + test water (combinations A10/U8/U9)."),
     L("Angin ASCE 7: pipa Cf ≈ 0,7 pada diameter termasuk isolasi; profil baja Cf ≈ 2,0 (PIP STC01015) — semua pipa terkena angin penuh (tanpa pelindung). Gempa: Cs·W pada setiap massa (pipa operasi + struktur), Ev otomatis pada kombinasi.", "ASCE 7 wind: pipes Cf ≈ 0.7 on the diameter incl. insulation; steel shapes Cf ≈ 2.0 (PIP STC01015) — every pipe takes full wind (no shielding). Seismic: Cs·W at each mass (operating pipes + structure), Ev automatic in the combinations."),

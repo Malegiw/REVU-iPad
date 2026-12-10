@@ -1,5 +1,5 @@
 // Sketsa formulir Geometri gedung & grid: 5 tampilan yang langsung berubah saat diketik — Denah grid, Potongan I–I (melintang),
-// Potongan II–II (memanjang), Tampak depan, dan Isometri 3D. Bentang yang sedang diketik disorot; ketuk angka bentang di gambar
+// Potongan II–II (memanjang), Tampak depan, dan model 3D yang bisa diputar (struktur berlabel / arsitektur). Bentang yang sedang diketik disorot; ketuk angka bentang di gambar
 // untuk langsung mengisi kotaknya. Skala proporsional terhadap ukuran sebenarnya (bukan simbol).
 import { L, nf } from "./core.js"
 import { el, sv } from "./ui.js"
@@ -7,6 +7,8 @@ import { palette, root, T, R, path } from "./draw.js"
 import { gridN, gridL, openLayout } from "./gedung.js"
 import { geomOf } from "./gedung_ui.js"
 import { stairGeo } from "./gedung_stair.js"
+import { viewer3d } from "./view3d.js"
+import { gedung3d } from "./gedung_3d.js"
 
 let VIEW = "plan", FOCUS = null
 const VIEWS = () => ({ plan: L("Denah grid", "Grid plan"), secY: L("Potongan I–I", "Section I–I"), secX: L("Potongan II–II", "Section II–II"), elev: L("Tampak depan", "Front elevation"), iso: L("3D", "3D") })
@@ -200,57 +202,20 @@ function elev(st, P) {
   return s
 }
 
-// ---------------------------------------------------------------- isometri 3D
-function iso(st, P) {
-  const G = geomOf(st), V = vert(st, G), s = root(W, H, P, L("Isometri rangka gedung", "Building frame isometric"))
-  const c30 = Math.cos(Math.PI / 6), s30 = 0.5
-  const pr = (x, y, z) => [(x + y) * c30, (x - y) * s30 - z]
-  const pts = []; for (const x of [-0.15, G.Lx + 0.15 + 1.4]) for (const y of [-V.ov - 1.2, G.Ly + V.ov]) for (const z of [-V.dT - 0.5, V.zR]) pts.push(pr(x, y, z))
-  const ux = [Math.min(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[0]))], uy = [Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[1]))]
-  const k = Math.min((W - 80) / (ux[1] - ux[0]), (H - 70) / (uy[1] - uy[0])), ox = 40 + (W - 80 - (ux[1] - ux[0]) * k) / 2 - ux[0] * k, oy = 40 + (H - 70 - (uy[1] - uy[0]) * k) / 2 - uy[0] * k
-  const p = (x, y, z) => { const [a, b] = pr(x, y, z); return [ox + a * k, oy + b * k] }
-  const L3 = (a, b, c, w = 1.2, o = {}) => { const [x1, y1] = p(...a), [x2, y2] = p(...b); ln(s, x1, y1, x2, y2, c, w, o) }
-  const poly = (arr, fill, op, stroke = "none", sw = 0.6) => s.append(sv("polygon", { points: arr.map((q) => p(...q).map((v) => v.toFixed(1)).join(",")).join(" "), fill, "fill-opacity": op, stroke, "stroke-width": sw }))
-  T(s, 16, 24, L("Isometri — rangka beton, lantai panggung & atap baja (dilihat dari depan-kanan)", "Isometric — RC frame, raised floor & steel roof (seen from front-right)"), { c: P.ink, fs: 12, b: true })
-  // muka tanah + as
-  poly([[-0.6, -V.ov - 0.6, 0], [G.Lx + 0.6, -V.ov - 0.6, 0], [G.Lx + 0.6, G.Ly + V.ov + 0.6, 0], [-0.6, G.Ly + V.ov + 0.6, 0]], P.grid, 0.35, P.line)
-  G.X.forEach((x, i) => { const hot = isF("sx", i) || isF("sx", i - 1); L3([x, -V.ov - 0.9, 0], [x, G.Ly + V.ov + 0.4, 0], P.mut, 0.8, { "stroke-dasharray": "10 4 2 4" }); const [bx, by] = p(x, -V.ov - 1.25, 0); bubble(s, bx, by, gridN(i), P, hot) })
-  G.Y.forEach((y, j) => { const hot = isF("sy", j) || isF("sy", j - 1); L3([-0.4, y, 0], [G.Lx + 0.9, y, 0], P.mut, 0.8, { "stroke-dasharray": "10 4 2 4" }); const [bx, by] = p(G.Lx + 1.25, y, 0); bubble(s, bx, by, gridL(j), P, hot) })
-  // sloof (di bawah tanah, putus-putus) + kolom bawah
-  G.Y.forEach((y) => L3([0, y, -V.dT], [G.Lx, y, -V.dT], P.concD, 2, { "stroke-dasharray": "5 3" }))
-  G.X.forEach((x) => L3([x, 0, -V.dT], [x, G.Ly, -V.dT], P.concD, 2, { "stroke-dasharray": "5 3" }))
-  for (const x of G.X) for (const y of G.Y) L3([x, y, -V.dT], [x, y, V.hF], P.concD, 4)
-  // pelat lantai + sorotan
-  poly([[0, 0, V.hF], [G.Lx, 0, V.hF], [G.Lx, G.Ly, V.hF], [0, G.Ly, V.hF]], P.concL, 0.85, P.concD, 0.8)
-  G.sx.forEach((v, i) => { if (isF("sx", i)) poly([[G.X[i], 0, V.hF], [G.X[i + 1], 0, V.hF], [G.X[i + 1], G.Ly, V.hF], [G.X[i], G.Ly, V.hF]], P.acc, 0.35) })
-  G.sy.forEach((v, j) => { if (isF("sy", j)) poly([[0, G.Y[j], V.hF], [G.Lx, G.Y[j], V.hF], [G.Lx, G.Y[j + 1], V.hF], [0, G.Y[j + 1], V.hF]], P.acc, 0.35) })
-  G.Y.forEach((y) => L3([0, y, V.hF], [G.Lx, y, V.hF], P.concD, 2.2)); G.X.forEach((x) => L3([x, 0, V.hF], [x, G.Ly, V.hF], P.concD, 2.2))
-  // kolom atas, balok ring
-  for (const x of G.X) for (const y of G.Y) L3([x, y, V.hF], [x, y, V.hE], P.concD, 4)
-  G.Y.forEach((y) => L3([0, y, V.hE], [G.Lx, y, V.hE], P.concD, 2.4)); G.X.forEach((x) => L3([x, 0, V.hE], [x, G.Ly, V.hE], P.concD, 2.4))
-  // atap: rafter, king post, bubungan, penutup tipis
-  poly([[-0.15, -V.ov, V.zEv], [G.Lx + 0.15, -V.ov, V.zEv], [G.Lx + 0.15, G.Ly / 2, V.zR], [-0.15, G.Ly / 2, V.zR]], P.steel, 0.1)
-  poly([[-0.15, G.Ly / 2, V.zR], [G.Lx + 0.15, G.Ly / 2, V.zR], [G.Lx + 0.15, G.Ly + V.ov, V.zEv], [-0.15, G.Ly + V.ov, V.zEv]], P.steel, 0.16)
-  G.X.forEach((x) => { L3([x, -V.ov, V.zEv], [x, G.Ly / 2, V.zR], P.steel, 2.4); L3([x, G.Ly / 2, V.zR], [x, G.Ly + V.ov, V.zEv], P.steel, 2.4); for (let j = 1; j < G.ny; j++) if (V.zr(G.Y[j]) - V.hE > 0.05) L3([x, G.Y[j], V.hE], [x, G.Y[j], V.zr(G.Y[j])], P.steel, 1.6) })
-  L3([-0.15, G.Ly / 2, V.zR], [G.Lx + 0.15, G.Ly / 2, V.zR], P.steel, 2.4)
-  L3([-0.15, -V.ov, V.zEv], [G.Lx + 0.15, -V.ov, V.zEv], P.steel, 1.4); L3([-0.15, G.Ly + V.ov, V.zEv], [G.Lx + 0.15, G.Ly + V.ov, V.zEv], P.steel, 1.4)
-  // tinggi
-  const [fx, fy] = p(G.Lx, 0, V.hF); T(s, fx + 8, fy + 4, `+${nf(V.hF, 2)} ${L("lantai", "floor")}`, { c: P.mut, fs: 9 }); halo(s, P)
-  const [ex, ey] = p(G.Lx, 0, V.hE); T(s, ex + 8, ey + 4, `+${nf(V.hE, 2)} ${L("balok ring", "ring beam")}`, { c: P.mut, fs: 9 }); halo(s, P)
-  const [rx, ry] = p(G.Lx + 0.15, G.Ly / 2, V.zR); T(s, rx + 8, ry, `+${nf(V.zR, 2)} ${L("bubungan", "ridge")}`, { c: P.mut, fs: 9 }); halo(s, P)
-  T(s, W - 16, H - 12, `${nf(G.Lx, 2)} × ${nf(G.Ly, 2)} m · ${G.nx}×${G.ny} ${L("bentang", "bays")} · ${(G.nx + 1) * (G.ny + 1)} ${L("kolom", "columns")}`, { c: P.mut, fs: 9, a: "end" })
-  return s
-}
-
-const MAKE = { plan, secY: (st, P) => section(st, P, true), secX: (st, P) => section(st, P, false), elev, iso }
+const MAKE = { plan, secY: (st, P) => section(st, P, true), secX: (st, P) => section(st, P, false), elev }
 
 // ---------------------------------------------------------------- pembungkus: tab tampilan + gambar; __focus dipanggil editor grid
 export function skGedung(st) {
   const wrap = el("div", "gd-sk"), tabs = el("div", "gd-skt"), box = el("div", "gd-skb")
   tabs.setAttribute("role", "tablist")
   const draw = () => {
-    box.textContent = ""
-    try { box.append(MAKE[VIEW](st, palette("screen"))) } catch (e) { console.error(e) }
+    try {
+      if (VIEW === "iso") {                    // 3D: penampil diputar bebas; saat mengetik adegan diganti tanpa mengubah sudut pandang
+        const sc = gedung3d(st, { focus: FOCUS }), cur = box.querySelector(".v3d")
+        if (cur && cur.update) cur.update(sc)
+        else { box.textContent = ""; box.append(viewer3d(sc, { id: "gd-sk" })) }
+      } else { box.textContent = ""; box.append(MAKE[VIEW](st, palette("screen"))) }
+    } catch (e) { console.error(e) }
     tabs.querySelectorAll("button").forEach((b) => { const on = b.dataset.v === VIEW; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false") })
   }
   Object.entries(VIEWS()).forEach(([v, t]) => { const b = el("button", "gd-chip", t); b.type = "button"; b.dataset.v = v; b.setAttribute("role", "tab"); b.onclick = () => { VIEW = v; draw() }; tabs.append(b) })
