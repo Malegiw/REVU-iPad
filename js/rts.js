@@ -97,7 +97,7 @@ for (const [c, forms] of Object.entries(CONCEPTS)) for (const f of forms) {
 export const conceptsOf = (tok) => WORD.get(tok) || []
 
 // ---------------------------------------------------------------- nilai teknis (angka + satuan, mutu, standar)
-const UNIT_RX = String.raw`(MPa|N\/mm2|N\/mm²|psi|ksi|kg\/cm2|kg\/cm²|kgf\/cm2|kN\/m2|kN\/m²|kN\/m3|kN\/m³|kPa|kN|ton\/m2|t\/m2|t\/m²|kg\/m3|kg\/m³|km\/h|m\/s|mm|cm|m2|m²|m3|m³|m|in\.|inch(?:es)?|ft|feet|µm|um|micron|mils?|%|°C|deg\s?C|hari|days?|jam|hours?|minutes?|menit|Hz|rpm)`
+const UNIT_RX = String.raw`(MPa|N\/mm2|N\/mm²|psi|ksi|kg\/cm2|kg\/cm²|kgf\/cm2|kN\/m2|kN\/m²|kN\/m3|kN\/m³|kPa|kN|ton\/m2|t\/m2|t\/m²|kg\/m3|kg\/m³|km\/h|m\/s|mm|cm|m2|m²|m3|m³|m|in\.|inch(?:es)?|ft|feet|µm|um|micron|mils?|%|°C|deg\s?C|hari|days?|jam|hours?|minutes?|menit|tahun|years?|Hz|rpm)`
 const NUM_RX = String.raw`(\d+(?:[.,]\d+)?)(?:\s*(?:-|–|to|s\/d|sampai)\s*(\d+(?:[.,]\d+)?))?`
 const VAL_RX = new RegExp(NUM_RX + String.raw`\s*` + UNIT_RX + String.raw`(?![A-Za-z0-9²³])`, "gi")
 const GRADE_RX = [
@@ -110,6 +110,7 @@ const GRADE_RX = [
   /\b(?:Class|Kelas)\s+([A-E]\d?|[IV]{1,3})\b/g,
   /\bType\s+(I{1,3}|IV|V)\b/g,
   /\bSNI\s+\d{2,4}(?:[-:]\d{2,4})*/g, /\bACI\s+\d{3}(?:\.\d+[RM]?)?(?:-\d{2})?/g, /\bAPI\s+(?:RP\s+)?\d{2,4}[A-Z]?/g, /\bAISC\s+\d{3}(?:-\d{2})?/g,
+  /\bASCE\s*(?:\/\s*SEI\s*)?7(?:-\d{2})?\b/g, /\bIBC\s+\d{4}\b/g, /\bSDC\s+[A-F]\b/g,
 ]
 const normNum = (s) => Number(String(s).replace(",", "."))
 const UNIT_KIND = (u) => {
@@ -120,6 +121,7 @@ const UNIT_KIND = (u) => {
   if (/^(µm|um|micron|mil|mils)$/.test(x)) return "film"
   if (x === "%") return "percent"
   if (/^(hari|day|days|jam|hour|hours|minute|minutes|menit)$/.test(x)) return "time"
+  if (/^(tahun|year|years)$/.test(x)) return "year"
   if (/^(kn\/m3|kn\/m³|kg\/m3|kg\/m³)$/.test(x)) return "density"
   if (/^(°c|degc)$/.test(x)) return "temp"
   if (/^(km\/h|m\/s)$/.test(x)) return "speed"
@@ -520,40 +522,99 @@ export function snippet(text, groups, kinds, max = 300) {
 
 // ---------------------------------------------------------------- parameter kunci desain sipil (pertanyaan siap pakai)
 // kinds: jenis nilai yang dicari; cmp: pembanding ke masukan Desain ("min" = masukan ≥ RTS, "max" = masukan ≤ RTS, "spec" = teks)
+// ok: saringan kandidat per parameter — rentang wajar (dalam satuan dasar: MPa, mm, m/s, µm, %, tahun) + pola standar yang
+// diterima/ditolak. Tanpa saringan ini "ASTM A252 Grade 2" (spesifikasi tiang pipa) ikut tersaran sebagai fy, semen, dan gempa.
+const baseOf = (v) => (v.kind === "stress" || v.kind === "length" || v.kind === "speed" ? toBase(v.v, v.unit || "") : v.v)
+const chk = (o) => (v) => {
+  const t = v.grade || v.txt || ""
+  if (o.rej && o.rej.test(t)) return false
+  if (v.kind === "spec") return o.acc ? o.acc.test(t) : true
+  if (v.grade && o.accG && !o.accG.test(t)) return false
+  const r = o[v.kind]
+  if (!r) return true
+  const x = baseOf(v)
+  return x != null && isFinite(x) && x >= r[0] && x <= r[1]
+}
+// spesifikasi yang jelas milik elemen lain
+const RX_PIPE = /\b(?:A\s?252|A\s?53|A\s?106|A\s?500|A\s?501|A\s?690|API\s+5L)\b/i
+const RX_REBAR = /\b(?:BJT[SPD]|A\s?615|A\s?706|A\s?996|A\s?1035|SNI\s+(?:07-)?2052)\b/i
+const RX_BOLT = /\b(?:F\s?1554|A\s?307|A\s?193|A\s?320|A\s?325|A\s?449|A\s?490|F\s?3125)\b/i
+const RX_ASTM = /\bASTM\b|\b[A-F]\s?\d{2,4}\b/i
 export const PARAMS = [
-  { id: "fc", grp: "concrete", q: "concrete compressive strength fc 28 days structural mutu beton", kinds: ["stress"], unit: "MPa", cmp: "min", lab: ["Mutu beton struktural fc'", "Structural concrete strength fc'"] },
-  { id: "lean", grp: "concrete", q: "lean concrete blinding lantai kerja thickness strength", kinds: ["stress", "length"], unit: "mm", cmp: "info", lab: ["Lantai kerja / lean concrete", "Lean concrete / blinding"] },
-  { id: "cover", grp: "concrete", q: "concrete cover selimut beton reinforcement minimum", kinds: ["length"], unit: "mm", cmp: "min", lab: ["Selimut beton", "Concrete cover"] },
-  { id: "fy", grp: "concrete", q: "reinforcing steel bar grade yield strength tulangan fy", kinds: ["stress", "spec"], unit: "MPa", cmp: "min", lab: ["Mutu tulangan fy", "Reinforcement grade fy"] },
-  { id: "cement", grp: "concrete", q: "cement type portland sulfate semen", kinds: ["spec"], cmp: "info", lab: ["Jenis semen", "Cement type"] },
-  { id: "wc", grp: "concrete", q: "water cement ratio maximum faktor air semen", kinds: ["num"], cmp: "info", lab: ["Faktor air-semen maks.", "Max. water–cement ratio"] },
-  { id: "agg", grp: "concrete", q: "maximum aggregate size agregat maksimum", kinds: ["length"], unit: "mm", cmp: "info", lab: ["Ukuran agregat maks.", "Max. aggregate size"] },
-  { id: "slump", grp: "concrete", q: "slump concrete", kinds: ["length"], unit: "mm", cmp: "info", lab: ["Slump", "Slump"] },
+  { id: "fc", grp: "concrete", q: "concrete compressive strength fc 28 days structural mutu beton", kinds: ["stress"], unit: "MPa", cmp: "min", lab: ["Mutu beton struktural fc'", "Structural concrete strength fc'"],
+    ok: chk({ stress: [14, 90], rej: /\b(?:Gr\.?|Grade|BJT|ASTM)\b/i }) },
+  { id: "lean", grp: "concrete", q: "lean concrete blinding lantai kerja thickness strength", kinds: ["stress", "length"], unit: "mm", cmp: "info", lab: ["Lantai kerja / lean concrete", "Lean concrete / blinding"],
+    ok: chk({ stress: [5, 25], length: [25, 200], rej: /\b(?:Gr\.?|Grade|BJT|ASTM)\b/i }) },
+  { id: "cover", grp: "concrete", q: "concrete cover selimut beton reinforcement minimum", kinds: ["length"], unit: "mm", cmp: "min", lab: ["Selimut beton", "Concrete cover"],
+    ok: chk({ length: [15, 150] }) },
+  { id: "fy", grp: "concrete", q: "reinforcing steel bar grade yield strength tulangan fy", kinds: ["stress", "spec"], unit: "MPa", cmp: "min", lab: ["Mutu tulangan fy", "Reinforcement grade fy"],
+    ok: chk({ stress: [240, 700], acc: RX_REBAR, accG: /\b(?:BJT[SPD]|A\s?615|A\s?706|A\s?996|A\s?1035|Gr\.?\s*(?:40|60|75|80|280|420|520)\b|Grade\s*(?:40|60|75|80|280|420|520)\b)/i, rej: new RegExp(RX_PIPE.source + "|" + RX_BOLT.source + "|\\bA\\s?36\\b|\\bA\\s?572\\b|\\bA\\s?992\\b", "i") }) },
+  { id: "cement", grp: "concrete", q: "cement type portland sulfate semen", kinds: ["spec"], cmp: "info", lab: ["Jenis semen", "Cement type"],
+    ok: chk({ acc: /\bType\s+(?:I{1,3}|IV|V)\b|\bC\s?(?:150|595|1157)\b|\bSNI\s+(?:15-)?(?:2049|7064|0302)\b/i }) },
+  { id: "wc", grp: "concrete", q: "water cement ratio maximum faktor air semen", kinds: ["num"], cmp: "info", lab: ["Faktor air-semen maks.", "Max. water–cement ratio"],
+    ok: chk({ num: [0.25, 0.7] }) },
+  { id: "agg", grp: "concrete", q: "maximum aggregate size agregat maksimum", kinds: ["length"], unit: "mm", cmp: "info", lab: ["Ukuran agregat maks.", "Max. aggregate size"],
+    ok: chk({ length: [5, 75] }) },
+  { id: "slump", grp: "concrete", q: "slump concrete", kinds: ["length"], unit: "mm", cmp: "info", lab: ["Slump", "Slump"],
+    ok: chk({ length: [20, 260] }) },
   { id: "curing", grp: "concrete", q: "curing concrete days perawatan beton", kinds: ["time"], cmp: "info", lab: ["Perawatan (curing)", "Curing"] },
-  { id: "grout", grp: "equip", q: "non shrink grout compressive strength thickness", kinds: ["stress", "length"], unit: "MPa", cmp: "info", lab: ["Grout non-susut", "Non-shrink grout"] },
-  { id: "bolt", grp: "equip", q: "anchor bolt material ASTM F1554 grade baut angkur", kinds: ["spec", "stress"], cmp: "spec", lab: ["Baut angkur", "Anchor bolts"] },
-  { id: "toc", grp: "equip", q: "top of concrete foundation above grade elevation pedestal", kinds: ["length"], unit: "mm", cmp: "info", lab: ["Elevasi atas pondasi di atas tanah", "Top of concrete above grade"] },
-  { id: "steel", grp: "steel", q: "structural steel material ASTM A36 A992 grade baja struktur", kinds: ["spec", "stress"], cmp: "info", lab: ["Mutu baja struktur", "Structural steel grade"] },
-  { id: "galv", grp: "steel", q: "hot dip galvanizing thickness coating galvanis", kinds: ["film", "spec"], cmp: "info", lab: ["Galvanis", "Galvanizing"] },
-  { id: "paint", grp: "steel", q: "painting coating system dry film thickness cat", kinds: ["film"], cmp: "info", lab: ["Sistem cat (DFT)", "Paint system (DFT)"] },
-  { id: "pile", grp: "found", q: "pile steel pipe grade wall thickness tiang pancang", kinds: ["spec", "length", "stress"], cmp: "info", lab: ["Tiang pancang", "Piles"] },
-  { id: "piletest", grp: "found", q: "pile load test PDA loading test number percentage", kinds: ["percent", "num"], cmp: "info", lab: ["Uji tiang (PDA / loading test)", "Pile testing (PDA / load test)"] },
-  { id: "fs", grp: "found", q: "factor of safety bearing capacity foundation faktor keamanan", kinds: ["num"], cmp: "min", lab: ["Faktor keamanan daya dukung", "Bearing capacity safety factor"] },
-  { id: "settle", grp: "found", q: "allowable settlement foundation total differential penurunan izin", kinds: ["length"], unit: "mm", cmp: "max", lab: ["Penurunan izin", "Allowable settlement"] },
-  { id: "depth", grp: "found", q: "minimum foundation depth below grade kedalaman pondasi", kinds: ["length"], unit: "mm", cmp: "info", lab: ["Kedalaman pondasi min.", "Min. foundation depth"] },
-  { id: "compact", grp: "earth", q: "compaction percent maximum dry density proctor backfill pemadatan", kinds: ["percent"], unit: "%", cmp: "info", lab: ["Pemadatan timbunan", "Backfill compaction"] },
-  { id: "wind", grp: "load", q: "basic wind speed design kecepatan angin", kinds: ["speed"], unit: "m/s", cmp: "min", lab: ["Kecepatan angin desain", "Design wind speed"] },
-  { id: "seis", grp: "load", q: "seismic design SNI 1726 importance factor risk category gempa", kinds: ["spec", "num"], cmp: "info", lab: ["Gempa (kode & kategori)", "Seismic (code & category)"] },
+  { id: "grout", grp: "equip", q: "non shrink grout compressive strength thickness", kinds: ["stress", "length"], unit: "MPa", cmp: "info", lab: ["Grout non-susut", "Non-shrink grout"],
+    ok: chk({ stress: [20, 130], length: [10, 150], rej: /\b(?:Gr\.?|Grade|BJT)\b/i }) },
+  { id: "bolt", grp: "equip", q: "anchor bolt material ASTM F1554 grade baut angkur", kinds: ["spec", "stress"], cmp: "spec", lab: ["Baut angkur", "Anchor bolts"],
+    ok: chk({ stress: [200, 1100], acc: new RegExp(RX_BOLT.source + "|\\bA\\s?36\\b|\\bISO\\s+898\\b|\\bGrade\\s*(?:36|55|105)\\b", "i"), rej: new RegExp(RX_PIPE.source + "|" + RX_REBAR.source, "i") }) },
+  { id: "toc", grp: "equip", q: "top of concrete foundation above grade elevation pedestal", kinds: ["length"], unit: "mm", cmp: "info", lab: ["Elevasi atas pondasi di atas tanah", "Top of concrete above grade"],
+    ok: chk({ length: [50, 1500] }) },
+  { id: "steel", grp: "steel", q: "structural steel material ASTM A36 A992 grade baja struktur", kinds: ["spec", "stress"], cmp: "info", lab: ["Mutu baja struktur", "Structural steel grade"],
+    ok: chk({ stress: [200, 700], acc: /\b(?:A\s?36|A\s?572|A\s?992|A\s?500|A\s?283|A\s?709|BJ\s?\d{2}|SS\s?400|JIS|EN\s+10025|S\s?(?:235|275|355))\b|\bGrade\s*(?:36|50|250|345|350)\b/i, rej: new RegExp(RX_REBAR.source + "|" + RX_BOLT.source + "|\\bA\\s?252\\b", "i") }) },
+  { id: "galv", grp: "steel", q: "hot dip galvanizing thickness coating galvanis", kinds: ["film", "spec"], cmp: "info", lab: ["Galvanis", "Galvanizing"],
+    ok: chk({ film: [20, 300], acc: /\b(?:A\s?123|A\s?153|A\s?767|ISO\s+1461|SNI\s+07-?\d{4})\b/i }) },
+  { id: "paint", grp: "steel", q: "painting coating system dry film thickness cat", kinds: ["film"], cmp: "info", lab: ["Sistem cat (DFT)", "Paint system (DFT)"],
+    ok: chk({ film: [15, 1500] }) },
+  { id: "pile", grp: "found", q: "pile steel pipe grade wall thickness tiang pancang", kinds: ["spec", "length", "stress"], cmp: "info", lab: ["Tiang pancang", "Piles"],
+    ok: chk({ length: [5, 2000], stress: [14, 700], rej: new RegExp(RX_REBAR.source + "|" + RX_BOLT.source, "i") }) },
+  { id: "piletest", grp: "found", q: "pile load test PDA loading test number percentage", kinds: ["percent", "num"], cmp: "info", lab: ["Uji tiang (PDA / loading test)", "Pile testing (PDA / load test)"],
+    ok: chk({ percent: [0.5, 100], num: [1, 50] }) },
+  { id: "fs", grp: "found", q: "factor of safety bearing capacity foundation faktor keamanan", kinds: ["num"], cmp: "min", lab: ["Faktor keamanan daya dukung", "Bearing capacity safety factor"],
+    ok: chk({ num: [1, 6] }) },
+  { id: "settle", grp: "found", q: "allowable settlement foundation total differential penurunan izin", kinds: ["length"], unit: "mm", cmp: "max", lab: ["Penurunan izin", "Allowable settlement"],
+    ok: chk({ length: [3, 500] }) },
+  { id: "depth", grp: "found", q: "minimum foundation depth below grade kedalaman pondasi", kinds: ["length"], unit: "mm", cmp: "info", lab: ["Kedalaman pondasi min.", "Min. foundation depth"],
+    ok: chk({ length: [200, 10000] }) },
+  { id: "compact", grp: "earth", q: "compaction percent maximum dry density proctor backfill pemadatan", kinds: ["percent"], unit: "%", cmp: "info", lab: ["Pemadatan timbunan", "Backfill compaction"],
+    ok: chk({ percent: [80, 105] }) },
+  { id: "wind", grp: "load", q: "basic wind speed design kecepatan angin", kinds: ["speed"], unit: "m/s", cmp: "min", lab: ["Kecepatan angin desain", "Design wind speed"],
+    ok: chk({ speed: [15, 90] }) },
+  { id: "seis", grp: "load", q: "seismic design SNI 1726 importance factor risk category gempa", kinds: ["spec", "num"], cmp: "info", lab: ["Gempa (kode & kategori)", "Seismic (code & category)"],
+    ok: chk({ num: [0.05, 3], acc: /\bSNI\s+(?:03-)?1726\b|\bASCE\b|\bIBC\b|\bSDC\b|\b(?:Class|Kelas)\s+[A-F]\b/i, rej: RX_ASTM }) },
+  // drainase permukaan (metode rasional + Manning)
+  { id: "rp", grp: "drain", q: "return period design storm rainfall drainage periode ulang hujan rencana", kinds: ["year"], cmp: "info", lab: ["Periode ulang hujan rencana", "Design storm return period"],
+    ok: chk({ year: [2, 200] }) },
+  { id: "runoff", grp: "drain", q: "runoff coefficient rational method koefisien limpasan pengaliran", kinds: ["num"], cmp: "info", lab: ["Koefisien limpasan C", "Runoff coefficient C"],
+    ok: chk({ num: [0.05, 1] }) },
+  { id: "vmin", grp: "drain", q: "minimum velocity drainage channel ditch self cleansing kecepatan minimum saluran", kinds: ["speed"], unit: "m/s", cmp: "min", lab: ["Kecepatan aliran min.", "Min. flow velocity"], near: /\bmin(?:imum|imal)?\b/,
+    ok: chk({ speed: [0.2, 1.5] }) },
+  { id: "vmax", grp: "drain", q: "maximum velocity drainage channel ditch erosion lining kecepatan maksimum saluran", kinds: ["speed"], unit: "m/s", cmp: "max", lab: ["Kecepatan aliran maks.", "Max. flow velocity"], near: /\b(?:max(?:imum)?|maks(?:imum|imal)?)\b/,
+    ok: chk({ speed: [0.6, 10] }) },
+  { id: "freeboard", grp: "drain", q: "freeboard drainage channel ditch tinggi jagaan saluran", kinds: ["length", "percent"], unit: "mm", cmp: "min", lab: ["Tinggi jagaan (freeboard)", "Freeboard"],
+    ok: chk({ length: [30, 1000], percent: [5, 50] }) },
+  { id: "dslope", grp: "drain", q: "minimum slope gradient ditch drainage channel kemiringan dasar saluran", kinds: ["percent", "num"], cmp: "info", lab: ["Kemiringan dasar saluran min.", "Min. channel slope"],
+    ok: chk({ percent: [0.05, 10], num: [0.0005, 0.1] }) },
 ]
-export const PARAM_GROUPS = { concrete: ["Beton & tulangan", "Concrete & rebar"], equip: ["Pondasi peralatan", "Equipment foundations"], steel: ["Baja & pelapis", "Steel & coating"], found: ["Pondasi & tiang", "Foundations & piles"], earth: ["Tanah & galian", "Earthworks"], load: ["Beban", "Loads"] }
+export const PARAM_GROUPS = { concrete: ["Beton & tulangan", "Concrete & rebar"], equip: ["Pondasi peralatan", "Equipment foundations"], steel: ["Baja & pelapis", "Steel & coating"], found: ["Pondasi & tiang", "Foundations & piles"], earth: ["Tanah & galian", "Earthworks"], load: ["Beban", "Loads"], drain: ["Drainase", "Drainage"] }
 
 // kandidat nilai untuk satu parameter: hasil teratas yang memuat nilai berjenis cocok
 export function findParam(ix, p, limit = 5) {
   const rs = search(ix, p.q, { kinds: p.kinds, limit: 40 })
   const out = []
   for (const r of rs) {
-    const vals = extractValues(r.best || r.snippet, { plain: p.kinds.includes("num") }).filter((v) => p.kinds.includes(v.kind))
+    const tx = r.best || r.snippet || ""
+    let vals = extractValues(tx, { plain: p.kinds.includes("num") }).filter((v) => p.kinds.includes(v.kind) && (!p.ok || p.ok(v)))
     if (!vals.length) continue
+    // near: kata kunci pembeda (mis. "maximum" vs "minimum" dalam satu kalimat) — nilai terdekat sesudahnya didahulukan
+    if (p.near) {
+      const at = [...tx.matchAll(new RegExp(p.near.source, "gi"))].map((m) => m.index)
+      if (at.length) { const d = (v) => Math.min(...at.map((a) => (v.at >= a ? v.at - a : 4 * (a - v.at)))); vals = [...vals].sort((a, b) => d(a) - d(b)) }
+    }
     out.push({ ...r, vals })
     if (out.length >= limit) break
   }
@@ -568,6 +629,9 @@ export function pinNumber(pin, p) {
   if (p.unit === "MPa" && v.kind === "stress") return toBase(v.v, v.unit)
   if (p.unit === "mm" && v.kind === "length") return toBase(v.v, v.unit)
   if (p.unit === "m/s" && v.kind === "speed") return toBase(v.v, v.unit)
+  // satuan lain dari yang dibandingkan (mis. jagaan "20 %" lawan mm): tidak dibandingkan otomatis → periksa manual
+  const want = { MPa: "stress", mm: "length", "m/s": "speed" }[p.unit]
+  if (want && v.unit && v.kind !== want && !(v.kind === "spec" && want === "stress" && v.unit === "MPa")) return null
   return v.v
 }
 // cek masukan Desain terhadap nilai RTS: [{ param, where, val, rts, ok }]
