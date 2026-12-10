@@ -36,6 +36,8 @@ import { runMod } from "../js/desain_ui.js"
 import { planPoly as fPoly, pedArea as fPedA } from "../js/desain/footing.js"
 import { hashText, sentences, stageTexts } from "../js/voice.js"
 import * as sim from "../js/simpan.js"
+import * as dr from "../js/desain/drainase.js"
+import * as mDr from "../js/desain/m_drainase.js"
 
 export async function run({ check }) {
   const near = (name, got, want, rel = 1e-6, abs = 1e-9) => check(name, Math.abs(got - want) <= Math.max(abs, rel * Math.abs(want)) ? [] : [`${got} ≠ ${want} (toleransi ${rel})`])
@@ -687,6 +689,54 @@ export async function run({ check }) {
       const imp = sim.importText('{"name":"P","P":{"info":{},"__proto__":{"polluted":1},"soils":[{"name":"BH<x>"}]},"S":{"m":{},"constructor":{"prototype":{"polluted":1}}}}')
       truthy("impor: kunci __proto__/constructor dibuang, nama tetap data mentah", !("polluted" in imp.P) && !Object.prototype.hasOwnProperty.call(imp.P, "__proto__") && !Object.prototype.hasOwnProperty.call(imp.S, "constructor") && imp.P.soils[0].name === "BH<x>" && ({}).polluted === undefined)
     } finally { if (keepS == null) localStorage.removeItem("ymd.saved.v1"); else localStorage.setItem("ymd.saved.v1", keepS) }
+  }
+
+  // ---- drainase permukaan: rasional + Kirpich + Mononobe + Manning (acuan: hitungan tangan & sel lembar Drainase_Calculation.xlsx yang benar)
+  {
+    const sc = dr.section(0.3, 0.5, 0.1)
+    near("trapesium b 0,3 m 0,5 y 0,1: A = (b + m·y)·y = 0,035 m² (lembar Excel: 0,3025 — salah)", sc.A, 0.035, 1e-12)
+    near("trapesium: P = b + 2·y·√(1 + m²) = 0,5236 m (lembar Excel: 1,618 — salah)", sc.P, 0.3 + 0.2 * Math.sqrt(1.25), 1e-12)
+    near("trapesium: lebar muka air T = b + 2·m·y = 0,40 m", sc.T, 0.4, 1e-12)
+    const rect = dr.section(0.6, 0, 0.35)
+    truthy("persegi (m = 0): A = b·h 0,21, P = b + 2h 1,30 (sama dengan lembar Excel)", Math.abs(rect.A - 0.21) < 1e-12 && Math.abs(rect.P - 1.3) < 1e-12)
+    const mn = dr.manning(0.3, 0.5, 0.1, 0.001, 0.014)
+    near("Manning V = R^(2/3)·√S / n = 0,3720 m/s", mn.V, Math.pow(0.035 / (0.3 + 0.2 * Math.sqrt(1.25)), 2 / 3) * Math.sqrt(0.001) / 0.014, 1e-12)
+    near("Manning Qo = V·A = 0,01302 m³/s (lembar Excel 0,2234 — 17× terlalu besar)", mn.Q, 0.0130211, 1e-4)
+    near("Kirpich To (L 50,5 m, Δh 0,03 m) = 6,966 menit (sel L8)", dr.kirpich(50.5, 0.03 / 50.5), 6.965877137083157, 1e-12)
+    near("Mononobe I (R24 342,7 mm, tc 8,1055 menit) = 451,26 mm/jam (sel O8)", dr.mononobe(342.7, 8.105539845209906), 451.25624729478574, 1e-12)
+    near("rasional Q = 0,278·C·I·A (A m² → km²) = 0,04125 m³/s (sel P8)", dr.rational(0.77 * 427.00573510000004, 451.25624729478574), 0.041247008537575236, 1e-12)
+    const yn = dr.normalDepth(0.05, 0.3, 0.5, 0.001, 0.014)
+    near("kedalaman normal: Manning(yn) = Q", dr.manning(0.3, 0.5, yn, 0.001, 0.014).Q, 0.05, 1e-9)
+    near("Froude = V/√(g·A/T) (lembar Excel memakai R/√(g·L), salah)", mn.V / Math.sqrt(dr.G * sc.A / sc.T), 0.37203 / Math.sqrt(9.81 * 0.0875), 1e-4)
+    // jaringan Y: X & Y bermuara ke J, J → OUT (tanpa tangkapan sendiri)
+    const seg = (id, to, A, o = {}) => ({ id, to, A, C: 1, Lca: 40, dH: 0.4, L: 10, S: 0.002, b: 0.4, H: 0.6, m: 0, mat: "concrete", top: 0, ...o })
+    const net = [seg("X", "J", 1500), seg("Y", "J", 1500), seg("J", "OUT", 0, { L: 0.1 })]
+    const sum = dr.analyzeDrain({ segs: net, R24: 120, fos: 1.25, acc: "sum", tcMin: 0, W: 0.15 }), rat = dr.analyzeDrain({ segs: net, R24: 120, fos: 1.25, acc: "rational", tcMin: 0, W: 0.15 })
+    const [sx, sy, sj] = sum.rows, [rx, ry, rj] = rat.rows
+    near("akumulasi cara Excel: Q hilir = Σ Q puncak hulu", sj.Q, sx.Q + sy.Q, 1e-12)
+    truthy("akumulasi rasional: ΣC·A = 3000 m², Q hilir ≈ jumlah dua cabang identik (tc sama)", Math.abs(rj.CA - 3000) < 1e-9 && rj.Q <= rx.Q + ry.Q + 1e-12 && rj.Q > 0.99 * (rx.Q + ry.Q))
+    near("Q·FoS = 1,25·Q; UR = Q·FoS / Qo pada y = H − W", rj.ur, 1.25 * rj.Q / dr.manning(0.4, 0, 0.45, 0.002, 0.014).Q, 1e-12)
+    truthy("elevasi dasar: hilir = hulu − L·S; ruas hilir tidak lebih tinggi dari dasar yang masuk", Math.abs(rx.invDn - (-0.6 - 0.02)) < 1e-12 && Math.abs(rj.invUp - (-0.62)) < 1e-12)
+    // luas parsial: cabang pendek (tc kecil, I besar) + daerah luas ber-tc panjang → Q hilir ≥ Q cabang pendek
+    const net2 = [seg("P", "K", 400, { Lca: 10, dH: 0.2 }), seg("K", "OUT", 4000, { Lca: 400, dH: 0.4 })]
+    const p2 = dr.analyzeDrain({ segs: net2, R24: 120, fos: 1, acc: "rational", tcMin: 0, W: 0.1 })
+    const fullOnly = dr.rational(4400, dr.mononobe(120, p2.rows[1].To + p2.rows[1].Td))
+    truthy("cek luas parsial: Q hilir ≥ Q cabang hulu ber-tc pendek dan ≥ rasional penuh tc terpanjang", p2.rows[1].Q >= p2.rows[0].Q - 1e-12 && p2.rows[1].Q >= fullOnly - 1e-12)
+    let eLoop = "", eDup = ""
+    try { dr.network([seg("A", "B", 1), seg("B", "A", 1)]) } catch (e) { eLoop = e.message }
+    try { dr.network([seg("A", "B", 1), seg("A", "C", 1)]) } catch (e) { eDup = e.message }
+    truthy("jaringan berputar & node hulu ganda ditolak", /berputar/.test(eLoop) && /lebih dari satu/.test(eDup))
+    // modul: contoh lembar Excel (21 ruas) — saluran 0,3 × 0,3 m dengan jagaan 0,2 m tidak cukup
+    const d0 = mDr.defaults(), out = mDr.run(d0, null)
+    const a1 = out.res.rows.find((r) => r.s.id === "A1")
+    truthy("modul drainase: 21 ruas, 4 pemeriksaan per ruas, gambar & tabel lengkap", out.res.rows.length === 21 && out.checks.length === 84 && out.drawings.length === 3 && out.tables.length === 3 && out.combos.length === 0)
+    truthy("contoh Excel ruas A1 → A3: kapasitas TIDAK OK (UR > 3; lembar Excel menyatakan OK 0,18)", a1.badCap && a1.ur > 3)
+    const sg = await mDr.suggest(d0)
+    const best = sg.options.find((o) => o.best), out2 = best && mDr.run({ ...d0, ...best.changes }, null)
+    truthy("saran drainase: ukuran baru membuat semua kapasitas OK", !!out2 && out2.res.rows.every((r) => r.Qd <= r.Qo + 1e-12))
+    let eH = ""
+    try { mDr.run({ ...d0, segs: [{ ...d0.segs[0], H: 0.1 }] }, null) } catch (e) { eH = e.message }
+    truthy("modul drainase: H ≤ jagaan ditolak dengan pesan jelas", /jagaan|freeboard/.test(eH))
   }
 
   // ---- narasi suara: nama berkas rekaman = FNV-1a 32-bit dari kalimat (sama di aplikasi & tools/tts_elevenlabs.mjs)

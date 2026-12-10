@@ -114,6 +114,23 @@ export async function run({ check }) {
   const rows = R.complianceRows({ fc: { txt: "28 MPa" }, cover: { txt: "75 mm" }, settle: { txt: "25 mm" }, bolt: { txt: "ASTM F1554 Grade 36" }, lean: { txt: "50 mm" } },
     [{ param: "fc", val: 30 }, { param: "fc", val: 25 }, { param: "cover", val: 50 }, { param: "settle", val: 50 }, { param: "bolt", val: "ASTM F1554 Gr.36" }, { param: "bolt", val: "ASTM A307 Gr.A" }, { param: "lean", val: 10 }])
   eq("kepatuhan: min/maks/spesifikasi; parameter info tidak dicek", rows.map((r) => [r.p.id, r.ok]), [["fc", true], ["fc", false], ["cover", false], ["bolt", true], ["bolt", false], ["settle", false]])
+  // saringan kandidat per parameter: spesifikasi milik elemen lain tidak boleh tersaran
+  const okv = (id, txt) => R.extractValues(txt, { plain: P(id).kinds.includes("num") }).filter((x) => P(id).kinds.includes(x.kind) && P(id).ok(x)).map((x) => x.grade || x.txt)
+  const pipe = "Closed end concrete filled pipe piles shall conform to ASTM A252 Grade 2."
+  eq("ASTM A252 Grade 2 (tiang pipa) bukan kandidat fy / semen / gempa / baut / baja", ["fy", "cement", "seis", "bolt", "steel"].map((id) => okv(id, pipe).length), [0, 0, 0, 0, 0])
+  eq("ASTM A252 Grade 2 tetap kandidat tiang pancang", okv("pile", pipe), ["ASTM A252 Grade 2"])
+  eq("fy: A615 Grade 60, BJTS 420, 420 MPa diterima; fc' 28 MPa ditolak", okv("fy", "Reinforcing bars ASTM A615 Grade 60 or BJTS 420, fy = 420 MPa; concrete 28 MPa"), ["ASTM A615 Grade 60", "BJTS 420", "420 MPa"])
+  eq("fc': 28 MPa & K-300 diterima; fy 420 MPa ditolak", okv("fc", "Concrete fc' 28 MPa, K-300, reinforcement fy 420 MPa"), ["28 MPa", "K-300"])
+  eq("semen: C150, Type II, SNI 2049", okv("cement", "Portland cement ASTM C150 Type II or SNI 2049"), ["ASTM C150", "Type II", "SNI 2049"])
+  eq("gempa: SNI 1726, kelas situs, Ie; ASTM A36 ditolak", okv("seis", "Seismic design per SNI 1726:2019, Site Class D, importance factor 1.5, ASTM A36"), ["SNI 1726:2019", "Class D", "1.5"])
+  eq("baut angkur: F1554 diterima, A615 ditolak", okv("bolt", "Anchor bolts ASTM F1554 Grade 36, dowels ASTM A615 Grade 60"), ["ASTM F1554 Grade 36"])
+  eq("drainase: periode ulang (tahun), koefisien C, kecepatan min.", [okv("rp", "return period of 25 years or 10 tahun"), okv("runoff", "runoff coefficient C = 0.9 paved, 0.3 gravel, section 4.2"), okv("vmin", "minimum velocity 0.6 m/s, maximum 3 m/s")], [["25 years", "10 tahun"], ["0.9", "0.3"], ["0.6 m/s"]])
+  truthy("pinNumber: jagaan '20 %' tidak dibandingkan dengan mm (periksa manual)", R.pinNumber({ txt: "20 %" }, P("freeboard")) === null && R.pinNumber({ txt: "300 mm" }, P("freeboard")) === 300)
+  {
+    const ixD = R.buildIndex([{ id: "dr", docNo: "X-CIV-PRC-9", title: "Drainage", secs: R.splitSections([["4.1 Drainage Design", "Minimum velocity 0.6 m/s, maximum velocity 3 m/s for concrete ditches."]]) }])
+    eq("drainase: kandidat V maks. = nilai dekat 'maximum', V min. = dekat 'minimum'", [R.findParam(ixD, P("vmax"), 1)[0].vals[0].txt, R.findParam(ixD, P("vmin"), 1)[0].vals[0].txt], ["3 m/s", "0.6 m/s"])
+  }
+  eq("drainase: kecepatan maks. hanya rentang wajar", okv("vmax", "velocity 0.1 m/s, maximum 3 m/s"), ["3 m/s"])
 
   // ---- PDF: item teks → baris
   const items = [{ str: "3.1", transform: [1, 0, 0, 10, 50, 700], width: 12, height: 10 }, { str: "Concrete", transform: [1, 0, 0, 10, 70, 700.5], width: 40, height: 10 },

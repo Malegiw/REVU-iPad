@@ -913,13 +913,27 @@ export function mountRts(box, ctx) {
     const add = (param, mod, lab, val, unit, href) => { if (val != null) src.push({ param, mod, where: `${mod ? titles[mod] || mod : L("Proyek", "Project")} · ${lab}`, val, unit, href: href || (mod ? "#/desain/" + mod : "#/tanah") }) }
     const m = Sd.m
     add("fc", "tiang", "fc' pile cap", m.tiang.fcc, "MPa"); add("fc", "tiang", L("fc' beton isi tiang", "pile infill fc'"), m.tiang.fcp, "MPa")
-    for (const id of ["tangki", "vessel", "dinamis", "trafo"]) { add("fc", id, "fc'", m[id].fc, "MPa"); add("fy", id, "fy", m[id].fy, "MPa"); add("cover", id, L("selimut", "cover"), m[id].cover, "mm") }
+    for (const id of ["tangki", "vessel", "dinamis", "trafo", "pipesup", "gedung"]) { if (!m[id]) continue; add("fc", id, "fc'", m[id].fc, "MPa"); add("fy", id, "fy", m[id].fy, "MPa"); add("cover", id, L("selimut", "cover"), m[id].cover, "mm") }
+    if (m.gedung) add("fy", "gedung", L("fy sengkang", "fy stirrups"), m.gedung.fyt, "MPa")
     add("fy", "tiang", "fy pile cap", m.tiang.fyc, "MPa"); add("fy", "tiang", "fy dowel", m.tiang.fyd, "MPa")
     if (P.pile.kind !== "pipe") add("fc", null, L("fc' tiang bor (tiang rencana)", "bored pile fc' (design pile)"), P.pile.fc, "MPa", "#/tanah")
-    const ag = steel.ANCHOR[m.vessel.bg]; if (ag) add("bolt", "vessel", L("baut angkur", "anchor bolts"), ag.nm, "")
+    for (const id of ["vessel", "pipesup"]) { const ag = m[id] && steel.ANCHOR[m[id].bg]; if (ag) add("bolt", id, L("baut angkur", "anchor bolts"), ag.nm, "") }
     add("fs", null, L("FS daya dukung dangkal", "shallow bearing FS"), P.bear.FS, "", "#/tanah"); add("fs", null, L("FS tekan tiang", "pile compression FS"), P.pile.fsC, "", "#/tanah")
     add("settle", null, L("penurunan izin dangkal", "shallow allowable settlement"), P.settle.allow, "mm", "#/desain"); add("settle", null, L("penurunan izin tiang", "piled allowable settlement"), P.settle.allowDeep, "mm", "#/desain")
     add("wind", null, L("kecepatan angin dasar V", "basic wind speed V"), Sd.site.V, "m/s", "#/desain")
+    // drainase: kecepatan aktual jaringan (min. pada ruas berdebit, maks.) & jagaan rencana
+    const dm = D.MODS.find((x) => x.id === "drainase")
+    if (dm && m.drainase) {
+      try {
+        const rows = dm.run(m.drainase, null).res.rows.filter((r) => r.Q > 0)
+        if (rows.length) {
+          const lo = rows.reduce((a, r) => (r.V < a.V ? r : a)), hi = rows.reduce((a, r) => (r.V > a.V ? r : a))
+          add("vmin", "drainase", `${L("V terkecil", "lowest V")} (${L("ruas", "segment")} ${lo.s.id})`, Math.round(lo.V * 100) / 100, "m/s")
+          add("vmax", "drainase", `${L("V terbesar", "highest V")} (${L("ruas", "segment")} ${hi.s.id})`, Math.round(hi.V * 100) / 100, "m/s")
+        }
+      } catch (e) { console.warn(e) }
+      add("freeboard", "drainase", L("tinggi jagaan W", "freeboard W"), Math.round(m.drainase.W * 1000), "mm")
+    }
     cmpRows = complianceRows(S.pins, src); cmpReady = true
     const nb = cmpRows.filter((r) => r.ok === false).length, nok = cmpRows.filter((r) => r.ok).length, nq = cmpRows.filter((r) => r.ok == null).length
     const head = el("div", "rt-ph")
@@ -928,7 +942,7 @@ export function mountRts(box, ctx) {
     if (!cmpRows.length) {
       const e = el("div", "rt-none-box")
       const go = btn("rt-btn pri", L("Buka Parameter", "Open Parameters"), "list"); go.onclick = () => setTab("param", true)
-      e.append(el("b", null, L("Belum ada yang bisa dicek", "Nothing to check yet")), el("p", null, L("Tetapkan dulu nilai RTS untuk fc', fy, selimut, baut angkur, FS daya dukung, penurunan izin, atau kecepatan angin — lalu masukan modul Desain dicek otomatis di sini.", "Pin RTS values for fc', fy, cover, anchor bolts, bearing FS, allowable settlement or wind speed first — Design module inputs are then checked here automatically.")), go)
+      e.append(el("b", null, L("Belum ada yang bisa dicek", "Nothing to check yet")), el("p", null, L("Tetapkan dulu nilai RTS untuk fc', fy, selimut, baut angkur, FS daya dukung, penurunan izin, kecepatan angin, atau kecepatan aliran & jagaan drainase — lalu masukan modul Desain dicek otomatis di sini.", "Pin RTS values for fc', fy, cover, anchor bolts, bearing FS, allowable settlement, wind speed, or drainage flow velocity & freeboard first — Design module inputs are then checked here automatically.")), go)
       cmpBox.append(e)
     } else {
       const sum = el("div", "rt-kpis")

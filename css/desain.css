@@ -402,6 +402,12 @@ table.dz-cmb td.dz-gv { font-family: var(--font-outlier); font-weight: 500; whit
 .gd-nb { white-space: nowrap; } .gd-nb > span { margin: 0 var(--space-2xs); color: var(--color-muted); }
 .dz-edit input.gd-n { width: 60px; }
 .dz-edit.gd-memt select { min-width: 0; width: 100px; }
+/* drainase: editor ruas (13 kolom, gulir mendatar), kolom node lebih lebar, bahan ringkas */
+.dz-edit.dz-drn { min-width: 1180px; }
+.dz-edit.dz-drn input { width: 100%; min-width: 64px; font-variant-numeric: tabular-nums; }
+.dz-edit.dz-drn input.dz-idin { min-width: 70px; font-weight: 600; }
+.dz-edit.dz-drn select, .dz-edit.dz-drn td:first-child select { min-width: 96px; }
+.dz-drn-bar { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .dz-edit .gd-nb select { width: 92px; }
 .dz-edit.gd-eqt td:nth-child(2) select { min-width: 156px; }
 .dz-edit.gd-eqt td.gd-rot select { min-width: 104px; }

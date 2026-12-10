@@ -1,5 +1,5 @@
 // Semula dibuat oleh ipad_build.py; daftar berkas & VERSION diperbarui untuk YMD-CAL (lihat README). Menyimpan semua berkas supaya app jalan tanpa internet; versi baru menunggu sampai pengguna menekan Muat ulang.
-const VERSION = "aaa09cf422"
+const VERSION = "d44d757e98"
 const CACHE = "ymd-ipad-" + VERSION
 const FILES = [
  "./",
@@ -87,10 +87,10 @@ const FILES = [
  "data/flow_en_dark.json",
  "data/flow_id_cloud.json",
  "data/flow_id_dark.json",
- "icons/apple-touch-icon.png",
- "icons/icon-192.png",
- "icons/icon-512.png",
- "icons/icon-maskable-512.png",
+ "icons/app-icon-v2-180.png",
+ "icons/app-icon-v2-192.png",
+ "icons/app-icon-v2-512.png",
+ "icons/app-icon-v2-maskable-512.png",
  "icons/logo-poppy.svg",
  "icons/logo.svg",
  "index.html",
@@ -99,6 +99,7 @@ const FILES = [
  "js/desain/chart.js",
  "js/desain/core.js",
  "js/desain/deep.js",
+ "js/desain/drainase.js",
  "js/desain/draw.js",
  "js/desain/dynamic.js",
  "js/desain/footing.js",
@@ -113,6 +114,7 @@ const FILES = [
  "js/desain/gedung_ui.js",
  "js/desain/kombinasi.js",
  "js/desain/m_dinamis.js",
+ "js/desain/m_drainase.js",
  "js/desain/m_gedung.js",
  "js/desain/m_pipesup.js",
  "js/desain/m_pole.js",

@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Engineer sipil dan struktur fasilitas minyak & gas (lingkungan PHR / Rokan): desain pondasi peralatan, gedung control room / MCC, power pole, pipe support. Mereka bekerja di iPad, di kantor proyek maupun di lapangan tanpa sinyal, sering berpindah antara isian data, hasil pemeriksaan, dan gambar. Antarmuka dwibahasa: Indonesia (utama) dan Inggris.
+Engineer sipil dan struktur fasilitas minyak & gas (lingkungan PHR / Rokan): desain pondasi peralatan, gedung control room / MCC, power pole, pipe support, drainase permukaan. Mereka bekerja di iPad, di kantor proyek maupun di lapangan tanpa sinyal, sering berpindah antara isian data, hasil pemeriksaan, dan gambar. Antarmuka dwibahasa: Indonesia (utama) dan Inggris.
 
 ## Product Purpose
 
@@ -27,14 +27,14 @@ Kalkulator desain sipil migas yang berjalan penuh di iPad tanpa internet, dengan
 
 ## Capabilities and Constraints
 
-- Menu: Beranda, Alur Migas, Tanah, Gempa, Desain (modul tiang, tangki, vessel, peralatan dinamis, trafo, power pole, pipe support, gedung control room), Laporan, RTS.
+- Menu: Beranda, Alur Migas, Tanah, Gempa, Desain (modul tiang, tangki, vessel, peralatan dinamis, trafo, power pole, pipe support, gedung control room, drainase permukaan), Laporan, RTS.
 - JavaScript vanilla (ES module) tanpa build step dan tanpa dependensi jaringan; gambar teknik dibuat sebagai SVG di klien.
 - Satuan: kN·kPa, ton·t/m², kip·ft·in.
 - Semua id, kelas, dan handler yang dibaca skrip serta tes (tests/) harus tetap.
 
 ## Brand Commitments
 
-- Nama: YMD-CAL; ikon aplikasi (icons/logo.svg, icon-192/512, apple-touch-icon) tetap dipakai.
+- Nama: YMD-CAL; ikon aplikasi (icons/logo.svg, app-icon-v2-192/512/180) tetap dipakai.
 - Hak cipta laporan: © Yan Malegi Diardi.
 - Peringatan: alat bantu desain & pembanding; ikuti Design Basis dan kode yang berlaku.
 
