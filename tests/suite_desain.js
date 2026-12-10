@@ -38,6 +38,8 @@ import { hashText, sentences, stageTexts } from "../js/voice.js"
 import * as sim from "../js/simpan.js"
 import * as dr from "../js/desain/drainase.js"
 import * as mDr from "../js/desain/m_drainase.js"
+import * as v3 from "../js/desain/view3d.js"
+import * as m3 from "../js/desain/model3d.js"
 
 export async function run({ check }) {
   const near = (name, got, want, rel = 1e-6, abs = 1e-9) => check(name, Math.abs(got - want) <= Math.max(abs, rel * Math.abs(want)) ? [] : [`${got} ≠ ${want} (toleransi ${rel})`])
@@ -617,8 +619,8 @@ export async function run({ check }) {
     {
       const stk = mGd.defaults(); mGd.form(stk, () => {})
       const w = gsk.skGedung(stk), tabs = [...w.querySelectorAll(".gd-skt [data-v]")], ok = []
-      for (const b of tabs) { b.click(); const sv0 = w.querySelector(".gd-skb svg"); ok.push(!!sv0 && sv0.querySelectorAll("line,path,rect").length > 20) }
-      truthy("sketsa grid: 5 tampilan (denah, potongan I–I & II–II, tampak, 3D) tergambar", tabs.length === 5 && ok.every(Boolean))
+      for (const b of tabs) { b.click(); const sv0 = w.querySelector(".gd-skb svg"), cv0 = w.querySelector(".gd-skb .v3d canvas"); ok.push(b.dataset.v === "iso" ? !!cv0 && w.querySelectorAll(".gd-skb .v3d [data-vw]").length === 5 : !!sv0 && sv0.querySelectorAll("line,path,rect").length > 20) }
+      truthy("sketsa grid: 5 tampilan (denah, potongan I–I & II–II, tampak, 3D interaktif dengan 5 arah pandang) tergambar", tabs.length === 5 && ok.every(Boolean))
       tabs[0].click()
       truthy("sketsa denah: ukuran bentang bisa diketuk (data-ax sx/sy)", w.querySelectorAll('.gd-skb [data-ax="sx"]').length >= 2 && w.querySelectorAll('.gd-skb [data-ax="sy"]').length >= 2)
     }
@@ -729,7 +731,7 @@ export async function run({ check }) {
     // modul: contoh lembar Excel (21 ruas) — saluran 0,3 × 0,3 m dengan jagaan 0,2 m tidak cukup
     const d0 = mDr.defaults(), out = mDr.run(d0, null)
     const a1 = out.res.rows.find((r) => r.s.id === "A1")
-    truthy("modul drainase: 21 ruas, 4 pemeriksaan per ruas, gambar & tabel lengkap", out.res.rows.length === 21 && out.checks.length === 84 && out.drawings.length === 3 && out.tables.length === 3 && out.combos.length === 0)
+    truthy("modul drainase: 21 ruas, 4 pemeriksaan per ruas, gambar & tabel lengkap", out.res.rows.length === 21 && out.checks.length === 84 && out.drawings.length === 4 && out.drawings.some((d) => d.d3) && out.tables.length === 3 && out.combos.length === 0)
     truthy("contoh Excel ruas A1 → A3: kapasitas TIDAK OK (UR > 3; lembar Excel menyatakan OK 0,18)", a1.badCap && a1.ur > 3)
     const sg = await mDr.suggest(d0)
     const best = sg.options.find((o) => o.best), out2 = best && mDr.run({ ...d0, ...best.changes }, null)
@@ -737,6 +739,37 @@ export async function run({ check }) {
     let eH = ""
     try { mDr.run({ ...d0, segs: [{ ...d0.segs[0], H: 0.1 }] }, null) } catch (e) { eH = e.message }
     truthy("modul drainase: H ≤ jagaan ditolak dengan pesan jelas", /jagaan|freeboard/.test(eH))
+  }
+
+  // ---- model 3D (view3d.js + model3d.js + gedung_3d.js): mesin proyeksi & gambar 3D tiap modul
+  {
+    const Pp = { conc: "#bbbbbb", concL: "#dddddd", concD: "#888888", liq: "#3366aa", machine: "#445566", machine2: "#334455", acc: "#cc8833", bad: "#cc3333", ok: "#33aa55", reb: "#aa3333", ink: "#111111", mut: "#666666", bg: "#ffffff" }
+    const S0 = new v3.Scene(); S0.box(-1, -1, -0.5, 3, 1, 0.5, "conc")
+    truthy("3D: kotak mendatar yang menembus muka tanah dipotong di z = 0 (bawah tanah & atas tanah terpisah)", S0.F.length > 0 && S0.F.every((f) => f.p.every((q) => q[2] <= 1e-9) || f.p.every((q) => q[2] >= -1e-9)))
+    const S1 = new v3.Scene(); S1.cyl([0, 0, 0], [0, 0, 1], 5, "conc", { n: 24 }); const S2 = new v3.Scene(); S2.cyl([0, 0, 0], [0, 0, 1], 0.5, "conc", { n: 24 })
+    truthy("3D: tutup lingkaran besar dibagi sektor/cincin, kecil tetap satu poligon", S1.F.length > 24 + 2 * 24 && S2.F.length === 24 + 2)
+    const S3 = new v3.Scene(); S3.cyl([0, 0, 0], [0, 0, -3], 0.2, "steel", { n: 12, seg: 99, cap0: false })
+    truthy("3D: cap0 = false menghilangkan tutup awal (kepala tiang di dalam pile cap)", S3.F.length === 12 + 1)
+    const S4 = new v3.Scene(); S4.box(-1, -1, -1, 1, 1, 1, "conc"); S4.plane(-3, -3, 3, 3, 0, "grass"); S4.veil = [-3, -3, 3, 3, "soil", 0.3]
+    const dl = v3.project(S4, { yaw: 35, pitch: 27 }, 800, 500, Pp, {})
+    truthy("3D: urutan gambar lapis bawah tanah → selubung tanah → atas tanah, kedalaman menurun dalam lapis", dl.items.every((it, i, a) => !i || a[i - 1].ly < it.ly || (a[i - 1].ly === it.ly && a[i - 1].d >= it.d - 1e-9)) && dl.items.some((it) => it.ly === 1))
+    const views = v3.VIEWS()
+    truthy("3D: 5 arah pandang (3D, depan, samping, belakang, atas)", views.length === 5 && views.map((v) => v.id).join() === "iso,front,right,back,top")
+    // tiap modul: ada gambar 3D bertab, SVG cetak berisi poligon & judul, label komponen ada
+    const mods = [["vessel", mVessel, {}], ["trafo", mTrafo, {}], ["tangki", mTangki, {}], ["dinamis", mDinamis, {}], ["tiang", mTiang, {}], ["pole", mPole, {}], ["pipe support", mPs, {}], ["gedung", mGd, {}],
+      ["tangki pelat + tiang", mTangki, { fdType: "deep" }], ["vessel separator", mVessel, { preset: "sep", kind: "h", D: 1.8, Ltt: 6, Ls: 3.6, hc: 1.4, bx: 0.5, by: 1.6, fType: "comb", B: 6, Lf: 2.6 }],
+      ["pipe support kaki tiang", mPs, { fdn: "pile" }], ["pole Type C", mPole, po.applyPreset({ ...mPole.defaults() }, "C")]]
+    for (const [nm, M, o] of mods) {
+      const out = runM(M, o), d3 = out.drawings.filter((d) => d.d3)
+      const svg = d3.length ? d3[0].make("print") : null, nPoly = svg ? svg.querySelectorAll("polygon").length : 0
+      truthy(`3D modul ${nm}: gambar 3D bertab + SVG cetak (${nPoly} muka) dengan judul & label`, d3.length >= 1 && d3.every((d) => d.tab && /3D/.test(d.cap)) && nPoly > 40 && /\S/.test(svg.querySelector("text").textContent) && svg.querySelectorAll("rect").length >= 2)
+    }
+    const dOut = mDr.run(mDr.defaults(), null), dS = m3.drain3d(dOut.res, { tl: 0.15 })
+    truthy("3D drainase: saluran gagal diwarnai merah, lainnya air biru; label per ruas", dS.F.some((f) => f.m === "bad") && dS.F.some((f) => f.m === "water") && dOut.res.rows.every((r) => dS.Tx.some((t) => t.t.startsWith(r.s.id + " "))))
+    const pC3 = m3.pole3d(po.applyPreset({ ...mPole.defaults() }, "C"), { Lp: 12, layers: [{ h: 30, type: "sand", phi: 32 }], gwt: 2 })
+    truthy("3D pole Type C: 2 cross-arm + 2 guy dengan angkur", pC3.Tx.some((t) => /^2 cross-arm/.test(t.t)) && pC3.Ln.filter((l) => l.m === "steel" && l.w === 1.8).length === 2)
+    const tk3 = runM(mTangki, { fdType: "deep" }).drawings.find((d) => d.d3)
+    truthy("3D tangki: mode tampak & isi cairan; mode cairan menampilkan grup liq", (() => { const sc = m3.tank3d({ ...mTangki.defaults(), z0: 0.3 }, { type: "ring", T: { hr: 0.8 } }); return sc.modes.length === 2 && sc.modes[1].show.includes("liq") && !sc.modes[0].show.includes("liq") && sc.F.some((f) => f.g === "liq") })() && !!tk3)
   }
 
   // ---- narasi suara: nama berkas rekaman = FNV-1a 32-bit dari kalimat (sama di aplikasi & tools/tts_elevenlabs.mjs)

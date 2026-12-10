@@ -10,6 +10,8 @@ import { rebarFields, rbOf, DEEP0, fdSection, qaFor, qaNote, isDeep, deepBundle,
 import { palette, vesselDraw, footingPlan, pmChart } from "./draw.js"
 import { skVessel, skVesselFound } from "./sketch.js"
 import { vesselSteps } from "./steps.js"
+import { fig3d } from "./view3d.js"
+import { vessel3d } from "./model3d.js"
 import { mtoBag, mtoFooting, pileOf, MTO_NOTE } from "./mto.js"
 
 export const id = "vessel"
@@ -172,6 +174,7 @@ export function run(s, ctx) {
     const pts = r0.lrfd.map((x) => { const q = x.c.vec; const Pu = q[0] + x.c.fD * r0.W.peds[0], Mx = q[3] + q[2] * out.res[0].m.peds[0].h, My = q[4] + q[1] * out.res[0].m.peds[0].h; return [Math.hypot(Mx, My), Pu, true] })
     drawings.push({ make: (md) => pmChart(curve, pts, palette(md), L("Interaksi P–M pedestal (kombinasi LRFD)", "Pedestal P–M interaction (LRFD combinations)")), cap: L("Gambar — Diagram interaksi pedestal", "Figure — Pedestal interaction diagram"), maxH: 260, small: true })
   }
+  drawings.push(fig3d(() => vessel3d(I, out), `${L("Gambar", "Figure")} ${drawings.length + 1} — ${L("Model 3D peralatan, pedestal & pondasi (putar, zoom, pandangan depan/samping/atas)", "3D model of the equipment, pedestal & foundation (orbit, zoom, front/side/top views)")}`, { id: "vs3d", tab: "3D" }))
   const notes = [
     L("Angin: SNI 1727:2020 Bab 29 (qz per pias tinggi, G = 0,85, Cf penampang bulat, diameter efektif termasuk isolasi/tangga). Gempa: SNI 1726:2019 §15.4 (Cs struktur nongedung atau 0,3·SDS·Ie untuk peralatan kaku) di pusat massa operasi.", "Wind: SNI 1727:2020 Ch. 29 (qz per height strip, G = 0.85, round-section Cf, effective diameter incl. insulation/ladders). Seismic: SNI 1726:2019 §15.4 (nonbuilding Cs or 0.3·SDS·Ie for rigid equipment) at the operating CG."),
     L("Separator: gaya memanjang (angin/gempa) dipikul saddle tetap dan menimbulkan kopel vertikal F·hc/Ls antar saddle; gesek termal μ·W/2 bekerja berlawanan pada kedua saddle (PIP STE03360).", "Separator: longitudinal forces (wind/seismic) go to the fixed saddle and create a vertical couple F·hc/Ls between saddles; thermal friction μ·W/2 acts in opposite directions on both saddles (PIP STE03360)."),

@@ -411,7 +411,8 @@ function page(root, S, mod) {
     const hero = el("div", "dz-hero2 dz-in")
     const figBox = el("div", "dz-fig")
     const tabs = el("div", "dz-figtabs")
-    const figs = out.drawings.filter((d) => !d.settle)
+    // model 3D di depan (tab pertama), gambar lain tetap bernomor sesuai keterangannya
+    const figs0 = out.drawings.filter((d) => !d.settle), figs = [...figs0.filter((d) => d.d3), ...figs0.filter((d) => !d.d3)]
     const show = (i) => {
       drawIx = i
       ;[...tabs.querySelectorAll(":scope > .dz-ft")].forEach((b, j) => b.classList.toggle("on", j === i))
@@ -422,7 +423,7 @@ function page(root, S, mod) {
       w.append(el("p", "dz-cap", figs[i].cap))
       figBox.append(w)
     }
-    if (figs.length > 1) figs.forEach((d, i) => { const b = el("button", "dz-ft", `${L("Gambar", "Figure")} ${i + 1}`); b.type = "button"; b.onclick = () => show(i); tabs.append(b) })
+    if (figs.length > 1) { let n = 0; figs.forEach((d, i) => { const b = el("button", "dz-ft" + (d.d3 ? " d3" : ""), d.d3 ? d.tab : `${L("Gambar", "Figure")} ${++n}`); b.type = "button"; b.onclick = () => show(i); tabs.append(b) }) }
     figBox.append(tabs)
     hero.append(metricsView(out.metrics, mod.id), figBox)
     resBox.append(hero)

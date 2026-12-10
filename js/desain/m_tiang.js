@@ -13,6 +13,8 @@ import { settleOf, settleTable, soilFields, soilBadge, rebarFields, RB0 } from "
 import { E_STEEL, pipeCapacity } from "./steel.js"
 import { mtoBag, mtoFooting, pileMto, barKgM, MTO_NOTE } from "./mto.js"
 import { planPoly } from "./footing.js"
+import { fig3d } from "./view3d.js"
+import { pile3d } from "./model3d.js"
 
 export const id = "tiang"
 export const icon = "📍"
@@ -202,6 +204,7 @@ export function run(s, ctx) {
     const curve = pmCurve(R.conn.pm.poly, R.conn.pm.bars, I.fcp, I.fyd, 0, false, 36)
     drawings.push({ make: (m) => pmChart(curve, [[R.conn.Mu, -R.conn.Tu, R.conn.Mu <= R.conn.pm.phiMn]], palette(m), L("Interaksi P–M beton isi (sambungan jepit)", "P–M interaction of infill (fixed connection)")), cap: L("Gambar 3 — Diagram interaksi penampang beton isi bertulang", "Figure 3 — Interaction diagram of the reinforced infill section"), maxH: 260, small: true })
   }
+  drawings.push(fig3d(() => pile3d(I), `${L("Gambar", "Figure")} ${drawings.length + 1} — ${L("Model 3D kelompok tiang, pile cap & lapisan tanah", "3D model of the pile group, pile cap & soil layers")}`, { id: "pl3d", tab: "3D" }))
   const notes = [
     L("Kapasitas aksial: API RP 2GEO (α untuk lempung, β untuk pasir dengan batas fs dan q), ujung terbuka dicek tersumbat/tidak; helical: individual bearing (AC358, Nq = 1 + 0,56(12φ)^(φ/54)) dan korelasi torsi bila diisi.", "Axial capacity: API RP 2GEO (α for clay, β for sand with fs and q limits), open-end plugged/unplugged; helical: individual bearing (AC358, Nq = 1 + 0.56(12φ)^(φ/54)) and torque correlation when given."),
     L("Lateral: Broms umum (pu = 3Kp·σ'v·D pasir; 9cu·D di bawah 1,5D lempung) sebagai kapasitas ultimit, Winkler/elemen hingga linear (nh Terzaghi, k = 67cu Davisson) untuk defleksi & momen layan/terfaktor.", "Lateral: generalised Broms (pu = 3Kp·σ'v·D sand; 9cu·D below 1.5D clay) for ultimate capacity, linear Winkler/finite elements (Terzaghi nh, Davisson k = 67cu) for service/factored deflection & moment."),

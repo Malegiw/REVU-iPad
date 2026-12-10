@@ -7,6 +7,8 @@ import { tankSteps } from "./steps.js"
 import { mtoBag, layerLen, lapAdd, barKgM, offArea, pileMto, pileOf, MTO_NOTE } from "./mto.js"
 import { rhoTS, pickBars } from "./rc.js"
 import { planPoly } from "./footing.js"
+import { fig3d } from "./view3d.js"
+import { tank3d } from "./model3d.js"
 import { rebarFields, DEEP0, fdSection, qaFor, qaNote, isDeep, settleOf, settleTable, deepTables, deepKv, pilePlan, pileSection, effPile, flowDeep, flowShallow, flowStep, maxLoad, soilSection } from "./deep.js"
 
 export const id = "tangki"
@@ -126,6 +128,7 @@ export function run(s, ctx) {
   const drawings = [{ make: (m) => tankDraw(I, out, palette(m)), cap: L("Gambar 1 — Tangki, pondasi, dan tekanan tanah", "Figure 1 — Tank, foundation and soil pressure") }]
   if (piled) drawings.push({ make: (m) => pilePlan(Rr.m, Rr, palette(m), L("Denah tiang di bawah pelat tangki", "Pile layout under tank slab")), cap: L("Gambar 2 — Denah tiang & reaksi (ASD penentu)", "Figure 2 — Pile layout & reactions (governing ASD)"), maxH: 320 },
     { make: (m) => pileSection(Rr.m, I, Rr, ctx.soil, palette(m)), cap: L("Gambar 3 — Potongan tiang & profil tanah", "Figure 3 — Pile section & soil profile"), maxH: 300 })
+  drawings.push(fig3d(() => tank3d(I, out), `${L("Gambar", "Figure")} ${drawings.length + 1} — ${L("Model 3D tangki, pondasi & cairan operasi (putar, zoom, mode isi cairan)", "3D model of the tank, foundation & operating liquid (orbit, zoom, liquid mode)")}`, { id: "tk3d", tab: "3D" }))
   // ---- alur perhitungan
   const ml = piled ? maxLoad(Rr.asd) : ring ? { P: Math.max(...Rr.asd.map((r) => r.lineMax)) * Math.PI * I.D, M: 0, cP: Rr.wq ? Rr.wq.c.id : "" } : maxLoad(Rr.asd.map((r) => ({ ...r, R: { P: r.P, Mx: 0, My: r.M } })))
   const We = T.Ws + T.Wr + T.Wb + I.Wacc

@@ -5,6 +5,8 @@ import { el, sv, parseNum, fmtIn } from "./ui.js"
 import { analyzeDrain, MATS, section, manning, normalDepth, sizeOptions, G } from "./drainase.js"
 import { root, T, dim, path, palette } from "./draw.js"
 import { mtoBag } from "./mto.js"
+import { fig3d } from "./view3d.js"
+import { drain3d } from "./model3d.js"
 
 export const id = "drainase"
 export const icon = "🌧"
@@ -271,6 +273,7 @@ export function run(s, ctx) {
     { make: (m) => xsDraw(gov, I, P0(m)), cap: `${L("Gambar 2 — Potongan melintang ruas penentu", "Figure 2 — Cross-section of the governing segment")} ${sg.id} → ${sg.to}` },
     { make: (m) => profDraw(res, P0(m)), cap: L("Gambar 3 — Profil memanjang jalur utama ke muara", "Figure 3 — Main line long section to the outlet") },
   ]
+  drawings.push(fig3d(() => drain3d(res, I), `${L("Gambar", "Figure")} ${drawings.length + 1} — ${L("Model 3D jaringan saluran: penampang & muka air rencana (merah = tidak memenuhi)", "3D model of the channel network: sections & design water levels (red = failing)")}`, { id: "dr3d", tab: "3D" }))
   // MTO: galian & lapisan saluran (lantai + 2 dinding miring) per bahan
   const mto = mtoBag(), t = I.tl
   let Vc = 0, Vr = 0, Lcmp = 0, Vex = 0, Af = 0

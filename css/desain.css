@@ -432,3 +432,21 @@ table.dz-cmb td.dz-gv { font-family: var(--font-outlier); font-weight: 500; whit
 .gd-skt .gd-chip:last-child { border-right: 0; }
 .dz-sketch .gd-skb svg { max-width: 900px; }
 .gd-skb [data-ax] { cursor: pointer; }
+
+/* penampil model 3D (kanvas diputar dengan seret, cubit untuk zoom) */
+.v3d { display: grid; gap: var(--space-xs); min-width: 0; }
+.v3d-bar { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; }
+.v3d-seg { display: flex; flex-wrap: wrap; border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-ctl); overflow: clip; background: var(--color-paper); }
+.v3d-b { min-height: var(--ctl-s); padding: 0 var(--space-sm); border: 0; border-right: var(--rule-hair) solid var(--color-rule-2); background: transparent; color: var(--color-ink); font-size: var(--text-sm); border-radius: 0; }
+.v3d-b:last-child { border-right: 0; }
+.v3d-b:hover:not([aria-pressed="true"]) { background: var(--color-hover); }
+.v3d-b[aria-pressed="true"] { background: var(--color-accent); color: var(--color-accent-ink); }
+.v3d-b:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.v3d-modes .v3d-b { font-weight: 600; }
+.v3d-stage { position: relative; min-width: 0; border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-box); overflow: clip; }
+.v3d-cv { display: block; width: 100%; height: auto; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
+.v3d-cv:active { cursor: grabbing; }
+.v3d-cv:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.v3d-hint { margin: 0; font-size: var(--text-xs); color: var(--color-muted); }
+.gd-skb .v3d { max-width: 1000px; margin: 0 auto; }
+@media print { .v3d-bar, .v3d-hint { display: none !important; } }
