@@ -413,6 +413,11 @@ table.dz-cmb td.dz-gv { font-family: var(--font-outlier); font-weight: 500; whit
 .dz-edit.dz-grd th { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dz-edit.dz-grd tr > th:first-child { text-align: right; vertical-align: middle; color: var(--color-muted); padding-right: var(--space-xs); }
 .dz-edit.dz-grd input { width: 76px; text-align: right; font-variant-numeric: tabular-nums; }
+/* jalan: editor kendaraan (8 kolom, gulir mendatar) */
+.dz-edit.dz-veh { min-width: 1000px; }
+.dz-edit.dz-veh input { min-width: 64px; font-variant-numeric: tabular-nums; }
+.dz-edit.dz-veh input.dz-idin { min-width: 190px; }
+.dz-edit.dz-veh select { min-width: 132px; }
 .dz-paste { min-height: 84px; font-family: var(--font-outlier); font-variant-numeric: tabular-nums; font-size: var(--text-sm); margin-top: var(--space-xs); }
 .dz-edit .gd-nb select { width: 92px; }
 .dz-edit.gd-eqt td:nth-child(2) select { min-width: 156px; }
