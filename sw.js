@@ -1,5 +1,5 @@
 // Semula dibuat oleh ipad_build.py; daftar berkas & VERSION diperbarui untuk YMD-CAL (lihat README). Menyimpan semua berkas supaya app jalan tanpa internet; versi baru menunggu sampai pengguna menekan Muat ulang.
-const VERSION = "f50b4143ce"
+const VERSION = "9649920864"
 const CACHE = "ymd-ipad-" + VERSION
 const FILES = [
  "./",
@@ -96,6 +96,7 @@ const FILES = [
  "index.html",
  "js/app.js",
  "js/bank_ui.js",
+ "js/desain/aisc.js",
  "js/desain/chart.js",
  "js/desain/conn.js",
  "js/desain/conn_draw.js",
@@ -105,6 +106,7 @@ const FILES = [
  "js/desain/draw.js",
  "js/desain/dynamic.js",
  "js/desain/footing.js",
+ "js/desain/frame2d.js",
  "js/desain/gedung.js",
  "js/desain/gedung_3d.js",
  "js/desain/gedung_arch.js",
@@ -121,6 +123,7 @@ const FILES = [
  "js/desain/m_gedung.js",
  "js/desain/m_pipesup.js",
  "js/desain/m_pole.js",
+ "js/desain/m_rangka.js",
  "js/desain/m_sambungan.js",
  "js/desain/m_tangki.js",
  "js/desain/m_tiang.js",
@@ -134,6 +137,7 @@ const FILES = [
  "js/desain/pipesup_draw.js",
  "js/desain/pole.js",
  "js/desain/pole_draw.js",
+ "js/desain/rangka_draw.js",
  "js/desain/rc.js",
  "js/desain/rows.js",
  "js/desain/saran.js",

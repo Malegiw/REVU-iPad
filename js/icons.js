@@ -9,6 +9,7 @@ const P = {
   settle: '<path d="M3 20.5h18"/><rect x="6" y="8.5" width="12" height="4.5" rx="1"/><path d="M12 2.5v4m-2-2 2 2 2-2"/><path d="M5 16.8c2 .9 4.3 1.3 7 1.3s5-.4 7-1.3"/>',
   report: '<path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14.5 3v4.5H19"/><path d="M9 12h7M9 15.5h7M9 8.5h3"/>',
   pipesup: '<path d="M5 21V8M19 21V8"/><path d="M3.5 8h17"/><circle cx="9" cy="5.2" r="2.2"/><circle cx="15.5" cy="5.6" r="1.8"/><path d="M3 21h4M17 21h4"/>',
+  frame: '<path d="M5 20.5V6.5h14v14"/><path d="M5 12.5h14"/><path d="M5 9.5 8 6.5M19 9.5l-3-3M5 15.5l3-3M19 15.5l-3-3"/><path d="M3 20.5h4.5M16.5 20.5H21"/>',
   building: '<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.2V20.5h14V9.2"/><path d="M3.5 20.5h17"/><path d="M5 14h14"/><path d="M9 20.5v-3.5h6v3.5"/><path d="M8.5 11.2h2M13.5 11.2h2"/>',
   drain: '<path d="M2.5 9.5 7 20h10l4.5-10.5"/><path d="M5.2 14.5h13.6"/><path d="M8 17.2c1.3.8 2.7.8 4 0s2.7-.8 4 0"/><path d="M8 3.5 7 6M12.5 3 11.5 5.5M17 3.5 16 6"/>',
   pole: '<path d="M12 2.5v19"/><path d="M5 6.5h14"/><path d="M7 6.5V9M12 6.5V9M17 6.5V9"/><path d="M12 11.5 6 21.5"/><path d="M8.5 21.5h7"/>',
@@ -78,4 +79,4 @@ export function ico(x, cls) {
   return s
 }
 // ikon modul Desain (dipakai kartu, tab modul, dashboard)
-export const MOD_ICO = { tiang: "pile", tangki: "tank", vessel: "vessel", dinamis: "pump", trafo: "trafo", pole: "pole", pipesup: "pipesup", gedung: "building", sambungan: "bolt", drainase: "drain" }
+export const MOD_ICO = { tiang: "pile", tangki: "tank", vessel: "vessel", dinamis: "pump", trafo: "trafo", pole: "pole", pipesup: "pipesup", gedung: "building", rangka: "frame", sambungan: "bolt", drainase: "drain" }

@@ -43,6 +43,9 @@ import * as m3 from "../js/desain/model3d.js"
 import * as sec from "../js/desain/sections.js"
 import * as cn from "../js/desain/conn.js"
 import * as mSb from "../js/desain/m_sambungan.js"
+import * as f2 from "../js/desain/frame2d.js"
+import * as ai from "../js/desain/aisc.js"
+import * as mRk from "../js/desain/m_rangka.js"
 
 export async function run({ check }) {
   const near = (name, got, want, rel = 1e-6, abs = 1e-9) => check(name, Math.abs(got - want) <= Math.max(abs, rel * Math.abs(want)) ? [] : [`${got} ≠ ${want} (toleransi ${rel})`])
@@ -826,6 +829,61 @@ export async function run({ check }) {
     truthy("modul baut: slip-critical menambah pemeriksaan slip", oS.checks.some((c) => /Slip-critical/.test(c.item)))
   }
 
+  // ---- analisis struktur baja: rangka 2D orde-1/orde-2 (acuan: rumus balok klasik), kekuatan AISC 360-22 (acuan: tabel AISC Manual 16th ed.)
+  {
+    const E = 2e8, A = 5e-3, I = 1e-4, EI = E * I
+    const ss = f2.analyze([{ x: 0, y: 0, sup: "pin" }, { x: 6, y: 0, sup: "rolly" }], [{ i: 0, j: 1, E, A, I }], { udl: [{ m: 0, wx: 0, wy: -10 }] })
+    const sm = f2.sampleMem(ss.mem[0], 32), iMid = sm.s.findIndex((x) => Math.abs(x - 3) < 1e-9)
+    near("rangka 2D: balok sederhana w 10 kN/m, L 6 m → M tengah = wL²/8 = 45 kN·m", sm.M[iMid], 45, 1e-9)
+    near("rangka 2D: reaksi = wL/2 = 30 kN", ss.R[0][1], 30, 1e-9)
+    near("rangka 2D: lendutan tengah = 5wL⁴/384EI (integrasi M/EI)", sm.v[iMid], -5 * 10 * 6 ** 4 / (384 * EI), 2e-3)
+    const ff = f2.analyze([{ x: 0, y: 0, sup: "fix" }, { x: 6, y: 0, sup: "fix" }], [{ i: 0, j: 1, E, A, I }], { udl: [{ m: 0, wx: 0, wy: -10 }] })
+    truthy("rangka 2D: jepit–jepit → M ujung −wL²/12 = −30, tengah +wL²/24 = 15", Math.abs(f2.forcesAt(ff.mem[0], 0).M + 30) < 1e-9 && Math.abs(f2.forcesAt(ff.mem[0], 3).M - 15) < 1e-9)
+    const ct = f2.analyze([{ x: 0, y: 0, sup: "fix" }, { x: 0, y: 4, sup: "free" }], [{ i: 0, j: 1, E, A, I }], { nodal: [{ n: 1, Fx: 10, Fy: 0, M: 0 }] })
+    near("rangka 2D: kolom kantilever H 10 kN, L 4 m → Δ puncak = HL³/3EI", ct.u[3], 10 * 64 / (3 * EI), 1e-9)
+    near("rangka 2D: momen dasar kantilever = −H·L = −40 kN·m", f2.forcesAt(ct.mem[0], 0).M, -40, 1e-9)
+    const Pe = Math.PI ** 2 * EI / (4 * 16), Pd = 0.3 * Pe
+    const pd = f2.analyze([{ x: 0, y: 0, sup: "fix" }, { x: 0, y: 4, sup: "free" }], [{ i: 0, j: 1, E, A, I }], { nodal: [{ n: 1, Fx: 10, Fy: -Pd, M: 0 }] }, { pd: true })
+    const amp = pd.u[3] / (10 * 64 / (3 * EI)), exact = 3 * (Math.tan(Math.sqrt(Pd / EI) * 4) - Math.sqrt(Pd / EI) * 4) / (Math.sqrt(Pd / EI) * 4) ** 3
+    near("rangka 2D orde-2: kantilever P = 0,3·Pe → amplifikasi Δ sesuai solusi eksak 3(tan u − u)/u³ (±0,3 %)", amp, exact, 3e-3)
+    const rl = f2.analyze([{ x: 0, y: 0, sup: "fix" }, { x: 6, y: 0, sup: "rolly" }], [{ i: 0, j: 1, E, A, I, rel: "j" }], { udl: [{ m: 0, wx: 0, wy: -10 }] })
+    truthy("rangka 2D: sendi momen di ujung j → M ujung j = 0, M jepit = −wL²/8 = −45", Math.abs(f2.forcesAt(rl.mem[0], 6).M) < 1e-9 && Math.abs(f2.forcesAt(rl.mem[0], 0).M + 45) < 1e-9)
+    const pt = f2.analyze([{ x: 0, y: 0, sup: "pin" }, { x: 6, y: 0, sup: "rolly" }], [{ i: 0, j: 1, E, A, I }], { pt: [{ m: 0, a: 2, Px: 0, Py: -12 }] })
+    truthy("rangka 2D: beban titik 12 kN di a = 2 m → M = Pab/L = 16, reaksi 8 / 4", Math.abs(f2.forcesAt(pt.mem[0], 2 + 1e-9).M - 16) < 1e-6 && Math.abs(pt.R[0][1] - 8) < 1e-9 && Math.abs(pt.R[1][1] - 4) < 1e-9)
+    let eM = ""; try { f2.analyze([{ x: 0, y: 0, sup: "pin" }, { x: 0, y: 4, sup: "free" }], [{ i: 0, j: 1, E, A, I }], { nodal: [{ n: 1, Fx: 1 }] }) } catch (e) { eM = e.message }
+    truthy("rangka 2D: kolom sendi tanpa pengekang lateral → galat mekanisme", /tidak stabil/.test(eM))
+    // AISC Manual: W16×26 (A992) & W14×90
+    const W16 = sec.iProps(398.8, 139.7, 6.35, 8.76, 10.2), KF = 1.3558
+    near("AISC: W16×26 φMp = 166 kip-ft (Tabel 3-2)", ai.flexure(W16, 345, 1000).phiMn / KF, 166, 0.01)
+    near("AISC: W16×26 Lp = 3,96 ft, Lr = 11,2 ft (Tabel 3-2)", ai.flexure(W16, 345, 1000).Lp / 304.8 + ai.flexure(W16, 345, 1000).Lr / 304.8, 3.96 + 11.2, 0.012)
+    near("AISC: W16×26 φMn pada Lb 15 ft, Cb 1 ≈ 60 kip-ft (Tabel 6-2, LTB elastis)", ai.flexure(W16, 345, 15 * 304.8, 1).phiMn / KF, 60, 0.03)
+    near("AISC: W16×26 φVn = 106 kip (Tabel 3-2, φ 1,0)", ai.shear(W16, 345).phiVn / 4.4482, 106, 0.01)
+    const W14 = sec.iProps(355.6, 368.3, 11.18, 18.03, 15.2)
+    near("AISC: W14×90 φPn pada Lc 15 ft ≈ 1000 kip (Tabel 4-1)", ai.compression(W14, 345, 15 * 304.8, 15 * 304.8).phiPn / 4.4482, 1000, 0.02)
+    truthy("AISC: Cb momen seragam = 1,0; momen segitiga terjepit (0 di ujung) = 1,67 (F1-1)", Math.abs(ai.cbOf(1, 1, 1, 1) - 1) < 1e-9 && Math.abs(ai.cbOf(1, 0.25, 0.5, 0.75) - 1.667) < 2e-3)
+    truthy("AISC H1: Pr/Pc ≥ 0,2 → H1-1a, < 0,2 → H1-1b", ai.h1(50, 100, 40, 100).eq === "H1-1a" && Math.abs(ai.h1(50, 100, 40, 100).ur - (0.5 + 8 / 9 * 0.4)) < 1e-12 && ai.h1(10, 100, 40, 100).eq === "H1-1b")
+    // modul
+    const runRk = (o) => { const st = { ...mRk.defaults(), ...o }; mRk.form(st, () => {}); return mRk.run(st, null) }
+    for (const tpl of ["beam", "cant", "frame", "custom"]) {
+      const o = runRk({ tpl }), bad = o.checks.filter((c) => !c.ok && !c.info)
+      truthy(`modul rangka ${tpl}: bawaan semua OK, gambar 2D + 3D, tabel reaksi, langkah, MTO`, !bad.length && o.drawings.some((d) => d.d3) && o.drawings.filter((d) => !d.d3).every((d) => d.make("print").querySelectorAll("*").length > 12) && o.tables.some((t) => /Reaksi tumpuan per kasus/.test(t.title)) && o.steps.length === 4 && o.mto.items.length >= 2, bad.map((c) => c.grp + " " + c.item).join("; "))
+    }
+    const oB = runRk({ tpl: "beam", sw: false, mLoads: [], spans: [{ id: "S1", L: 6 }], wD: 10, wL: 0 })
+    const rB = oB.tables.find((t) => /per kasus/.test(t.title)).rows
+    truthy("modul rangka balok 6 m, wD 10: reaksi D = 30 kN tiap tumpuan, Vu (1,4D) = 42 kN", rB.every((r) => Math.abs(r[3] - 30) < 1e-6) && oB.checks.some((c) => /Geser/.test(c.item) && Math.abs(c.dem - 42) < 1e-6))
+    truthy("modul rangka balok: lendutan D = 5wL⁴/384EI", oB.checks.some((c) => /Lendutan D \+ L/.test(c.item) && Math.abs(c.dem - 5 * 10 * 6 ** 4 / (384 * 2e8 * sec.secOf("WF 300×150").Ix * 1e-12) * 1000) < 0.01))
+    const oF = runRk({ tiers: [{ id: "T1", h: 5, wD: 14, wL: 4, W: 20, E: 10 }] })
+    truthy("modul rangka portal: angin & gempa → 12 kombinasi (4 gravitasi ± notional + 4 W + 4 E), cek simpangan angin & gempa", oF.tables[0].rows.length === 12 && oF.checks.some((c) => /Simpangan gempa/.test(c.item)) && oF.checks.some((c) => /angin layan/.test(c.item)))
+    const rF = oF.tables.find((t) => /per kasus/.test(t.title)).rows.filter((r) => /^W/.test(r[1]))
+    near("modul rangka portal: ΣRx angin = −W (keseimbangan)", rF.reduce((a, r) => a + r[2], 0), -20, 1e-9)
+    const oX = runRk({ tiers: [{ id: "T1", h: 5, wD: 120, wL: 60, W: 20, E: 0 }] })
+    truthy("modul rangka portal: beban balok 180 kN/m → balok TIDAK OK", oX.checks.some((c) => /^B1\.1/.test(c.grp) && /Interaksi/.test(c.item) && !c.ok))
+    let eMk = ""; try { runRk({ tpl: "custom", mems: [{ id: "K1", i: "N1", j: "N3", typ: "col", rel: "none" }, { id: "K2", i: "N2", j: "N4", typ: "col", rel: "none" }, { id: "B1", i: "N3", j: "N4", typ: "beam", rel: "both" }] }) } catch (e) { eMk = e.message }
+    truthy("modul rangka bebas: portal sendi tanpa bresing → pesan mekanisme", /mekanisme|mechanism/.test(eMk))
+    const oW = runRk({ tpl: "custom", mLoads: [{ id: "P1", c: "D", mem: "XX", dir: "g", w: 5, P: 0, a: 0 }] })
+    truthy("modul rangka: beban ke batang yang tidak ada → diabaikan dengan peringatan", oW.notes.some((n) => /XX/.test(n)))
+  }
+
   // ---- model 3D (view3d.js + model3d.js + gedung_3d.js): mesin proyeksi & gambar 3D tiap modul
   {
     const Pp = { conc: "#bbbbbb", concL: "#dddddd", concD: "#888888", liq: "#3366aa", machine: "#445566", machine2: "#334455", acc: "#cc8833", bad: "#cc3333", ok: "#33aa55", reb: "#aa3333", ink: "#111111", mut: "#666666", bg: "#ffffff" }
@@ -843,7 +901,7 @@ export async function run({ check }) {
     // tiap modul: ada gambar 3D bertab, SVG cetak berisi poligon & judul, label komponen ada
     const mods = [["vessel", mVessel, {}], ["trafo", mTrafo, {}], ["tangki", mTangki, {}], ["dinamis", mDinamis, {}], ["tiang", mTiang, {}], ["pole", mPole, {}], ["pipe support", mPs, {}], ["gedung", mGd, {}],
       ["tangki pelat + tiang", mTangki, { fdType: "deep" }], ["vessel separator", mVessel, { preset: "sep", kind: "h", D: 1.8, Ltt: 6, Ls: 3.6, hc: 1.4, bx: 0.5, by: 1.6, fType: "comb", B: 6, Lf: 2.6 }],
-      ["pipe support kaki tiang", mPs, { fdn: "pile" }], ["pole Type C", mPole, po.applyPreset({ ...mPole.defaults() }, "C")], ["sambungan pelat dasar", mSb, {}]]
+      ["pipe support kaki tiang", mPs, { fdn: "pile" }], ["pole Type C", mPole, po.applyPreset({ ...mPole.defaults() }, "C")], ["sambungan pelat dasar", mSb, {}], ["rangka pipe rack", mRk, {}]]
     for (const [nm, M, o] of mods) {
       const out = runM(M, o), d3 = out.drawings.filter((d) => d.d3)
       const svg = d3.length ? d3[0].make("print") : null, nPoly = svg ? svg.querySelectorAll("polygon").length : 0
