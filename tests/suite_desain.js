@@ -50,6 +50,8 @@ import * as an from "../js/desain/angin.js"
 import * as mAn from "../js/desain/m_angin.js"
 import * as gl from "../js/desain/galian.js"
 import * as mGl from "../js/desain/m_galian.js"
+import * as jl from "../js/desain/jalan.js"
+import * as mJl from "../js/desain/m_jalan.js"
 
 export async function run({ check }) {
   const near = (name, got, want, rel = 1e-6, abs = 1e-9) => check(name, Math.abs(got - want) <= Math.max(abs, rel * Math.abs(want)) ? [] : [`${got} ≠ ${want} (toleransi ${rel})`])
@@ -967,6 +969,47 @@ export async function run({ check }) {
     truthy("modul galian: jarak grid 0 → pesan jelas", /dx/.test(eG))
   }
 
+  // ---- jalan & perkerasan (jalan.js + m_jalan.js): ESAL pangkat 4, AASHTO 1993 lentur & kaku, metode CBR kerikil
+  {
+    near("jalan LEF sumbu standar STRT 5,4 t = 1", jl.lef("STRT", 5.4 * jl.G0), 1, 1e-12)
+    near("jalan LEF dua kali beban standar STRG = 2⁴", jl.lef("STRG", 2 * jl.STD.STRG), 16, 1e-12)
+    truthy("jalan LEF jenis sumbu kosong / beban 0 = 0", jl.lef("", 100) === 0 && jl.lef("STRT", 0) === 0)
+    near("jalan ZR keandalan 90 % (AASHTO Tabel 4.1)", jl.zr(90), -1.282, 1e-12)
+    const t0 = jl.traffic([{ id: "T", adt: 100, ax: [["STRG", jl.STD.STRG]] }], { n: 20, i: 0, DD: 0.5, DL: 1 })
+    near("jalan W18 tanpa pertumbuhan: 100 kend × 1 ESAL × 365 × 0,5 × 20 th", t0.W18, 365000, 1e-9)
+    const t1 = jl.traffic([{ id: "T", adt: 100, ax: [["STRG", jl.STD.STRG]] }], { n: 20, i: 4, DD: 0.5, DL: 1 })
+    near("jalan faktor pertumbuhan ((1,04)²⁰ − 1)/0,04", t1.Rg, (1.04 ** 20 - 1) / 0.04, 1e-12)
+    const sn = jl.snReq(5e6, jl.zr(95), 0.35, 1.9, 5000)
+    truthy("jalan AASHTO 1993 contoh nomogram lentur (W18 5·10⁶, R 95 %, S0 0,35, MR 5000 psi, ΔPSI 1,9): SN ≈ 5,0", sn > 4.9 && sn < 5.05)
+    near("jalan persamaan lentur kembali ke log W18 pada SN hasil", jl.logW18flex(sn, jl.zr(95), 0.35, 1.9, 5000), Math.log10(5e6), 1e-6)
+    const din = jl.dReq(5.1e6, jl.zr(95), 0.29, 1.7, 2.5, 650, 1, 3.2, 5e6, 72)
+    truthy("jalan AASHTO 1993 contoh nomogram kaku (k 72 pci, Ec 5·10⁶, Sc 650, J 3,2, Cd 1, ΔPSI 1,7, R 95 %, S0 0,29, W18 5,1·10⁶): D ≈ 10 in", din > 9.5 && din < 10.2)
+    const fx = { W18: 1e6, R: 90, S0: 0.45, p0: 4.2, pt: 2, cbr: 5, a1: 0.4, a2: 0.14, a3: 0.11, m2: 1, m3: 1 }, fa = jl.flexDesign(fx)
+    truthy("jalan lentur otomatis: SNp ≥ SN3, sn1 ≥ SN1, sn1 + sn2 ≥ SN2; aspal kelipatan 10 mm, agregat kelipatan 50 mm", fa.SNp >= fa.SN3 && fa.sn1 >= fa.SN1 && fa.sn1 + fa.sn2 >= fa.SN2 && fa.D1 % 10 === 0 && fa.D2 % 50 === 0 && fa.D3 % 50 === 0 && fa.D1 >= fa.mn.ac)
+    const fm = jl.flexDesign({ ...fx, man: true, D1: 50, D2: 100, D3: 0 })
+    truthy("jalan lentur manual tipis (50/100/0 mm): SN terpasang < SN perlu", fm.SNp < fm.SN3 && Math.abs(fm.SNp - (0.4 * 50 + 0.14 * 100) / 25.4) < 1e-12)
+    const rg = (o) => jl.rigidDesign({ W18: 1e6, R: 90, S0: 0.35, p0: 4.5, pt: 2, cbr: 5, kMode: "cbr", fc: 30, Sc: 4.5, J: 3.2, Cd: 1, Ljt: 4, wl: 3.5, ...o })
+    const r1 = rg({}), r2 = rg({ man: true, D: 300 }), r3 = rg({ kMode: "man", k: 80 })
+    truthy("jalan kaku: D ≥ 150 mm kelipatan 10, dowel ≥ D/8 dari {25, 32, 38}, Lmax = min(24·D, 4,5 m)", r1.D >= 150 && r1.D % 10 === 0 && r1.D >= r1.Dreq && r1.dowel.d >= r1.D / 8 && r2.dowel.d === 38 && Math.abs(r1.Lmax - Math.min(0.024 * r1.D, 4.5)) < 1e-12 && r2.Lmax === 4.5)
+    truthy("jalan kaku: k lebih besar → D perlu lebih kecil; k CBR 5 ≈ 39 MPa/m", r3.Dreq < r1.Dreq && Math.abs(jl.kOfCbr(5) - (2.55 + 52.5 * Math.log10(5))) < 1e-12 && r1.k > 38 && r1.k < 40)
+    const gv = jl.gravelDesign({ W18: 8e5, P: 40, p: 550, cbr: 5, cbrSb: 20 })
+    truthy("jalan kerikil: tebal terpasang ≥ perlu, lapis aus ≥ 150 mm & ≥ perlu di atas timbunan pilihan, kelipatan 50 mm", gv.Tp >= gv.Ttot && gv.Twc >= Math.max(150, gv.Twr) && gv.Twc % 50 === 0 && gv.Tsb % 50 === 0)
+    truthy("jalan metode CBR: CBR naik → tebal turun; CBR sangat tinggi → 0", jl.cbrThick(1e6, 40, 550, 10) < jl.cbrThick(1e6, 40, 550, 5) && jl.cbrThick(1e6, 40, 550, 1000) === 0)
+    const runJl = (o) => { const st = { ...mJl.defaults(), ...o }; mJl.form(st, () => {}); return mJl.run(st, mctx) }
+    const oL = runJl({}), oK = runJl({ pv: "rigid" }), oV = runJl({ pv: "gravel", cf: 4 })
+    truthy("modul jalan lentur bawaan: semua cek lolos (CBR 5 % = info), 4 gambar, tabel ESAL dulu", oL.checks.every((c) => c.ok || c.info) && oL.drawings.length === 4 && /ESAL/.test(oL.tables[0].title) && oL.mto.items.length >= 4)
+    truthy("modul jalan kaku bawaan: semua cek lolos, 5 gambar (denah sambungan), nomor gambar urut", oK.checks.every((c) => c.ok || c.info) && oK.drawings.length === 5 && oK.drawings.every((d, i) => new RegExp(`(Gambar|Figure) ${i + 1} `).test(d.cap)))
+    truthy("modul jalan kerikil (kemiringan 4 %): semua cek lolos", oV.checks.every((c) => c.ok || c.info) && oV.drawings.length === 4)
+    const oT = runJl({ manF: true, D1: 50, D2: 100, D3: 0 })
+    truthy("modul jalan lentur manual tipis: cek SN gagal", oT.checks.some((c) => /SN/.test(c.item) && !c.ok))
+    const stG = { ...mJl.defaults() }, fPv = mJl.form(stG, () => {}).flatMap((x) => x.fields).find((f) => f.k === "pv")
+    fPv.on(stG, "gravel")
+    truthy("modul jalan: pilih kerikil → kemiringan lajur dinaikkan ke 4 %, bahu ≥ lajur", stG.cf === 4 && stG.cs >= 4)
+    truthy("modul jalan: bagian formulir hanya untuk jenis terpilih", mJl.form({ ...mJl.defaults(), pv: "rigid" }, () => {}).some((x) => x.id === "rigid") && !mJl.form({ ...mJl.defaults(), pv: "rigid" }, () => {}).some((x) => x.id === "flex"))
+    let eJ = ""; try { runJl({ veh: [{ id: "x", adt: 0, a1: "STRT", p1: 50 }] }) } catch (e) { eJ = e.message }
+    truthy("modul jalan: tanpa kendaraan berbeban → pesan jelas", /kendaraan|vehicle/i.test(eJ))
+  }
+
   // ---- model 3D (view3d.js + model3d.js + gedung_3d.js): mesin proyeksi & gambar 3D tiap modul
   {
     const Pp = { conc: "#bbbbbb", concL: "#dddddd", concD: "#888888", liq: "#3366aa", machine: "#445566", machine2: "#334455", acc: "#cc8833", bad: "#cc3333", ok: "#33aa55", reb: "#aa3333", ink: "#111111", mut: "#666666", bg: "#ffffff" }
@@ -985,7 +1028,7 @@ export async function run({ check }) {
     const mods = [["vessel", mVessel, {}], ["trafo", mTrafo, {}], ["tangki", mTangki, {}], ["dinamis", mDinamis, {}], ["tiang", mTiang, {}], ["pole", mPole, {}], ["pipe support", mPs, {}], ["gedung", mGd, {}],
       ["tangki pelat + tiang", mTangki, { fdType: "deep" }], ["vessel separator", mVessel, { preset: "sep", kind: "h", D: 1.8, Ltt: 6, Ls: 3.6, hc: 1.4, bx: 0.5, by: 1.6, fType: "comb", B: 6, Lf: 2.6 }],
       ["pipe support kaki tiang", mPs, { fdn: "pile" }], ["pole Type C", mPole, po.applyPreset({ ...mPole.defaults() }, "C")], ["sambungan pelat dasar", mSb, {}], ["rangka pipe rack", mRk, {}],
-      ["angin gedung", mAn, { type: "bld" }], ["angin cerobong", mAn, {}], ["angin rak pipa", mAn, { type: "rack" }], ["angin peralatan", mAn, { type: "equip" }], ["angin papan", mAn, { type: "sign" }], ["galian timbunan", mGl, {}]]
+      ["angin gedung", mAn, { type: "bld" }], ["angin cerobong", mAn, {}], ["angin rak pipa", mAn, { type: "rack" }], ["angin peralatan", mAn, { type: "equip" }], ["angin papan", mAn, { type: "sign" }], ["galian timbunan", mGl, {}], ["jalan lentur", mJl, {}], ["jalan kaku", mJl, { pv: "rigid" }], ["jalan kerikil", mJl, { pv: "gravel", cf: 4 }]]
     for (const [nm, M, o] of mods) {
       const out = runM(M, o), d3 = out.drawings.filter((d) => d.d3)
       const svg = d3.length ? d3[0].make("print") : null, nPoly = svg ? svg.querySelectorAll("polygon").length : 0

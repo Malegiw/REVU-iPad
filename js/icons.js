@@ -81,4 +81,4 @@ export function ico(x, cls) {
   return s
 }
 // ikon modul Desain (dipakai kartu, tab modul, dashboard)
-export const MOD_ICO = { tiang: "pile", tangki: "tank", vessel: "vessel", dinamis: "pump", trafo: "trafo", pole: "pole", pipesup: "pipesup", gedung: "building", rangka: "frame", sambungan: "bolt", angin: "wind", galian: "earth", drainase: "drain" }
+export const MOD_ICO = { tiang: "pile", tangki: "tank", vessel: "vessel", dinamis: "pump", trafo: "trafo", pole: "pole", pipesup: "pipesup", gedung: "building", rangka: "frame", sambungan: "bolt", angin: "wind", galian: "earth", jalan: "road", drainase: "drain" }
