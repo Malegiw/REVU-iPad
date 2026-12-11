@@ -28,7 +28,7 @@ export function mats(P) {
     steel: d ? "#86AFC2" : "#56708A", steelL: d ? "#A9C9D6" : "#7F97AE", galv: d ? "#9AA6AE" : "#A3AEB6",
     soil: d ? "#4A3D31" : "#CDBB98", soilD: d ? "#3A3027" : "#B49F78", grass: d ? "#33402F" : "#C6CDAE", gravel: d ? "#55534E" : "#BDB8AE",
     water: d ? "#3F87C4" : "#4E95D3", liq: P.liq, glass: d ? "#5D8EAD" : "#A7CBE2", door: d ? "#8C6A4E" : "#9A6A44",
-    wall: d ? "#B8AF9F" : "#EEE7DA", wallD: d ? "#8F877A" : "#D9D1C2", roof: d ? "#6F8292" : "#7F93A5", trim: d ? "#D9D4CB" : "#FBFAF7",
+    wall: d ? "#B8AF9F" : "#EEE7DA", wallD: d ? "#8F877A" : "#D9D1C2", roof: d ? "#6F8292" : "#7F93A5", trim: d ? "#D9D4CB" : "#FBFAF7", paint: d ? "#C45A44" : "#B4452F",
     eq: P.machine, eq2: P.machine2, eqL: d ? "#7E96AD" : "#8EA2B5", acc: P.acc, bad: P.bad, ok: P.ok, reb: P.reb,
     pipe: d ? "#C9A56A" : "#B88A3E", wire: d ? "#D6D2CA" : "#3D3832", wood: d ? "#7A5C3E" : "#A27B52", ink: P.ink, mut: P.mut,
     clay: d ? "#5E4C3B" : "#C4A584", sand: d ? "#6B5F46" : "#E2D3A4", fillS: d ? "#56514A" : "#D2CABA",

@@ -1,7 +1,7 @@
 // Model 3D modul Desain selain gedung (gedung_3d.js): tangki, vessel, peralatan dinamis, trafo, kelompok tiang, pipe support,
 // power pole dan drainase. Ukuran dari masukan & hasil run() modul; z = 0 muka tanah, x/y denah. Ditampilkan lewat fig3d (view3d.js).
 import { L, nf } from "./core.js"
-import { Scene } from "./view3d.js"
+import { Scene, V3 } from "./view3d.js"
 import { planPoly, pedPoly } from "./footing.js"
 import { guyGeom } from "./pole.js"
 
@@ -69,6 +69,42 @@ function strata(S, layers, z0, depth, box, gwt) {
     S.label([x1, y0, z0 - gwt], L(`MAT −${nf(gwt - z0, 2)}`, `GWT −${nf(gwt - z0, 2)}`), { k: "lvl", g: "lab", c: "water" })
   }
 }
+// garis dibagi per ≤ step m supaya urutan gambar terhadap bidang (cangkang bejana) benar
+function sline(S, a, b, m, w, o = {}, step = 0.5) {
+  const n = Math.max(1, Math.ceil(V3.len(V3.sub(b, a)) / step))
+  for (let i = 0; i < n; i++) S.line(V3.lerp(a, b, i / n), V3.lerp(a, b, (i + 1) / n), m, w, o)
+}
+// cincin sebagian (platform / bordes): jari-jari r0..r1, sudut a0..a1 (rad), z0..z1
+function sector(S, r0, r1, a0, a1, z0, z1, m, o = {}) {
+  const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) / 0.14)), P = (r, a, z) => [r * Math.cos(a), r * Math.sin(a), z], g = o.g
+  for (let i = 0; i < n; i++) {
+    const p = a0 + (a1 - a0) * i / n, q = a0 + (a1 - a0) * (i + 1) / n
+    S.face([P(r0, p, z1), P(r1, p, z1), P(r1, q, z1), P(r0, q, z1)], m, { g, ed: [false, true, false, true] })
+    S.face([P(r0, p, z0), P(r1, p, z0), P(r1, q, z0), P(r0, q, z0)], m, { g, ed: false })
+    S.face([P(r1, p, z0), P(r1, q, z0), P(r1, q, z1), P(r1, p, z1)], m, { g, ed: [true, false, true, false] })
+  }
+  for (const a of [a0, a1]) S.face([P(r0, a, z0), P(r1, a, z0), P(r1, a, z1), P(r0, a, z1)], m, { g })
+}
+// pagar pengaman di tepi busur jari-jari r, sudut a0..a1: tiang tiap ≤ 1,5 m, sandaran 1,07 m & tengah 0,55 m (OSHA 1910.29)
+function railArc(S, r, a0, a1, z, m, o = {}) {
+  const arc = Math.abs(a1 - a0) * r, n = Math.max(2, Math.ceil(arc / 0.4)), np = Math.max(1, Math.ceil(arc / 1.5))
+  const P = (a, dz) => [r * Math.cos(a), r * Math.sin(a), z + dz]
+  for (const h of [1.07, 0.55]) S.pline(Array.from({ length: n + 1 }, (_, i) => P(a0 + (a1 - a0) * i / n, h)), m, h > 1 ? 1.6 : 1.1, o)
+  for (let i = 0; i <= np; i++) { const a = a0 + (a1 - a0) * i / np; sline(S, P(a, 0), P(a, 1.07), m, 1.4, o) }
+}
+// jalur pipa lewat titik-titik; belokan dibulatkan (Bezier, ≈ elbow jari-jari rb); flens di ujung bila o.fl
+function pipeRun(S, pts, r, m, o = {}) {
+  const rb = o.rb ?? 3 * r, out = [pts[0]]
+  for (let i = 1; i < pts.length - 1; i++) {
+    const A = pts[i - 1], B = pts[i], C = pts[i + 1], li = V3.len(V3.sub(B, A)), lo = V3.len(V3.sub(C, B))
+    const t = Math.min(rb, li / 2, lo / 2), p = V3.lerp(B, A, t / li), q = V3.lerp(B, C, t / lo)
+    for (let k = 0; k <= 6; k++) { const u = k / 6; out.push(V3.add(V3.add(V3.mul(p, (1 - u) * (1 - u)), V3.mul(B, 2 * u * (1 - u))), V3.mul(q, u * u))) }
+  }
+  out.push(pts[pts.length - 1])
+  for (let i = 1; i < out.length; i++) if (V3.len(V3.sub(out[i], out[i - 1])) > 1e-4) S.cyl(out[i - 1], out[i], r, m, { g: o.g, n: o.n || 12, seg: 1.2, cap: false, capEdge: false })
+  if (o.fl) for (const [a, b] of [[pts[0], pts[1]], [pts[pts.length - 1], pts[pts.length - 2]]]) { const e = V3.nrm(V3.sub(b, a)); S.cyl(V3.add(a, V3.mul(e, 0.02)), V3.add(a, V3.mul(e, 0.07)), r * 1.7, "galv", { g: o.g, n: o.n || 12 }) }
+}
+
 // profil I vertikal dengan badan searah x (sumbu kuat di bidang x–z); d, bf, tf, tw dalam m
 function ibarX(S, a, b, d, bf, tf, tw, m, o = {}) {
   for (const sg of [-1, 1]) S.bar(a, b, tf, bf, m, { ...o, off: [sg * (d / 2 - tf / 2), 0] })
@@ -76,6 +112,11 @@ function ibarX(S, a, b, d, bf, tf, tw, m, o = {}) {
 }
 
 // ---------------------------------------------------------------- tangki timbun
+// geometri tangga putar tangki: naik ≤ 200 mm (jumlah anak tangga dibulatkan ke atas), injak 250 mm di garis jalan, lebar 800 mm
+export function stairGeom(Hs, R0) {
+  const nT = Math.max(4, Math.ceil(Hs / 0.2 - 1e-9)), hR = Hs / nT, run = 0.25, rI = R0 + 0.08, rO = rI + 0.8, rW = (rI + rO) / 2
+  return { nT, hR, run, rI, rO, rW, sweep: nT * run / rW, deg: Math.atan(hR / run) / D2R, blondel: 2 * hR + run }
+}
 export function tank3d(I, out) {
   const pring = out.type === "pring", ring = out.type === "ring" || pring, piled = out.type === "piled", Rr = out.R || {}
   const hel = I.pk === "helical" ? (Array.isArray(I.pHel) && I.pHel.length ? I.pHel : [300, 350, 400]).map((v) => v / 1000) : null
@@ -118,13 +159,24 @@ export function tank3d(I, out) {
     const nc = I.nCol, pos = nc === 1 ? [[0, 0]] : [[0, 0], ...Array.from({ length: nc - 1 }, (_, k) => [R0 * 0.5 * Math.cos(2 * Math.PI * k / (nc - 1)), R0 * 0.5 * Math.sin(2 * Math.PI * k / (nc - 1))])]
     pos.forEach(([x, y]) => S.cyl([x, y, base], [x, y, base + Hs + hr * (1 - Math.hypot(x, y) / R0)], 0.11, "steel", { g: "liq", n: 12, seg: 99 }))
   }
-  // tangga putar: anak tangga tiap ±0,25 m, ibu tangga luar & sandaran; cairan operasi
-  const aS = -0.75, sweep = Math.min(1.6, Math.max(0.9, Hs / R0 * 0.55)), nT = Math.max(6, Math.round(Hs / 0.25)), rI = R0 + 0.06, rO = R0 + 0.86
-  const at = (r, k, dz = 0) => { const a = aS - sweep * k / nT; return [r * Math.cos(a), r * Math.sin(a), base + Hs * k / nT + dz] }
-  for (let k = 1; k <= nT; k++) S.bar(at(rI, k), at(rO, k), Math.max(0.2, Math.min(0.28, sweep * R0 / nT)), 0.035, "galv", { g: "acc" })
-  S.pline(Array.from({ length: nT + 1 }, (_, k) => at(rO, k)), "steel", 2, { g: "acc" })
-  S.pline(Array.from({ length: nT + 1 }, (_, k) => at(rO + 0.02, k, 1.0)), "steel", 1.4, { g: "acc" })
-  S.label(at(rO, Math.round(nT * 0.35)), L("Tangga putar", "Spiral stair"), { g: "lab" })
+  // tangga putar (API 650 Tabel 5.19: sudut ≤ 50°, lebar ≥ 710 mm, 2·naik + injak 610–660 mm): naik ≤ 200 mm, injak 250 mm di garis jalan → ±39°.
+  // Anak tangga grating tanpa tegak, ibu tangga dalam (dekat shell, celah 80 mm ≤ 200 mm → sandaran cukup di sisi luar) & luar, bordes atas + pagar tepi atap.
+  const sw = stairGeom(Hs, R0), { nT, hR, run, rI, rO, rW, sweep } = sw, aS = -1.05 + Math.min(sweep, 2.6) / 2   // tangga melintang di muka depan pandangan awal
+  const ak = (k) => aS - sweep * k / nT, Pz = (r, a, z) => [r * Math.cos(a), r * Math.sin(a), z]
+  const at = (r, k, dz = 0) => Pz(r, ak(k), base + hR * k + dz)
+  for (let k = 1; k < nT; k++) { const a = ak(k - 0.5), z = base + hR * k; S.bar(Pz(rI, a, z), Pz(rO, a, z), run * 1.02, 0.035, "galv", { g: "acc", seg: 9 }) }
+  for (const r of [rI - 0.012, rO + 0.012]) for (let k = 1; k <= nT; k++) S.bar(at(r, k - 1, -0.09), at(r, k, -0.09), 0.012, 0.2, "steel", { g: "acc", seg: 9, cap: false })
+  const rH = rO + 0.03
+  S.pline(Array.from({ length: nT + 1 }, (_, k) => at(rH, k, 0.95)), "steel", 1.6, { g: "acc" })
+  S.pline(Array.from({ length: nT + 1 }, (_, k) => at(rH, k, 0.5)), "steel", 1.1, { g: "acc" })
+  for (let k = 0; k <= nT; k += Math.max(1, Math.round(1.5 / run))) sline(S, at(rH, k), at(rH, k, 0.95), "steel", 1.4, { g: "acc" })
+  // bordes atas (± 1,2 m) di puncak shell + pagar luar & ujung; pagar tepi atap 120° dari bordes
+  const zL = base + Hs, aL0 = ak(nT), aL1 = aL0 - 1.2 / rW
+  sector(S, rI, rO, aL1, aL0, zL - 0.05, zL, "galv", { g: "acc" })
+  railArc(S, rH, aL1, aL0, zL, "steel", { g: "acc" })
+  sline(S, Pz(rI, aL1, zL + 1.07), Pz(rH, aL1, zL + 1.07), "steel", 1.6, { g: "acc" })
+  railArc(S, R0 - 0.06, aL1, aL1 - 2 * Math.PI / 3, zL, "steel", { g: "acc" })
+  S.label(at(rO, Math.round(nT * 0.35)), `${L("Tangga putar", "Spiral stair")} ${nf(sw.deg, 0)}° · ${L("naik", "rise")} ${nf(hR * 1000, 0)} / ${L("injak", "run")} ${nf(run * 1000, 0)} mm`, { g: "lab" })
   S.cyl([0, 0, base + 0.01], [0, 0, base + I.H], R0 * 0.992, "liq", { g: "liq", n: 48, seg: 1.6, op: 0.85 })
   S.label([R0 * Math.cos(-0.3), R0 * Math.sin(-0.3), base + I.H], `${L("Muka cairan", "Liquid level")} H ${nf(I.H, 2)} m`, { g: "lab" })
   S.label([R0 * Math.cos(-0.55), R0 * Math.sin(-0.55), base + Hs * 0.55], `Shell Ø${nf(I.D, 2)} m, t ${nf(I.tShell, 0)} mm`, { g: "lab" })
@@ -144,24 +196,91 @@ export function vessel3d(I, out) {
   const rG = Math.max(I.B || 3, (I.Ls || 0) + (I.B || 0), I.Ltt || 0) / 2 + 1.2
   S.veil = [-rG, -rG, rG, rG, "soil", 0.3]
   if (vert) {
-    const Rr = I.D / 2, zs = z0 + Math.min(I.H * 0.12, 1.2), zT = z0 + I.H - I.D / 4
+    const gb = I.preset === "gasboot", Rr = I.D / 2, zs = z0 + Math.min(I.H * 0.12, 1.2), zT = z0 + I.H - I.D / 4, zTop = z0 + I.H, zg = Math.max(z0, 0)
+    const shM = gb ? "paint" : "trim", G = { g: "eq" }
+    // titik di sudut a, jari-jari r, geser menyamping s (tegak lurus jari-jari), elevasi z
+    const P = (a, r, s, z) => [r * Math.cos(a) - s * Math.sin(a), r * Math.sin(a) + s * Math.cos(a), z]
+    const zHead = (r) => zT + I.D / 4 * Math.sqrt(Math.max(0, 1 - (r / Rr) ** 2))
+    // base ring, skirt, shell (sambungan pelat tiap 2,44 m), kepala elips 2:1, baut angkur
     annulus(S, 0, (I.BCD || I.D + 0.2) / 2 + 0.12, z0, z0 + 0.03, "galv", { g: "eq", n: 32 })
-    S.cyl([0, 0, z0 + 0.03], [0, 0, zs], Rr * 0.98, "galv", { g: "eq", n: 32, seg: 99 })
-    S.cyl([0, 0, zs], [0, 0, zT], Rr, "trim", { g: "eq", n: 32, seg: 1.5, cap: false })
-    S.head([0, 0, zT], [0, 0, 1], Rr, I.D / 4, "trim", { g: "eq", n: 32 })
+    S.cyl([0, 0, z0 + 0.03], [0, 0, zs], Rr * 0.995, shM, { g: "eq", n: 32, seg: 99, cap: false })
+    S.cyl([0, 0, zs], [0, 0, zT], Rr, shM, { g: "eq", n: 32, seg: 1.5, cap: false })
+    for (let z = zs; z < zT - 0.3; z += 2.44) S.cyl([0, 0, z - 0.012], [0, 0, z + 0.012], Rr + 0.006, shM, { g: "eq", n: 32, cap: false })
+    S.head([0, 0, zT], [0, 0, 1], Rr, I.D / 4, shM, { g: "eq", n: 32 })
     const nb = Math.max(2, Math.round(I.nb || 8)), rb = (I.BCD || I.D + 0.2) / 2
     for (let k = 0; k < nb; k++) { const a = 2 * Math.PI * (k + 0.5) / nb; S.cyl([rb * Math.cos(a), rb * Math.sin(a), z0 + 0.03], [rb * Math.cos(a), rb * Math.sin(a), z0 + 0.16], (I.bd || 24) / 2000, "steel", { g: "eq", n: 6 }) }
-    // tangga monyet + platform bila cukup tinggi; nosel
-    if (I.H > 4) {
-      const a = -50 * D2R, rl = Rr + 0.3, zp = z0 + I.H * 0.82, da = 0.2 / rl
-      for (const d of [-da, da]) S.line([rl * Math.cos(a + d), rl * Math.sin(a + d), z0 + 0.3], [rl * Math.cos(a + d), rl * Math.sin(a + d), zp + 1.1], "galv", 1.6, { g: "eq" })
-      for (let z = z0 + 0.6; z < zp; z += 0.3) S.line([rl * Math.cos(a - da), rl * Math.sin(a - da), z], [rl * Math.cos(a + da), rl * Math.sin(a + da), z], "galv", 1, { g: "eq" })
-      annulus(S, Rr, Rr + 0.9, zp - 0.05, zp, "galv", { g: "eq", n: 28 })
-      S.pline(Array.from({ length: 29 }, (_, k) => { const q = 2 * Math.PI * k / 28; return [(Rr + 0.9) * Math.cos(q), (Rr + 0.9) * Math.sin(q), zp + 1.05] }), "galv", 1.4, { g: "eq" })
-      S.label([(Rr + 0.9) * Math.cos(-0.9), (Rr + 0.9) * Math.sin(-0.9), zp], L("Platform + tangga", "Platform + ladder"), { g: "lab" })
+    const aL = -55 * D2R, aP = aL + 105 * D2R, aO = aL + 60 * D2R, aM = aL - 70 * D2R, aG = aL + 150 * D2R
+    // nosel: manhole 24" (Ø ≥ 0,9 m) atau lubang tangan, dengan flens buta
+    { const rm = I.D >= 0.9 ? 0.305 : 0.15, zm = zs + 0.25 + rm
+      S.cyl(P(aM, Rr * 0.9, 0, zm), P(aM, Rr + 0.25, 0, zm), rm, shM, { g: "eq", n: 16, cap: false })
+      S.cyl(P(aM, Rr + 0.25, 0, zm), P(aM, Rr + 0.33, 0, zm), rm + 0.07, "galv", { g: "eq", n: 16 }) }
+    // gelas penduga (bridle) Ø2": dua sambungan ke shell
+    { const zA = z0 + I.H * 0.22, zB = z0 + I.H * 0.6, rg = Rr + 0.28
+      S.cyl(P(aG, rg, 0, zA - 0.15), P(aG, rg, 0, zB + 0.15), 0.03, "galv", { g: "eq", n: 8, seg: 1.2 })
+      for (const z of [zA, zB]) S.cyl(P(aG, Rr * 0.97, 0, z), P(aG, rg, 0, z), 0.03, "galv", { g: "eq", n: 8 })
+      S.bar(P(aG, rg, 0.06, zA + 0.1), P(aG, rg, 0.06, zB - 0.1), 0.03, 0.05, "glass", { g: "eq", seg: 1.2 }) }
+    if (gb) {
+      // pipa inlet: datang mendatar di +0,7 m, naik di sisi shell (klem tiap ±3 m), gooseneck masuk nosel atas
+      const dp = Math.min(0.273, Math.max(0.114, I.D * 0.14)), rp = dp / 2, rr = Rr + 0.3 + rp, zIn = zg + 0.7, zG = zTop + 0.6
+      pipeRun(S, [P(aP, rr + 2.6, 0, zIn), P(aP, rr, 0, zIn), P(aP, rr, 0, zG), [0, 0, zG], [0, 0, zTop + 0.2]], rp, "trim", { g: "eq", rb: 1.5 * dp, n: 14 })
+      S.cyl([0, 0, zTop - 0.05], [0, 0, zTop + 0.14], rp * 1.08, shM, { g: "eq", n: 14, cap: false })
+      S.cyl([0, 0, zTop + 0.14], [0, 0, zTop + 0.2], rp * 1.75, "galv", { g: "eq", n: 14 })
+      for (let z = zIn + 1.6; z < zT - 0.4; z += 3) S.bar(P(aP, Rr, 0, z), P(aP, rr - rp, 0, z), 0.08, 0.06, "galv", { g: "eq" })
+      S.bar(P(aP, rr + 1.9, 0, zg), P(aP, rr + 1.9, 0, zIn - rp), 0.1, 0.1, "galv", { g: "eq" })
+      S.bar(P(aP, rr + 1.9, -0.2, zIn - rp - 0.03), P(aP, rr + 1.9, 0.2, zIn - rp - 0.03), 0.08, 0.06, "galv", { g: "eq" })
+      // ven gas di kepala atas: pipa naik lalu leher angsa (penutup hujan)
+      const dv = Math.max(0.089, dp * 0.75), rv = dv / 2, av = aP + Math.PI, xv = Rr * 0.48, zv0 = zHead(xv), zv1 = zTop + 1.35
+      pipeRun(S, [P(av, xv, 0, zv0 - 0.05), P(av, xv, 0, zv1), P(av, xv + 0.34, 0, zv1), P(av, xv + 0.34, 0, zv1 - 0.32)], rv, "trim", { g: "eq", rb: 0.13, n: 12 })
+      S.cyl(P(av, xv, 0, zv0 + 0.12), P(av, xv, 0, zv0 + 0.17), rv * 1.75, "galv", { g: "eq", n: 12 })
+      // outlet cairan di dasar shell → wash tank: flens, katup gerbang (roda tangan), penyangga
+      const ro2 = rp * 1.15, zo = zs + 0.35, xe = Rr + 2.7
+      pipeRun(S, [P(aO, Rr * 0.95, 0, zo), P(aO, xe, 0, zo)], ro2, "trim", { g: "eq", n: 14 })
+      S.cyl(P(aO, Rr + 0.18, 0, zo), P(aO, Rr + 0.24, 0, zo), ro2 * 1.75, "galv", { g: "eq", n: 14 })
+      const xvv = Rr + 0.75
+      S.cyl(P(aO, xvv - 0.17, 0, zo), P(aO, xvv + 0.17, 0, zo), ro2 * 1.5, "steel", { g: "eq", n: 12 })
+      sline(S, P(aO, xvv, 0, zo + ro2 * 1.5), P(aO, xvv, 0, zo + ro2 * 1.5 + 0.32), "steel", 1.6, G)
+      S.pline(Array.from({ length: 17 }, (_, k) => { const q = 2 * Math.PI * k / 16; return P(aO, xvv + 0.14 * Math.cos(q), 0.14 * Math.sin(q), zo + ro2 * 1.5 + 0.32) }), "steel", 1.6, G)
+      S.bar(P(aO, xe - 0.4, 0, zg), P(aO, xe - 0.4, 0, zo - ro2), 0.1, 0.1, "galv", { g: "eq" })
+      S.label(P(aP, rr, 0, zT * 0.62 + zIn * 0.38), L("Pipa inlet + gooseneck", "Inlet pipe + gooseneck"), { g: "lab" })
+      S.label(P(av, xv + 0.34, 0, zv1), L("Ven gas", "Gas vent"), { g: "lab" })
+      S.label(P(aO, xe, 0, zo), L("Outlet cairan → wash tank", "Liquid outlet → wash tank"), { g: "lab" })
+    } else {
+      for (const [zz, a] of [[0.3, aP], [0.55, aO], [0.75, aP + 0.5]]) S.cyl(P(a, Rr * 0.95, 0, z0 + I.H * zz), P(a, Rr + 0.3, 0, z0 + I.H * zz), 0.08, "galv", { g: "eq", n: 10 })
     }
-    for (const [zz, a] of [[0.3, 0.4], [0.55, 2.2], [0.75, 0.9]]) S.cyl([Rr * 0.95 * Math.cos(a), Rr * 0.95 * Math.sin(a), z0 + I.H * zz], [(Rr + 0.3) * Math.cos(a), (Rr + 0.3) * Math.sin(a), z0 + I.H * zz], 0.08, "galv", { g: "eq", n: 10 })
-    S.label([Rr * Math.cos(-0.5), Rr * Math.sin(-0.5), z0 + I.H * 0.45], `${nm} Ø${nf(I.D, 2)} × ${nf(I.H, 2)} m`, { g: "lab" })
+    // tangga monyet berkurungan (OSHA 1910.23/28): rel ±230 mm, anak tangga tiap 300 mm, 250 mm dari shell; kurungan mulai 2,2 m di atas pijakan,
+    // simpai tiap 0,9 m; panjang > 9 m dibagi bordes istirahat dengan tangga bergeser; platform atas berpagar di garis singgung atas
+    if (I.H > 4) {
+      const rl = Rr + 0.25, zp = zT - 0.15, run = zp - zg, nF = Math.max(1, Math.ceil(run / 9 - 1e-9)), fl = run / nF, off = 1.0 / rl
+      const hoop = (a, z) => [P(a, rl, 0.23, z), P(a, rl + 0.25, 0.36, z), ...Array.from({ length: 11 }, (_, k) => { const q = Math.PI * k / 10; return P(a, rl + 0.38 + 0.36 * Math.sin(q), 0.36 * Math.cos(q), z) }), P(a, rl + 0.25, -0.36, z), P(a, rl, -0.23, z)]
+      const strap = (q) => [rl + 0.38 + 0.36 * Math.sin(q), 0.36 * Math.cos(q)]
+      for (let i = 0; i < nF; i++) {
+        const a = aL - (i % 2) * off, zA = zg + i * fl, zB = zA + fl
+        for (const sd of [-0.23, 0.23]) sline(S, P(a, rl, sd, i ? zA : zg + 0.1), P(a, rl, sd, zB + 1.07), "galv", 1.8, G)
+        for (let z = zA + 0.3; z <= zB + 1e-6; z += 0.3) S.line(P(a, rl, -0.23, z), P(a, rl, 0.23, z), "galv", 1.1, G)
+        const zh0 = zA + (i ? 1.2 : 2.2), hz = []
+        for (let z = zh0; z <= zB + 1e-6; z += 0.9) hz.push(z)
+        if (hz.length) {
+          hz.forEach((z) => S.pline(hoop(a, z), "galv", 1.3, G))
+          if (hz.length > 1) for (const q of [0, Math.PI / 4, Math.PI / 2, 3 * Math.PI / 4, Math.PI]) { const [r, sd] = strap(q); sline(S, P(a, r, sd, hz[0]), P(a, r, sd, hz[hz.length - 1]), "galv", 1.1, G) }
+        }
+        // bordes istirahat: dari sisi tangga bawah sampai lewat tangga atas
+        if (i < nF - 1) {
+          const aN = aL - ((i + 1) % 2) * off, lo = Math.min(a, aN), hi = Math.max(a, aN), ro = Rr + 1.05
+          const s0 = a < aN ? lo + 0.34 / rl : lo - 0.55 / rl, s1 = a < aN ? hi + 0.55 / rl : hi - 0.34 / rl
+          sector(S, Rr + 0.05, ro, s0, s1, zB - 0.05, zB, "galv", { g: "eq" })
+          railArc(S, ro - 0.02, s0, s1, zB, "galv", G)
+          if (i === 0) S.label(P(hi, ro, 0, zB), L("Bordes istirahat", "Rest platform"), { g: "lab" })
+        }
+      }
+      // platform atas: grating penuh kecuali bukaan tangga, pelat kaki 100 mm, pagar keliling
+      const aT = aL - ((nF - 1) % 2) * off, gap = 0.36 / rl, ro = Rr + 1.0
+      sector(S, Rr + 0.03, ro, aT + gap, aT + 2 * Math.PI - gap, zp - 0.05, zp, "galv", { g: "eq" })
+      S.cyl([0, 0, zp], [0, 0, zp + 0.1], ro, "galv", { g: "eq", n: 32, cap: false })
+      railArc(S, ro - 0.02, aT, aT + 2 * Math.PI, zp, "galv", G)
+      S.label(P(aT + 1.3, ro, 0, zp + 1.07), L("Platform atas berpagar", "Top platform + handrail"), { g: "lab" })
+      S.label(P(aL, rl + 0.74, 0, zg + Math.min(fl, run) * 0.45), L("Tangga monyet berkurungan", "Caged ladder"), { g: "lab" })
+    }
+    S.label(P(aL - 0.6, Rr, 0, z0 + I.H * 0.5), `${nm} Ø${nf(I.D, 2)} × ${nf(I.H, 2)} m`, { g: "lab" })
     S.label([rb, 0, z0 + 0.16], `${nb} ${L("baut angkur", "anchor bolts")} M${I.bd || 24} · BCD ${nf(I.BCD || 0, 2)} m`, { g: "lab" })
   } else {
     const Rr = I.D / 2, zc = z0 + I.hc, Lt = I.Ltt
