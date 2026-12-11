@@ -14,7 +14,7 @@ import { projLoad } from "./project.js"
 import { initUnits, footer } from "./pj_ui.js"
 import { ico } from "./icons.js"
 import { reduced, roll, jelly } from "./fx.js"
-import { buildIndex, search, findParam, PARAMS, PARAM_GROUPS, extractValues, parseQuery, termSpans, complianceRows, pinNumber, fold, isBoilerplate, detectDocMeta, CATS, CAT_OTHER, catLab, detectCategory, DISC_OTHER, discLab, detectDiscipline, normDiscCodes, discSlug } from "./rts.js"
+import { buildIndex, search, findParam, PARAMS, PARAM_GROUPS, extractValues, parseQuery, termSpans, pinNumber, fold, isBoilerplate, detectDocMeta, CATS, CAT_OTHER, catLab, detectCategory, DISC_OTHER, discLab, detectDiscipline, normDiscCodes, discSlug } from "./rts.js"
 import * as store from "./rts_store.js"
 import { openPdf, shareFile } from "./rts_viewer.js"
 
@@ -903,38 +903,24 @@ export function mountRts(box, ctx) {
   }
 
   // ---------------------------------------------------------------- cek kepatuhan Desain
-  let cmpRows = [], cmpReady = false
+  let cmpRows = [], cmpReady = false, cmpUndo = null, cmpTxt = null
+  // semua modul Desain dihitung dengan nilai RTS yang ditetapkan → baris "Persyaratan RTS" tiap modul (js/desain/rtsreq.js)
   async function drawCompliance() {
-    let D, steel
-    try { [D, steel] = await Promise.all([import("./desain_ui.js"), import("./desain/steel.js")]) } catch (e) { cmpBox.textContent = ""; cmpBox.append(el("div", "err", e.message)); return }
-    cmpBox.textContent = ""
-    const Sd = D.loadDesign(), P = projLoad(), titles = Object.fromEntries(D.MODS.map((m) => [m.id, m.title()]))
-    const src = []
-    const add = (param, mod, lab, val, unit, href) => { if (val != null) src.push({ param, mod, where: `${mod ? titles[mod] || mod : L("Proyek", "Project")} · ${lab}`, val, unit, href: href || (mod ? "#/desain/" + mod : "#/tanah") }) }
-    const m = Sd.m
-    add("fc", "tiang", "fc' pile cap", m.tiang.fcc, "MPa"); add("fc", "tiang", L("fc' beton isi tiang", "pile infill fc'"), m.tiang.fcp, "MPa")
-    for (const id of ["tangki", "vessel", "dinamis", "trafo", "pipesup", "gedung"]) { if (!m[id]) continue; add("fc", id, "fc'", m[id].fc, "MPa"); add("fy", id, "fy", m[id].fy, "MPa"); add("cover", id, L("selimut", "cover"), m[id].cover, "mm") }
-    if (m.gedung) add("fy", "gedung", L("fy sengkang", "fy stirrups"), m.gedung.fyt, "MPa")
-    add("fy", "tiang", "fy pile cap", m.tiang.fyc, "MPa"); add("fy", "tiang", "fy dowel", m.tiang.fyd, "MPa")
-    if (P.pile.kind !== "pipe") add("fc", null, L("fc' tiang bor (tiang rencana)", "bored pile fc' (design pile)"), P.pile.fc, "MPa", "#/tanah")
-    for (const id of ["vessel", "pipesup"]) { const ag = m[id] && steel.ANCHOR[m[id].bg]; if (ag) add("bolt", id, L("baut angkur", "anchor bolts"), ag.nm, "") }
-    add("fs", null, L("FS daya dukung dangkal", "shallow bearing FS"), P.bear.FS, "", "#/tanah"); add("fs", null, L("FS tekan tiang", "pile compression FS"), P.pile.fsC, "", "#/tanah")
-    add("settle", null, L("penurunan izin dangkal", "shallow allowable settlement"), P.settle.allow, "mm", "#/desain"); add("settle", null, L("penurunan izin tiang", "piled allowable settlement"), P.settle.allowDeep, "mm", "#/desain")
-    add("wind", null, L("kecepatan angin dasar V", "basic wind speed V"), Sd.site.V, "m/s", "#/desain")
-    // drainase: kecepatan aktual jaringan (min. pada ruas berdebit, maks.) & jagaan rencana
-    const dm = D.MODS.find((x) => x.id === "drainase")
-    if (dm && m.drainase) {
-      try {
-        const rows = dm.run(m.drainase, null).res.rows.filter((r) => r.Q > 0)
-        if (rows.length) {
-          const lo = rows.reduce((a, r) => (r.V < a.V ? r : a)), hi = rows.reduce((a, r) => (r.V > a.V ? r : a))
-          add("vmin", "drainase", `${L("V terkecil", "lowest V")} (${L("ruas", "segment")} ${lo.s.id})`, Math.round(lo.V * 100) / 100, "m/s")
-          add("vmax", "drainase", `${L("V terbesar", "highest V")} (${L("ruas", "segment")} ${hi.s.id})`, Math.round(hi.V * 100) / 100, "m/s")
-        }
-      } catch (e) { console.warn(e) }
-      add("freeboard", "drainase", L("tinggi jagaan W", "freeboard W"), Math.round(m.drainase.W * 1000), "mm")
+    let D, R
+    try { [D, R] = await Promise.all([import("./desain_ui.js"), import("./desain/rtsreq.js")]) } catch (e) { cmpBox.textContent = ""; cmpBox.append(el("div", "err", e.message)); return }
+    cmpBox.textContent = ""; cmpTxt = { val: R.valTxt, lim: R.limTxt }
+    let all = null
+    try { all = D.runAll(lang.cur, { pins: S.pins }) } catch (e) { console.error(e); cmpBox.append(el("div", "err", e.message)); return }
+    const seen = new Set(), PROJ_HREF = { wind: "#/desain", fs: "#/tanah" }
+    cmpRows = []
+    for (const { m, out } of all.mods) {
+      for (const r of (out && out.rts) || []) {
+        const proj = r.tgt === "proj" || r.tgt === "site"
+        if (proj) { const k = r.pid + "|" + r.key; if (seen.has(k)) continue; seen.add(k) }
+        cmpRows.push({ r, ok: r.ok, mod: m.id, where: `${proj ? L("Proyek", "Project") : m.title().split(" (")[0]} · ${r.lab}`, href: proj ? PROJ_HREF[r.pid] || "#/desain/" + m.id : "#/desain/" + m.id })
+      }
     }
-    cmpRows = complianceRows(S.pins, src); cmpReady = true
+    cmpReady = true
     const nb = cmpRows.filter((r) => r.ok === false).length, nok = cmpRows.filter((r) => r.ok).length, nq = cmpRows.filter((r) => r.ok == null).length
     const head = el("div", "rt-ph")
     head.append(el("h2", null, L("Kepatuhan Desain terhadap RTS", "Design compliance with RTS")), el("small", null, cmpRows.length ? (nb ? `${nb} ${L("tidak sesuai", "not meeting")}` : L("semua sesuai", "all meeting")) : L("belum ada nilai RTS", "no RTS values yet")))
@@ -942,7 +928,7 @@ export function mountRts(box, ctx) {
     if (!cmpRows.length) {
       const e = el("div", "rt-none-box")
       const go = btn("rt-btn pri", L("Buka Parameter", "Open Parameters"), "list"); go.onclick = () => setTab("param", true)
-      e.append(el("b", null, L("Belum ada yang bisa dicek", "Nothing to check yet")), el("p", null, L("Tetapkan dulu nilai RTS untuk fc', fy, selimut, baut angkur, FS daya dukung, penurunan izin, kecepatan angin, atau kecepatan aliran & jagaan drainase — lalu masukan modul Desain dicek otomatis di sini.", "Pin RTS values for fc', fy, cover, anchor bolts, bearing FS, allowable settlement, wind speed, or drainage flow velocity & freeboard first — Design module inputs are then checked here automatically.")), go)
+      e.append(el("b", null, L("Belum ada yang bisa dicek", "Nothing to check yet")), el("p", null, L("Tetapkan dulu nilai RTS — fc', fy, selimut, kedalaman pondasi, baut angkur, mutu baja, mutu tiang baja, elektroda las, FS, penurunan izin, kecepatan angin, pemadatan, CBR, atau kecepatan aliran, kemiringan & jagaan drainase. Masukan ke-14 modul Desain lalu dicek otomatis di sini dan di halaman hasil tiap modul.", "Pin RTS values first — fc', fy, cover, foundation depth, anchor bolts, steel grade, steel pile grade, weld electrode, FS, allowable settlement, wind speed, compaction, CBR, or drainage flow velocity, slope & freeboard. Inputs of all 14 Design modules are then checked here automatically and on each module's results page.")), go)
       cmpBox.append(e)
     } else {
       const sum = el("div", "rt-kpis")
@@ -950,18 +936,43 @@ export function mountRts(box, ctx) {
       const tw = el("div", "dz-tw rt-tablew"), tb = el("table", "dz-res rt-cmp")
       const hr = el("tr"); [L("Parameter", "Parameter"), L("Lokasi masukan", "Input location"), L("Nilai desain", "Design value"), L("Syarat RTS", "RTS requirement"), L("Status", "Status")].forEach((h) => hr.append(el("th", null, h))); tb.append(hr)
       // yang tidak sesuai di atas
-      ;[...cmpRows].sort((a, b) => (a.ok === false ? 0 : a.ok == null ? 1 : 2) - (b.ok === false ? 0 : b.ok == null ? 1 : 2)).forEach((r) => {
-        const tr = el("tr", r.ok === false ? "bad" : "")
-        const a = el("a", null, r.s.where); a.href = r.s.href
+      ;[...cmpRows].sort((a, b) => (a.ok === false ? 0 : a.ok == null ? 1 : 2) - (b.ok === false ? 0 : b.ok == null ? 1 : 2)).forEach((x) => {
+        const r = x.r, tr = el("tr", x.ok === false ? "bad" : "")
+        const a = el("a", null, x.where); a.href = x.href
         const tdW = el("td"); tdW.append(a)
-        const cmpTx = r.p.cmp === "min" ? "≥ " : r.p.cmp === "max" ? "≤ " : ""
-        const st = el("td"); st.append(el("span", "rt-st " + (r.ok === true ? "uok" : r.ok === false ? "ubad" : "uwarn"), r.ok === true ? "✓ OK" : r.ok === false ? L("✕ tidak sesuai", "✕ not meeting") : L("? periksa", "? check")))
-        tr.append(el("td", null, L(...r.p.lab)), tdW, el("td", "r", typeof r.s.val === "number" ? `${nf(r.s.val, r.s.unit === "mm" || r.s.unit === "MPa" ? 0 : 2)} ${r.s.unit}` : String(r.s.val)),
-          el("td", null, `${cmpTx}${typeof r.lim === "number" ? nf(r.lim, Number.isInteger(r.lim) ? 0 : r.p.unit === "MPa" || r.p.unit === "mm" ? 1 : 2) + " " + (r.p.unit || "") : r.lim ?? S.pins[r.p.id].txt}`), st)
+        const st = el("td"); st.append(el("span", "rt-st " + (x.ok === true ? "uok" : x.ok === false ? "ubad" : "uwarn"), x.ok === true ? "✓ OK" : x.ok === false ? L("✕ tidak sesuai", "✕ not meeting") : L("? periksa", "? check")))
+        tr.append(el("td", null, r.plab), tdW, el("td", "r", R.valTxt(r)), el("td", null, R.limTxt(r)), st)
         tb.append(tr)
       })
       tw.append(tb)
-      cmpBox.append(sum, tw, el("p", "dz-note", L("Sumber nilai RTS ada di tab Parameter. Ketuk lokasi masukan untuk membuka modulnya. K-xxx dikonversi ke fc' silinder ≈ 0,083·K MPa; ASTM Grade N (ksi) ≈ 6,895·N MPa.", "RTS value sources are in the Parameters tab. Tap an input location to open its module. K-xxx converted to cylinder fc' ≈ 0.083·K MPa; ASTM Grade N (ksi) ≈ 6.895·N MPa.")))
+      cmpBox.append(sum, tw)
+      // terapkan semua nilai RTS yang bisa diterapkan ke masukan modul & data proyek (dengan urungkan)
+      const fixable = all.mods.reduce((n, { out }) => n + ((out && out.rts) || []).filter((r) => r.ok === false && r.apply).length, 0)
+      if (cmpUndo) {
+        const u = el("div", "dz-rts-done"); u.append(el("b", null, L(`${cmpUndo.list.length} nilai RTS diterapkan ke masukan Desain:`, `${cmpUndo.list.length} RTS values applied to Design inputs:`)))
+        const ul = el("ul"); cmpUndo.list.slice(0, 40).forEach((t) => ul.append(el("li", null, t))); u.append(ul)
+        const ub = btn("rt-btn", L("Urungkan", "Undo"), "close")
+        ub.onclick = () => { try { for (const [k, v] of Object.entries(cmpUndo.raw)) { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v) } } catch (e) { /* tanpa penyimpanan */ } cmpUndo = null; drawCompliance() }
+        u.append(ub); cmpBox.append(u)
+      }
+      if (fixable) {
+        const go = btn("rt-btn pri", L(`Terapkan nilai RTS ke masukan Desain (${fixable})`, `Apply RTS values to Design inputs (${fixable})`), "check")
+        go.onclick = async () => {
+          const keys = ["ymd.desain.v1", "ymd.project.v1"], raw = {}
+          try { for (const k of keys) raw[k] = localStorage.getItem(k) } catch (e) { return }
+          const [{ saveState }, { projSave }] = await Promise.all([import("./desain/ui.js"), import("./project.js")])
+          const list = []
+          for (const { m, out } of all.mods) {
+            const rows = ((out && out.rts) || []).filter((r) => r.ok === false && r.apply)
+            for (const t of R.applyRows(rows, { st: all.S.m[m.id], P: all.P, site: all.S.site })) list.push(`${m.title().split(" (")[0]} · ${t}`)
+          }
+          saveState(all.S); projSave(all.P)
+          cmpUndo = { raw, list }
+          drawCompliance()
+        }
+        cmpBox.append(go)
+      }
+      cmpBox.append(el("p", "dz-note", L("Arah pembanding: fc', selimut, kedalaman, FS, angin, pemadatan, CBR, jagaan, V min & kemiringan → nilai desain ≥ RTS; fy, Fy baja/tiang, FEXX las, penurunan izin & V maks → nilai desain ≤ RTS (memakai mutu lebih tinggi dari yang disyaratkan tidak aman); baut angkur → mutu sama. Hasil yang sama muncul sebagai grup \"Persyaratan RTS\" di hasil, lembar hitung, PDF & Excel tiap modul. Ketuk lokasi masukan untuk membuka modulnya. K-xxx → fc' ≈ 0,083·K MPa; ASTM Grade N (ksi) ≈ 6,895·N MPa.", "Comparison: fc', cover, depth, FS, wind, compaction, CBR, freeboard, min V & slope → design value ≥ RTS; fy, steel/pile Fy, weld FEXX, allowable settlement & max V → design value ≤ RTS (using a higher grade than specified is unsafe); anchor bolts → same grade. The same results appear as the \"RTS requirements\" group in each module's results, calc sheet, PDF & Excel. Tap an input location to open its module. K-xxx → fc' ≈ 0.083·K MPa; ASTM Grade N (ksi) ≈ 6.895·N MPa.")))
     }
     if (tab === "cek") placeExp()
     tabBadge.cek.textContent = cmpRows.length ? (nb ? String(nb) : "✓") : ""
@@ -994,7 +1005,7 @@ export function mountRts(box, ctx) {
   // ---------------------------------------------------------------- ekspor (Excel/PDF): parameter RTS & kepatuhan
   function out() {
     const rowsP = PARAMS.map((p) => { const v = S.pins[p.id]; return [L(...PARAM_GROUPS[p.grp]), L(...p.lab), v ? v.txt : "–", v ? v.src : L("belum ditetapkan", "not pinned")] })
-    const rowsC = cmpRows.map((r) => [L(...r.p.lab), r.s.where, typeof r.s.val === "number" ? `${nf(r.s.val, 2)} ${r.s.unit}` : String(r.s.val), `${r.p.cmp === "min" ? "≥ " : r.p.cmp === "max" ? "≤ " : ""}${typeof r.lim === "number" ? nf(r.lim, 2) + " " + (r.p.unit || "") : r.lim ?? ""}`, r.ok === true ? "OK" : r.ok === false ? "NOT OK" : L("periksa", "check")])
+    const rowsC = cmpRows.map((x) => [x.r.plab, x.where, cmpTxt.val(x.r), cmpTxt.lim(x.r), x.ok === true ? "OK" : x.ok === false ? "NOT OK" : L("periksa", "check")])
     const dids = store.allDiscs().map((x) => x.id), dixOf = (d) => { const k = dids.indexOf(discId(d)); return k < 0 ? 99 : k }
     const docs = (DOCS || []).slice().sort((a, b) => dixOf(a) - dixOf(b) || CATS.findIndex((c) => c.id === catId(a)) - CATS.findIndex((c) => c.id === catId(b)) || fold(a.docNo).localeCompare(fold(b.docNo))).map((d) => [d.docNo, L(...discLab(discId(d), store.allDiscs())), L(...catLab(catId(d))), d.rev || "", docTitle(d), d.fileName || "", d.pages, d.secs.length])
     return {

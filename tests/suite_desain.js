@@ -52,6 +52,7 @@ import * as gl from "../js/desain/galian.js"
 import * as mGl from "../js/desain/m_galian.js"
 import * as jl from "../js/desain/jalan.js"
 import * as mJl from "../js/desain/m_jalan.js"
+import * as rq from "../js/desain/rtsreq.js"
 
 export async function run({ check }) {
   const near = (name, got, want, rel = 1e-6, abs = 1e-9) => check(name, Math.abs(got - want) <= Math.max(abs, rel * Math.abs(want)) ? [] : [`${got} ≠ ${want} (toleransi ${rel})`])
@@ -1010,6 +1011,45 @@ export async function run({ check }) {
     truthy("modul jalan: tanpa kendaraan berbeban → pesan jelas", /kendaraan|vehicle/i.test(eJ))
   }
 
+  // ---- persyaratan RTS (rtsreq.js): nilai yang ditetapkan di tab RTS → pemeriksaan "Persyaratan RTS" + terapkan di semua modul
+  {
+    const J = (x) => JSON.stringify(x)
+    truthy("RTS Fy dari nama mutu: A992 345, A36 250, A572 Gr50 345, A252 Gr3 310, X52 359, BJ 41 250, A500 C 317, SS400 245, beton → null",
+      J(["ASTM A992", "ASTM A36", "ASTM A572 Grade 50", "ASTM A252 Grade 3", "API 5L X52", "BJ 41", "ASTM A500 Grade C", "JIS SS400", "Concrete 28 MPa"].map(rq.gradeFy)) === J([345, 250, 345, 310, 359, 250, 317, 245, null]))
+    truthy("RTS elektroda: E70XX & E7018 → 483 MPa, E60XX → 414 MPa", rq.weldMPa("AWS E70XX") === 483 && rq.weldMPa("E7018") === 483 && rq.weldMPa("E60XX") === 414 && rq.weldMPa("A325") === null)
+    truthy("RTS baut angkur: F1554 Gr 36/55, A307, 8.8 dikenali", J(["ASTM F1554 Grade 36", "ASTM F1554 Gr. 55", "ASTM A307", "ISO 898 class 8.8", "A615"].map(rq.anchorKey)) === J(["F1554_36", "F1554_55", "A307", "ISO88", null]))
+    const pins = { fc: { txt: "28 MPa", num: 28, src: "RTS-X Rev.0 · §5.2" }, fy: { txt: "BJTS 420", num: 420 }, cover: { txt: "75 mm", num: 75 }, bolt: { txt: "ASTM F1554 Grade 36" } }
+    const sv = { ...mVessel.defaults(), fdType: "shallow", fc: 25, fy: 420, cover: 50, bg: "A307" }
+    const rv = rq.reqRows("vessel", sv, null, null, pins), by = (id) => rv.find((r) => r.pid === id)
+    truthy("RTS vessel: fc' 25 < 28 gagal, fy 420 ≤ 420 lolos, selimut 50 < 75 gagal, angkur A307 ≠ F1554 gagal",
+      by("fc").ok === false && by("fc").lim === 28 && by("fy").ok === true && by("cover").ok === false && by("bolt").ok === false && by("bolt").cmp === "spec" && by("fc").src === "RTS-X Rev.0 · §5.2")
+    const cv = rq.rtsChecks(rv)
+    truthy("RTS pemeriksaan: grup Persyaratan RTS, jenis none, fc' UR = 28/25, angkur bool", cv.every((c) => c.rts && c.kind === "none" && /RTS/.test(c.grp)) && Math.abs(cv[0].ur - 28 / 25) < 1e-9 && !cv[0].ok && cv.find((c) => c.mode === "bool" && !c.ok))
+    truthy("RTS: pemeriksaan sesuai tidak menjadi 'menentukan'; yang tidak sesuai tetap", core.govern([{ ur: 0.5, ok: true }, { ur: 0.9, ok: true, rts: true }]).ur === 0.5 && core.govern([{ ur: 0.5, ok: true }, { ur: 1.12, ok: false, rts: true }]).ur === 1.12)
+    const s2 = { ...sv }, ch = rq.applyRows(rq.reqRows("vessel", s2, null, null, pins), { st: s2, P: {}, site: {} })
+    truthy("RTS terapkan: fc' → 28, selimut → 75, angkur → F1554 Gr 36, fy tetap; 3 perubahan", s2.fc === 28 && s2.cover === 75 && s2.bg === "F1554_36" && s2.fy === 420 && ch.length === 3)
+    const s3 = { ...sv, fy: 420 }, r3 = rq.reqRows("vessel", s3, null, null, { fy: { txt: "BJTP 280", num: 280 } })
+    truthy("RTS fy: desain 420 > RTS 280 → tidak sesuai (mutu lebih tinggi dari spesifikasi)", r3[0].ok === false && r3[0].cmp === "max")
+    const sr = { ...mRk.defaults(), grade: "A572" }, rr = rq.reqRows("rangka", sr, null, null, { steel: { txt: "ASTM A36" } })
+    rq.applyRows(rr, { st: sr })
+    truthy("RTS baja rangka: A572 (345) > A36 (250) → gagal, diterapkan → A36", rr[0].ok === false && rr[0].lim === 250 && sr.grade === "A36")
+    const stg = { ...mTiang.defaults() }, rt = rq.reqRows("tiang", stg, null, null, { pile: { txt: "ASTM A252 Grade 2" } }); rq.applyRows(rt, { st: stg })
+    truthy("RTS tiang baja: A252 Gr3 (310) > Gr2 (241) → gagal, diterapkan → A252_2 & Fy 241", rt[0].ok === false && stg.grade === "A252_2" && stg.Fy === 241)
+    const P = { settle: { allow: 50, allowDeep: 25 }, bear: { FS: 2.5 }, pile: { fsC: 2.5 } }
+    const rs = rq.reqRows("vessel", { ...sv, sAllow: 0, qaSrc: "soil" }, { fdType: "shallow", settleCase: { allow: 50, kind: "shallow" } }, { bear: P.bear, pile: P.pile }, { settle: { txt: "25 mm", num: 25 }, fs: { txt: "3.0", num: 3 } })
+    rq.applyRows(rs, { st: {}, P, site: {} })
+    truthy("RTS proyek: penurunan izin 50 > 25 & FS 2,5 < 3 → gagal; diterapkan ke kriteria proyek & tab Tanah", rs.length === 2 && rs.every((r) => r.ok === false && r.tgt === "proj") && P.settle.allow === 25 && P.bear.FS === 3)
+    const rw = rq.reqRows("trafo", { ...mTrafo.defaults() }, null, { wind: { V: 30 } }, { wind: { txt: "36 m/s", num: 36 } }), site = { V: 30 }
+    rq.applyRows(rw, { st: {}, P: {}, site })
+    truthy("RTS angin: V proyek 30 < 36 → gagal, diterapkan ke data lokasi", rw[0].ok === false && rw[0].tgt === "site" && site.V === 36)
+    const dOut = mDr.run(mDr.defaults(), null), rd = rq.reqRows("drainase", mDr.defaults(), dOut, null, { vmin: { txt: "0.6 m/s", num: 0.6 }, vmax: { txt: "3 m/s", num: 3 }, freeboard: { txt: "150 mm", num: 150 } })
+    truthy("RTS drainase: kriteria V min + V terkecil + V terbesar + jagaan; V aktual tidak bisa diterapkan", rd.filter((r) => r.pid === "vmin").length === 2 && rd.filter((r) => r.pid === "vmax" && r.tgt === "res" && !r.apply).length === 1 && rd.some((r) => r.pid === "freeboard"))
+    const sg = { ...mGl.defaults() }, sj = { ...mJl.defaults() }
+    truthy("RTS awal modul baru: pemadatan galian 95 → 98 %, jalan 100 % tetap", rq.seedModule("galian", sg, { compact: { txt: "98 %", num: 98 } }) === 1 && sg.comp === 98 && rq.seedModule("jalan", sj, { compact: { txt: "98 %", num: 98 } }) === 0 && sj.comp === 100)
+    truthy("RTS tanpa nilai ditetapkan → tidak ada baris", rq.reqRows("vessel", sv, null, null, {}).length === 0 && !rq.hasPins({ xx: { txt: "1" } }))
+    const om = mVessel.run({ ...sv, rbAuto: { bx: { db: 16, s: 275 }, by: { db: 16, s: 275 }, tx: { db: 16, s: 450 }, ty: null } }, mctx)
+    truthy("RTS modul: limOf teks manual tak terbaca → info 'periksa manual'", rq.rtsChecks(rq.reqRows("vessel", sv, om, mctx, { cover: { txt: "sesuai gambar" } })).every((c) => c.info))
+  }
   // ---- model 3D (view3d.js + model3d.js + gedung_3d.js): mesin proyeksi & gambar 3D tiap modul
   {
     const Pp = { conc: "#bbbbbb", concL: "#dddddd", concD: "#888888", liq: "#3366aa", machine: "#445566", machine2: "#334455", acc: "#cc8833", bad: "#cc3333", ok: "#33aa55", reb: "#aa3333", ink: "#111111", mut: "#666666", bg: "#ffffff" }

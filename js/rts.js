@@ -68,6 +68,8 @@ export const CONCEPTS = {
   elevation: ["elevasi", "elevation", "tinggi", "height", "top of concrete", "toc", "high point", "hpp", "finished grade", "grade level", "permukaan tanah", "above grade"],
   drainage: ["drainase", "drainage", "saluran", "ditch", "culvert", "gorong", "selokan"],
   road: ["jalan", "road", "pavement", "perkerasan", "aspal", "asphalt"],
+  cbr: ["cbr", "california bearing ratio", "tanah dasar", "subgrade", "subbase", "lapis pondasi bawah", "base course", "lapis pondasi atas"],
+  electrode: ["elektroda", "electrode", "filler metal", "kawat las", "e70xx", "e7018", "e6013", "e60xx"],
   fence: ["pagar", "fence", "fencing"],
   slope: ["kemiringan", "slope", "lereng", "gradient", "fall"],
   spacing: ["jarak", "spacing", "spasi", "interval", "clearance", "spaced"],
@@ -108,6 +110,7 @@ const GRADE_RX = [
   /\bASTM\s+([A-F]\s?\d{1,4}(?:\/[A-Z]?\d+[A-Z]?)?)(?:\s*,?\s*(?:Gr\.?|Grade)\s*(\d+[A-Z]?))?/g,
   /\b(?:Gr\.?|Grade)\s*(\d{2,3}[A-Z]?)\b/g,
   /\b(?:Class|Kelas)\s+([A-E]\d?|[IV]{1,3})\b/g,
+  /\bE\s?(60|70|80|90|100|110)(?:\d{2}|XX)\b/g,           // elektroda las E70XX / E7018
   /\bType\s+(I{1,3}|IV|V)\b/g,
   /\bSNI\s+\d{2,4}(?:[-:]\d{2,4})*/g, /\bACI\s+\d{3}(?:\.\d+[RM]?)?(?:-\d{2})?/g, /\bAPI\s+(?:RP\s+)?\d{2,4}[A-Z]?/g, /\bAISC\s+\d{3}(?:-\d{2})?/g,
   /\bASCE\s*(?:\/\s*SEI\s*)?7(?:-\d{2})?\b/g, /\bIBC\s+\d{4}\b/g, /\bSDC\s+[A-F]\b/g,
@@ -155,6 +158,7 @@ export function extractValues(text, opts = {}) {
       if (/^K\s?-/.test(txt)) { o.v = Number(m[1]) * 0.083; o.unit = "MPa"; o.kind = "stress"; o.grade = txt }   // K-300 ≈ 300 kg/cm² kubus ≈ 0,83·300/10 MPa silinder
       else if (/^f/i.test(txt) && m[1] && Number(m[1]) >= 10 && Number(m[1]) <= 100) { o.v = normNum(m[1]); o.unit = "MPa"; o.kind = "stress"; o.grade = txt }
       else if (/^BJT/.test(txt)) { o.v = Number(m[2]); o.unit = "MPa"; o.kind = "stress"; o.grade = txt }
+      else if (/^E\s?\d/.test(txt)) { o.v = Number(m[1]) * 6.89476; o.unit = "MPa"; o.grade = txt }   // E70XX: kuat tarik logam las 70 ksi
       else { const g = txt.match(/(?:Gr\.?|Grade)\s*(\d{2,3})/i); if (g) { const n = Number(g[1]); o.v = n < 150 ? n * 6.89476 : n; o.unit = "MPa"; o.grade = txt } }   // ASTM Grade 60 = 60 ksi ≈ 414 MPa; Grade 420 (metrik) = 420 MPa
       out.push(o)
     }
@@ -547,7 +551,7 @@ export const PARAMS = [
     ok: chk({ stress: [5, 25], length: [25, 200], rej: /\b(?:Gr\.?|Grade|BJT|ASTM)\b/i }) },
   { id: "cover", grp: "concrete", q: "concrete cover selimut beton reinforcement minimum", kinds: ["length"], unit: "mm", cmp: "min", lab: ["Selimut beton", "Concrete cover"],
     ok: chk({ length: [15, 150] }) },
-  { id: "fy", grp: "concrete", q: "reinforcing steel bar grade yield strength tulangan fy", kinds: ["stress", "spec"], unit: "MPa", cmp: "min", lab: ["Mutu tulangan fy", "Reinforcement grade fy"],
+  { id: "fy", grp: "concrete", q: "reinforcing steel bar grade yield strength tulangan fy", kinds: ["stress", "spec"], unit: "MPa", cmp: "max", lab: ["Mutu tulangan fy", "Reinforcement grade fy"],
     ok: chk({ stress: [240, 700], acc: RX_REBAR, accG: /\b(?:BJT[SPD]|A\s?615|A\s?706|A\s?996|A\s?1035|Gr\.?\s*(?:40|60|75|80|280|420|520)\b|Grade\s*(?:40|60|75|80|280|420|520)\b)/i, rej: new RegExp(RX_PIPE.source + "|" + RX_BOLT.source + "|\\bA\\s?36\\b|\\bA\\s?572\\b|\\bA\\s?992\\b", "i") }) },
   { id: "cement", grp: "concrete", q: "cement type portland sulfate semen", kinds: ["spec"], cmp: "info", lab: ["Jenis semen", "Cement type"],
     ok: chk({ acc: /\bType\s+(?:I{1,3}|IV|V)\b|\bC\s?(?:150|595|1157)\b|\bSNI\s+(?:15-)?(?:2049|7064|0302)\b/i }) },
@@ -564,12 +568,14 @@ export const PARAMS = [
     ok: chk({ stress: [200, 1100], acc: new RegExp(RX_BOLT.source + "|\\bA\\s?36\\b|\\bISO\\s+898\\b|\\bGrade\\s*(?:36|55|105)\\b", "i"), rej: new RegExp(RX_PIPE.source + "|" + RX_REBAR.source, "i") }) },
   { id: "toc", grp: "equip", q: "top of concrete foundation above grade elevation pedestal", kinds: ["length"], unit: "mm", cmp: "info", lab: ["Elevasi atas pondasi di atas tanah", "Top of concrete above grade"],
     ok: chk({ length: [50, 1500] }) },
-  { id: "steel", grp: "steel", q: "structural steel material ASTM A36 A992 grade baja struktur", kinds: ["spec", "stress"], cmp: "info", lab: ["Mutu baja struktur", "Structural steel grade"],
+  { id: "steel", grp: "steel", q: "structural steel material ASTM A36 A992 grade baja struktur", kinds: ["spec", "stress"], unit: "MPa", cmp: "max", lab: ["Mutu baja struktur", "Structural steel grade"],
     ok: chk({ stress: [200, 700], acc: /\b(?:A\s?36|A\s?572|A\s?992|A\s?500|A\s?283|A\s?709|BJ\s?\d{2}|SS\s?400|JIS|EN\s+10025|S\s?(?:235|275|355))\b|\bGrade\s*(?:36|50|250|345|350)\b/i, rej: new RegExp(RX_REBAR.source + "|" + RX_BOLT.source + "|\\bA\\s?252\\b", "i") }) },
   { id: "galv", grp: "steel", q: "hot dip galvanizing thickness coating galvanis", kinds: ["film", "spec"], cmp: "info", lab: ["Galvanis", "Galvanizing"],
     ok: chk({ film: [20, 300], acc: /\b(?:A\s?123|A\s?153|A\s?767|ISO\s+1461|SNI\s+07-?\d{4})\b/i }) },
   { id: "paint", grp: "steel", q: "painting coating system dry film thickness cat", kinds: ["film"], cmp: "info", lab: ["Sistem cat (DFT)", "Paint system (DFT)"],
     ok: chk({ film: [15, 1500] }) },
+  { id: "weld", grp: "steel", q: "welding electrode filler metal E70XX AWS D1.1 elektroda las", kinds: ["spec", "stress"], unit: "MPa", cmp: "max", lab: ["Elektroda las", "Weld electrode"],
+    ok: chk({ stress: [400, 900], acc: /\bE\s?(?:60|70|80|90|100|110)(?:\d{2}|XX)\b/i, rej: new RegExp(RX_REBAR.source + "|" + RX_BOLT.source + "|" + RX_PIPE.source, "i") }) },
   { id: "pile", grp: "found", q: "pile steel pipe grade wall thickness tiang pancang", kinds: ["spec", "length", "stress"], cmp: "info", lab: ["Tiang pancang", "Piles"],
     ok: chk({ length: [5, 2000], stress: [14, 700], rej: new RegExp(RX_REBAR.source + "|" + RX_BOLT.source, "i") }) },
   { id: "piletest", grp: "found", q: "pile load test PDA loading test number percentage", kinds: ["percent", "num"], cmp: "info", lab: ["Uji tiang (PDA / loading test)", "Pile testing (PDA / load test)"],
@@ -580,8 +586,10 @@ export const PARAMS = [
     ok: chk({ length: [3, 500] }) },
   { id: "depth", grp: "found", q: "minimum foundation depth below grade kedalaman pondasi", kinds: ["length"], unit: "mm", cmp: "info", lab: ["Kedalaman pondasi min.", "Min. foundation depth"],
     ok: chk({ length: [200, 10000] }) },
-  { id: "compact", grp: "earth", q: "compaction percent maximum dry density proctor backfill pemadatan", kinds: ["percent"], unit: "%", cmp: "info", lab: ["Pemadatan timbunan", "Backfill compaction"],
+  { id: "compact", grp: "earth", q: "compaction percent maximum dry density proctor backfill pemadatan", kinds: ["percent"], unit: "%", cmp: "min", lab: ["Pemadatan timbunan", "Backfill compaction"],
     ok: chk({ percent: [80, 105] }) },
+  { id: "cbr", grp: "earth", q: "subgrade CBR minimum soaked road pavement tanah dasar jalan", kinds: ["percent"], unit: "%", cmp: "min", lab: ["CBR tanah dasar min.", "Min. subgrade CBR"],
+    ok: chk({ percent: [2, 100] }) },
   { id: "wind", grp: "load", q: "basic wind speed design kecepatan angin", kinds: ["speed"], unit: "m/s", cmp: "min", lab: ["Kecepatan angin desain", "Design wind speed"],
     ok: chk({ speed: [15, 90] }) },
   { id: "seis", grp: "load", q: "seismic design SNI 1726 importance factor risk category gempa", kinds: ["spec", "num"], cmp: "info", lab: ["Gempa (kode & kategori)", "Seismic (code & category)"],
