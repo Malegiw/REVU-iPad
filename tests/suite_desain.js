@@ -48,6 +48,8 @@ import * as ai from "../js/desain/aisc.js"
 import * as mRk from "../js/desain/m_rangka.js"
 import * as an from "../js/desain/angin.js"
 import * as mAn from "../js/desain/m_angin.js"
+import * as gl from "../js/desain/galian.js"
+import * as mGl from "../js/desain/m_galian.js"
 
 export async function run({ check }) {
   const near = (name, got, want, rel = 1e-6, abs = 1e-9) => check(name, Math.abs(got - want) <= Math.max(abs, rel * Math.abs(want)) ? [] : [`${got} ≠ ${want} (toleransi ${rel})`])
@@ -931,6 +933,40 @@ export async function run({ check }) {
     truthy("modul angin: rak tanpa tingkat → pesan jelas", /tingkat|tier/.test(eAn))
   }
 
+  // ---- pekerjaan tanah (galian.js + m_galian.js): metode grid, sel transisi, lereng tepi, susut/kembang, elevasi seimbang
+  {
+    const base = { nx: 3, ny: 3, dx: 10, dy: 10, mode: "man", Sx: 0, Sy: 0, tTop: 0, tSurf: 0, mc: 0, mf: 0, shr: 10, swl: 25, use: 100, truck: 8, lift: 0.3, aTest: 1000 }
+    const flat = (z) => Array.from({ length: 3 }, () => [z, z, z])
+    const g1 = gl.earthwork({ ...base, zg: flat(101), z0: 100 })
+    truthy("galian datar 20×20 m, tebal 1 m: galian 400 m³, buang 400 m³, ritase ⌈400·1,25/8⌉ = 63", Math.abs(g1.Vc - 400) < 1e-9 && g1.Vf === 0 && Math.abs(g1.Bexp - 400) < 1e-9 && g1.tr.exp === 63 && g1.tr.imp === 0)
+    const cm = gl.cellVol([1, 1, -1, -1], 100), hs = [0.7, -0.2, 0.35, -0.9], cr = gl.cellVol(hs, 50)
+    truthy("galian sel transisi: Vc = A·(Σh⁺)²/(4Σ|h|) dan Vc − Vf = A·Σh/4", cm.c === 25 && cm.f === 25 && cm.kind === "m" && Math.abs(cr.c - cr.f - 50 * (0.7 - 0.2 + 0.35 - 0.9) / 4) < 1e-12)
+    const g2 = gl.earthwork({ ...base, zg: flat(101), z0: 100, mc: 1 })
+    near("galian lereng tepi 1:1, h = 1 m, keliling 80 m: ½·m·h²·P + 4·π·m²·h³/12", g2.Vbc, 40 + Math.PI / 3, 1e-12)
+    near("galian luas kaki lereng = P·m·h + π·m²·h²", g2.Abat, 80 + Math.PI, 1e-12)
+    const g3 = gl.earthwork({ ...base, zg: flat(101), z0: 100.5, tTop: 0.2, tSurf: 0.3 })
+    truthy("galian kupas 0,2 m + lapis permukaan 0,3 m: h = (101 − 0,2) − (100,5 − 0,3) = 0,6 → 240 m³; pucuk 80 m³; agregat 120 m³", Math.abs(g3.Vc - 240) < 1e-9 && Math.abs(g3.VTop - 80) < 1e-9 && Math.abs(g3.Vsurf - 120) < 1e-9)
+    const g4 = gl.earthwork({ ...base, zg: flat(100), z0: 101 })
+    truthy("galian timbunan saja 400 m³ padat, susut 10 %: kebutuhan asli 444,4, impor lepas 555,6, ritase 70", Math.abs(g4.Bf - 400 / 0.9) < 1e-9 && Math.abs(g4.Bimp - 400 / 0.9) < 1e-9 && Math.abs(g4.lo(g4.Bimp) - 400 / 0.9 * 1.25) < 1e-9 && g4.tr.imp === 70 && g4.nLay === 4)
+    const zp = Array.from({ length: 4 }, (_, j) => Array.from({ length: 5 }, (_, i) => 50 + 0.01 * (i * 10 - 20) - 0.02 * (j * 10 - 15) + 0.5))
+    const g5 = gl.earthwork({ ...base, nx: 5, ny: 4, zg: zp, z0: 50, Sx: 1, Sy: -2 })
+    truthy("galian platform miring sejajar tanah (+0,5 m): h = 0,5 di semua titik, Vc = 0,5·luas", g5.h.every((r) => r.every((v) => Math.abs(v - 0.5) < 1e-9)) && Math.abs(g5.Vc - 0.5 * 40 * 30) < 1e-9 && g5.zero.length === 0)
+    const ex = { ...base, nx: 9, ny: 7, zg: gl.exampleGrid(), mode: "bal", Sx: -0.5, tTop: 0.15, tSurf: 0.2, mc: 1, mf: 1.5, use: 80 }, g6 = gl.earthwork(ex)
+    truthy("galian elevasi seimbang: galian layak = kebutuhan timbunan, impor ≈ 0", g6.bal.ok && Math.abs(g6.Bu - g6.Bf) < 0.01 && g6.Bimp < 0.01 && g6.zero.length > 0)
+    near("galian kurva angkut massa: ujung = Σ (galian·layak·(1 − susut) − timbunan) platform", g6.mass[g6.mass.length - 1][1], g6.Vc * 0.8 * 0.9 - g6.Vf, 1e-9)
+    const gz = gl.fitGrid([[1, 2], [3, 4]], 3, 3)
+    truthy("galian ubah ukuran grid: baris/kolom baru menyalin tepi terakhir", JSON.stringify(gz) === JSON.stringify([[1, 2, 2], [3, 4, 4], [3, 4, 4]]))
+    const pg = mGl.parseGrid("x\ty\n100,5\t101\n99;98,5"), pb = mGl.parseGrid("1 2 3\n4 5")
+    truthy("galian tempel Excel: tab/titik koma, koma desimal, baris teks dilewati; jumlah kolom beda → pesan", pg.nx === 2 && pg.ny === 2 && pg.rows[0][0] === 100.5 && pg.rows[1][1] === 98.5 && !!pb.err)
+    const runGl = (o) => { const st = { ...mGl.defaults(), ...o }; mGl.form(st, () => {}); return mGl.run(st, mctx) }
+    const oG = runGl({})
+    truthy("modul galian: neraca, 5 gambar (peta, potongan, neraca, angkut massa, 3D), cek drainase OK", oG.tables[0].rows.length >= 12 && oG.drawings.length === 5 && oG.checks.find((c) => /Drainase|Drainage/.test(c.grp)).ok && oG.mto.items.length >= 4)
+    const oF = runGl({ mode: "man", z0: 99.8, chkF: true, hfl: 100, fb: 0.5, Sx: 0, Sy: 0 })
+    truthy("modul galian manual: FGL di bawah HFL + jagaan → cek banjir gagal; datar → cek kemiringan gagal", oF.checks.some((c) => /HFL/.test(c.item) && !c.ok) && oF.checks.some((c) => /√/.test(c.item) && !c.ok))
+    let eG = ""; try { runGl({ dx: 0 }) } catch (e) { eG = e.message }
+    truthy("modul galian: jarak grid 0 → pesan jelas", /dx/.test(eG))
+  }
+
   // ---- model 3D (view3d.js + model3d.js + gedung_3d.js): mesin proyeksi & gambar 3D tiap modul
   {
     const Pp = { conc: "#bbbbbb", concL: "#dddddd", concD: "#888888", liq: "#3366aa", machine: "#445566", machine2: "#334455", acc: "#cc8833", bad: "#cc3333", ok: "#33aa55", reb: "#aa3333", ink: "#111111", mut: "#666666", bg: "#ffffff" }
@@ -949,7 +985,7 @@ export async function run({ check }) {
     const mods = [["vessel", mVessel, {}], ["trafo", mTrafo, {}], ["tangki", mTangki, {}], ["dinamis", mDinamis, {}], ["tiang", mTiang, {}], ["pole", mPole, {}], ["pipe support", mPs, {}], ["gedung", mGd, {}],
       ["tangki pelat + tiang", mTangki, { fdType: "deep" }], ["vessel separator", mVessel, { preset: "sep", kind: "h", D: 1.8, Ltt: 6, Ls: 3.6, hc: 1.4, bx: 0.5, by: 1.6, fType: "comb", B: 6, Lf: 2.6 }],
       ["pipe support kaki tiang", mPs, { fdn: "pile" }], ["pole Type C", mPole, po.applyPreset({ ...mPole.defaults() }, "C")], ["sambungan pelat dasar", mSb, {}], ["rangka pipe rack", mRk, {}],
-      ["angin gedung", mAn, { type: "bld" }], ["angin cerobong", mAn, {}], ["angin rak pipa", mAn, { type: "rack" }], ["angin peralatan", mAn, { type: "equip" }], ["angin papan", mAn, { type: "sign" }]]
+      ["angin gedung", mAn, { type: "bld" }], ["angin cerobong", mAn, {}], ["angin rak pipa", mAn, { type: "rack" }], ["angin peralatan", mAn, { type: "equip" }], ["angin papan", mAn, { type: "sign" }], ["galian timbunan", mGl, {}]]
     for (const [nm, M, o] of mods) {
       const out = runM(M, o), d3 = out.drawings.filter((d) => d.d3)
       const svg = d3.length ? d3[0].make("print") : null, nPoly = svg ? svg.querySelectorAll("polygon").length : 0
