@@ -26,6 +26,7 @@ import { W0, WLAB, mtoTables, mtoKey } from "./desain/mto.js"
 import { whyOf } from "./desain/saran.js"
 import { asCase, settleDetail } from "./desain/settle_view.js"
 import { critFields, CRIT_NOTE, settleBody, mountManualSettle } from "./penurunan_ui.js"
+import { loadPins, hasPins, reqRows, rtsChecks, applyRows, seedModule, valTxt as rtsVal, limTxt as rtsLim, applyTxt as rtsApplyTxt } from "./desain/rtsreq.js"
 
 export const MODS = [tiang, tangki, vessel, dinamis, trafo, pole, pipesup, gedung, rangka, sambungan, angin, galian, jalan, drainase]
 const CMB0 = () => ({ en: {}, fx: {}, ortho: false, wp: 0.5 })
@@ -46,7 +47,7 @@ export function designCtx(S, P, cmb, st) {
   const ms = modSoil(st, P), soil = ms.kind === "ref" ? soilDS(P) : soilDSOf(ms.so, P)
   const ss = seisSite(P, ms.kind === "ref" ? null : soil)
   const sc = siteCtx({ ...S.site, Ss: ss.Ss, S1: ss.S1, cls: ss.cls, TL: ss.TL })
-  return { ...sc, ss, soil, soilOwn: ms.kind === "own", soilPt: ms, mtoW: { ...W0, ...((S && S.mto) || {}) }, bear: P.bear, settle: P.settle, pile: P.pile, cmbOpts: { SDS: sc.sp.SDS, wpFrac: cmb.wp, ortho: cmb.ortho, enabled: cmb.en, factors: cmb.fx } }
+  return { ...sc, ss, soil, soilOwn: ms.kind === "own", soilPt: ms, mtoW: { ...W0, ...((S && S.mto) || {}) }, bear: P.bear, settle: P.settle, pile: P.pile, rtsPins: loadPins(), cmbOpts: { SDS: sc.sp.SDS, wpFrac: cmb.wp, ortho: cmb.ortho, enabled: cmb.en, factors: cmb.fx } }
 }
 // teks sumber data tanah modul (ringkasan masukan, penurunan, laporan)
 export function soilSrcTxt(ms) {
@@ -71,6 +72,8 @@ function withSoil(m, out, st, c) {
 export const runMod = (m, st, c) => {
   const out = withSoil(m, relabel(m.run(st, c)), st, c)
   if (out && out.mto) out.mtoW = c.mtoW || { ...W0 }
+  // persyaratan RTS (nilai yang ditetapkan di tab RTS → Parameter): ikut daftar cek, status, lembar hitung, PDF & Excel
+  if (out && out.checks && hasPins(c.rtsPins)) { out.rts = reqRows(m.id, st, out, c, c.rtsPins); out.checks.push(...rtsChecks(out.rts)) }
   if (out && out.checks) { tagChecks(out); out.cmbTables = comboTables(out) }
   // penurunan = langkah terakhir perhitungan: rincian (tabel, gambar, langkah) ikut lembar hitung, PDF, Excel & laporan
   const sc = out && out.settle ? asCase(out.settle) : null
@@ -102,6 +105,9 @@ export function loadDesign() {
     if (m.id !== "tiang" && o.fSize === undefined && (o.B !== undefined || o.D !== undefined)) S.m[m.id].fSize = "manual"
     if (m.id !== "tiang" && o.fdType === "deep" && o.pSrc === undefined) Object.assign(S.m[m.id], { pSrc: "own", pLay: "grid", tAuto: false })
   }
+  // modul yang belum pernah diisi: masukan awal (fc', fy, selimut, mutu baja/baut/las, pemadatan …) diambil dari nilai RTS
+  const pins = loadPins()
+  if (hasPins(pins)) for (const m of MODS) if (!(raw && raw.m && raw.m[m.id])) seedModule(m.id, S.m[m.id], pins)
   setUnits(S.units)
   return S
 }
@@ -111,7 +117,8 @@ export function runAll(lng, opts = {}) {
   const S = loadDesign(), P = opts.P || projLoad()
   const mods = MODS.map((m) => {
     try {
-      const out = runMod(m, S.m[m.id], designCtx(S, P, S.cmb[m.id], S.m[m.id]))
+      const c = designCtx(S, P, S.cmb[m.id], S.m[m.id]); if (opts.pins) c.rtsPins = opts.pins
+      const out = runMod(m, S.m[m.id], c)
       return { m, out }
     } catch (e) { console.error(e); return { m, error: e.message } }
   })
@@ -302,10 +309,10 @@ function page(root, S, mod) {
   tools.append(nav, tr)
   root.append(head, status, tools, projBox, formBox, cmbWrap, resBox, expBox, footer())
 
-  let last = null, timer = 0, onlyBad = false, drawIx = 0, kindF = "all", cmbOpen = false, sugRes = null, sugBusy = false, setCritOpen = false
+  let last = null, timer = 0, onlyBad = false, drawIx = 0, kindF = "all", cmbOpen = false, sugRes = null, sugBusy = false, setCritOpen = false, rtsUndo = null
   const ctx = () => designCtx(S, PJ, cmb, st)
   const changed = (structural) => {
-    saveState(S); sugRes = null
+    saveState(S); sugRes = null; rtsUndo = null
     if (structural) drawForm()
     clearTimeout(timer); timer = setTimeout(() => compute(structural), structural ? 0 : 160)
   }
@@ -371,6 +378,53 @@ function page(root, S, mod) {
     box.append(el("p", "dz-note", `${L(`${sugRes.runs} variasi dihitung ulang.`, `${sugRes.runs} variants re-computed.`)} ${sugRes.sortTxt || L("Opsi diurutkan: lulus semua dulu, lalu berat baja terkecil.", "Options sorted: all-pass first, then least steel weight.")} ${L("Setelah diterapkan, semua nilai tetap bisa diubah di formulir.", "After applying, every value can still be edited in the form.")}`))
     return box
   }
+  // PERSYARATAN RTS — masukan modul dibandingkan dengan nilai yang ditetapkan di tab RTS → Parameter; tombol terapkan + urungkan
+  function rtsCard(out) {
+    const rows = out.rts || [], box = el("section", "dz-settle dz-rts dz-in")
+    const h = el("div", "dz-settle-h"); { const w = el("span", "dz-settle-ic"); w.append(ico("book")); h.append(w) }
+    const nBad = rows.filter((r) => r.ok === false).length, nMan = rows.filter((r) => r.ok == null).length
+    const tx = el("div"); tx.append(el("b", null, L(`Persyaratan RTS — ${rows.length} dicek, ${nBad} tidak sesuai`, `RTS requirements — ${rows.length} checked, ${nBad} not met`)), el("span", "hint", L(" · nilai dari tab RTS → Parameter", " · values from the RTS tab → Parameters")))
+    h.append(tx); box.append(h)
+    if (!rows.length) { box.append(el("p", "dz-note", L("Tidak ada parameter RTS yang ditetapkan yang berlaku untuk modul ini.", "No pinned RTS parameter applies to this module."))); return box }
+    if (nBad) box.classList.add("bad")
+    const tw = el("div", "dz-tw"), tb = el("table", "dz-res dz-rtst"), th = el("thead"), hr = el("tr")
+    ;[L("Parameter", "Parameter"), L("Masukan", "Input"), L("Nilai desain", "Design value"), L("Syarat RTS", "RTS requirement"), "Status"].forEach((t, i) => hr.append(el("th", i === 2 || i === 3 ? "r" : null, t)))
+    th.append(hr); tb.append(th)
+    const bd = el("tbody")
+    rows.forEach((r) => {
+      const tr = el("tr", r.ok === false ? "bad" : null)
+      const src = el("td", "r"); src.append(el("b", null, rtsLim(r))); if (r.src) src.append(el("small", "dz-rts-src", r.src))
+      const stc = el("td"); stc.append(el("span", "dz-pill " + (r.ok === true ? "ok" : r.ok === false ? "bad" : ""), r.ok === true ? L("✓ sesuai", "✓ met") : r.ok === false ? L("✕ tidak sesuai", "✕ not met") : L("periksa manual", "check manually")))
+      tr.append(el("td", null, r.plab), el("td", null, r.lab + (r.tgt === "proj" || r.tgt === "site" ? " ¹" : "")), el("td", "r", rtsVal(r)), src, stc)
+      bd.append(tr)
+    })
+    tb.append(bd); tw.append(tb); box.append(tw)
+    if (rows.some((r) => r.tgt === "proj" || r.tgt === "site")) box.append(el("p", "dz-note", L("¹ data proyek (kartu Desain / tab Tanah / kriteria penurunan) — berlaku untuk semua modul.", "¹ project data (Design card / Soil tab / settlement criteria) — applies to all modules.")))
+    if (nMan) box.append(el("p", "dz-note", L("\"Periksa manual\": teks RTS tidak bisa dibandingkan otomatis (bukan angka, mutu tak dikenal) atau kriterianya khusus (mis. penurunan tangki API 653) — baca klausul sumbernya.", "\"Check manually\": the RTS text cannot be compared automatically (not a number, unknown grade) or the criterion is special (e.g. API 653 tank settlement) — read the source clause.")))
+    const fix = rows.filter((r) => r.ok === false && r.apply)
+    if (rtsUndo) {
+      const u = el("div", "dz-rts-done"); u.append(el("b", null, L(`${rtsUndo.list.length} nilai RTS diterapkan:`, `${rtsUndo.list.length} RTS values applied:`)))
+      const ul = el("ul"); rtsUndo.list.forEach((t) => ul.append(el("li", null, t))); u.append(ul)
+      const ub = el("button", "dz-btn ghost", L("Urungkan", "Undo")); ub.type = "button"
+      ub.onclick = () => { const o = rtsUndo.snap; for (const k of Object.keys(st)) delete st[k]; Object.assign(st, o.st); for (const k of ["bear", "pile", "settle"]) if (o[k] && PJ[k]) { for (const x of Object.keys(PJ[k])) delete PJ[k][x]; Object.assign(PJ[k], o[k]) } Object.assign(S.site, o.site); rtsUndo = null; saveState(S); projSave(PJ); drawForm(); compute(true) }
+      u.append(ub); box.append(u)
+    }
+    if (fix.length) {
+      const b = el("button", "dz-btn dz-rts-go"); b.type = "button"
+      b.innerHTML = `<span class="ic">${icoHTML("check")}</span><span><b>${L(`Terapkan nilai RTS ke masukan (${fix.length})`, `Apply RTS values to inputs (${fix.length})`)}</b><small></small></span>`
+      b.querySelector("small").textContent = fix.map((r) => `${r.plab}: ${rtsApplyTxt(r)}`).join(" · ")
+      b.onclick = () => {
+        const cp = (x) => JSON.parse(JSON.stringify(x ?? null))
+        const snap = { st: cp(st), bear: cp(PJ.bear), pile: cp(PJ.pile), settle: cp(PJ.settle), site: cp(S.site) }
+        const list = applyRows(rows, { st, P: PJ, site: S.site })
+        rtsUndo = { snap, list }; sugRes = null
+        saveState(S); projSave(PJ); drawForm(); compute(true)
+        const n = resBox.querySelector(".dz-rts"); if (n) n.scrollIntoView({ behavior: "smooth", block: "start" })
+      }
+      box.append(b)
+    } else if (nBad) box.append(el("p", "dz-note", L("Nilai yang tidak sesuai di atas tidak bisa diterapkan otomatis — ubah masukan atau desainnya secara manual.", "The unmet values above cannot be applied automatically — change the input or the design manually.")))
+    return box
+  }
   // PENURUNAN — langkah terakhir perhitungan modul: status vs izin, kriteria proyek (berlaku semua modul), angka utama, kurva, tabel & langkah
   function settleSection(out) {
     const sb = out.settle, o = PJ.settle, r = out.settleCase, c0 = ctx()
@@ -410,6 +464,8 @@ function page(root, S, mod) {
     status.classList.remove("flash"); void status.offsetWidth; status.classList.add("flash")
     resBox.append(el("h2", "dz-h2", L("Hasil desain", "Design results")))
     if (out.flow && out.flow.length) resBox.append(flowView(out.flow))
+    if (out.rts) resBox.append(rtsCard(out))
+    else if (!hasPins(loadPins())) { const p = el("p", "dz-note dz-rts-hint"); const a = el("a", null, L("tab RTS → Parameter", "RTS tab → Parameters")); a.href = "#/rts"; p.append(L("Persyaratan RTS belum ditetapkan — tetapkan nilainya di ", "No RTS requirements pinned yet — pin values in the "), a, L(" agar masukan modul ini dicek terhadap RTS.", " to check this module's inputs against the RTS.")); resBox.append(p) }
     if (mod.suggest && out.checks.some((c) => !c.ok && !c.info)) resBox.append(suggestCard(out))
     if (out.checks.length && out.combos && out.combos.length) resBox.append(govCard(out, (k) => { kindF = k; renderResults(out); reveal(root); const n = resBox.querySelector(".dz-chkhead"); if (n) n.scrollIntoView({ behavior: "smooth", block: "start" }) }))
     // gambar + metrik

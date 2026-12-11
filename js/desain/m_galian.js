@@ -21,7 +21,7 @@ const MC_MIN = 1.0, MF_MIN = 1.5, BH_MAX = 3
 const Ld = D.Ld, uM = D.uM
 export function defaults() {
   return { nx: 9, ny: 7, dx: 10, dy: 10, zg: exampleGrid(9, 7, 10, 10), mode: "bal", z0: 100.7, Sx: -1, Sy: 0, tSurf: 0.2, tTop: 0.15, mc: 1, mf: 1.5, shr: 10, swl: 25, use: 80,
-    truck: 8, lift: 0.3, aTest: 1000, smin: 0.5, chkF: false, hfl: 99.5, fb: 0.5, secJ: 3, secI: 4 }
+    truck: 8, lift: 0.3, comp: 95, aTest: 1000, smin: 0.5, chkF: false, hfl: 99.5, fb: 0.5, secJ: 3, secI: 4 }
 }
 const iN = (v, d) => Math.max(2, Math.min(NMAX, Math.round(typeof v === "number" && isFinite(v) ? v : d)))
 
@@ -123,6 +123,7 @@ export function form(s) {
     { id: "haul", icon: "ruler", t: L("Angkut, pemadatan & potongan", "Haul, compaction & sections"), fields: [
       { k: "truck", lab: L("Kapasitas bak truk (lepas)", "Truck body capacity (loose)"), u: "m³", lo: 1, hi: 40 },
       { k: "lift", lab: L("Tebal lapis padat", "Compacted lift thickness"), u: "m", lo: 0.1, hi: 0.6 },
+      { k: "comp", lab: L("Pemadatan timbunan (% kepadatan kering maks.)", "Fill compaction (% max. dry density)"), u: "%", lo: 85, hi: 105, help: L("Proctor standar SNI 1742:2008; dicek terhadap nilai RTS bila ditetapkan.", "Standard Proctor SNI 1742:2008; checked against the RTS value when pinned.") },
       { k: "aTest", lab: L("Luas per satu uji kepadatan per lapis", "Area per density test per lift"), u: "m²", lo: 50, hi: 10000, help: L("Sesuaikan dengan spesifikasi proyek (uji konus pasir SNI 2828:2011).", "Match the project specification (sand cone test SNI 2828:2011).") },
       { k: "smin", lab: L("Kemiringan platform minimum (drainase)", "Minimum platform slope (drainage)"), u: "%", lo: 0, hi: 5 },
       { k: "secJ", type: "sel", lab: L("Potongan A–A (memanjang x) di", "Section A–A (along x) at"), opts: optY },
@@ -236,7 +237,7 @@ export function run(s) {
   // catatan
   notes.push(L("Metode grid persegi panjang: elevasi diinterpolasi linear antar titik; sel transisi (sebagian galian, sebagian timbunan) dihitung dengan rumus Vc = A·(Σh⁺)²/(4·Σ|h|). Ketelitian bertambah dengan grid yang lebih rapat (≤ 10 m untuk medan bergelombang).", "Rectangular grid method: levels interpolate linearly between nodes; transition cells (part cut, part fill) use Vc = A·(Σh⁺)²/(4·Σ|h|). Accuracy improves with a denser grid (≤ 10 m on rolling ground)."),
     L("Lereng tepi dihitung dengan tanah di luar grid dianggap rata setinggi titik tepi; tanah pucuk juga dikupas di bawah kaki lereng. Galian diukur dari muka setelah kupas sampai muka formasi (FGL − lapis permukaan).", "Edge slopes assume the ground outside the grid is level with the edge node; topsoil is also stripped under the slope footprint. Cut is measured from the stripped surface down to formation (FGL − surfacing)."),
-    L("Timbunan dipadatkan berlapis ≥ 95 % kepadatan kering maksimum uji Proctor standar (SNI 1742:2008), kecuali spesifikasi menetapkan lain; kepadatan lapangan diuji dengan konus pasir (SNI 2828:2011). Tanah pucuk, organik, dan lempung ekspansif tidak dipakai sebagai timbunan.", "Fill is compacted in lifts to ≥ 95 % of standard Proctor maximum dry density (SNI 1742:2008) unless the specification says otherwise; field density by sand cone (SNI 2828:2011). Topsoil, organic soil and expansive clay are not used as fill."))
+    L(`Timbunan dipadatkan berlapis ≥ ${nf(s.comp ?? 95, 0)} % kepadatan kering maksimum uji Proctor standar (SNI 1742:2008), kecuali spesifikasi menetapkan lain; kepadatan lapangan diuji dengan konus pasir (SNI 2828:2011). Tanah pucuk, organik, dan lempung ekspansif tidak dipakai sebagai timbunan.`, `Fill is compacted in lifts to ≥ ${nf(s.comp ?? 95, 0)} % of standard Proctor maximum dry density (SNI 1742:2008) unless the specification says otherwise; field density by sand cone (SNI 2828:2011). Topsoil, organic soil and expansive clay are not used as fill.`))
   if (R.bal && !R.bal.ok) notes.push(L("Elevasi seimbang tidak ditemukan dalam ±15 m dari tanah asli (mis. galian layak 0 %); dipakai batas rentang.", "No balanced level within ±15 m of existing ground (e.g. 0 % usable cut); the range limit is used."))
   if (Math.max(R.bc, R.bf) > BH_MAX) notes.push(L(`Lereng tepi setinggi ${nf(Math.max(R.bc, R.bf), 2)} m > ${BH_MAX} m: perlu analisis stabilitas lereng, berm, atau dinding penahan.`, `Edge slope ${nf(Math.max(R.bc, R.bf), 2)} m high > ${BH_MAX} m: needs a slope stability analysis, a bench or a retaining wall.`))
 

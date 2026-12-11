@@ -21,7 +21,7 @@ const t2k = (t) => Math.round(t * G0 * 10) / 10
 export function defaults() {
   return {
     pv: "flex", Lr: 500, lanes: 2, wl: 3.5, ws: 1.0, cf: 2, cs: 4, dd: 0.6, db: 0.5, dm: 1,
-    n: 20, i: 4, DD: 0.5, DL: 1, R: 90, cbr: 5,
+    n: 20, i: 4, DD: 0.5, DL: 1, R: 90, cbr: 5, comp: 100,
     veh: [
       { id: L("Kendaraan ringan (pick-up)", "Light vehicle (pick-up)"), adt: 150, a1: "STRT", p1: t2k(1), a2: "STRT", p2: t2k(1.5), a3: "", p3: 0 },
       { id: L("Bus pekerja", "Crew bus"), adt: 12, a1: "STRT", p1: t2k(3), a2: "STRG", p2: t2k(5), a3: "", p3: 0 },
@@ -94,6 +94,7 @@ export function form(s) {
     ] },
     { id: "sg", icon: "soil", t: L("Tanah dasar", "Subgrade"), fields: [
       { k: "cbr", lab: L("CBR tanah dasar rencana", "Design subgrade CBR"), u: "%", lo: 1, hi: 100, help: L("CBR rendaman (soaked) 4 hari dari uji laboratorium/DCP, nilai mewakili segmen.", "4-day soaked CBR from laboratory/DCP tests, representative of the segment.") },
+      { k: "comp", lab: L("Pemadatan tanah dasar (% kepadatan kering maks.)", "Subgrade compaction (% max. dry density)"), u: "%", lo: 85, hi: 105, help: L("300 mm teratas, SNI 1742:2008; dicek terhadap nilai RTS bila ditetapkan.", "Top 300 mm, SNI 1742:2008; checked against the RTS value when pinned.") },
       { k: "kMode", type: "seg", lab: L("Modulus reaksi tanah dasar k", "Modulus of subgrade reaction k"), show: is("rigid"), opts: { cbr: L("Dari CBR", "From CBR"), man: L("Manual (uji pelat)", "Manual (plate test)") } },
       { k: "k", lab: "k", u: "MPa/m", lo: 10, hi: 300, show: () => s.pv === "rigid" && s.kMode === "man" },
     ] },
@@ -226,7 +227,7 @@ export function run(s) {
   ] })
   notes.unshift(L("Perkerasan dirancang dengan AASHTO Guide for Design of Pavement Structures 1993 (dasar Manual Desain Perkerasan Jalan Bina Marga 2017). Angka ekivalen sumbu memakai pangkat 4 terhadap beban sumbu standar Bina Marga. Untuk jalan akses migas, kendaraan berat jarang (rig, crane) sering menentukan — masukkan beban sumbu sebenarnya dari data mobilisasi.",
     "Pavements are designed with the AASHTO Guide for Design of Pavement Structures 1993 (the basis of the Bina Marga 2017 pavement manual). Axle equivalence uses the fourth power of the Bina Marga standard axle loads. On oil & gas access roads, infrequent heavy vehicles (rigs, cranes) often govern — enter the actual axle loads from the mobilisation data."),
-  L("Material: lapis pondasi agregat kelas A/B sesuai Spesifikasi Umum Bina Marga 2018 Divisi 5; beton aspal AC-WC/AC-BC Divisi 6; perkerasan beton semen Divisi 5. Tanah dasar dipadatkan ≥ 100 % kepadatan kering maksimum (SNI 1742:2008) pada 300 mm teratas.", "Materials: class A/B aggregate base per Bina Marga 2018 General Specification Division 5; AC-WC/AC-BC asphalt Division 6; cement concrete pavement Division 5. Subgrade compacted to ≥ 100 % of maximum dry density (SNI 1742:2008) in the top 300 mm."))
+  L(`Material: lapis pondasi agregat kelas A/B sesuai Spesifikasi Umum Bina Marga 2018 Divisi 5; beton aspal AC-WC/AC-BC Divisi 6; perkerasan beton semen Divisi 5. Tanah dasar dipadatkan ≥ ${nf(s.comp ?? 100, 0)} % kepadatan kering maksimum (SNI 1742:2008) pada 300 mm teratas.`, `Materials: class A/B aggregate base per Bina Marga 2018 General Specification Division 5; AC-WC/AC-BC asphalt Division 6; cement concrete pavement Division 5. Subgrade compacted to ≥ ${nf(s.comp ?? 100, 0)} % of maximum dry density (SNI 1742:2008) in the top 300 mm.`))
 
   // gambar
   // nomor gambar mengikuti urutan akhir

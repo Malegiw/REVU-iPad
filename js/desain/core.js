@@ -254,7 +254,8 @@ export function chk(grp, item, ref, dem, cap, unit, opts = {}) {
   if (opts.ok !== undefined) ok = opts.ok
   return { grp, item: edLabel(item), ref: edLabel(ref), dem, cap, unit, ur, ok, mode, note: opts.note || "", d: opts.d ?? 2, info: !!opts.info }
 }
-export const govern = (checks) => checks.filter((c) => !c.info).reduce((g, c) => (!g || (isFinite(c.ur) ? c.ur : 99) > (isFinite(g.ur) ? g.ur : 99) ? c : g), null)
+// pemeriksaan Persyaratan RTS yang sesuai tidak dijadikan "menentukan" (rasio mutu ≠ rasio kekuatan); yang tidak sesuai tetap ikut
+export const govern = (checks) => checks.filter((c) => !c.info && !(c.rts && c.ok)).reduce((g, c) => (!g || (isFinite(c.ur) ? c.ur : 99) > (isFinite(g.ur) ? g.ur : 99) ? c : g), null)
 
 // Tanggal dan jam untuk hak cipta laporan: DD/MM/YYYY - HH:MM
 export function stamp(d = new Date()) {
