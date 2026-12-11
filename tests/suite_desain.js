@@ -46,6 +46,8 @@ import * as mSb from "../js/desain/m_sambungan.js"
 import * as f2 from "../js/desain/frame2d.js"
 import * as ai from "../js/desain/aisc.js"
 import * as mRk from "../js/desain/m_rangka.js"
+import * as an from "../js/desain/angin.js"
+import * as mAn from "../js/desain/m_angin.js"
 
 export async function run({ check }) {
   const near = (name, got, want, rel = 1e-6, abs = 1e-9) => check(name, Math.abs(got - want) <= Math.max(abs, rel * Math.abs(want)) ? [] : [`${got} ≠ ${want} (toleransi ${rel})`])
@@ -884,6 +886,51 @@ export async function run({ check }) {
     truthy("modul rangka: beban ke batang yang tidak ada → diabaikan dengan peringatan", oW.notes.some((n) => /XX/.test(n)))
   }
 
+  // ---- beban angin (angin.js + m_angin.js): Cf Gambar 29.4-1/29.3-1, Gf §26.11, n1 Rayleigh, SPGAU gedung, rak pipa PIP
+  {
+    const W0 = { V: 32, exp: "C", Kzt: 1, Kd: 0.85, G: 0.85 }, qAt = (w, z) => core.qz(w.V, z, w) * core.kdF(w)
+    near("angin Cf bulat halus h/D 15,9 = 0,6 + 0,1·(8,9/18) (Gambar 29.4-1)", an.cfFig("round", 15.9, 1.9, 0.535, "s").Cf, 0.6 + 0.1 * 8.9 / 18, 1e-9)
+    truthy("angin Cf bulat D√qz ≤ 5,3 → baris semua permukaan (h/D 7 = 0,8); kasar/sangat kasar 0,8/1,0", an.cfFig("round", 7, 0.1, 0.5).k === "rl" && Math.abs(an.cfFig("round", 7, 0.1, 0.5).Cf - 0.8) < 1e-12 && Math.abs(an.cfFig("round", 7, 2, 0.5, "r").Cf - 0.8) < 1e-12 && Math.abs(an.cfFig("round", 7, 2, 0.5, "v").Cf - 1.0) < 1e-12)
+    truthy("angin Cf persegi h/D 1 = 1,3, 25 = 2,0; rangka terbuka ε 0,05/0,2/0,5 = 2,0/1,8/1,6", Math.abs(an.cfFig("sq", 1).Cf - 1.3) < 1e-12 && Math.abs(an.cfFig("sq", 30).Cf - 2.0) < 1e-12 && an.cfOpen(0.05) === 2.0 && an.cfOpen(0.2) === 1.8 && an.cfOpen(0.5) === 1.6)
+    near("angin papan Cf: B/s 1, s/h 1 → 1,45 (Gambar 29.3-1)", an.cfSign(1, 1), 1.45, 1e-12); near("angin papan Cf: B/s ≤ 0,05, s/h ≤ 0,16 → 1,95", an.cfSign(0.01, 0.1), 1.95, 1e-12)
+    const sg = an.signWind({ B: 3, s: 3, h: 3, eps: 1 }, W0)
+    near("angin papan dinding di tanah (s/h 1): F = qh·G·1,45·(1,8 − 1)·B·s", sg.F, qAt(W0, 3) * 0.85 * 1.45 * 0.8 * 9, 1e-9)
+    // faktor tiupan
+    const gR = an.gust({ exp: "C", V: 32, h: 30, B: 2, Ld: 2, n1: 2, beta: 0.01 }), gF = an.gust({ exp: "C", V: 32, h: 60, B: 2, Ld: 2, n1: 0.4, beta: 0.005 })
+    truthy("angin Gf: n1 ≥ 1 Hz → kaku G 0,85; n1 0,4 Hz β 0,005 → fleksibel, Gf > G kaku hitung", !gR.flex && gR.G === 0.85 && gF.flex && gF.Gf > gF.Gr && gF.Gf > 0.85 && gF.Gf < 2.5)
+    near("angin Iz̄ eksposur C: c·(10/z̄)^(1/6), z̄ = 0,6h", gR.Iz, 0.2 * Math.pow(10 / 18, 1 / 6), 1e-12)
+    // n1 kantilever seragam: Rayleigh terkalibrasi = 0,5596·√(EI/mH⁴)
+    const EI = 200e6 * Math.PI / 8 * 1 ** 3 * 0.01, mL = 200 / 9.81 / 20
+    near("angin n1 Rayleigh kantilever seragam = 0,5596·√(EI/mH⁴)", an.stackN1([{ D: 1, H: 20, t: 10 }], 200), 0.5596 * Math.sqrt(EI / (mL * 20 ** 4)), 3e-3)
+    // gedung atap datar 10×10×4 m: dinding datang Cp 0,8 + belakang 0,5 (L/B 1), qz konstan di bawah 4,6 m
+    const bw = an.bldWind({ Bx: 10, By: 10, lv: [4], roof: "flat", th: 0, encl: "c" }, W0), q4 = qAt(W0, 4)
+    near("angin gedung datar 10×10×4: V = qh·G·(0,8 + 0,5)·B·H", bw.dirs[0].V, q4 * 0.85 * 1.3 * 10 * 4, 1e-6)
+    near("angin gedung: beban minimum §27.1.5 = 0,77·B·He (atap datar)", bw.dirs[0].Vmin, 0.77 * 10 * 4, 1e-9)
+    truthy("angin gedung datar: zona atap 0–h/2, h/2–h, h–2h, > 2h; angkat (+GCpi) > 0", bw.dirs[0].roof.length === 4 && bw.dirs[0].roof[0].Cp === -0.9 && bw.dirs[0].U > 0)
+    const bg = an.bldWind({ Bx: 24, By: 12, lv: [4.5], roof: "gable", th: 15, encl: "c" }, W0)
+    truthy("angin gedung pelana 15°: arah Y Cp atap angin datang dari Gambar 27.3-1, ada komponen datar atap; arah X zona", bg.dirs[0].roof.length === 2 && bg.dirs[0].Fh > 0 && bg.dirs[1].roof.length >= 3 && Math.abs(bg.h - (4.5 + 6 * Math.tan(15 * Math.PI / 180) / 2)) < 1e-9)
+    // rak pipa: pipa = q·G·0,7·(D + 0,1W)·S
+    const rk = an.rackWind({ W: 6, S: 6, tiers: [{ id: "T1", z: 5, D: 0.3, tr: 0 }], bc: 0.3, db: 0.3, ds: 0, Cfp: 0.7, Cft: 2, Cfs: 1.8 }, W0)
+    near("angin rak pipa PIP: F pipa = q(z + D/2)·G·0,7·(D + 0,1·W)·S", rk.rows[0].Fp, qAt(W0, 5.15) * 0.85 * 0.7 * (0.3 + 0.6) * 6, 1e-9)
+    near("angin rak pipa: geser per kolom = V/2", rk.Vcol, rk.V / 2, 1e-12)
+    const ebox = an.equipWind({ id: "B", sh: "box", B: 2, H: 2, L: 2, z0: 0, eps: 1 }, W0)
+    near("angin peralatan kotak 2×2×2 di tanah: F = q(4,6)·G·1,3·4", ebox.FT, qAt(W0, 1) * 0.85 * 1.3 * 4, 1e-9)
+    // modul
+    const runAn = (o) => { const st = { ...mAn.defaults(), ...o }; mAn.form(st, () => {}); return mAn.run(st, mctx) }
+    for (const type of ["bld", "stack", "rack", "equip", "sign"]) {
+      const o = runAn({ type })
+      truthy(`modul angin ${type}: hasil, tabel profil qz, langkah, gambar 2D + 3D`, o.metrics.length >= 4 && /Profil|profile/.test(o.tables[0].title) && o.steps.length >= 1 && o.drawings.some((d) => d.d3) && o.drawings.filter((d) => !d.d3).every((d) => d.make("print").querySelectorAll("*").length > 12))
+    }
+    const oS = runAn({}), sV = oS.tables.find((t) => /segmen|segment/.test(t.title)).rows
+    truthy("modul angin cerobong: V dasar = Σ F segmen + Σ F platform; defleksi ≤ h/200", Math.abs(sV[0][9] - (sV.reduce((a, r) => a + r[8], 0) + oS.tables.find((t) => /platform/i.test(t.title)).rows.reduce((a, r) => a + r[5], 0))) < 1e-6 && oS.checks.some((c) => /h\/200/.test(c.item) && c.ok))
+    const oFx = runAn({ segs: [{ id: "S", D: 0.8, H: 45, t: 8, sf: "s" }], Wop: 150, plats: [] })
+    truthy("modul angin cerobong ramping 45 m: n1 < 1 Hz → G = Gf > 0,85, cek pusaran ditampilkan", oFx.metrics.find((m) => /tiupan|Gust/.test(m.lab)).val > 0.85 && oFx.checks.some((c) => /vortex/i.test(c.item)))
+    const oKd = runAn({ type: "equip", kdm: "man", Kd: 0.5 }), oKa = runAn({ type: "equip" })
+    truthy("modul angin: Kd manual dipakai untuk semua item", oKd.tables[1].rows.every((r) => r[2] === 0.5) && oKa.tables[1].rows[0][2] === 1)
+    let eAn = ""; try { runAn({ type: "rack", tiers: [] }) } catch (e) { eAn = e.message }
+    truthy("modul angin: rak tanpa tingkat → pesan jelas", /tingkat|tier/.test(eAn))
+  }
+
   // ---- model 3D (view3d.js + model3d.js + gedung_3d.js): mesin proyeksi & gambar 3D tiap modul
   {
     const Pp = { conc: "#bbbbbb", concL: "#dddddd", concD: "#888888", liq: "#3366aa", machine: "#445566", machine2: "#334455", acc: "#cc8833", bad: "#cc3333", ok: "#33aa55", reb: "#aa3333", ink: "#111111", mut: "#666666", bg: "#ffffff" }
@@ -901,7 +948,8 @@ export async function run({ check }) {
     // tiap modul: ada gambar 3D bertab, SVG cetak berisi poligon & judul, label komponen ada
     const mods = [["vessel", mVessel, {}], ["trafo", mTrafo, {}], ["tangki", mTangki, {}], ["dinamis", mDinamis, {}], ["tiang", mTiang, {}], ["pole", mPole, {}], ["pipe support", mPs, {}], ["gedung", mGd, {}],
       ["tangki pelat + tiang", mTangki, { fdType: "deep" }], ["vessel separator", mVessel, { preset: "sep", kind: "h", D: 1.8, Ltt: 6, Ls: 3.6, hc: 1.4, bx: 0.5, by: 1.6, fType: "comb", B: 6, Lf: 2.6 }],
-      ["pipe support kaki tiang", mPs, { fdn: "pile" }], ["pole Type C", mPole, po.applyPreset({ ...mPole.defaults() }, "C")], ["sambungan pelat dasar", mSb, {}], ["rangka pipe rack", mRk, {}]]
+      ["pipe support kaki tiang", mPs, { fdn: "pile" }], ["pole Type C", mPole, po.applyPreset({ ...mPole.defaults() }, "C")], ["sambungan pelat dasar", mSb, {}], ["rangka pipe rack", mRk, {}],
+      ["angin gedung", mAn, { type: "bld" }], ["angin cerobong", mAn, {}], ["angin rak pipa", mAn, { type: "rack" }], ["angin peralatan", mAn, { type: "equip" }], ["angin papan", mAn, { type: "sign" }]]
     for (const [nm, M, o] of mods) {
       const out = runM(M, o), d3 = out.drawings.filter((d) => d.d3)
       const svg = d3.length ? d3[0].make("print") : null, nPoly = svg ? svg.querySelectorAll("polygon").length : 0
