@@ -1079,6 +1079,14 @@ export async function run({ check }) {
     const pC3 = m3.pole3d(po.applyPreset({ ...mPole.defaults() }, "C"), { Lp: 12, layers: [{ h: 30, type: "sand", phi: 32 }], gwt: 2 })
     truthy("3D pole Type C: 2 cross-arm + 2 guy dengan angkur", pC3.Tx.some((t) => /^2 cross-arm/.test(t.t)) && pC3.Ln.filter((l) => l.m === "steel" && l.w === 1.8).length === 2)
     const tk3 = runM(mTangki, { fdType: "deep" }).drawings.find((d) => d.d3)
+    const sgs = [4.88, 7.32, 9.76, 12.2, 14.63].map((h) => m3.stairGeom(h, 6))
+    truthy("tangga putar tangki (API 650 Tabel 5.19): naik ≤ 200 mm, injak 250 mm, sudut 35–40° (≤ 50°), 2·naik + injak 610–660 mm", sgs.every((g) => g.hR <= 0.2 + 1e-9 && g.run === 0.25 && g.deg >= 35 && g.deg <= 40 && g.blondel >= 0.61 && g.blondel <= 0.66 && g.rO - g.rI >= 0.71))
+    const tkS = m3.tank3d({ ...mTangki.defaults(), z0: 0.3 }, { type: "ring", T: { hr: 0.8 } })
+    truthy("3D tangki: label tangga menyebut sudut & naik/injak, ada bordes atas", tkS.Tx.some((t) => /3\d°.*250 mm/.test(t.t)) && tkS.F.filter((f) => f.g === "acc").length > 100)
+    const gbS = m3.vessel3d({ ...mVessel.defaults() }, { res: [] }), gb6 = m3.vessel3d({ ...mVessel.defaults(), H: 6 }, { res: [] })
+    truthy("3D gas boot: cangkang dicat, pipa inlet gooseneck, ven gas, outlet cairan, tangga berkurungan + bordes istirahat (> 9 m)",
+      gbS.F.some((f) => f.m === "paint") && ["inlet", "(Ven gas|Gas vent)", "wash tank", "(berkurungan|Caged)", "(istirahat|Rest)", "(Platform atas|Top platform)"].every((k) => gbS.Tx.some((t) => new RegExp(k).test(t.t))) && gbS.Ln.length > 200)
+    truthy("3D gas boot 6 m: tanpa bordes istirahat; vessel tegak non-gas-boot tidak dicat merah", !gb6.Tx.some((t) => /istirahat|Rest/.test(t.t)) && !m3.vessel3d({ ...mVessel.defaults(), preset: "iar" }, { res: [] }).F.some((f) => f.m === "paint"))
     truthy("3D tangki: mode tampak & isi cairan; mode cairan menampilkan grup liq", (() => { const sc = m3.tank3d({ ...mTangki.defaults(), z0: 0.3 }, { type: "ring", T: { hr: 0.8 } }); return sc.modes.length === 2 && sc.modes[1].show.includes("liq") && !sc.modes[0].show.includes("liq") && sc.F.some((f) => f.g === "liq") })() && !!tk3)
   }
 
