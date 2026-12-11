@@ -40,6 +40,9 @@ import * as dr from "../js/desain/drainase.js"
 import * as mDr from "../js/desain/m_drainase.js"
 import * as v3 from "../js/desain/view3d.js"
 import * as m3 from "../js/desain/model3d.js"
+import * as sec from "../js/desain/sections.js"
+import * as cn from "../js/desain/conn.js"
+import * as mSb from "../js/desain/m_sambungan.js"
 
 export async function run({ check }) {
   const near = (name, got, want, rel = 1e-6, abs = 1e-9) => check(name, Math.abs(got - want) <= Math.max(abs, rel * Math.abs(want)) ? [] : [`${got} ≠ ${want} (toleransi ${rel})`])
@@ -765,6 +768,64 @@ export async function run({ check }) {
     truthy("modul drainase: H ≤ jagaan ditolak dengan pesan jelas", /jagaan|freeboard/.test(eH))
   }
 
+  // ---- sambungan baja: profil, pelat dasar DG1, angkur ACI 318-19 Bab 17, las & baut elastis (acuan: hitungan tangan)
+  {
+    const wf = sec.secOf("WF 300×150")
+    truthy("profil WF 300×150: A 46,8 cm², Ix 7210 cm⁴, Zx 542 cm³ (tabel pabrik 46,78 / 7210 / 522 tanpa fillet)", Math.abs(wf.A / 100 - 46.78) < 0.3 && Math.abs(wf.Ix / 1e4 - 7210) < 40 && Math.abs(wf.Zx / 1e3 - 542) < 6)
+    near("profil: berat = A·7850 kg/m³", wf.kgm, wf.A * 7.85e-3, 1e-12)
+    const col = { kind: "I", d: 300, bf: 300, tf: 15, tw: 10 }
+    const I = { N: 500, B: 500, tp: 30, Fyp: 250, N2: 800, B2: 800, ha: 900, fc: 25, tg: 30, mu: 0.55, fric: true, da: 24, grade: "F1554_36", hef: 400, nps: 2, ed: 50, eg: 50, cracked: true, condA: false, washer: 0 }
+    const G = cn.bpGeom(I, col)
+    truthy("pelat dasar: 4 angkur, f = N/2 − ed = 200, m = (N − 0,95d)/2, n = (B − 0,8bf)/2", G.anchors.length === 4 && G.f === 200 && Math.abs(G.m - 107.5) < 1e-9 && Math.abs(G.n - 130) < 1e-9)
+    const r1 = cn.bpLoad(I, col, { P: 800, M: 20, V: 50 }, G)
+    truthy("DG1 eksentrisitas kecil: e 25 mm, Y = N − 2e = 450, fp = P/(Y·B) = 3,556 MPa", r1.kind === "small" && Math.abs(r1.Y - 450) < 1e-9 && Math.abs(r1.fp - 800e3 / (450 * 500)) < 1e-9 && r1.T === 0)
+    near("DG1 φfp,maks = 0,65·0,85·fc'·√(A2/A1), √(A2/A1) = 1,6 (pedestal serupa)", r1.fpmax, 0.65 * 0.85 * 25 * 1.6, 1e-12)
+    const r2 = cn.bpLoad(I, col, { P: 150, M: 80, V: 40 }, G)
+    truthy("DG1 eksentrisitas besar: ΣV: qmaks·Y = Pu + Tu", r2.kind === "large" && Math.abs(r2.qmax * r2.Y - (150e3 + r2.T * 1e3)) < 1e-6)
+    near("DG1 eksentrisitas besar: ΣM terhadap angkur tarik: qmaks·Y·(f + N/2 − Y/2) = Mu + Pu·f", r2.qmax * r2.Y * (200 + 250 - r2.Y / 2), 80e6 + 150e3 * 200, 1e-9)
+    near("DG1 tebal pelat tarik: 2,11·√(Tu·x/(B·Fy)), x = f − d/2 + tf/2", r2.tTen, 2.11 * Math.sqrt(r2.T * 1e3 * (200 - 150 + 7.5) / (500 * 250)), 1e-12)
+    const r3 = cn.bpLoad(I, col, { P: -80, M: 10, V: 20 }, G)
+    truthy("tarik murni: T = −P/2 ± M/(2f) = 65 / 15 kN; tarik baut terbesar 32,5 kN", r3.kind === "tension" && Math.abs(r3.T - 65) < 1e-9 && Math.abs(r3.T2 - 15) < 1e-9 && Math.abs(r3.Nmax - 32.5) < 1e-9 && Math.abs(r3.Tg - 80) < 1e-9)
+    const a3 = cn.anchorGroup(I, G, r3.Tg, r3.Vanch, true, r3.Nmax, r3.eN)
+    near("ACI 17.6.1: φNsa M24 F1554-36 = 0,75·Ase·futa (Ase 352,5 mm², futa 400)", a3.phiNsa, 0.75 * Math.PI / 4 * (24 - 0.9382 * 3) ** 2 * 400 / 1e3, 1e-9)
+    near("ACI 17.6.3: φNpn = 0,70·8·Abrg·fc' (mur heks M24)", a3.phiNpn, 0.70 * 8 * a3.Abrg * 25 / 1e3, 1e-12)
+    truthy("ACI 17.6.2.1.2: 4 tepi < 1,5hef → hef' = maks(ca,maks/1,5; s/3) = 133 mm; A_Nc ≤ n·A_Nco", a3.hefRed && Math.abs(a3.hefT - 400 / 3) < 1e-9 && a3.brk.ANc <= 4 * a3.brk.ANco + 1e-9)
+    near("ACI 17.6.2.3: ψec = 1/(1 + e'N/(1,5hef)), e'N dari tarik tak seimbang", a3.brk.psiEc, 1 / (1 + a3.brk.eN / (1.5 * a3.hefT)), 1e-12)
+    truthy("ACI 17.8: interaksi (N/φN + V/φV)/1,2 bila keduanya > 0,2", a3.rn > 0.2 && a3.rv > 0.2 && Math.abs(a3.inter - (a3.rn + a3.rv) / 1.2) < 1e-12)
+    near("ACI 17.7.1: φVsa = 0,65·0,6·Ase·futa·0,8 (grout)", a3.phiVsa, 0.65 * 0.6 * a3.Ase * 400 * 0.8 / 1e3, 1e-12)
+    // las 2 garis tegak b 120 h 250, Py 120 kN pada ex 150
+    const wI = { shape: "2v", wb: 120, wh: 250, ex: 150, ey: 0, w: 6, Fexx: 482, tp: 10, Fy: 250, Fu: 410 }
+    const W = cn.weldProps(cn.weldLines(wI))
+    near("las: Ip = 2·h³/12 + Lw·(b/2)²", W.Ip, 2 * 250 ** 3 / 12 + 500 * 60 ** 2, 1e-3)
+    const wg = cn.weldGroup(wI, { Px: 0, Py: 120, N: 0, Mx: 0 }, W), Ip = 2 * 250 ** 3 / 12 + 500 * 3600, M0 = 120e3 * 150
+    near("las: titik sudut f = √((Mz·y/Ip)² + (Py/Lw + Mz·x/Ip)²) = 705 N/mm", wg.worst.fr, Math.hypot(M0 * 125 / Ip, 240 + M0 * 60 / Ip), 2e-3)
+    near("las: φRw = 0,75·0,6·FEXX·0,707·w = 920 N/mm", wg.phiRw, 0.75 * 0.6 * 482 * 0.707 * 6, 1e-12)
+    truthy("las: ukuran min J2.4 (t 10 → 5 mm), maks t − 2", wg.wMin === 5 && wg.wMax === 8)
+    // baut 3 × 1 M20 A325-N, p 75, ex 60, Vy 110 kN
+    const bI = { bgrade: "A325", bd: 20, thr: "N", ns: 1, slip: false, mu: 0.3, nr: 3, nc: 1, p: 75, g: 75, Lev: 40, Leh: 40, tp: 10, Fy: 250, Fu: 410, ex: 60 }
+    const bg = cn.boltGroup(bI, { Vy: 110, Vx: 0, T: 0 })
+    near("baut: Σr² = 2·75² ; baut atas rv = √((Vy·ex·y/Σr²)² + (Vy/n)²) = 57,3 kN", bg.crit.r, Math.hypot(110e3 * 60 * 75 / 11250, 110e3 / 3), 1e-9)
+    near("baut: φRnv = 0,75·Fnv·Ab (A325-N 372 MPa)", bg.phiRnv, 0.75 * 372 * Math.PI * 100, 1e-12)
+    truthy("baut: lc searah gaya ke tepi = 40/cosθ − dh/2 = 41,1 mm; tumpu 1,2·lc·t·Fu ≤ 2,4·d·t·Fu", Math.abs(bg.crit.lc - (40 / (44000 / bg.crit.r) - 11)) < 1e-6 && bg.crit.Rbr <= 2.4 * 20 * 10 * 410 + 1e-9)
+    const bgT = cn.boltGroup(bI, { Vy: 70, Vx: 0, T: 30 })
+    near("baut J3-3a: F'nt = 1,3Fnt − Fnt/(φFnv)·frv ≤ Fnt", bgT.Fnt2, Math.min(620, 1.3 * 620 - 620 / (0.75 * 372) * bgT.frv), 1e-12)
+    // modul
+    const runSb = (o) => { const st = { ...mSb.defaults(), ...o }; mSb.form(st, () => {}); return mSb.run(st, null) }
+    for (const ct of ["base", "weld", "bolt"]) {
+      const o = runSb({ ctype: ct }), bad = o.checks.filter((c) => !c.ok && !c.info)
+      truthy(`modul sambungan ${ct}: bawaan semua OK, ada gambar 2D + 3D, tabel, langkah, MTO`, !bad.length && o.drawings.some((d) => d.d3) && o.drawings.filter((d) => !d.d3).every((d) => d.make("print").querySelectorAll("*").length > 20) && o.tables.length >= 1 && o.steps.length >= 1 && o.mto.items.length >= 1, bad.map((c) => c.item).join("; "))
+    }
+    const oT = runSb({ ctype: "base", tp: 20, bpLoads: [{ id: "M", P: 150, M: 80, V: 40 }] })
+    truthy("modul pelat dasar: tp 20 mm pada Mu 80 kN·m → tebal pelat TIDAK OK", oT.checks.some((c) => /Tebal pelat/.test(c.item) && !c.ok))
+    const oW = runSb({ ctype: "weld", w: 10 })
+    truthy("modul las: w 10 mm pada pelat 10 mm melampaui maksimum t − 2", oW.checks.some((c) => /maksimum/.test(c.item) && !c.ok))
+    let eSl = ""
+    try { runSb({ ctype: "bolt", bgrade: "A307", slip: true }) } catch (e) { eSl = e.message }
+    truthy("modul baut: slip-critical dengan A307 ditolak (tanpa pratarik)", /pratarik|pretension/.test(eSl))
+    const oS = runSb({ ctype: "bolt", slip: true, sclass: "B" })
+    truthy("modul baut: slip-critical menambah pemeriksaan slip", oS.checks.some((c) => /Slip-critical/.test(c.item)))
+  }
+
   // ---- model 3D (view3d.js + model3d.js + gedung_3d.js): mesin proyeksi & gambar 3D tiap modul
   {
     const Pp = { conc: "#bbbbbb", concL: "#dddddd", concD: "#888888", liq: "#3366aa", machine: "#445566", machine2: "#334455", acc: "#cc8833", bad: "#cc3333", ok: "#33aa55", reb: "#aa3333", ink: "#111111", mut: "#666666", bg: "#ffffff" }
@@ -782,7 +843,7 @@ export async function run({ check }) {
     // tiap modul: ada gambar 3D bertab, SVG cetak berisi poligon & judul, label komponen ada
     const mods = [["vessel", mVessel, {}], ["trafo", mTrafo, {}], ["tangki", mTangki, {}], ["dinamis", mDinamis, {}], ["tiang", mTiang, {}], ["pole", mPole, {}], ["pipe support", mPs, {}], ["gedung", mGd, {}],
       ["tangki pelat + tiang", mTangki, { fdType: "deep" }], ["vessel separator", mVessel, { preset: "sep", kind: "h", D: 1.8, Ltt: 6, Ls: 3.6, hc: 1.4, bx: 0.5, by: 1.6, fType: "comb", B: 6, Lf: 2.6 }],
-      ["pipe support kaki tiang", mPs, { fdn: "pile" }], ["pole Type C", mPole, po.applyPreset({ ...mPole.defaults() }, "C")]]
+      ["pipe support kaki tiang", mPs, { fdn: "pile" }], ["pole Type C", mPole, po.applyPreset({ ...mPole.defaults() }, "C")], ["sambungan pelat dasar", mSb, {}]]
     for (const [nm, M, o] of mods) {
       const out = runM(M, o), d3 = out.drawings.filter((d) => d.d3)
       const svg = d3.length ? d3[0].make("print") : null, nPoly = svg ? svg.querySelectorAll("polygon").length : 0

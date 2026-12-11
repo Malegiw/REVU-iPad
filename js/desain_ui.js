@@ -1,4 +1,4 @@
-// Halaman "Desain": hub 9 kalkulator + halaman modul (formulir, beban, kombinasi, hasil beranimasi, ekspor Excel/PDF).
+// Halaman "Desain": hub kalkulator + halaman modul (formulir, beban, kombinasi, hasil beranimasi, ekspor Excel/PDF).
 // Rumus ada di js/desain/*.js (fungsi murni, diuji di tests/suite_desain.js). Teks dua bahasa lewat L(id, en).
 import { L, lang, units, nf, AUTHOR, govern, uName, setCode, relabel, edLabel, windCode, aciCode, setUnits, SYS_NAMES } from "./desain/core.js"
 import { el, loadState, saveState, siteCtx, renderForm, comboEditor, comboGovMark, checksView, metricsView, tableView, exportBar, reveal, field, fmtCheck, urClass } from "./desain/ui.js"
@@ -13,6 +13,7 @@ import * as pole from "./desain/m_pole.js"
 import * as pipesup from "./desain/m_pipesup.js"
 import * as gedung from "./desain/m_gedung.js"
 import * as drainase from "./desain/m_drainase.js"
+import * as sambungan from "./desain/m_sambungan.js"
 import { projLoad, projSave, soilDS, soilDSOf, seisSite, stepper, modSoil } from "./project.js"
 import { ico, icoHTML, MOD_ICO } from "./icons.js"
 import { QA_METHOD } from "./desain/soil.js"
@@ -22,7 +23,7 @@ import { whyOf } from "./desain/saran.js"
 import { asCase, settleDetail } from "./desain/settle_view.js"
 import { critFields, CRIT_NOTE, settleBody, mountManualSettle } from "./penurunan_ui.js"
 
-export const MODS = [tiang, tangki, vessel, dinamis, trafo, pole, pipesup, gedung, drainase]
+export const MODS = [tiang, tangki, vessel, dinamis, trafo, pole, pipesup, gedung, sambungan, drainase]
 const CMB0 = () => ({ en: {}, fx: {}, ortho: false, wp: 0.5 })
 function defaults() {
   return {
@@ -197,10 +198,10 @@ function hub(root, S) {
   const hero = el("section", "dz-hero dz-in")
   const h = el("div", "dz-hero-tx")
   h.append(el("h1", null, L("Desain pondasi fasilitas migas", "Oil & gas facility foundation design")),
-    el("p", null, L(`${MODS.length} kalkulator untuk pondasi peralatan, power pole, pipe support, gedung control room, dan drainase permukaan. Pondasi bisa dangkal (telapak/mat) atau dalam (tiang pipa/bor/helical); daya dukung dari tab Tanah, gempa dari tab Gempa, penurunan di langkah terakhir tiap modul. Hasil diekspor ke Excel dan PDF, offline di iPad.`,
-      `${MODS.length} calculators for equipment foundations, power poles, pipe supports, the control room building and surface drainage. Foundations can be shallow (footing/mat) or deep (pipe/bored/helical piles); capacity comes from the Soil tab, seismic from the Seismic tab, settlement is the final step of each module. Results export to Excel and PDF, offline on the iPad.`)))
+    el("p", null, L(`${MODS.length} kalkulator untuk pondasi peralatan, power pole, pipe support, gedung control room, sambungan baja, dan drainase permukaan. Pondasi bisa dangkal (telapak/mat) atau dalam (tiang pipa/bor/helical); daya dukung dari tab Tanah, gempa dari tab Gempa, penurunan di langkah terakhir tiap modul. Hasil diekspor ke Excel dan PDF, offline di iPad.`,
+      `${MODS.length} calculators for equipment foundations, power poles, pipe supports, the control room building, steel connections and surface drainage. Foundations can be shallow (footing/mat) or deep (pipe/bored/helical piles); capacity comes from the Soil tab, seismic from the Seismic tab, settlement is the final step of each module. Results export to Excel and PDF, offline on the iPad.`)))
   const chips = el("div", "dz-chips")
-  ;[windCode(), aciCode(), "AISC 360-22", "SNI 1726:2019", "SNI 8460:2017", "API 650", "API RP 2GEO", "ACI 351.3R", "PIP", "Manning", "Excel & PDF"].forEach((c) => chips.append(el("span", "dz-chip", String(c).replace(/ · /g, ", "))))
+  ;[windCode(), aciCode(), "AISC 360-22", "SNI 1726:2019", "SNI 8460:2017", "API 650", "API RP 2GEO", "ACI 351.3R", "AISC DG1", "PIP", "Manning", "Excel & PDF"].forEach((c) => chips.append(el("span", "dz-chip", String(c).replace(/ · /g, ", "))))
   h.append(chips)
   hero.append(h)
   const bar = el("div", "dz-hub-bar"); bar.append(saveBtn(S, null), unitsToggle(S, () => { root.textContent = ""; hub(root, S); reveal(root) }))
