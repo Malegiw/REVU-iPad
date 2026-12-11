@@ -206,7 +206,7 @@ export function stepSubs(P) {
   return {
     tanah: P.soils.length > 1 ? `${P.soils.length} ${L("titik", "points")}, ★ ${P.soil.name || "BH"}` : `${P.soil.name || "BH"}, ${P.soil.test === "cpt" ? "CPT" : "N-SPT"}, ${ds.layers.length} ${L("lapis", "layers")}`,
     gempa: `${L("Kelas", "Class")} ${ss.cls}, SDS ${nf(ss.sp.SDS, 3)}`,
-    desain: L(`9 kalkulator, penurunan izin ${nf(P.settle.allow, 0)} / ${nf(P.settle.allowDeep, 0)} mm`, `9 calculators, settlement limit ${nf(P.settle.allow, 0)} / ${nf(P.settle.allowDeep, 0)} mm`),
+    desain: L(`Kalkulator desain, penurunan izin ${nf(P.settle.allow, 0)} / ${nf(P.settle.allowDeep, 0)} mm`, `Design calculators, settlement limit ${nf(P.settle.allow, 0)} / ${nf(P.settle.allowDeep, 0)} mm`),
     laporan: L("PDF dan Excel", "PDF and Excel"),
   }
 }

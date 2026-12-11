@@ -43,7 +43,7 @@ export class Scene {
   // muka poligon: m = kunci bahan, o.g = grup (untuk mode tampilan), o.op = opasitas, o.ed = tepi yang digaris (array boolean per sisi; false = tanpa tepi)
   face(p, m, o = {}) {
     if (!p || p.length < 3) return this
-    this.F.push({ p, m, g: o.g || "s", op: o.op ?? 1, ed: o.ed ?? true, flat: !!o.flat, lw: o.lw })
+    this.F.push({ p, m, g: o.g || "s", op: o.op ?? 1, ed: o.ed ?? true, flat: !!o.flat, lw: o.lw, dz: o.dz })
     return this
   }
   line(a, b, m, w = 1.4, o = {}) { this.Ln.push({ a, b, m, w, g: o.g || "s", dash: o.dash || null, op: o.op ?? 1 }); return this }
@@ -63,7 +63,7 @@ export class Scene {
     const c0 = add(a, add(mul(s, off[0]), mul(u, du0)))
     const corner = (t, i) => { const sx = i === 0 || i === 3 ? -w / 2 : w / 2, ux = i < 2 ? -h / 2 : h / 2; return add(add(c0, mul(e, t)), add(mul(s, sx), mul(u, ux))) }
     const cuts = cutsAlong(a, b, Lx, o.seg ?? 1.2)
-    const go = { g: o.g, op: o.op, lw: o.lw }
+    const go = { g: o.g, op: o.op, lw: o.lw, dz: o.dz }
     for (let k = 0; k < cuts.length - 1; k++) {
       const t0 = cuts[k], t1 = cuts[k + 1], first = k === 0, last = k === cuts.length - 2
       for (let i = 0; i < 4; i++) {
@@ -101,7 +101,7 @@ export class Scene {
     const ax = sub(b, a), Lx = len(ax); if (Lx < 1e-6) return this
     const e = mul(ax, 1 / Lx)
     let s = cross(e, [0, 0, 1]); if (len(s) < 1e-6) s = [1, 0, 0]; s = nrm(s)
-    const u = nrm(cross(s, e)), n = o.n || 20, go = { g: o.g, op: o.op, lw: o.lw }
+    const u = nrm(cross(s, e)), n = o.n || 20, go = { g: o.g, op: o.op, lw: o.lw, dz: o.dz }
     const ring = (t, r) => Array.from({ length: n }, (_, i) => { const th = (i / n) * 2 * Math.PI; return add(lerp(a, b, t / Lx), add(mul(s, r * Math.cos(th)), mul(u, r * Math.sin(th)))) })
     const cuts = cutsAlong(a, b, Lx, o.seg ?? 2)
     let prev = ring(0, r0)
@@ -131,7 +131,7 @@ export class Scene {
   }
   // prisma tegak dari poligon denah [[x, y] …] (searah jarum jam / berlawanan sama saja)
   prism(poly, z0, z1, m, o = {}) {
-    const n = poly.length, go = { g: o.g, op: o.op, lw: o.lw }
+    const n = poly.length, go = { g: o.g, op: o.op, lw: o.lw, dz: o.dz }
     const zc = zCuts(z0, z1, o.seg ?? 99)
     for (let k = 0; k < zc.length - 1; k++) {
       const za = zc[k], zb = zc[k + 1]
@@ -230,7 +230,8 @@ export function project(sc, v, W, H, P, o = {}) {
     for (const p of F.p) if (p[2] > zmax) zmax = p[2]
     for (const t of q) dsum += t[2]
     const ly = zmax <= 1e-3 ? 0 : 2
-    items.push({ t: "f", ly, d: dsum / q.length, q, fill: shade(base, kk), st: shade(base, kk * 0.6), ed: F.ed, op, lw: F.lw })
+    // F.dz: geser titik urut gambar (vektor dunia, m) — muka besar yang selalu di belakang benda kecil (pelat tumpuan sambungan)
+    items.push({ t: "f", ly, d: dsum / q.length + (F.dz ? dot(F.dz, cam.f) : 0), q, fill: shade(base, kk), st: shade(base, kk * 0.6), ed: F.ed, op, lw: F.lw })
   }
   for (const l of sc.Ln) {
     if (!vis(l.g)) continue
