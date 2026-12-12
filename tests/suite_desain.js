@@ -16,6 +16,7 @@ import * as dp from "../js/desain/deep.js"
 import * as dui from "../js/desain/ui.js"
 import { projDefaults } from "../js/project.js"
 import * as mVessel from "../js/desain/m_vessel.js"
+import { PRESETS as PRESETS_V } from "../js/desain/vessel.js"
 import * as mTrafo from "../js/desain/m_trafo.js"
 import * as mTangki from "../js/desain/m_tangki.js"
 import * as mDinamis from "../js/desain/m_dinamis.js"
@@ -1083,10 +1084,17 @@ export async function run({ check }) {
     truthy("tangga putar tangki (API 650 Tabel 5.19): naik ≤ 200 mm, injak 250 mm, sudut 35–40° (≤ 50°), 2·naik + injak 610–660 mm", sgs.every((g) => g.hR <= 0.2 + 1e-9 && g.run === 0.25 && g.deg >= 35 && g.deg <= 40 && g.blondel >= 0.61 && g.blondel <= 0.66 && g.rO - g.rI >= 0.71))
     const tkS = m3.tank3d({ ...mTangki.defaults(), z0: 0.3 }, { type: "ring", T: { hr: 0.8 } })
     truthy("3D tangki: label tangga menyebut sudut & naik/injak, ada bordes atas", tkS.Tx.some((t) => /3\d°.*250 mm/.test(t.t)) && tkS.F.filter((f) => f.g === "acc").length > 100)
-    const gbS = m3.vessel3d({ ...mVessel.defaults() }, { res: [] }), gb6 = m3.vessel3d({ ...mVessel.defaults(), H: 6 }, { res: [] })
-    truthy("3D gas boot: cangkang dicat, pipa inlet gooseneck, ven gas, outlet cairan, tangga berkurungan + bordes istirahat (> 9 m)",
-      gbS.F.some((f) => f.m === "paint") && ["inlet", "(Ven gas|Gas vent)", "wash tank", "(berkurungan|Caged)", "(istirahat|Rest)", "(Platform atas|Top platform)"].every((k) => gbS.Tx.some((t) => new RegExp(k).test(t.t))) && gbS.Ln.length > 200)
-    truthy("3D gas boot 6 m: tanpa bordes istirahat; vessel tegak non-gas-boot tidak dicat merah", !gb6.Tx.some((t) => /istirahat|Rest/.test(t.t)) && !m3.vessel3d({ ...mVessel.defaults(), preset: "iar" }, { res: [] }).F.some((f) => f.m === "paint"))
+    const gbS = m3.vessel3d({ ...mVessel.defaults() }, { res: [] }), has = (sc, re) => sc.Tx.some((t) => re.test(t.t))
+    truthy("3D gas boot: cangkang dicat, skirt dengan bukaan akses, pipa inlet gooseneck, ven gas, outlet cairan, platform baca level + gelas penduga + tangga monyet",
+      gbS.F.some((f) => f.m === "paint") && [/Skirt h 1[.,]50 m/, /inlet/, /Ven gas|Gas vent/, /wash tank/, /(Platform baca level|Level-reading platform) \+2[.,]40/, /Gelas penduga|Level gauge/, /^(Tangga monyet|Fixed ladder)$/].every((re) => has(gbS, re)))
+    truthy("3D gas boot: tanpa platform atas, bordes istirahat, atau kurungan (lantai +2,40 < 6,1 m)", ![/Platform atas|Top platform/, /istirahat|Rest/, /berkurungan|Caged/].some((re) => has(gbS, re)))
+    const gbHi = m3.vessel3d({ ...mVessel.defaults(), H: 14, zpl: 7.5 }, { res: [] }), gb0 = m3.vessel3d({ ...mVessel.defaults(), zpl: 0 }, { res: [] })
+    truthy("3D gas boot: platform +7,5 m (> 6,1 m) → tangga berkurungan; zpl = 0 → tanpa platform & tangga", has(gbHi, /berkurungan|Caged/) && !has(gb0, /Platform baca|Level-reading|Tangga monyet|Fixed ladder|Caged/))
+    const gbK = m3.vessel3d({ ...mVessel.defaults(), hsk: 0.6 }, { res: [] }), zMin = (sc) => Math.min(...sc.F.filter((f) => f.m === "paint").flatMap((f) => f.p.map((p) => p[2])))
+    truthy("3D gas boot: skirt pendek (0,6 m) tanpa bukaan akses; cat skirt mulai di base ring (puncak pedestal + 0,03)", !has(gbK, /bukaan akses|access opening/) && Math.abs(zMin(gbS) - (mVessel.defaults().t + mVessel.defaults().hp - mVessel.defaults().Df + 0.03)) < 1e-9)
+    truthy("preset gas boot & IAR: puncak pedestal di atas muka tanah", ["gasboot", "iar"].every((k) => { const d = { ...mVessel.defaults(), ...PRESETS_V[k] }; return d.t + d.hp - d.Df > 0.15 }))
+    const iar3 = m3.vessel3d({ ...mVessel.defaults(), ...PRESETS_V.iar, preset: "iar" }, { res: [] })
+    truthy("Instrument Air Receiver: tidak dicat merah, tanpa gelas penduga level & tanpa platform", !iar3.F.some((f) => f.m === "paint") && !has(iar3, /Gelas penduga|Level gauge|Platform|Tangga|ladder/))
     truthy("3D tangki: mode tampak & isi cairan; mode cairan menampilkan grup liq", (() => { const sc = m3.tank3d({ ...mTangki.defaults(), z0: 0.3 }, { type: "ring", T: { hr: 0.8 } }); return sc.modes.length === 2 && sc.modes[1].show.includes("liq") && !sc.modes[0].show.includes("liq") && sc.F.some((f) => f.g === "liq") })() && !!tk3)
   }
 

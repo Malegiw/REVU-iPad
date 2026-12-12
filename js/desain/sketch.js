@@ -231,14 +231,34 @@ export function skVessel(st) {
   const gy = 300, cx = 220, D = 64, H = 190, z0 = gy - 30
   ground(s, gy, P, 14, 606)
   conc(s, cx - 50, z0, 100, 30, P)
+  // skirt (base plate → garis singgung bawah), kepala bawah putus-putus di dalam skirt
+  const hk = H * Math.min(Math.max(st.hsk ?? 0.12 * st.H, 0.2), 0.45 * st.H) / st.H, ys = z0 - hk
+  R(s, cx - D / 2 - 8, z0 - 4, D + 16, 4, P.steel, null)
   path(s, `M${cx - D / 2},${z0} V${z0 - H + 16} A${D / 2},16 0 0 1 ${cx + D / 2},${z0 - H + 16} V${z0} Z`, { fill: P.fill, stroke: P.steel, "stroke-width": 3 })
+  path(s, `M${cx - D / 2},${ys} A${D / 2},12 0 0 0 ${cx + D / 2},${ys}`, { fill: "none", stroke: P.steel, "stroke-width": 1.5, "stroke-dasharray": "5 4" })
+  s.append(sv("line", { x1: cx - D / 2 - 6, y1: ys, x2: cx + D / 2 + 6, y2: ys, stroke: P.steel, "stroke-width": 1.5 }))
+  if (hk >= 22) s.append(sv("ellipse", { cx: cx + D * 0.12, cy: z0 - hk * 0.45, rx: Math.min(9, hk * 0.25), ry: Math.min(9, hk * 0.25), fill: P.machine2, stroke: P.steel, "stroke-width": 1 }))
+  dl(s, cx + D / 2 + 14, z0, cx + D / 2 + 14, ys, `hsk = ${m2(st.hsk ?? 0.12 * st.H)}`, P)
+  // platform baca level + tangga monyet dari tanah (sisi kiri)
+  if (st.zpl > 0) {
+    const zr0 = st.t + st.hp - st.Df, yp = Math.min(gy - 18, Math.max(z0 - H + 40, z0 - (st.zpl - zr0) * H / st.H)), xo = cx - D / 2 - 34
+    R(s, xo, yp, 34, 4, P.steel, null)
+    for (const h of [26, 13]) s.append(sv("line", { x1: xo, y1: yp - h, x2: cx - D / 2, y2: yp - h, stroke: P.steel, "stroke-width": 1.5 }))
+    s.append(sv("line", { x1: xo + 1, y1: yp, x2: xo + 1, y2: yp - 26, stroke: P.steel, "stroke-width": 1.5 }))
+    for (const x of [xo - 12, xo]) s.append(sv("line", { x1: x, y1: gy, x2: x, y2: yp - 26, stroke: P.steel, "stroke-width": 1.5 }))
+    for (let y = gy - 8; y > yp - 22; y -= 8) s.append(sv("line", { x1: xo - 12, y1: y, x2: xo, y2: y, stroke: P.steel, "stroke-width": 1 }))
+    R(s, cx - D / 2 - 7, yp - 34, 4, 24, P.wind, null)
+    T(s, cx - D / 2 - 11, yp - 30, "LG", { c: P.mut, fs: 10, a: "end" })
+    dl(s, xo - 26, gy, xo - 26, yp, "", P, { ext: true })
+    T(s, xo - 34, Math.max((gy + yp) / 2, z0 + 20) + 5, `zpl = ${m2(st.zpl)}`, { c: P.acc, fs: 11.5, b: true, a: "end" })
+  }
   R(s, cx - D / 2 - 14, z0 - H + 8, D + 28, H - 8, "none", P.wind, { sw: 1.5 }).setAttribute("stroke-dasharray", "6 4")
   dl(s, cx - D / 2, z0 - H - 14, cx + D / 2, z0 - H - 14, `D = ${m2(st.D)}`, P, { ext: true })
   T(s, cx + D / 2 + 20, z0 - H + 26, `D + ΔD = ${m2(st.D + st.Dadd)} (${L("lebar angin", "wind width")})`, { c: P.wind, fs: 11, b: true })
-  dl(s, cx - 90, z0, cx - 90, z0 - H, `H = ${m2(st.H)}`, P, { left: true, ext: true })
+  dl(s, cx - 120, z0, cx - 120, z0 - H, `H = ${m2(st.H)}`, P, { left: true, ext: true })
   const ycg = z0 - H * Math.min(st.hcg / st.H, 1)
   s.append(sv("circle", { cx, cy: ycg, r: 7, fill: P.bad })); s.append(sv("line", { x1: cx - 7, y1: ycg, x2: cx + 7, y2: ycg, stroke: "#fff", "stroke-width": 2 }))
-  dl(s, cx + 70, z0, cx + 70, ycg, `hcg = ${m2(st.hcg)}`, P)
+  dl(s, cx + 156, z0, cx + 156, ycg, `hcg = ${m2(st.hcg)}`, P)
   T(s, 380, 120, `We, Wo, Wt → ${L("di pusat vessel", "at vessel centre")}`, { c: P.mut, fs: 11 })
   T(s, 380, 140, `Tp, Tm → ${L("beban pipa di base plate", "pipe loads at base plate")}`, { c: P.mut, fs: 11 })
   return s
