@@ -263,15 +263,41 @@ export function vesselDraw(I, out, P) {
   peds.forEach((p) => { R(s, X(p.x - p.w / 2), Y(t + hp), p.w * k, hp * k, P.conc, P.concD); R(s, X(p.x - p.w / 2), Y(t + hp), p.w * k, hp * k, s.hatch, null) })
   const g = sv("g", { class: "dz-equip" })
   if (vert) {
-    const z0 = t + hp, De = I.D
-    g.append(sv("rect", { x: X(-De / 2) + 6, y: Y(z0 + I.H * 0.12), width: De * k - 12, height: I.H * 0.12 * k, fill: P.concL, stroke: P.steel, "stroke-width": 2 }))
-    g.append(sv("path", { d: `M${X(-De / 2)},${Y(z0 + I.H * 0.12)} V${Y(z0 + I.H - De / 4)} A${De * k / 2},${De * k / 4} 0 0 1 ${X(De / 2)},${Y(z0 + I.H - De / 4)} V${Y(z0 + I.H * 0.12)} Z`, fill: P.fill, stroke: P.steel, "stroke-width": 3 }))
-    g.append(sv("path", { d: `M${X(-De / 2)},${Y(z0 + I.H * 0.12)} A${De * k / 2},${De * k / 4} 0 0 0 ${X(De / 2)},${Y(z0 + I.H * 0.12)}`, fill: "none", stroke: P.steel, "stroke-width": 2 }))
-    for (let i = 1; i <= 3; i++) g.append(sv("line", { x1: X(De / 2), y1: Y(z0 + I.H * (0.2 + 0.22 * i)), x2: X(De / 2) + 18, y2: Y(z0 + I.H * (0.2 + 0.22 * i)), stroke: P.steel, "stroke-width": 4 }))
-    g.append(sv("line", { x1: X(-De / 2) - 14, y1: Y(z0 + 0.3), x2: X(-De / 2) - 14, y2: Y(z0 + I.H * 0.9), stroke: P.mut, "stroke-width": 2 }))
+    const z0 = t + hp, De = I.D, Rr = De / 2, zT = z0 + I.H - De / 4
+    const hsk = Math.min(Math.max(I.hsk ?? Math.min(I.H * 0.12, 1.2), 0.2), I.H * 0.45), zs = z0 + hsk, rbo = Math.max((I.BCD || De + 0.2) / 2 + 0.1, Rr + 0.12)
+    const ln = (x1, z1, x2, z2, st, w, o = {}) => g.append(sv("line", { x1: X(x1), y1: Y(z1), x2: X(x2), y2: Y(z2), stroke: st, "stroke-width": w, ...o }))
+    // skirt + base ring + kursi baut; shell dari garis singgung bawah (BTL); kepala bawah putus-putus di dalam skirt
+    g.append(sv("rect", { x: X(-rbo), y: Y(z0 + 0.05), width: 2 * rbo * k, height: Math.max(0.05 * k, 3), fill: P.steel }))
+    for (const sd of [-1, 1]) g.append(sv("rect", { x: X(sd > 0 ? Rr : -rbo), y: Y(z0 + Math.min(0.3, hsk * 0.35)), width: (rbo - Rr) * k, height: Math.min(0.3, hsk * 0.35) * k, fill: "none", stroke: P.steel, "stroke-width": 1.5 }))
+    g.append(sv("path", { d: `M${X(-Rr)},${Y(z0 + 0.05)} V${Y(zT)} A${Rr * k},${De * k / 4} 0 0 1 ${X(Rr)},${Y(zT)} V${Y(z0 + 0.05)} Z`, fill: P.fill, stroke: P.steel, "stroke-width": 3 }))
+    g.append(sv("path", { d: `M${X(-Rr)},${Y(zs)} A${Rr * k},${De * k / 4} 0 0 0 ${X(Rr)},${Y(zs)}`, fill: "none", stroke: P.steel, "stroke-width": 1.5, "stroke-dasharray": "6 4" }))
+    ln(-Rr - 0.1, zs, Rr + 0.1, zs, P.steel, 2)
+    if (hsk >= 0.9) { const ra = hsk >= 1.4 ? 0.25 : 0.2, zA = Math.min(Math.max(z0 + 0.05 + Math.min(0.3, hsk * 0.35) + ra + 0.12, z0 + hsk * 0.42), zs - ra - 0.15)
+      g.append(sv("circle", { cx: X(-Rr * 0.25), cy: Y(zA), r: ra * k, fill: P.machine2, stroke: P.steel, "stroke-width": 1.5 })) }
+    T(s, X(Rr) + 8, Y(zs) - 4, L("BTL (garis singgung bawah)", "BTL (bottom tangent line)"), { c: P.mut, fs: 10.5 })
+    for (let i = 1; i <= 3; i++) { const z = zs + (zT - zs) * (0.25 * i + 0.1); ln(Rr, z, Rr + 0.55, z, P.steel, 4) }
+    // platform baca level di sisi kiri: lantai +zpl dari muka tanah, pagar 1,07/0,55 m, tangga monyet dari tanah, gelas penduga level
+    if (I.zpl > 0) {
+      const zg = Math.max(z0, Df), zp = Math.min(Math.max(Df + I.zpl, zg + 0.6), zT - 0.5), xo = -Rr - 0.95, xl = -Rr - 0.7
+      g.append(sv("rect", { x: X(xo), y: Y(zp), width: 0.95 * k, height: Math.max(0.05 * k, 3), fill: P.steel }))
+      ln(xo, zp - 0.05, -Rr, zp - 0.6, P.steel, 2)
+      for (const h of [1.07, 0.55]) ln(xo, zp + h, -Rr - 0.25, zp + h, P.steel, 1.6)
+      ln(xo, zp, xo, zp + 1.07, P.steel, 1.6)
+      const cg = zp - zg > 6.1
+      for (const dx of [-0.23, 0.23]) ln(xl + dx, zg, xl + dx, zp + 1.07, P.steel, 1.6)
+      for (let z = zg + 0.3; z < zp + 1.0; z += 0.3) ln(xl - 0.23, z, xl + 0.23, z, P.steel, 1)
+      if (cg) { for (let z = zg + 2.2; z < zp + 1.07; z += 0.9) ln(xl - 0.4, z, xl + 0.4, z, P.mut, 1.2); for (const dx of [-0.4, 0.4]) ln(xl + dx, zg + 2.2, xl + dx, zp + 1.07, P.mut, 1.2) }
+      const zG = Math.min(zp + 1.5, zT - 0.3)
+      g.append(sv("rect", { x: X(-Rr - 0.3), y: Y(zG + 0.7), width: Math.max(0.08 * k, 4), height: 1.4 * k, fill: P.wind, stroke: P.steel, "stroke-width": 1 }))
+      for (const dz of [-0.7, 0.7]) ln(-Rr - 0.3, zG + dz, -Rr, zG + dz, P.steel, 2)
+      T(s, X(xo) - 8, Y(zp) + 4, `${L("Platform baca level", "Level-reading platform")} EL +${nf(I.zpl, 2)}`, { c: P.ink, fs: 11.5, b: true, a: "end" })
+      T(s, X(xo) - 8, Y(zp) + 19, `${cg ? L("tangga monyet berkurungan", "caged fixed ladder") : L("tangga monyet", "fixed ladder")} · LG`, { c: P.mut, fs: 10.5, a: "end" })
+    }
     s.append(g)
-    windArrows(s, X(-De / 2) - 140, Y(z0 + I.H * 0.95), Y(z0 + I.H * 0.2), P, 5, 80)
+    windArrows(s, X(-De / 2) - (I.zpl > 0 ? 380 : 140), Y(z0 + I.H * 0.95), Y(z0 + I.H * 0.2), P, 5, 80)
     dim(s, X(De / 2) + 60, Y(z0 + I.H), X(De / 2) + 60, Y(z0), `H = ${nf(I.H, 2)} m`, P, 0, true)
+    const xk = X(-De / 2) - 24 - (I.zpl > 0 ? 0.95 * k : 0)
+    dim(s, xk, Y(zs), xk, Y(z0), "", P, 0, true); T(s, xk - 8, (Y(zs) + Y(z0)) / 2, `skirt ${nf(hsk, 2)} m`, { c: P.mut, fs: 12, a: "end", base: "middle" })
   } else {
     const zc = t + hp + I.hc, Lt = I.Ltt, De = I.D
     for (const p of peds) g.append(sv("polygon", { points: `${X(p.x - p.w / 2)},${Y(t + hp)} ${X(p.x + p.w / 2)},${Y(t + hp)} ${X(p.x + p.w / 2 - 0.05)},${Y(zc - De * 0.3)} ${X(p.x - p.w / 2 + 0.05)},${Y(zc - De * 0.3)}`, fill: P.concL, stroke: P.steel, "stroke-width": 2 }))

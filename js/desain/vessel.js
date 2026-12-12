@@ -9,8 +9,8 @@ import { barA } from "./core.js"
 import { manBars } from "./rc.js"
 
 export const PRESETS = {
-  gasboot: { kind: "v", D: 1.2, H: 10.0, Dadd: 0.6, We: 60, Wo: 45, Wt: 115, Lp: 5, hcg: 4.8, Tp: 4, Tm: 6, nb: 8, bd: 24, BCD: 1.40, pedShape: "oct", Dp: 2.0, hp: 0.6, fShape: "oct", B: 4.2, Lf: 4.2, t: 0.6, Df: 1.5, nBars: 32, dbP: 19 },
-  iar: { kind: "v", D: 1.0, H: 3.2, Dadd: 0.3, We: 14, Wo: 2, Wt: 26, Lp: 0, hcg: 1.6, Tp: 1, Tm: 1, nb: 4, bd: 20, BCD: 0.90, pedShape: "rect", Dp: 1.3, hp: 0.4, fShape: "rect", B: 2.4, Lf: 2.4, t: 0.45, Df: 1.0, nBars: 16, dbP: 19 },
+  gasboot: { kind: "v", D: 1.2, H: 10.0, hsk: 1.5, zpl: 2.4, Dadd: 0.6, We: 60, Wo: 45, Wt: 115, Lp: 5, hcg: 4.8, Tp: 4, Tm: 6, nb: 8, bd: 24, BCD: 1.40, pedShape: "oct", Dp: 2.0, hp: 1.2, fShape: "oct", B: 4.2, Lf: 4.2, t: 0.6, Df: 1.5, nBars: 32, dbP: 19 },
+  iar: { kind: "v", D: 1.0, H: 3.2, hsk: 0.4, zpl: 0, Dadd: 0.3, We: 14, Wo: 2, Wt: 26, Lp: 0, hcg: 1.6, Tp: 1, Tm: 1, nb: 4, bd: 20, BCD: 0.90, pedShape: "rect", Dp: 1.3, hp: 0.75, fShape: "rect", B: 2.4, Lf: 2.4, t: 0.45, Df: 1.0, nBars: 16, dbP: 19 },
   sep: { kind: "h", D: 1.8, Ltt: 6.0, Ls: 3.6, hc: 1.4, Dadd: 0.3, We: 120, Wo: 150, Wt: 165, Lp: 4, mu: 0.4, nb: 4, bd: 24, sb: 1.2, bx: 0.5, by: 1.6, hp: 0.6, fType: "comb", B: 6.0, Lf: 2.6, t: 0.5, Df: 1.2, nBars: 12, dbP: 16 },
 }
 
