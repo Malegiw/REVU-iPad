@@ -1,8 +1,8 @@
 // Kelompok uji pencarian RTS (js/rts.js, js/rts_store.js): token & sinonim Indonesia–Inggris, nilai teknis (MPa, mm, %, K-xxx, ASTM Grade),
 // judul pasal, pembuangan kepala/kaki halaman, penyambungan baris PDF, nomor dokumen, peringkat BM25, cuplikan, parameter kunci,
-// cek kepatuhan, baris dari item teks PDF, DOCX/XLSX, dan paket JSON. Dokumen uji di sini fiktif (bukan isi RTS sebenarnya).
+// cek kepatuhan, baris dari item teks PDF, DOCX/XLSX, paket JSON, dan paket lengkap ZIP (teks + berkas asli). Dokumen uji di sini fiktif (bukan isi RTS sebenarnya).
 import * as R from "../js/rts.js"
-import { docxLines, xlsxPages, parsePack, makePack, unzip, packDiscs, customDiscs, saveCustomDiscs, allDiscs } from "../js/rts_store.js"
+import { docxLines, xlsxPages, parsePack, makePack, unzip, packDiscs, customDiscs, saveCustomDiscs, allDiscs, zipBlob, zipEntries, zipRead, readZip, makeZipPack, crc32Blob, safeName, PACK_JSON } from "../js/rts_store.js"
 import { zipStore } from "../js/desain/xlsx.js"
 
 export async function run({ check }) {
@@ -180,4 +180,38 @@ export async function run({ check }) {
   let bad = ""
   try { parsePack('{"x":1}') } catch (e) { bad = e.message }
   truthy("paket tidak sah ditolak", /paket RTS/.test(bad))
+
+  // ---- paket lengkap (.zip): tulis → baca, kompatibel dengan pembaca ZIP lama, deflate, nama UTF-8, pemetaan berkas asli
+  const bytes = async (b) => new Uint8Array(await b.arrayBuffer())
+  const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i])
+  truthy("CRC-32 nilai uji standar (\"123456789\" → CBF43926)", (await crc32Blob(new Blob(["123456789"]))) === 0xCBF43926)
+  const big = new Uint8Array(300000).map((_, i) => (i * 7 + (i >> 9)) & 255)
+  const zb = await zipBlob([{ name: "a.txt", blob: new Blob(["halo"]) }, { name: "files/d1/Dokumen Ü·beton.pdf", blob: new Blob([big]) }], null, new Date(2026, 11, 14, 9, 30))
+  const ze = await zipEntries(zb)
+  truthy("ZIP: 2 isi, nama UTF-8 utuh, metode simpan", ze.length === 2 && ze[1].name === "files/d1/Dokumen Ü·beton.pdf" && ze.every((e) => e.method === 0) && ze[1].size === big.length)
+  truthy("ZIP: isi dibaca kembali sama persis (300 kB)", same(await bytes(await zipRead(zb, ze[1])), big) && (await (await zipRead(zb, ze[0])).text()) === "halo")
+  const old = await unzip(await zb.arrayBuffer())
+  truthy("ZIP: terbaca juga oleh pembaca ZIP DOCX/XLSX", same(old["files/d1/Dokumen Ü·beton.pdf"], big) && new TextDecoder().decode(old["a.txt"]) === "halo")
+  const xz = new Blob([zipStore([["x/y.xml", "<a/>"]])]), xe = await zipEntries(xz)
+  truthy("ZIP: berkas ZIP lain (penulis XLSX) terbaca", xe.length === 1 && (await (await zipRead(xz, xe[0])).text()) === "<a/>")
+  if (self.CompressionStream) {
+    const plain = "beton fc' 28 MPa ".repeat(500), comp = await bytes(await new Response(new Blob([plain]).stream().pipeThrough(new CompressionStream("deflate-raw"))).blob())
+    const dz = new Uint8Array(await (await zipBlob([{ name: "folder/catatan.txt", blob: new Blob([comp]) }])).arrayBuffer()), dv = new DataView(dz.buffer)
+    const co = dv.getUint32(dz.length - 22 + 16, true); dv.setUint16(8, 8, true); dv.setUint16(co + 10, 8, true)
+    const de = await zipEntries(new Blob([dz]))
+    truthy("ZIP: isi terkompresi (deflate, dari komputer) dibuka", de[0].method === 8 && (await (await zipRead(new Blob([dz]), de[0])).text()) === plain)
+  }
+  let notZip = ""
+  try { await zipEntries(new Blob(["%PDF-1.4 bukan zip"])) } catch (e) { notZip = e.message }
+  truthy("berkas bukan ZIP ditolak", /bukan berkas ZIP/.test(notZip))
+  eq("nama berkas aman di dalam ZIP", [safeName("a/b:c?.pdf"), safeName(""), safeName("..rahasia.pdf")], ["a_b_c_.pdf", "berkas", "rahasia.pdf"])
+  const pdocs = [{ id: "d/1", docNo: "ABC-CIV-SP-0001", title: "Beton", secs, fileName: "A.pdf", size: big.length, type: "pdf", pages: 3 }, { id: "d2", docNo: "ABC-CIV-PRC-0002", title: "Tanah", secs, fileName: "B.pdf", size: 10, type: "pdf", pages: 1 }]
+  const zp = await makeZipPack(pdocs, null, async (id) => (id === "d/1" ? { blob: new Blob([big], { type: "application/pdf" }), name: "A:1.pdf" } : null))
+  const rz = await readZip(zp.blob)
+  truthy("paket lengkap: 2 dokumen, 1 berkas asli, dibaca kembali", zp.docs === 2 && zp.files === 1 && parsePack(rz.txt).length === 2 && rz.files.size === 1 && rz.files.has("d/1"))
+  const fe = rz.files.get("d/1"), fb = await zipRead(zp.blob, fe)
+  truthy("paket lengkap: PDF asli utuh, nama aman, jenis application/pdf", same(await bytes(fb), big) && fe.name === "files/d%2F1/A_1.pdf" && fb.type === "application/pdf")
+  truthy("paket lengkap: berisi " + PACK_JSON + " (bisa dibuka di app Files)", (await zipEntries(zp.blob))[0].name === PACK_JSON)
+  const loose = await readZip(await zipBlob([{ name: "RTS/", blob: new Blob([]) }, { name: "RTS/PHR-CIV-1.pdf", blob: new Blob(["%PDF"]) }, { name: "__MACOSX/RTS/._PHR-CIV-1.pdf", blob: new Blob(["x"]) }, { name: "RTS/.DS_Store", blob: new Blob(["x"]) }, { name: "RTS/foto.jpg", blob: new Blob(["x"]) }, { name: "RTS/Spek.docx", blob: new Blob(["x"]) }]))
+  eq("ZIP biasa (folder PDF): hanya PDF/DOCX/XLSX/TXT, tanpa __MACOSX/.DS_Store", loose.loose.map((e) => e.name), ["RTS/PHR-CIV-1.pdf", "RTS/Spek.docx"])
 }

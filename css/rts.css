@@ -175,6 +175,7 @@ mark.rt-val[role=button]:focus-visible { outline: 2px solid var(--color-focus); 
 .rt-btn.done { color: var(--color-ok); border-color: var(--color-ok); }
 .rt-btn.danger, .rt-link.danger { color: var(--color-bad); }
 .rt-btn.ghosty { background: transparent; }
+.rt-btn.busy { cursor: progress; opacity: 0.7; }
 .rt-link { display: inline-flex; align-items: center; gap: var(--space-2xs); min-height: 32px; padding: 0 var(--space-2xs); border: 0; background: none; color: var(--color-ink); font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
 .rt-link .ico { width: 14px; height: 14px; }
 
