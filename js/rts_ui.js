@@ -322,7 +322,7 @@ export function mountRts(box, ctx) {
       const n = (DOCS || []).filter((x) => discId(x) === id).length
       toast(`✓ ${name}${codes.length ? " (" + codes.map((c) => c.toUpperCase()).join(", ") + ")" : ""}: ${n} ${L("dokumen cocok", "documents matched")}${skipped.length ? ` · ${L("dilewati", "skipped")}: ${skipped.join(", ")}` : ""}`)
     }
-    wrap.append(hd, grp, f, el("p", "dz-note", L("Kode dibaca dari nomor dokumen, mis. CIV pada PHR-CIV-PRC-104841. Dokumen yang cocok masuk ke disiplin ini otomatis; kode SP / PRC dipakai untuk jenis dokumen sehingga tidak bisa jadi kode disiplin. Disiplin tersimpan di perangkat ini dan ikut paket .json.", "Codes are read from the document number, e.g. CIV in PHR-CIV-PRC-104841. Matching documents join the discipline automatically; SP / PRC are used for document types and cannot be discipline codes. Disciplines are stored on this device and travel with the .json pack.")))
+    wrap.append(hd, grp, f, el("p", "dz-note", L("Kode dibaca dari nomor dokumen, mis. CIV pada PHR-CIV-PRC-104841. Dokumen yang cocok masuk ke disiplin ini otomatis; kode SP / PRC dipakai untuk jenis dokumen sehingga tidak bisa jadi kode disiplin. Disiplin tersimpan di perangkat ini dan ikut paket .zip/.json.", "Codes are read from the document number, e.g. CIV in PHR-CIV-PRC-104841. Matching documents join the discipline automatically; SP / PRC are used for document types and cannot be discipline codes. Disciplines are stored on this device and travel with the .zip/.json pack.")))
     return wrap
   }
   // berkas asli: dibaca lebih dulu (saat baris/pasal dibuka) supaya Bagikan dipanggil langsung dari ketukan
@@ -332,7 +332,7 @@ export function mountRts(box, ctx) {
   }
   async function openOriginal(doc, sec, groups) {
     const f = fileCache.get(doc.id) || (FILES.has(doc.id) ? await store.getFile(doc.id).catch(() => null) : null)
-    if (!f) { toast(L("Berkas asli dokumen ini tidak tersimpan (mis. diimpor dari paket .json). Impor ulang berkasnya untuk melihatnya.", "This document's original file is not stored (e.g. imported from a .json pack). Re-import the file to view it.")); return }
+    if (!f) { toast(L("Berkas asli dokumen ini tidak tersimpan (mis. diimpor dari paket .json). Impor PDF yang sama di Pustaka: berkasnya dilampirkan ke dokumen ini.", "This document's original file is not stored (e.g. imported from a .json pack). Import the same PDF in the Library to attach it.")); return }
     if (doc.type === "pdf") openPdf({ blob: f.blob, name: f.name || doc.fileName, type: f.type || "application/pdf", title: `${doc.docNo}${docTitle(doc) ? " · " + docTitle(doc) : ""}`, page: sec ? sec.page : 1, groups: groups || null, heading: sec ? sec.title : "" })
     else shareFile(f.blob, f.name || doc.fileName, f.type)
   }
@@ -380,7 +380,7 @@ export function mountRts(box, ctx) {
     const inp = el("input"); inp.type = "file"; inp.multiple = true; inp.accept = store.ACCEPT
     const icD = el("span", "rt-drop-ic"); icD.append(ico("upload"))
     const dt = el("span", "rt-drop-tx")
-    dt.append(el("b", null, L("Impor dokumen RTS", "Import RTS documents")), el("small", null, L("Ketuk untuk memilih, atau seret berkas ke sini. PDF, DOCX, XLSX, TXT (boleh banyak sekaligus), atau paket .json dari perangkat lain.", "Tap to choose, or drag files here. PDF, DOCX, XLSX, TXT (many at once), or a .json pack from another device.")))
+    dt.append(el("b", null, L("Impor dokumen RTS", "Import RTS documents")), el("small", null, L("Ketuk untuk memilih, atau seret berkas ke sini. PDF, DOCX, XLSX, TXT (boleh banyak sekaligus), atau paket .zip/.json dari perangkat lain.", "Tap to choose, or drag files here. PDF, DOCX, XLSX, TXT (many at once), or a .zip/.json pack from another device.")))
     drop.append(inp, icD, dt, el("span", "rt-drop-go", L("Pilih berkas", "Choose files")))
     const prog = el("div", "rt-prog"); prog.hidden = !importMsg
     const bar = el("i"), ptx = el("span", null, importMsg); prog.append(bar, ptx)
@@ -396,8 +396,9 @@ export function mountRts(box, ctx) {
       drop.classList.remove("busy"); inp.value = ""; ptx.classList.remove("rt-shimmer")
       await loadDocs(true)
       const scan = r.done.filter((d) => d.warn === "scan")
-      importList = [...r.done.map((d) => ({ name: d.fileName || d.docNo, type: d.type, ok: d.warn !== "scan", note: d.warn === "scan" ? L("scan tanpa teks", "scan, no text") : d.docNo })), ...r.errs.map((e) => ({ name: e.name, type: (e.name.match(/\.(\w+)$/) || [])[1] || "?", ok: false, note: e.msg }))]
-      importMsg = ptx.textContent = `✓ ${L("Selesai", "Done")}: ${r.done.length} ${L("dokumen", "documents")}${r.errs.length ? ` · ${r.errs.length} ${L("gagal", "failed")}` : ""}${scan.length ? ` · ⚠︎ ${scan.length} ${L("PDF hasil scan tanpa teks (perlu OCR di komputer dulu)", "scanned PDFs without text (OCR them on a computer first)")}` : ""}`
+      importList = [...r.done.map((d) => ({ name: d.fileName || d.docNo, type: d.type, ok: d.warn !== "scan", note: d.warn === "scan" ? L("scan tanpa teks", "scan, no text") : d.docNo })), ...(r.att || []).map((d) => ({ name: d.fileName || d.docNo, type: d.type, ok: true, note: L("berkas asli dilampirkan", "original attached") })), ...r.errs.map((e) => ({ name: e.name, type: (e.name.match(/\.(\w+)$/) || [])[1] || "?", ok: false, note: e.msg }))]
+      const nAtt = (r.att || []).length
+      importMsg = ptx.textContent = `✓ ${L("Selesai", "Done")}: ${[r.done.length || !nAtt ? `${r.done.length} ${L("dokumen", "documents")}` : "", nAtt ? `${nAtt} ${L("berkas asli dilampirkan", "originals attached")}` : ""].filter(Boolean).join(" · ")}${r.errs.length ? ` · ${r.errs.length} ${L("gagal", "failed")}` : ""}${scan.length ? ` · ⚠︎ ${scan.length} ${L("PDF hasil scan tanpa teks (perlu OCR di komputer dulu)", "scanned PDFs without text (OCR them on a computer first)")}` : ""}`
       bar.style.width = "100%"
       drawAll(); repairTitles()
     }
@@ -442,7 +443,7 @@ export function mountRts(box, ctx) {
       row.addEventListener("toggle", () => { if (row.open) { openDocs.add(d.id); prefetch(d.id) } else openDocs.delete(d.id) })
       const sm = el("summary")
       const tx = el("span", "rt-doc-tx")
-      tx.append(el("b", null, d.docNo + (d.rev ? ` · Rev.${d.rev}` : "")), el("span", null, docTitle(d) || d.fileName || "–"), el("small", null, `${d.pages} ${L("hal.", "pp.")} · ${d.secs.length} ${L("pasal", "clauses")}${d.size ? " · " + kb(d.size) : ""}${FILES.has(d.id) ? "" : " · " + L("tanpa berkas asli", "no original file")}${d.warn === "scan" ? " · ⚠︎ " + L("scan, teks kosong", "scanned, no text") : ""}`))
+      tx.append(el("b", null, d.docNo + (d.rev ? ` · Rev.${d.rev}` : "")), el("span", null, docTitle(d) || d.fileName || "–"), el("small", null, `${d.pages} ${L("hal.", "pp.")} · ${d.secs.length} ${L("pasal", "clauses")}${d.size ? " · " + kb(d.size) : ""}${FILES.has(d.id) || !["pdf", "docx", "xlsx"].includes(d.type) ? "" : " · " + L("tanpa berkas asli", "no original file")}${d.warn === "scan" ? " · ⚠︎ " + L("scan, teks kosong", "scanned, no text") : ""}`))
       const chev = el("span", "rt-chev"); chev.append(ico("chevR"))
       sm.append(el("span", "rt-type t-" + d.type, d.type.toUpperCase()), tx, chev)
       row.append(sm)
@@ -491,7 +492,25 @@ export function mountRts(box, ctx) {
     })
     libBox.append(discMgr())
     const tools = el("div", "rt-acts rt-libtools")
-    const bPack = btn("rt-btn", L("Ekspor paket (.json)", "Export pack (.json)"), "download")
+    // paket lengkap (.zip): teks + berkas asli; dibuat dulu, lalu ketuk sekali lagi untuk AirDrop / Simpan ke File (share sheet butuh ketukan baru)
+    const bZip = btn("rt-btn pri", L("Ekspor pustaka lengkap (.zip)", "Export full library (.zip)"), "download")
+    const zipName = () => `RTS_pustaka_${new Date().toISOString().slice(0, 10)}.zip`
+    const zLab = bZip.lastElementChild                                   // label (elemen pertama = ikon)
+    let zip = null
+    bZip.onclick = async () => {
+      if (zip) { shareFile(zip.blob, zip.name, "application/zip"); return }
+      if (bZip.classList.contains("busy")) return
+      bZip.classList.add("busy"); bZip.setAttribute("aria-busy", "true")
+      zLab.textContent = L("Menyiapkan paket…", "Preparing pack…")
+      try {
+        const r = await store.makeZipPack(all, (i, n) => { zLab.textContent = `${L("Menyiapkan paket", "Preparing pack")} ${i}/${n}` })
+        zip = { blob: r.blob, name: zipName() }
+        zLab.textContent = `${L("Simpan / AirDrop paket", "Save / AirDrop pack")} (${kb(r.blob.size)})`
+        toast(`✓ ${L("Paket siap", "Pack ready")}: ${r.docs} ${L("dokumen", "documents")} · ${r.files} ${L("berkas asli", "original files")}${r.missing ? ` · ${r.missing} ${L("PDF/DOCX/XLSX tanpa berkas asli", "PDF/DOCX/XLSX without original")}` : ""}`)
+      } catch (e) { zLab.textContent = L("Ekspor pustaka lengkap (.zip)", "Export full library (.zip)"); toast(`⚠︎ ${e.message || e}`) }
+      bZip.classList.remove("busy"); bZip.removeAttribute("aria-busy")
+    }
+    const bPack = btn("rt-btn", L("Paket teks saja (.json)", "Text-only pack (.json)"), "download")
     bPack.onclick = () => { const a = el("a"); a.href = URL.createObjectURL(new Blob([store.makePack(all)], { type: "application/json" })); a.download = `RTS_pack_${new Date().toISOString().slice(0, 10)}.json`; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1500) }
     const bClr = btn("rt-btn danger ghosty", scoped() ? `${L("Hapus semua", "Delete all")} ${scopeLabel()}` : L("Hapus semua dokumen", "Delete all documents"), "trash")
     inlineConfirm(bClr, L(`Ketuk lagi: hapus ${docs.length} dokumen`, `Tap again: delete ${docs.length} documents`), async () => {
@@ -500,8 +519,8 @@ export function mountRts(box, ctx) {
       const prevDoc = S.doc; S.doc = ""; saveSt(S); await loadDocs(true); drawAll()
       toast(`${L("Semua dokumen dihapus", "All documents deleted")} (${keep.length})`, async () => { for (const [d, f] of keep) { await store.putDoc(d); if (f) await store.putFile(d.id, f.blob, f.name, f.type).catch(() => null) } S.doc = prevDoc; saveSt(S); await loadDocs(true); drawAll() })
     })
-    tools.append(bPack, bClr)
-    libBox.append(tools, el("p", "dz-note", L("Pindah perangkat tanpa impor ulang: ekspor paket lalu impor paket itu di perangkat lain.", "Move devices without re-importing: export a pack and import it on the other device.")))
+    tools.append(bZip, bPack, bClr)
+    libBox.append(tools, el("p", "dz-note", L("Pindah ke iPad lain atau ke app YMD-RTS: ekspor pustaka lengkap (teks + PDF asli), kirim lewat AirDrop atau simpan ke File, lalu impor berkas .zip itu di sana. Paket .json hanya berisi teks; PDF-nya bisa menyusul dengan mengimpor PDF yang sama.", "Moving to another iPad or to the YMD-RTS app: export the full library (text + original PDFs), send it by AirDrop or save it to Files, then import that .zip there. A .json pack holds text only; import the same PDFs later to attach them.")))
   }
 
   // ---------------------------------------------------------------- tampilan teks bersorot
