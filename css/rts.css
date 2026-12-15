@@ -176,6 +176,11 @@ mark.rt-val[role=button]:focus-visible { outline: 2px solid var(--color-focus); 
 .rt-btn.danger, .rt-link.danger { color: var(--color-bad); }
 .rt-btn.ghosty { background: transparent; }
 .rt-btn.busy { cursor: progress; opacity: 0.7; }
+.rt-synch { margin-top: var(--space-lg); }
+.rt-syncseg { margin-top: var(--space-sm); max-width: 640px; }
+.rt-syncseg:empty { display: none; }
+.rt-syncinfo { margin: var(--space-xs) 0 0; font-size: var(--text-sm); color: var(--color-ink-2); }
+.rt-syncinfo:empty { display: none; }
 .rt-link { display: inline-flex; align-items: center; gap: var(--space-2xs); min-height: 32px; padding: 0 var(--space-2xs); border: 0; background: none; color: var(--color-ink); font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
 .rt-link .ico { width: 14px; height: 14px; }
 
