@@ -19,6 +19,7 @@ import * as store from "./rts_store.js"
 import { openPdf, shareFile } from "./rts_viewer.js"
 
 const KEY = "ymd.rts.v1"
+const APPN = "YMD-CAL"                                             // nama app di paket sinkron
 const DEF = () => ({ pins: {}, recent: [], q: "", doc: "", tab: "cari", pf: "all", view: "rel", cat: "all", disc: "all" })
 const loadSt = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || "null"); return { ...DEF(), ...(o || {}) } } catch (e) { return DEF() } }
 const saveSt = (S) => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) { /* tanpa penyimpanan */ } }
@@ -272,9 +273,9 @@ export function mountRts(box, ctx) {
       const go = btn("rt-btn", L("Tetapkan semua", "Assign all"), "check")
       go.onclick = async () => {
         const target = sel.value, prev = group.map((g) => [g, g.disc, !!g.discManual])
-        for (const g of group) { g.disc = target; g.discManual = true; await store.putDoc(g) }
+        for (const g of group) { g.disc = target; g.discManual = true; g.upd = Date.now(); await store.putDoc(g) }
         IXS.clear(); await loadDocs(true); drawAll()
-        toast(`✓ ${group.length} ${L("dokumen", "documents")} → ${L(...discLab(target, store.allDiscs()))}`, async () => { for (const [g, pd, pm] of prev) { g.disc = pd; if (pm) g.discManual = true; else delete g.discManual; await store.putDoc(g) } IXS.clear(); await loadDocs(true); drawAll() })
+        toast(`✓ ${group.length} ${L("dokumen", "documents")} → ${L(...discLab(target, store.allDiscs()))}`, async () => { for (const [g, pd, pm] of prev) { g.disc = pd; if (pm) g.discManual = true; else delete g.discManual; g.upd = Date.now(); await store.putDoc(g) } IXS.clear(); await loadDocs(true); drawAll() })
       }
       f.append(el("small", null, L("Nomor dokumennya tidak memuat kode disiplin. Tetapkan semuanya ke:", "Their numbers carry no discipline code. Assign them all to:")), sel, go)
       w.append(f)
@@ -298,7 +299,7 @@ export function mountRts(box, ctx) {
           toast(`${L("Disiplin dihapus", "Discipline removed")}: ${L(...d.lab)}`, async () => {
             store.saveCustomDiscs([...store.customDiscs(), { id: d.id, name: d.lab[0], codes: d.codes }])
             IXS.clear(); await loadDocs(true)
-            for (const id of manual) { const x = (DOCS || []).find((y) => y.id === id); if (x) { x.disc = d.id; x.discManual = true; await store.putDoc(x) } }
+            for (const id of manual) { const x = (DOCS || []).find((y) => y.id === id); if (x) { x.disc = d.id; x.discManual = true; x.upd = Date.now(); await store.putDoc(x) } }
             IXS.clear(); await loadDocs(true); drawAll()
           })
         })
@@ -395,10 +396,28 @@ export function mountRts(box, ctx) {
       const r = await store.importFiles(files, (i, n, fr, note, name) => { bar.style.width = `${Math.round(((i - 1 + fr) / n) * 100)}%`; ptx.textContent = `${L("Membaca", "Reading")} ${i}/${n} · ${name}${note ? " · " + L("hal.", "p.") + " " + note : ""}` })
       drop.classList.remove("busy"); inp.value = ""; ptx.classList.remove("rt-shimmer")
       await loadDocs(true)
-      const scan = r.done.filter((d) => d.warn === "scan")
-      importList = [...r.done.map((d) => ({ name: d.fileName || d.docNo, type: d.type, ok: d.warn !== "scan", note: d.warn === "scan" ? L("scan tanpa teks", "scan, no text") : d.docNo })), ...(r.att || []).map((d) => ({ name: d.fileName || d.docNo, type: d.type, ok: true, note: L("berkas asli dilampirkan", "original attached") })), ...r.errs.map((e) => ({ name: e.name, type: (e.name.match(/\.(\w+)$/) || [])[1] || "?", ok: false, note: e.msg }))]
-      const nAtt = (r.att || []).length
-      importMsg = ptx.textContent = `✓ ${L("Selesai", "Done")}: ${[r.done.length || !nAtt ? `${r.done.length} ${L("dokumen", "documents")}` : "", nAtt ? `${nAtt} ${L("berkas asli dilampirkan", "originals attached")}` : ""].filter(Boolean).join(" · ")}${r.errs.length ? ` · ${r.errs.length} ${L("gagal", "failed")}` : ""}${scan.length ? ` · ⚠︎ ${scan.length} ${L("PDF hasil scan tanpa teks (perlu OCR di komputer dulu)", "scanned PDFs without text (OCR them on a computer first)")}` : ""}`
+      // gabung keadaan pengguna dari paket sinkron (parameter, pasal tersimpan, catatan, data proyek): per butir, yang lebih baru menang
+      const sn = { pins: 0, unpins: 0, saved: 0, unsaved: 0, notes: 0, proj: 0 }
+      for (const inc of r.syncs) { const m = store.mergeState(S, inc); Object.assign(S, m.state); for (const k in sn) sn[k] += m.n[k] }
+      if (r.syncs.length) { S.sync = { ...(S.sync || {}), in: Date.now(), inFrom: String(r.syncs[r.syncs.length - 1].app || "").slice(0, 24) }; saveSt(S) }
+      const scan = r.done.filter((d) => d.warn === "scan"), nAtt = r.att.length, isSync = r.syncs.length > 0 || r.upd.length > 0 || r.same.length > 0
+      importList = [...r.done.map((d) => ({ name: d.fileName || d.docNo, type: d.type, ok: d.warn !== "scan", note: d.warn === "scan" ? L("scan tanpa teks", "scan, no text") : d.docNo })), ...r.upd.map((d) => ({ name: d.fileName || d.docNo, type: d.type, ok: true, note: L("diperbarui", "updated") })), ...r.att.map((d) => ({ name: d.fileName || d.docNo, type: d.type, ok: true, note: L("berkas asli dilampirkan", "original attached") })), ...r.errs.map((e) => ({ name: e.name, type: (e.name.match(/\.(\w+)$/) || [])[1] || "?", ok: false, note: e.msg }))]
+      const P = []
+      if (r.done.length || (!nAtt && !isSync)) P.push(`${r.done.length} ${isSync ? L("dokumen baru", "new documents") : L("dokumen", "documents")}`)
+      if (r.upd.length) P.push(`${r.upd.length} ${L("diperbarui", "updated")}`)
+      if (r.same.length) P.push(`${r.same.length} ${L("sudah sama", "unchanged")}`)
+      if (r.files) P.push(`${r.files} PDF`)
+      if (nAtt) P.push(`${nAtt} ${L("berkas asli dilampirkan", "originals attached")}`)
+      if (r.gone.length) P.push(`${r.gone.length} ${L("dihapus", "deleted")}`)
+      if (r.skip.length) P.push(`${r.skip.length} ${L("tetap terhapus", "kept deleted")}`)
+      if (sn.pins) P.push(`${sn.pins} ${L("parameter diperbarui", "parameters updated")}`)
+      if (sn.unpins) P.push(`${sn.unpins} ${L("parameter dilepas", "parameters unpinned")}`)
+      if (sn.saved) P.push(`${sn.saved} ${L("pasal tersimpan baru", "new saved clauses")}`)
+      if (sn.unsaved) P.push(`${sn.unsaved} ${L("pasal tersimpan dihapus", "saved clauses removed")}`)
+      if (sn.notes) P.push(`${sn.notes} ${L("catatan diperbarui", "notes updated")}`)
+      if (sn.proj) P.push(L("data proyek diperbarui", "project data updated"))
+      importMsg = ptx.textContent = `✓ ${isSync ? L("Sinkron", "Synced") : L("Selesai", "Done")}: ${P.join(" · ")}${r.errs.length ? ` · ${r.errs.length} ${L("gagal", "failed")}` : ""}${scan.length ? ` · ⚠︎ ${scan.length} ${L("PDF hasil scan tanpa teks (perlu OCR di komputer dulu)", "scanned PDFs without text (OCR them on a computer first)")}` : ""}`
+      if (r.gone.length) toast(`${r.gone.length} ${L("dokumen dihapus mengikuti paket", "documents deleted to match the pack")}`, async () => { for (const [d, f] of r.gone) { d.upd = Date.now(); await store.putDoc(d); if (f) await store.putFile(d.id, f.blob, f.name, f.type).catch(() => null) } IXS.clear(); await loadDocs(true); drawAll() })
       bar.style.width = "100%"
       drawAll(); repairTitles()
     }
@@ -470,13 +489,13 @@ export function mountRts(box, ctx) {
         if (v !== docTitle(d)) { d.title = v; d.titleManual = true }
         if (rsel.value === "auto") { delete d.catManual; d.cat = detectCategory(d.docNo, d.title, d.fileName) } else { d.cat = rsel.value; d.catManual = true }
         if (dsel.value === "auto") { delete d.discManual; d.disc = detectDiscipline(d.docNo, d.title, d.fileName, store.allDiscs()) } else { d.disc = dsel.value; d.discManual = true }
-        await store.putDoc(d); IXS.clear(); await loadDocs(true); drawAll(); toast(`✓ ${d.docNo}: ${L(...discLab(discId(d), store.allDiscs()))} · ${L(...catLab(catId(d)))}`)
+        d.upd = Date.now(); await store.putDoc(d); IXS.clear(); await loadDocs(true); drawAll(); toast(`✓ ${d.docNo}: ${L(...discLab(discId(d), store.allDiscs()))} · ${L(...catLab(catId(d)))}`)
       }
       const bDel = btn("rt-btn danger", L("Hapus", "Delete"), "trash")
       inlineConfirm(bDel, L("Ketuk lagi untuk menghapus", "Tap again to delete"), async () => {
         const f = await store.getFile(d.id).catch(() => null)
         await store.delDoc(d.id); if (S.doc === d.id) { S.doc = ""; saveSt(S) } await loadDocs(true); drawAll()
-        toast(`${L("Dihapus", "Deleted")}: ${d.docNo}`, async () => { await store.putDoc(d); if (f) await store.putFile(d.id, f.blob, f.name, f.type).catch(() => null); await loadDocs(true); drawAll() })
+        toast(`${L("Dihapus", "Deleted")}: ${d.docNo}`, async () => { d.upd = Date.now(); await store.putDoc(d); if (f) await store.putFile(d.id, f.blob, f.name, f.type).catch(() => null); await loadDocs(true); drawAll() })
       })
       acts.append(...[bFind, bOpen, bRen, bDel].filter(Boolean))
       // daftar pasal dengan penyaring
@@ -492,35 +511,52 @@ export function mountRts(box, ctx) {
     })
     libBox.append(discMgr())
     const tools = el("div", "rt-acts rt-libtools")
-    // paket lengkap (.zip): teks + berkas asli; dibuat dulu, lalu ketuk sekali lagi untuk AirDrop / Simpan ke File (share sheet butuh ketukan baru)
-    const bZip = btn("rt-btn pri", L("Ekspor pustaka lengkap (.zip)", "Export full library (.zip)"), "download")
-    const zipName = () => `RTS_pustaka_${new Date().toISOString().slice(0, 10)}.zip`
+    // paket sinkron (.zip): dokumen + PDF asli + parameter, pasal tersimpan, catatan & data proyek. Dibuat dulu, lalu ketuk sekali lagi untuk
+    // AirDrop / Simpan ke File (share sheet butuh ketukan baru). Teks & keadaan selalu lengkap; PDF bisa "baru saja" (masuk setelah ekspor terakhir).
+    const sy = S.sync || {}
+    const when = (t) => new Date(t).toLocaleString(L("id-ID", "en-GB"), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+    const pad = (n) => String(n).padStart(2, "0"), nowName = () => { const d = new Date(); return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}` }
+    const zipLabel = L("Ekspor paket sinkron (.zip)", "Export sync pack (.zip)")
+    const bZip = btn("rt-btn pri", zipLabel, "download")
     const zLab = bZip.lastElementChild                                   // label (elemen pertama = ikon)
-    let zip = null
+    let zip = null, scope = sy.out ? "new" : "all"
+    const resetZip = () => { zip = null; zLab.textContent = zipLabel }
+    const syncSeg = el("div", "rt-seg rt-syncseg"); syncSeg.setAttribute("role", "group"); syncSeg.setAttribute("aria-label", L("PDF yang ikut dalam paket", "PDFs in the pack"))
+    if (sy.out) {
+      const sAll = btn("rt-segb", L("Semua PDF", "All PDFs")), sNew = btn("rt-segb", `${L("PDF baru sejak", "New PDFs since")} ${when(sy.out)}`)
+      const paint = () => { for (const [b, k] of [[sAll, "all"], [sNew, "new"]]) { b.classList.toggle("on", scope === k); b.setAttribute("aria-pressed", String(scope === k)) } }
+      sAll.onclick = () => { scope = "all"; resetZip(); paint() }; sNew.onclick = () => { scope = "new"; resetZip(); paint() }
+      syncSeg.append(sAll, sNew); paint()
+      store.fileInfo().then((m) => { let a = 0, as = 0, n = 0, ns = 0; for (const v of m.values()) { a++; as += v.size; if (v.at > sy.out) { n++; ns += v.size } } sAll.append(el("i", null, `${a} · ${kb(as)}`)); sNew.append(el("i", null, `${n} · ${kb(ns)}`)) }).catch(() => {})
+    }
     bZip.onclick = async () => {
-      if (zip) { shareFile(zip.blob, zip.name, "application/zip"); return }
+      if (zip) { S.sync = { ...(S.sync || {}), out: zip.t0 }; saveSt(S); shareFile(zip.blob, zip.name, "application/zip"); return }
       if (bZip.classList.contains("busy")) return
       bZip.classList.add("busy"); bZip.setAttribute("aria-busy", "true")
       zLab.textContent = L("Menyiapkan paket…", "Preparing pack…")
       try {
-        const r = await store.makeZipPack(all, (i, n) => { zLab.textContent = `${L("Menyiapkan paket", "Preparing pack")} ${i}/${n}` })
-        zip = { blob: r.blob, name: zipName() }
+        const t0 = Date.now()
+        const r = await store.makeZipPack(all, (i, n) => { zLab.textContent = `${L("Menyiapkan paket", "Preparing pack")} ${i}/${n}` }, undefined, { sync: store.stateOut(S, APPN), since: scope === "new" ? sy.out || 0 : 0 })
+        zip = { blob: r.blob, name: `RTS_sinkron_${nowName()}.zip`, t0 }
         zLab.textContent = `${L("Simpan / AirDrop paket", "Save / AirDrop pack")} (${kb(r.blob.size)})`
-        toast(`✓ ${L("Paket siap", "Pack ready")}: ${r.docs} ${L("dokumen", "documents")} · ${r.files} ${L("berkas asli", "original files")}${r.missing ? ` · ${r.missing} ${L("PDF/DOCX/XLSX tanpa berkas asli", "PDF/DOCX/XLSX without original")}` : ""}`)
-      } catch (e) { zLab.textContent = L("Ekspor pustaka lengkap (.zip)", "Export full library (.zip)"); toast(`⚠︎ ${e.message || e}`) }
+        toast(`✓ ${L("Paket siap", "Pack ready")}: ${r.docs} ${L("dokumen", "documents")} · ${r.files} PDF${r.held ? ` · ${r.held} PDF ${L("sudah dikirim sebelumnya", "sent before")}` : ""}${r.missing ? ` · ${r.missing} ${L("tanpa berkas asli", "without original")}` : ""}`)
+      } catch (e) { resetZip(); toast(`⚠︎ ${e.message || e}`) }
       bZip.classList.remove("busy"); bZip.removeAttribute("aria-busy")
     }
     const bPack = btn("rt-btn", L("Paket teks saja (.json)", "Text-only pack (.json)"), "download")
-    bPack.onclick = () => { const a = el("a"); a.href = URL.createObjectURL(new Blob([store.makePack(all)], { type: "application/json" })); a.download = `RTS_pack_${new Date().toISOString().slice(0, 10)}.json`; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1500) }
+    bPack.onclick = () => { const a = el("a"); a.href = URL.createObjectURL(new Blob([store.makePack(all, store.stateOut(S, APPN))], { type: "application/json" })); a.download = `RTS_sinkron_${nowName()}_teks.json`; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1500) }
     const bClr = btn("rt-btn danger ghosty", scoped() ? `${L("Hapus semua", "Delete all")} ${scopeLabel()}` : L("Hapus semua dokumen", "Delete all documents"), "trash")
     inlineConfirm(bClr, L(`Ketuk lagi: hapus ${docs.length} dokumen`, `Tap again: delete ${docs.length} documents`), async () => {
       const keep = await Promise.all(docs.map(async (d) => [d, await store.getFile(d.id).catch(() => null)]))
       if (!scoped()) await store.clearAll(); else for (const d of docs) await store.delDoc(d.id)
       const prevDoc = S.doc; S.doc = ""; saveSt(S); await loadDocs(true); drawAll()
-      toast(`${L("Semua dokumen dihapus", "All documents deleted")} (${keep.length})`, async () => { for (const [d, f] of keep) { await store.putDoc(d); if (f) await store.putFile(d.id, f.blob, f.name, f.type).catch(() => null) } S.doc = prevDoc; saveSt(S); await loadDocs(true); drawAll() })
+      toast(`${L("Semua dokumen dihapus", "All documents deleted")} (${keep.length})`, async () => { for (const [d, f] of keep) { d.upd = Date.now(); await store.putDoc(d); if (f) await store.putFile(d.id, f.blob, f.name, f.type).catch(() => null) } S.doc = prevDoc; saveSt(S); await loadDocs(true); drawAll() })
     })
     tools.append(bZip, bPack, bClr)
-    libBox.append(tools, el("p", "dz-note", L("Pindah ke iPad lain atau ke app YMD-RTS: ekspor pustaka lengkap (teks + PDF asli), kirim lewat AirDrop atau simpan ke File, lalu impor berkas .zip itu di sana. Paket .json hanya berisi teks; PDF-nya bisa menyusul dengan mengimpor PDF yang sama.", "Moving to another iPad or to the YMD-RTS app: export the full library (text + original PDFs), send it by AirDrop or save it to Files, then import that .zip there. A .json pack holds text only; import the same PDFs later to attach them.")))
+    const info = el("p", "rt-syncinfo")
+    if (sy.out || sy.in) info.textContent = `${L("Sinkron terakhir", "Last sync")}: ${[sy.out ? `${L("ekspor", "export")} ${when(sy.out)}` : "", sy.in ? `${L("impor", "import")} ${when(sy.in)}${sy.inFrom ? ` (${L("dari", "from")} ${sy.inFrom})` : ""}` : ""].filter(Boolean).join(" · ")}`
+    const sh = el("div", "rt-ph rt-synch"); sh.append(el("h2", null, L("Sinkron ke perangkat lain", "Sync to another device")), el("small", null, L("manual, lewat AirDrop / File", "manual, via AirDrop / Files")))
+    libBox.append(sh, syncSeg, tools, info, el("p", "dz-note", L("Ekspor paket sinkron di perangkat ini, kirim lewat AirDrop atau Simpan ke File, lalu impor berkas .zip itu di perangkat lain (iPad lain, YMD-CAL, atau YMD-RTS). Dokumen, PDF, parameter, pasal tersimpan, catatan & data proyek digabung: yang lebih baru menang, hapusan ikut. Lakukan dua arah agar kedua perangkat sama. Paket .json: sama, tanpa PDF.", "Export a sync pack on this device, send it by AirDrop or Save to Files, then import that .zip on the other device (another iPad, YMD-CAL or YMD-RTS). Documents, PDFs, parameters, saved clauses, notes and project data are merged: newer wins, deletions carry over. Do it both ways to make both devices match. The .json pack does the same without PDFs.")))
   }
 
   // ---------------------------------------------------------------- tampilan teks bersorot
@@ -801,7 +837,9 @@ export function mountRts(box, ctx) {
     if (undo) { const b = el("button", null, L("Urungkan", "Undo")); b.type = "button"; b.onclick = () => { clearTimeout(toastT); t.hidden = true; undo() }; t.append(b) }
     t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true }, undo ? 5200 : 2600)
   }
-  const restore = (id, prev) => () => { if (prev) S.pins[id] = prev; else delete S.pins[id]; saveSt(S); refreshPins() }
+  // jejak hapus parameter / pasal tersimpan: dibawa paket sinkron agar hapusan ikut ke perangkat lain
+  const tomb = (k, id, on = true) => { S.del = S.del || {}; S.del[k] = S.del[k] || {}; if (on) S.del[k][id] = Date.now(); else delete S.del[k][id] }
+  const restore = (id, prev) => () => { if (prev) { S.pins[id] = prev; tomb("pins", id, false) } else { delete S.pins[id]; tomb("pins", id) } saveSt(S); refreshPins() }
   function refreshPins() { drawParams(); drawCompliance(); drawStats() }
   // pilih parameter untuk nilai yang diketuk di hasil pencarian
   function quickPin(v, doc, sec) {
@@ -818,12 +856,12 @@ export function mountRts(box, ctx) {
     const prev = S.pins[p.id]
     const num = v.kind === "num" ? v.v : pinNumber({ txt: v.grade || v.txt }, p)
     S.pins[p.id] = { txt: v.grade || v.txt, num: num != null && isFinite(num) ? Math.round(num * 1000) / 1000 : null, src: doc ? refOf(doc, sec) : L("manual", "manual"), doc: doc ? doc.id : "", at: Date.now() }
-    saveSt(S); refreshPins()
+    tomb("pins", p.id, false); saveSt(S); refreshPins()
     toast(`✓ ${L(...p.lab)} = ${S.pins[p.id].txt}`, restore(p.id, prev))
   }
   function unpin(p) {
     const prev = S.pins[p.id]; if (!prev) return
-    delete S.pins[p.id]; saveSt(S); refreshPins()
+    delete S.pins[p.id]; tomb("pins", p.id); saveSt(S); refreshPins()
     toast(`${L("Dilepas", "Unpinned")}: ${L(...p.lab)}`, restore(p.id, prev))
   }
 

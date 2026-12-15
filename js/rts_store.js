@@ -2,7 +2,7 @@
 // TXT/MD/CSV, paket JSON, dan paket lengkap ZIP (teks + berkas asli). Tidak ada yang dikirim ke server; isi standar perusahaan tetap di iPad pengguna.
 import { detectDocMeta, detectCategory, detectDiscipline, DISCS, makeDisc, splitSections, textToPages, pdfItemsToLines } from "./rts.js"
 
-const DB = "ymd-rts", VER = 1                                       // app YMD-RTS memakai "ymd-rts-app"; pindahkan lewat paket lengkap .zip
+const DB = "ymd-rts", VER = 1                                       // app YMD-RTS memakai "ymd-rts-app"; pindahkan lewat paket sinkron .zip
 let dbp = null
 function db() {
   if (dbp) return dbp
@@ -34,13 +34,22 @@ export async function listDocs() {
   const d = await db()
   return req(d.transaction("docs").objectStore("docs").getAll())
 }
-export const putDoc = (doc) => tx("docs", "readwrite", (s) => s.put(doc))
-export const putFile = (id, blob, name, type) => tx("files", "readwrite", (s) => s.put({ id, blob, name, type }))
+// tulis dokumen; jejak hapusnya (bila ada) dibuang karena dokumen itu ada lagi
+export async function putDoc(doc) { await tx("docs", "readwrite", (s) => s.put(doc)); unmarkDeleted([doc.id]) }
+// berkas asli; at = kapan berkas masuk ke perangkat ini (paket sinkron "PDF baru saja")
+export const putFile = (id, blob, name, type) => tx("files", "readwrite", (s) => s.put({ id, blob, name, type, at: Date.now() }))
 export async function getFile(id) { const d = await db(); return req(d.transaction("files").objectStore("files").get(id)) }
 // id dokumen yang berkas aslinya tersimpan (untuk tombol Lihat / Bagikan berkas asli)
 export async function fileIds() { const d = await db(); return new Set(await req(d.transaction("files").objectStore("files").getAllKeys())) }
-export async function delDoc(id) { await tx("docs", "readwrite", (s) => s.delete(id)); await tx("files", "readwrite", (s) => s.delete(id)) }
-export async function clearAll() { await tx("docs", "readwrite", (s) => s.clear()); await tx("files", "readwrite", (s) => s.clear()) }
+// id → { at, size } berkas asli (untuk memilih "PDF baru sejak ekspor terakhir")
+export async function fileInfo() { const d = await db(); const all = await req(d.transaction("files").objectStore("files").getAll()); return new Map(all.map((f) => [f.id, { at: f.at || 0, size: f.blob ? f.blob.size : 0 }])) }
+// hapus dokumen + berkas aslinya; dicatat sebagai jejak hapus (waktu t) agar ikut terhapus di perangkat lain lewat paket sinkron
+export async function delDoc(id, t = Date.now()) { await tx("docs", "readwrite", (s) => s.delete(id)); await tx("files", "readwrite", (s) => s.delete(id)); markDeleted({ [id]: t }) }
+export async function clearAll() {
+  const d = await db(), ids = await req(d.transaction("docs").objectStore("docs").getAllKeys()), t = Date.now()
+  await tx("docs", "readwrite", (s) => s.clear()); await tx("files", "readwrite", (s) => s.clear())
+  markDeleted(Object.fromEntries(ids.map((id) => [id, t])))
+}
 export async function usage() { try { return navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null } catch (e) { return null } }
 export async function persist() { try { return navigator.storage && navigator.storage.persist ? await navigator.storage.persist() : false } catch (e) { return false } }
 
@@ -56,6 +65,15 @@ export function customDiscs() {
 export function saveCustomDiscs(list) { discCache = list; allCache = null; try { localStorage.setItem(DKEY, JSON.stringify(list)) } catch (e) { /* tanpa penyimpanan */ } }
 // semua disiplin: bawaan (Civil) lalu tambahan pengguna, bentuk seragam untuk deteksi & tampilan
 export function allDiscs() { if (!allCache) allCache = [...DISCS, ...customDiscs().map(makeDisc)]; return allCache }
+
+// ---------------------------------------------------------------- jejak hapus dokumen (id → waktu hapus), dibawa paket sinkron
+const TKEY = "ymd.rts.deleted.v1"
+export function deletedDocs() {
+  try { const o = JSON.parse(localStorage.getItem(TKEY) || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {} } catch (e) { return {} }
+}
+const saveDeleted = (o) => { try { localStorage.setItem(TKEY, JSON.stringify(o)) } catch (e) { /* tanpa penyimpanan */ } }
+export function markDeleted(map) { const o = deletedDocs(); let ch = false; for (const [id, t] of Object.entries(map)) { if (!((o[id] || 0) >= t)) { o[id] = t; ch = true } } if (ch) saveDeleted(o) }
+export function unmarkDeleted(ids) { const o = deletedDocs(); let ch = false; for (const id of ids) { if (id in o) { delete o[id]; ch = true } } if (ch) saveDeleted(o) }
 
 // ---------------------------------------------------------------- pembaca berkas
 const ext = (n) => (String(n).match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || ""
@@ -163,10 +181,11 @@ export function parsePack(txt) {
   const o = JSON.parse(txt)
   const docs = Array.isArray(o) ? o : o && Array.isArray(o.docs) ? o.docs : null
   if (!docs) throw new Error("bukan paket RTS (butuh { docs: [...] })")
-  return docs.filter((d) => d && Array.isArray(d.secs)).map((d) => ({ id: d.id || uid(), docNo: d.docNo || d.fileName || "RTS", title: d.title || "", rev: d.rev || "", fileName: d.fileName || "", size: d.size || 0, type: d.type || "json", pages: d.pages || 0, chars: d.chars || 0, cat: d.cat || detectCategory(d.docNo || d.fileName || "", d.title || "", d.fileName || ""), disc: d.disc || detectDiscipline(d.docNo || d.fileName || "", d.title || "", d.fileName || "", allDiscs()), ...(d.catManual ? { catManual: true } : {}), ...(d.discManual ? { discManual: true } : {}), ...(d.titleManual ? { titleManual: true } : {}),
+  return docs.filter((d) => d && Array.isArray(d.secs)).map((d) => ({ id: d.id || uid(), docNo: d.docNo || d.fileName || "RTS", title: d.title || "", rev: d.rev || "", fileName: d.fileName || "", size: d.size || 0, type: d.type || "json", pages: d.pages || 0, chars: d.chars || 0, cat: d.cat || detectCategory(d.docNo || d.fileName || "", d.title || "", d.fileName || ""), disc: d.disc || detectDiscipline(d.docNo || d.fileName || "", d.title || "", d.fileName || "", allDiscs()), ...(d.catManual ? { catManual: true } : {}), ...(d.discManual ? { discManual: true } : {}), ...(d.titleManual ? { titleManual: true } : {}), ...(Number(d.upd) > 0 ? { upd: Number(d.upd) } : {}),
     secs: d.secs.map((s) => ({ no: String(s.no ?? ""), title: String(s.title ?? ""), page: Number(s.page) || 1, text: String(s.text ?? ""), ...(s.parent ? { parent: String(s.parent) } : {}), ...(s.part ? { part: s.part } : {}) })), addedAt: d.addedAt || Date.now(), warn: d.warn || "", tags: d.tags || [] }))
 }
-export const makePack = (docs) => JSON.stringify({ format: "ymd-rts-pack", v: 1, made: new Date().toISOString(), discs: customDiscs(), docs: docs.map(({ id, docNo, title, rev, cat, catManual, disc, discManual, titleManual, fileName, size, type, pages, chars, secs, addedAt, warn, tags }) => ({ id, docNo, title, rev, cat, catManual, disc, discManual, titleManual, fileName, size, type, pages, chars, secs, addedAt, warn, tags })) })
+// v2: + upd (waktu ubah dokumen), docDel (jejak hapus) dan sync (parameter, pasal tersimpan, catatan, data proyek; lihat stateOut)
+export const makePack = (docs, sync = null) => JSON.stringify({ format: "ymd-rts-pack", v: 2, made: new Date().toISOString(), discs: customDiscs(), docDel: deletedDocs(), ...(sync ? { sync } : {}), docs: docs.map(({ id, docNo, title, rev, cat, catManual, disc, discManual, titleManual, fileName, size, type, pages, chars, secs, addedAt, upd, warn, tags }) => ({ id, docNo, title, rev, cat, catManual, disc, discManual, titleManual, fileName, size, type, pages, chars, secs, addedAt, upd, warn, tags })) })
 // definisi disiplin tambahan di dalam paket (agar disiplin ikut pindah ke perangkat lain)
 export function packDiscs(txt) {
   try { const o = JSON.parse(txt); return (o && Array.isArray(o.discs) ? o.discs : []).filter((d) => d && d.id && d.name).map((d) => ({ id: String(d.id), name: String(d.name), codes: Array.isArray(d.codes) ? d.codes.map(String) : [] })) } catch (e) { return [] }
@@ -259,25 +278,110 @@ export async function readZip(blob) {
   for (const e of ents) { const m = e.name.match(/(?:^|\/)files\/([^/]+)\/[^/]+$/); if (m) { try { files.set(decodeURIComponent(m[1]), e) } catch (er) { /* nama rusak */ } } }
   return { txt: await (await zipRead(blob, pj)).text(), files }
 }
-// paket lengkap untuk pindah perangkat: dokumen + berkas asli; onProg(i, n) saat menghitung CRC tiap berkas
-export async function makeZipPack(docs, onProg, getF = getFile) {
-  const ents = [{ name: PACK_JSON, blob: new Blob([makePack(docs)], { type: "application/json" }) }]
-  let files = 0, bytes = 0, missing = 0
+// paket sinkron: dokumen + berkas asli + keadaan pengguna (opts.sync). opts.since: hanya berkas asli yang masuk ke perangkat ini setelah waktu itu
+// (teks, parameter, pasal & jejak hapus selalu lengkap; ukurannya kecil). onProg(i, n) saat menghitung CRC tiap berkas
+export async function makeZipPack(docs, onProg, getF = getFile, opts = {}) {
+  const ents = [{ name: PACK_JSON, blob: new Blob([makePack(docs, opts.sync || null)], { type: "application/json" }) }]
+  let files = 0, bytes = 0, missing = 0, held = 0
   for (const d of docs) {
     const f = await getF(d.id).catch(() => null)
     if (!f || !f.blob) { if (ORIG.includes(d.type)) missing++; continue }
+    if (opts.since && !((f.at || 0) > opts.since)) { held++; continue }
     ents.push({ name: `files/${encodeURIComponent(d.id)}/${safeName(f.name || d.fileName || `${d.docNo}.${d.type || "pdf"}`)}`, blob: f.blob })
     files++; bytes += f.blob.size
   }
-  return { blob: await zipBlob(ents, onProg), docs: docs.length, files, bytes, missing }
+  return { blob: await zipBlob(ents, onProg), docs: docs.length, files, bytes, missing, held }
 }
 const addPackDiscs = (txt) => { const have = customDiscs(), add = packDiscs(txt).filter((x) => !have.some((h) => h.id === x.id) && !DISCS.some((b) => b.id === x.id)); if (add.length) saveCustomDiscs([...have, ...add]) }
 
-// impor banyak berkas sekaligus; onProg(i, n, frac, note, name). Hasil { done, errs, att }: att = dokumen yang berkas aslinya baru dilampirkan.
-// Paket (.json/.zip) diproses lebih dulu; PDF/DOCX/XLSX yang nama & ukurannya sama dengan dokumen tanpa berkas asli (mis. dari paket .json)
-// cukup dilampirkan ke dokumen itu, tanpa membuat dokumen ganda (catatan, parameter & pasal tersimpan tetap menunjuk dokumen yang sama).
+// ---------------------------------------------------------------- sinkron keadaan pengguna (parameter, pasal tersimpan, catatan, data proyek)
+// Isi paket berasal dari perangkat lain: semua nilai dibersihkan (jenis & panjang) sebelum dipakai.
+const num0 = (v) => (Number.isFinite(+v) ? +v : 0)
+const str = (v, n = 400) => String(v ?? "").slice(0, n)
+const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {})
+export const cleanPin = (p) => (p && typeof p === "object" ? { txt: str(p.txt, 120), num: p.num == null || p.num === "" || !Number.isFinite(+p.num) ? null : +p.num, src: str(p.src, 400), doc: str(p.doc, 80), at: num0(p.at) } : null)
+export const cleanSaved = (x) => (x && typeof x === "object" && x.key ? { key: str(x.key, 800), doc: str(x.doc, 80), docNo: str(x.docNo, 160), rev: str(x.rev, 30), docT: str(x.docT, 400), no: str(x.no, 60), title: str(x.title, 400), page: num0(x.page), text: str(x.text, 4000), q: str(x.q, 300), note: str(x.note, 4000), at: num0(x.at), ...(x.mt ? { mt: num0(x.mt) } : {}) } : null)
+const cleanProj = (p) => Object.fromEntries(Object.entries(obj(p)).filter(([k, v]) => k.length <= 24 && typeof v === "string").slice(0, 16).map(([k, v]) => [k, v.slice(0, 300)]))
+const cleanTimes = (o) => Object.fromEntries(Object.entries(obj(o)).filter(([k, t]) => k.length <= 800 && Number.isFinite(+t) && +t > 0).map(([k, t]) => [k, +t]))
+// keadaan di perangkat ini → bagian "sync" paket
+export const stateOut = (S, app = "") => ({ app, pins: obj(S.pins), saved: Array.isArray(S.saved) ? S.saved : [], ord: (S.saved || []).map((x) => x.key), ordT: S.ordT || 0, proj: obj(S.proj), projT: S.projT || 0, del: { pins: { ...obj(S.del && S.del.pins) }, saved: { ...obj(S.del && S.del.saved) } } })
+const mtOf = (x) => x.mt || x.at || 0
+// gabung keadaan dari paket ke keadaan perangkat ini; per butir, yang lebih baru menang; hapusan (jejak hapus) ikut bila lebih baru dari butirnya
+export function mergeState(S0, inc0) {
+  const inc = obj(inc0), idel = obj(inc.del)
+  const S = { pins: { ...obj(S0.pins) }, saved: (Array.isArray(S0.saved) ? S0.saved : []).slice(), proj: { ...obj(S0.proj) }, projT: S0.projT || 0, ordT: S0.ordT || 0, del: { pins: { ...obj(S0.del && S0.del.pins) }, saved: { ...obj(S0.del && S0.del.saved) } } }
+  const n = { pins: 0, unpins: 0, saved: 0, unsaved: 0, notes: 0, proj: 0 }
+  for (const [id, p0] of Object.entries(obj(inc.pins))) {
+    const p = cleanPin(p0); if (!p || id.length > 80) continue
+    if (p.at <= (S.del.pins[id] || 0)) continue
+    const cur = S.pins[id]
+    if (!cur || p.at > (cur.at || 0)) { S.pins[id] = p; delete S.del.pins[id]; n.pins++ }
+  }
+  for (const [id, t] of Object.entries(cleanTimes(idel.pins))) {
+    if (t > (S.del.pins[id] || 0)) S.del.pins[id] = t
+    const cur = S.pins[id]
+    if (cur && (cur.at || 0) < t) { delete S.pins[id]; n.unpins++ }
+  }
+  const pos = new Map(S.saved.map((x, i) => [x.key, i])), add = []
+  for (const x0 of Array.isArray(inc.saved) ? inc.saved : []) {
+    const x = cleanSaved(x0); if (!x || mtOf(x) <= (S.del.saved[x.key] || 0)) continue
+    const i = pos.get(x.key)
+    if (i == null) { if (!add.some((y) => y.key === x.key)) { add.push(x); n.saved++ } }
+    else if (mtOf(x) > mtOf(S.saved[i])) { if ((x.note || "") !== (S.saved[i].note || "")) n.notes++; S.saved[i] = x }
+  }
+  S.saved = [...add, ...S.saved]
+  for (const [k, t] of Object.entries(cleanTimes(idel.saved))) {
+    if (t > (S.del.saved[k] || 0)) S.del.saved[k] = t
+    const i = S.saved.findIndex((x) => x.key === k)
+    if (i >= 0 && mtOf(S.saved[i]) < t) { S.saved.splice(i, 1); n.unsaved++ }
+  }
+  if (num0(inc.ordT) > S.ordT && Array.isArray(inc.ord)) {
+    const o = new Map(inc.ord.map((k, i) => [String(k), i]))
+    S.saved = [...S.saved.filter((x) => !o.has(x.key)), ...S.saved.filter((x) => o.has(x.key)).sort((a, b) => o.get(a.key) - o.get(b.key))]
+    S.ordT = num0(inc.ordT)
+  }
+  if (num0(inc.projT) > S.projT) { S.proj = cleanProj(inc.proj); S.projT = num0(inc.projT); n.proj = 1 }
+  return { state: S, n }
+}
+
+// paket (.json / isi .zip) → dokumen digabung ke pustaka: dokumen baru ditambah; versi yang lebih baru (upd) menggantikan; dokumen yang dihapus di
+// perangkat ini setelah versi paket tidak dihidupkan lagi; jejak hapus dari paket menghapus dokumen yang lebih lama di sini (bisa diurungkan).
+// fileOf(id) → { name, read() } berkas asli di dalam paket (atau null)
+const tOf = (d) => d.upd || d.addedAt || 0
+async function applyPack(txt, fileOf, R, prog) {
+  addPackDiscs(txt)
+  let o = {}
+  try { o = obj(JSON.parse(txt)) } catch (e) { /* parsePack di bawah memberi pesan galat */ }
+  const docs = parsePack(txt)
+  const local = new Map((await listDocs().catch(() => [])).map((d) => [d.id, d]))
+  const have = await fileIds().catch(() => new Set())
+  let k = 0
+  for (const d of docs) {
+    k++
+    const cur = local.get(d.id)
+    if (!cur && (deletedDocs()[d.id] || 0) >= tOf(d)) { R.skip.push(d); continue }
+    if (cur && tOf(cur) >= tOf(d)) R.same.push(cur)
+    else { await putDoc(d); local.set(d.id, d); (cur ? R.upd : R.done).push(d) }
+    const fe = fileOf && !have.has(d.id) ? fileOf(d.id) : null
+    if (fe) { try { const b = await fe.read(); await putFile(d.id, b, fe.name, b.type); have.add(d.id); R.files++ } catch (er) { R.errs.push({ name: fe.name, msg: er.message || String(er) }) } }
+    if (prog) prog(k / Math.max(1, docs.length), `${k}/${docs.length}`)
+  }
+  const dd = cleanTimes(o.docDel)
+  for (const [id, t] of Object.entries(dd)) {
+    const cur = local.get(id)
+    if (cur && tOf(cur) < t) { const f = await getFile(id).catch(() => null); await delDoc(id, t); local.delete(id); R.gone.push([cur, f]) }
+    else markDeleted({ [id]: t })
+  }
+  if (o.sync) R.syncs.push({ ...obj(o.sync), made: str(o.made, 40) })
+}
+
+// impor banyak berkas sekaligus; onProg(i, n, frac, note, name).
+// Hasil { done, upd, same, skip, gone, files, att, syncs, errs }: done = dokumen baru, upd = diperbarui dari paket, same = sudah sama/lebih baru di sini,
+// skip = sudah dihapus di sini, gone = [dokumen, berkas] yang dihapus mengikuti paket, files = berkas asli dari paket, att = berkas asli yang dilampirkan
+// ke dokumen tanpa berkas (nama & ukuran sama), syncs = bagian "sync" paket (digabung ke keadaan pengguna oleh tampilan, lihat mergeState).
+// Paket (.json/.zip) diproses lebih dulu daripada berkas lepas.
 export async function importFiles(files, onProg, keepOriginal = true) {
-  const done = [], errs = [], att = []
+  const R = { done: [], upd: [], same: [], skip: [], gone: [], files: 0, att: [], syncs: [], errs: [] }
   const rank = (f) => (ext(f.name) === "json" ? 0 : ext(f.name) === "zip" ? 1 : 2)
   files = [...files].sort((a, b) => rank(a) - rank(b))
   let bare = []
@@ -287,22 +391,16 @@ export async function importFiles(files, onProg, keepOriginal = true) {
     const k = bare.findIndex((d) => d.fileName === f.name && d.size === f.size)
     if (k < 0) return false
     const d = bare[k]
-    await putFile(d.id, f, f.name, f.type || mimeOf(f.name)); bare.splice(k, 1); att.push(d)
+    await putFile(d.id, f, f.name, f.type || mimeOf(f.name)); bare.splice(k, 1); R.att.push(d)
     return true
   }
   const one = async (f, prog) => {
-    if (ext(f.name) === "json") {
-      const txt = await f.text()
-      addPackDiscs(txt)
-      for (const d of parsePack(txt)) { await putDoc(d); done.push(d) }
-      if (keepOriginal) await refresh()
-    } else {
-      if (keepOriginal && ORIG.includes(ext(f.name)) && await attach(f)) return
-      const d = await parseFile(f, prog)
-      await putDoc(d)
-      if (keepOriginal && ORIG.includes(d.type)) { try { await putFile(d.id, f, f.name, f.type || mimeOf(f.name)) } catch (e) { /* tanpa berkas asli */ } }
-      done.push(d)
-    }
+    if (ext(f.name) === "json") { await applyPack(await f.text(), null, R, prog); if (keepOriginal) await refresh(); return }
+    if (keepOriginal && ORIG.includes(ext(f.name)) && await attach(f)) return
+    const d = await parseFile(f, prog)
+    await putDoc(d)
+    if (keepOriginal && ORIG.includes(d.type)) { try { await putFile(d.id, f, f.name, f.type || mimeOf(f.name)) } catch (e) { /* tanpa berkas asli */ } }
+    R.done.push(d)
   }
   let i = 0
   for (const f of files) {
@@ -312,17 +410,7 @@ export async function importFiles(files, onProg, keepOriginal = true) {
       if (ext(f.name) === "zip") {
         const z = await readZip(f)
         if (z.txt != null) {
-          addPackDiscs(z.txt)
-          const docs = parsePack(z.txt)
-          let k = 0
-          for (const d of docs) {
-            k++
-            await putDoc(d)
-            const fe = keepOriginal && z.files.get(d.id)
-            if (fe) { try { const b = await zipRead(f, fe); await putFile(d.id, b, base(fe.name), b.type) } catch (er) { errs.push({ name: `${f.name} › ${base(fe.name)}`, msg: er.message || String(er) }) } }
-            done.push(d)
-            prog(k / docs.length, "", `${f.name} · ${k}/${docs.length}`)
-          }
+          await applyPack(z.txt, keepOriginal ? (id) => { const e = z.files.get(id); return e ? { name: base(e.name), read: () => zipRead(f, e) } : null } : null, R, (fr, note) => prog(fr, "", `${f.name} · ${note}`))
           if (keepOriginal) await refresh()
         } else {
           if (!z.loose.length) throw new Error("ZIP tidak berisi PDF, DOCX, XLSX, TXT, atau paket RTS")
@@ -330,12 +418,12 @@ export async function importFiles(files, onProg, keepOriginal = true) {
           for (const e of z.loose) {
             const nm = base(e.name), kk = k++
             try { const b = await zipRead(f, e); await one(new File([b], nm, { type: b.type }), (fr, note) => prog((kk + fr) / z.loose.length, note, `${f.name} › ${nm}`)) }
-            catch (er) { errs.push({ name: `${f.name} › ${nm}`, msg: er.message || String(er) }) }
+            catch (er) { R.errs.push({ name: `${f.name} › ${nm}`, msg: er.message || String(er) }) }
           }
         }
       } else await one(f, prog)
-    } catch (e) { errs.push({ name: f.name, msg: e.message || String(e) }) }
+    } catch (e) { R.errs.push({ name: f.name, msg: e.message || String(e) }) }
     if (onProg) onProg(i, files.length, 1, "", f.name)
   }
-  return { done, errs, att }
+  return R
 }

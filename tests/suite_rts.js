@@ -1,8 +1,8 @@
 // Kelompok uji pencarian RTS (js/rts.js, js/rts_store.js): token & sinonim Indonesia–Inggris, nilai teknis (MPa, mm, %, K-xxx, ASTM Grade),
 // judul pasal, pembuangan kepala/kaki halaman, penyambungan baris PDF, nomor dokumen, peringkat BM25, cuplikan, parameter kunci,
-// cek kepatuhan, baris dari item teks PDF, DOCX/XLSX, paket JSON, dan paket lengkap ZIP (teks + berkas asli). Dokumen uji di sini fiktif (bukan isi RTS sebenarnya).
+// cek kepatuhan, baris dari item teks PDF, DOCX/XLSX, paket JSON, paket lengkap ZIP (teks + berkas asli), dan penggabungan paket sinkron. Dokumen uji di sini fiktif (bukan isi RTS sebenarnya).
 import * as R from "../js/rts.js"
-import { docxLines, xlsxPages, parsePack, makePack, unzip, packDiscs, customDiscs, saveCustomDiscs, allDiscs, zipBlob, zipEntries, zipRead, readZip, makeZipPack, crc32Blob, safeName, PACK_JSON } from "../js/rts_store.js"
+import { docxLines, xlsxPages, parsePack, makePack, unzip, packDiscs, customDiscs, saveCustomDiscs, allDiscs, zipBlob, zipEntries, zipRead, readZip, makeZipPack, crc32Blob, safeName, PACK_JSON, mergeState, stateOut } from "../js/rts_store.js"
 import { zipStore } from "../js/desain/xlsx.js"
 
 export async function run({ check }) {
@@ -214,4 +214,30 @@ export async function run({ check }) {
   truthy("paket lengkap: berisi " + PACK_JSON + " (bisa dibuka di app Files)", (await zipEntries(zp.blob))[0].name === PACK_JSON)
   const loose = await readZip(await zipBlob([{ name: "RTS/", blob: new Blob([]) }, { name: "RTS/PHR-CIV-1.pdf", blob: new Blob(["%PDF"]) }, { name: "__MACOSX/RTS/._PHR-CIV-1.pdf", blob: new Blob(["x"]) }, { name: "RTS/.DS_Store", blob: new Blob(["x"]) }, { name: "RTS/foto.jpg", blob: new Blob(["x"]) }, { name: "RTS/Spek.docx", blob: new Blob(["x"]) }]))
   eq("ZIP biasa (folder PDF): hanya PDF/DOCX/XLSX/TXT, tanpa __MACOSX/.DS_Store", loose.loose.map((e) => e.name), ["RTS/PHR-CIV-1.pdf", "RTS/Spek.docx"])
+
+  // ---- paket sinkron: gabung keadaan pengguna (yang lebih baru menang, jejak hapus, urutan, pembersihan)
+  const pinA = { txt: "28 MPa", num: 28, src: "SP §2.1", doc: "d1", at: 100 }
+  const base0 = { pins: { conc: pinA, cover: { txt: "75 mm", num: 75, src: "", doc: "", at: 100 } }, saved: [{ key: "k1", doc: "d1", text: "A", note: "", at: 100 }, { key: "k2", doc: "d1", text: "B", note: "", at: 100 }], proj: { name: "Lama" }, projT: 100, del: { pins: {}, saved: {} } }
+  const m1 = mergeState(base0, { pins: { conc: { ...pinA, txt: "30 MPa", num: 30, at: 200 }, cover: { txt: "50 mm", num: 50, at: 50 }, grout: { txt: "50 MPa", num: "x", at: 150 } } })
+  truthy("sinkron parameter: lebih baru menang, lebih lama diabaikan, angka rusak jadi kosong", m1.state.pins.conc.txt === "30 MPa" && m1.state.pins.cover.txt === "75 mm" && m1.state.pins.grout.num === null && m1.n.pins === 2)
+  const m2 = mergeState(base0, { del: { pins: { conc: 150, cover: 50 } } })
+  truthy("sinkron parameter: dilepas di perangkat lain (lebih baru) ikut dilepas; jejak lama tidak", !m2.state.pins.conc && m2.state.pins.cover && m2.state.del.pins.conc === 150 && m2.n.unpins === 1)
+  const m3 = mergeState({ ...base0, del: { pins: { grout: 300 }, saved: {} } }, { pins: { grout: { txt: "40 MPa", at: 250 } } })
+  truthy("sinkron parameter: yang sudah dilepas di sini setelahnya tidak kembali", !m3.state.pins.grout && m3.n.pins === 0)
+  const m4 = mergeState(base0, { saved: [{ key: "k3", text: "C", at: 300 }, { key: "k1", text: "A", note: "Berlaku T-101", at: 100, mt: 250 }, { key: "k2", text: "B", note: "lama", at: 90 }] })
+  truthy("sinkron pasal: baru masuk di atas, catatan lebih baru menang, yang lebih lama diabaikan", m4.state.saved.map((x) => x.key).join() === "k3,k1,k2" && m4.state.saved[1].note === "Berlaku T-101" && m4.state.saved[2].note === "" && m4.n.saved === 1 && m4.n.notes === 1)
+  const m5 = mergeState(base0, { del: { saved: { k1: 200, k2: 50 } }, saved: [{ key: "k9", text: "Z", at: 10 }] })
+  truthy("sinkron pasal: dihapus di perangkat lain ikut terhapus bila lebih baru", m5.state.saved.map((x) => x.key).join() === "k9,k2" && m5.n.unsaved === 1)
+  const m6 = mergeState({ ...base0, del: { pins: {}, saved: { k3: 400 } } }, { saved: [{ key: "k3", text: "C", at: 300 }] })
+  truthy("sinkron pasal: yang dihapus di sini setelahnya tidak kembali", m6.state.saved.length === 2 && m6.n.saved === 0)
+  const m7 = mergeState(base0, { ord: ["k2", "k1"], ordT: 500, proj: { name: "Proyek Baru", client: 7, ["x".repeat(40)]: "y" }, projT: 400 })
+  truthy("sinkron urutan & data proyek: lebih baru menang, isi bukan teks dibuang", m7.state.saved.map((x) => x.key).join() === "k2,k1" && m7.state.proj.name === "Proyek Baru" && !("client" in m7.state.proj) && Object.keys(m7.state.proj).length === 1 && m7.n.proj === 1)
+  const out = stateOut({ ...base0, ordT: 7 }, "YMD-RTS"), back = mergeState({ pins: {}, saved: [] }, JSON.parse(JSON.stringify(out)))
+  truthy("stateOut → mergeState: perangkat kosong menerima semuanya", out.app === "YMD-RTS" && Object.keys(back.state.pins).length === 2 && back.state.saved.length === 2 && back.state.proj.name === "Lama" && back.n.pins === 2 && back.n.saved === 2)
+  const again = mergeState(back.state, JSON.parse(JSON.stringify(out)))
+  truthy("sinkron dua kali dengan paket sama: tidak ada perubahan", Object.values(again.n).every((v) => v === 0) && JSON.stringify(again.state.saved) === JSON.stringify(back.state.saved))
+  const junk = mergeState(base0, { pins: { a: "bukan objek", b: null }, saved: ["x", { text: "tanpa kunci" }, { key: "k5", text: "y".repeat(9000), at: 1 }], del: "rusak", proj: "rusak", projT: "abc" })
+  truthy("paket rusak/berlebihan: dibersihkan, tidak merusak keadaan", Object.keys(junk.state.pins).length === 2 && junk.state.saved[0].key === "k5" && junk.state.saved[0].text.length === 4000 && junk.state.proj.name === "Lama")
+  const pk2v = JSON.parse(makePack([{ id: "u1", docNo: "ABC-CIV-SP-1", title: "T", secs, fileName: "u.pdf", pages: 1, addedAt: 10, upd: 99 }], { app: "YMD-RTS", pins: {} }))
+  truthy("paket v2: upd, jejak hapus & keadaan ikut; upd terbaca kembali", pk2v.v === 2 && pk2v.docs[0].upd === 99 && typeof pk2v.docDel === "object" && pk2v.sync.app === "YMD-RTS" && parsePack(JSON.stringify(pk2v))[0].upd === 99)
 }
