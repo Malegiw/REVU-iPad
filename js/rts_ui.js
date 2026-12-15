@@ -1081,11 +1081,11 @@ export function mountRts(box, ctx) {
   if (keyHandler) removeEventListener("keydown", keyHandler)
   keyHandler = (e) => {
     if (!box.isConnected) { removeEventListener("keydown", keyHandler); keyHandler = null; return }
-    if (document.querySelector(".rt-viewer")) return
+    if (document.querySelector(".rt-viewer, dialog.cmd[open]")) return
     if (e.key === "Escape" && !sheet.hidden) { killSheet(); e.preventDefault(); return }
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "") || document.activeElement?.isContentEditable
     if (!sheet.hidden) return
-    if ((e.key === "/" && !typing) || (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey))) {
+    if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey) {                     // ⌘K = palet perintah app; "/" = kolom cari RTS
       e.preventDefault()
       if (tab !== "cari") setTab("cari", true)
       if (qInput) { qInput.focus(); qInput.select() }
