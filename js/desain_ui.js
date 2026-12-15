@@ -280,6 +280,32 @@ function mtoCard(out, S, onW) {
 }
 const footer = () => el("p", "dz-foot", `© ${AUTHOR}. YMD-CAL ${L("adalah pembanding desain; ikuti Design Basis dan kode yang berlaku.", "is a design cross-check; follow the Design Basis and governing codes.")}`)
 
+// ---------------------------------------------------------------- sidebar modul (gaya NavList GitHub + pola bencho.dev "collapsing sidebar")
+const SIDE_KEY = "ymd.dz.side"
+const sideMini = () => { try { return localStorage.getItem(SIDE_KEY) === "mini" } catch (e) { return false } }
+const SIDE_GRP = [[L("Pondasi", "Foundations"), ["tiang", "tangki", "vessel", "dinamis", "trafo", "pole", "pipesup"]], [L("Struktur", "Structures"), ["gedung", "rangka", "sambungan", "angin"]], [L("Sipil", "Civil"), ["galian", "jalan", "drainase"]]]
+function sideNav(mod, lay) {
+  const side = el("nav", "dz-side"); side.setAttribute("aria-label", L("Modul Desain", "Design modules"))
+  const top = el("div", "dz-side-top")
+  const hub = el("a"); hub.href = "#/desain"; hub.title = L("Semua kalkulator", "All calculators"); hub.append(ico("design"), el("span", null, L("Semua kalkulator", "All calculators")))
+  const fold = el("button"); fold.type = "button"
+  const paint = () => { const m = lay.classList.contains("mini"); fold.replaceChildren(ico(m ? "chevR" : "chevL")); fold.title = m ? L("Bentangkan daftar modul", "Expand module list") : L("Lipat jadi ikon", "Collapse to icons"); fold.setAttribute("aria-label", fold.title); fold.setAttribute("aria-expanded", String(!m)) }
+  fold.onclick = () => { lay.classList.toggle("mini"); try { localStorage.setItem(SIDE_KEY, lay.classList.contains("mini") ? "mini" : "full") } catch (e) { /* tanpa penyimpanan */ } paint() }
+  paint(); top.append(hub, fold); side.append(top)
+  for (const [g, ids] of SIDE_GRP) {
+    side.append(el("h2", null, g)); const ul = el("ul")
+    for (const id of ids) {
+      const m = MODS.find((x) => x.id === id); if (!m) continue
+      const li = el("li"), a = el("a", "dz-side-it" + (m === mod ? " on" : "")); a.href = "#/desain/" + id
+      const nm = m.title().split(" (")[0].replace("Pondasi ", "").replace(" Foundation", ""); a.title = m.title()
+      if (m === mod) a.setAttribute("aria-current", "page")
+      a.append(ico(MOD_ICO[id]), el("span", null, nm)); li.append(a); ul.append(li)
+    }
+    side.append(ul)
+  }
+  return side
+}
+
 // ---------------------------------------------------------------- halaman modul
 function page(root, S, mod) {
   const st = S.m[mod.id], cmb = S.cmb[mod.id]
@@ -307,7 +333,10 @@ function page(root, S, mod) {
   })
   const tr = el("div", "dz-tools-r"); tr.append(saveBtn(S, mod), unitsToggle(S, () => { drawForm(); compute(true) }))
   tools.append(nav, tr)
-  root.append(head, status, tools, projBox, formBox, cmbWrap, resBox, expBox, footer())
+  // layar lebar (iPad mendatar): daftar modul di sidebar kiri, bisa dilipat jadi ikon; layar sempit: strip modul di kepala
+  const lay = el("div", "dz-layout" + (sideMini() ? " mini" : "")), main = el("div", "dz-main")
+  main.append(head, status, tools, projBox, formBox, cmbWrap, resBox, expBox, footer())
+  lay.append(sideNav(mod, lay), main); root.append(lay)
 
   let last = null, timer = 0, onlyBad = false, drawIx = 0, kindF = "all", cmbOpen = false, sugRes = null, sugBusy = false, setCritOpen = false, rtsUndo = null
   const ctx = () => designCtx(S, PJ, cmb, st)
