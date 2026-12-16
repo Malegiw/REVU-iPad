@@ -57,9 +57,13 @@ Alur ini tampil sebagai langkah 1–4 di atas setiap tab dan di Beranda.
 
 Dua bahasa (Indonesia dan Inggris), tema terang, gelap, atau otomatis. Ikon antarmuka berupa SVG garis yang seragam (`js/icons.js`).
 
-## Tampilan: Stone & Ink
+## Tampilan: Ember & Lilac (bawaan), Stone & Ink, Raven & Poppy
 
-Seluruh app memakai satu bahasa visual yang tenang seperti lembar hitungan (rincian di `DESIGN.md`, konteks produk di `PRODUCT.md`):
+Tombol gaya (dua lingkaran di header) berganti urut Ember & Lilac → Stone & Ink → Raven & Poppy; pilihan tersimpan di perangkat (`ymd.skin`). Rincian di `DESIGN.md`, konteks produk di `PRODUCT.md`.
+
+- **Ember & Lilac** (bawaan, dari referensi tampilan salesmore.pl; hanya bahasa visualnya, bukan merek atau isinya): lembar putih dengan pita lila `#EDEDF7`, tinta `#28272D`, dan oranye-merah ember `#D63C1A` untuk tombol utama, menu aktif, langkah proyek aktif, dan angka besar (gelap: malam `#141318` dengan ember koral `#FF6A4A`). Judul halaman dan bagian memakai huruf kondensasi *Barlow Condensed* (SIL OFL, berkas lokal di `assets/fonts/`, tetap offline); teks tetap huruf sistem. Tombol, segmen, menu, dan tombol header berbentuk pil; kotak bersudut 20 px, panel kepala 28 px; bilah atas mengambang dengan bayangan lembut. Beranda: panel ember (judul YMD-CAL putih, tombol pil putih) di samping panel lila berisi data proyek. Status "tidak OK" memakai merah tua keunguan `#A8173A`, jauh dari oranye ember, dan selalu dengan ikon silang + kata. Semua aturan ada di `css/ember.css` (dimuat setelah `primer.css`, jadi `primer.css` tetap sama dengan YMD-RTS). Setelah pembaruan ini app sekali saja beralih ke Ember & Lilac walau gaya lain pernah dipilih; sesudahnya pilihan pengguna dihormati.
+
+Gaya Stone & Ink memakai bahasa visual yang tenang seperti lembar hitungan:
 
 - **Dua lembar**: terang = kertas gading hangat dengan tinta grafit, gelap = arang hangat dengan tinta gading (tanpa nuansa biru). Semua warna, huruf, jarak, sudut, dan tebal garis lewat token di `css/tokens.css`; tidak ada warna lepas di luar blok token.
 - **Huruf**: huruf sistem perangkat (*SF Pro* di iPad/iPhone/Mac, *Segoe UI* di Windows) untuk semua teks: judul tebal 600 tanpa serif, teks 14 px, angka hasil dengan angka tabular, jadi kolom tetap rata. Tidak ada berkas huruf yang perlu dimuat. Berkas *Instrument* dan *Inter* lama masih ada di `assets/fonts/` tetapi tidak dipakai lagi.

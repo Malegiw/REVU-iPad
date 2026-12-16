@@ -1,4 +1,4 @@
-// Kerangka app: menu (hash), bahasa Indonesia/Inggris, tema terang/gelap/otomatis, gaya tampilan (Stone & Ink / Raven & Poppy), pemasangan offline (service worker). Tiap alat dimuat saat dibuka.
+// Kerangka app: menu (hash), bahasa Indonesia/Inggris, tema terang/gelap/otomatis, gaya tampilan (Ember & Lilac / Stone & Ink / Raven & Poppy), pemasangan offline (service worker). Tiap alat dimuat saat dibuka.
 import { glide } from "./fx.js"
 import { mountPalette, paletteTrigger } from "./cmdk.js"
 import { ico } from "./icons.js"
@@ -21,7 +21,7 @@ const SHELL = {
   offlineOk: { id: "Siap offline", en: "Offline ready" }, newVer: { id: "Versi baru siap.", en: "A new version is ready." }, reload: { id: "Muat ulang", en: "Reload" },
   load: { id: "Memuat…", en: "Loading…" }, fail: { id: "Gagal memuat. Periksa sambungan lalu coba lagi.", en: "Could not load. Check the connection and try again." },
   themeTip: { id: "Tema: otomatis / terang / gelap", en: "Theme: auto / light / dark" },
-  skinTip: { id: "Gaya tampilan: Stone & Ink / Raven & Poppy", en: "Style: Stone & Ink / Raven & Poppy" }, skinNow: { id: "Gaya tampilan: ", en: "Style: " },
+  skinTip: { id: "Gaya tampilan: Ember & Lilac / Stone & Ink / Raven & Poppy", en: "Style: Ember & Lilac / Stone & Ink / Raven & Poppy" }, skinNow: { id: "Gaya tampilan: ", en: "Style: " },
   cmd: { id: "Cari…", en: "Search…" }, cmdAria: { id: "Palet perintah: cari halaman, modul & aksi", en: "Command palette: search pages, modules & actions" },
   cmdPh: { id: "Cari halaman, modul Desain, dokumen RTS, aksi…", en: "Search pages, design modules, RTS documents, actions…" }, cmdEmpty: { id: "Tidak ada yang cocok", en: "No matches" },
   gPages: { id: "Halaman", en: "Pages" }, gRts: { id: "RTS", en: "RTS" }, gAct: { id: "Aksi", en: "Actions" }, gRecent: { id: "Terakhir dipakai", en: "Recently used" }, gDocs: { id: "Dokumen RTS", en: "RTS documents" },
@@ -63,11 +63,15 @@ const THEME_ICO = {
   dark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg>',
 }
 let theme = store.get("ymd.theme", "auto")                 // auto | light | dark
-// gaya tampilan (dua tema warna + huruf): stone = Stone & Ink, poppy = Raven & Poppy (Helvetica, raven / biru bedak / merah poppy)
-const SKIN_NAME = { stone: "Stone & Ink", poppy: "Raven & Poppy" }
-let skin = store.get("ymd.skin", "stone"); if (!SKIN_NAME[skin]) skin = "stone"
+// gaya tampilan (tiga tema warna + bentuk): ember = Ember & Lilac (bawaan; putih, lila, oranye ember, judul kondensasi, kontrol pil),
+// stone = Stone & Ink, poppy = Raven & Poppy (raven / biru bedak / merah poppy)
+const SKIN_NAME = { ember: "Ember & Lilac", stone: "Stone & Ink", poppy: "Raven & Poppy" }
+const SKINS = Object.keys(SKIN_NAME)
+let skin = store.get("ymd.skin", "ember"); if (!SKIN_NAME[skin]) skin = "ember"
+// sekali saja saat gaya Ember & Lilac pertama hadir: tampilkan gaya baru walau gaya lama pernah dipilih (bisa diganti lagi lewat tombol gaya)
+if (store.get("ymd.skin.ember", "") !== "1") { skin = "ember"; store.set("ymd.skin", skin); store.set("ymd.skin.ember", "1") }
 const SKIN_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5" fill="currentColor"/></svg>'
-const PAPER = { stone: ["#FAF9F6", "#161311"], poppy: ["#E4F0F9", "#0B0707"] }      // warna bilah status = kertas tiap tema (terang, gelap)
+const PAPER = { ember: ["#FFFFFF", "#141318"], stone: ["#FAF9F6", "#161311"], poppy: ["#E4F0F9", "#0B0707"] }      // warna bilah status = kertas tiap tema (terang, gelap)
 const dark = () => theme === "dark" || (theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches)
 function applyTheme() {
   const de = document.documentElement
@@ -77,8 +81,9 @@ function applyTheme() {
   tb.title = S("themeTip"); tb.setAttribute("aria-label", S("themeTip") + " (" + theme + ")")
   const sb = $("#btnSkin"); sb.innerHTML = SKIN_ICO
   sb.title = S("skinTip"); sb.setAttribute("aria-label", S("skinTip") + " (" + SKIN_NAME[skin] + ")")
-  const logo = $(".logo img"); if (logo) logo.src = skin === "poppy" ? "icons/logo-poppy.svg" : "icons/logo.svg"
+  const logo = $(".logo img"); if (logo) logo.src = { poppy: "icons/logo-poppy.svg", ember: "icons/logo-ember.svg" }[skin] || "icons/logo.svg"
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = PAPER[skin][dark() ? 1 : 0] })
+  setHH()
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (theme === "auto") { applyTheme(); route() } })
 
@@ -157,7 +162,7 @@ async function home(app, my) {
 // ---------------------------------------------------------------- tombol
 $("#btnLang").onclick = () => { lang = lang === "id" ? "en" : "id"; store.set("ymd.lang", lang); route() }
 $("#btnTheme").onclick = () => { theme = { auto: "light", light: "dark", dark: "auto" }[theme]; store.set("ymd.theme", theme); route() }
-$("#btnSkin").onclick = () => { skin = skin === "stone" ? "poppy" : "stone"; store.set("ymd.skin", skin); route(); toast(S("skinNow") + SKIN_NAME[skin]) }
+$("#btnSkin").onclick = () => { skin = SKINS[(SKINS.indexOf(skin) + 1) % SKINS.length]; store.set("ymd.skin", skin); route(); toast(S("skinNow") + SKIN_NAME[skin]) }
 addEventListener("hashchange", route)
 
 // ---------------------------------------------------------------- palet perintah (⌘K / Ctrl+K atau tombol cari di kepala)
@@ -196,7 +201,8 @@ async function openRtsDoc(d) {
 const cmdBtn = paletteTrigger(S("cmd"), S("cmdAria"))
 $(".tools").prepend(cmdBtn)
 mountPalette({ trigger: cmdBtn, items: cmdItems, recentKey: "ymd.cmd.recent", labels: () => ({ ph: S("cmdPh"), empty: S("cmdEmpty"), nav: S("kNav"), open: S("kOpen"), close: S("kClose"), recent: S("gRecent") }), onOpen: loadRtsDocs })
-const setHH = () => document.documentElement.style.setProperty("--hh", ($(".top") ? $(".top").offsetHeight : 64) + "px")
+// tinggi kepala untuk elemen lengket di bawahnya; bilah mengambang (Ember & Lilac) ikut menghitung jarak atasnya
+function setHH() { const t = $(".top"); document.documentElement.style.setProperty("--hh", (t ? t.offsetHeight + (parseFloat(getComputedStyle(t).marginTop) || 0) : 64) + "px") }
 if (self.ResizeObserver) new ResizeObserver(setHH).observe($(".top")); else addEventListener("resize", setHH)
 setHH()
 

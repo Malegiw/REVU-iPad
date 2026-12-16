@@ -1,5 +1,5 @@
 // Semula dibuat oleh ipad_build.py; daftar berkas & VERSION diperbarui untuk YMD-CAL (lihat README). Menyimpan semua berkas supaya app jalan tanpa internet; versi baru menunggu sampai pengguna menekan Muat ulang.
-const VERSION = "1eeb10a435"
+const VERSION = "26e11b9423"
 const CACHE = "ymd-ipad-" + VERSION
 const FILES = [
  "./",
@@ -51,6 +51,10 @@ const FILES = [
  "assets/flowd_9_cloud_en.svg",
  "assets/flowd_9_dark.svg",
  "assets/flowd_9_dark_en.svg",
+ "assets/fonts/barlow-condensed-latin-500-normal.woff2",
+ "assets/fonts/barlow-condensed-latin-600-normal.woff2",
+ "assets/fonts/barlow-condensed-latin-ext-500-normal.woff2",
+ "assets/fonts/barlow-condensed-latin-ext-600-normal.woff2",
  "assets/fonts/instrument-sans-latin-ext-wght-normal.woff2",
  "assets/fonts/instrument-sans-latin-wght-normal.woff2",
  "assets/fonts/instrument-serif-latin-400-normal.woff2",
@@ -76,6 +80,7 @@ const FILES = [
  "css/app.css",
  "css/base.css",
  "css/desain.css",
+ "css/ember.css",
  "css/flow.css",
  "css/fonts.css",
  "css/fx.css",
@@ -92,6 +97,7 @@ const FILES = [
  "icons/app-icon-v2-192.png",
  "icons/app-icon-v2-512.png",
  "icons/app-icon-v2-maskable-512.png",
+ "icons/logo-ember.svg",
  "icons/logo-poppy.svg",
  "icons/logo.svg",
  "index.html",

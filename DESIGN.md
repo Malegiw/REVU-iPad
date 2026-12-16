@@ -5,7 +5,7 @@ The locked system. Every screen reads this first and all screens share it. Chang
 ## System
 - Genre: modern-minimal · surface mode: Operate (a working tool; the world lends type, palette, density and one signature move, never the layout or the controls)
 - Shape: app screen (top bar shell, routes Beranda, Alur Migas, Tanah, Gempa, Desain + modules, Laporan, RTS)
-- Theme: **Stone & Ink** (custom, by request; replaced Blueprint), two sheets: **warm ivory** (light) and **warm charcoal** (dark)
+- Theme: **Ember & Lilac** is the default skin (by request, from the user's visual reference salesmore.pl; see its section below). **Stone & Ink** (custom, by request; replaced Blueprint), two sheets: **warm ivory** (light) and **warm charcoal** (dark), and **Raven & Poppy** stay selectable. The rules below describe Stone & Ink unless a skin section says otherwise.
 - Axes: neutral system sans (Primer-like controls) + warm palette · posture: quiet (the sheet is calm; graphite carries emphasis)
 
 ## World
@@ -54,6 +54,19 @@ A user-selectable alternative (header button with the two-circle swatch; stored 
 - Drawings follow the skin's paper, ink and grid on screen (`palette()` in `js/desain/draw.js`); PDF and print always use the print palette.
 - Token roles added for both skins: `--color-cta`, `--color-cta-2` (hover), `--color-cta-ink`. In Stone & Ink they equal the ink, so that skin looks unchanged.
 
+## Default skin: Ember & Lilac
+Selected by default (`data-scheme="ember"`, also set statically on `<html>` so the first paint is right). The header style button cycles Ember & Lilac → Stone & Ink → Raven & Poppy. After this skin shipped, the app switches every device to it once (marker `ymd.skin.ember`), then respects the user's choice. All rules live in `css/ember.css`, loaded after `primer.css` and scoped to `[data-scheme="ember"]`, so `primer.css` stays identical to YMD-RTS.
+- **Source**: the user's reference site salesmore.pl. Only its visual language is used (palette, condensed display type, pill controls, big soft panels, floating header); never its brand, logo, images, copy or layout.
+- **Colours, light**: white paper `#FFFFFF` / `#F6F6FB` / lilac `#EDEDF7`, ink `#28272D`, muted `#5F6472` (5.1:1 on lilac). Ember `#D63C1A` (`--color-cta`; white on it 4.65:1) is the one accent: primary buttons, the current nav pill, the current project step, the sidebar bar, the save tile, checkbox fills, big home figures and the Home hero panel. Selected rows and the palette highlight use a blush tint of ember (`--color-select`). State colours: OK `#1A7F4B`, not OK `#A8173A` (a crimson that stays clearly apart from the orange ember, always with its cross icon and words), near-limit `#9A6100`.
+- **Colours, dark**: night paper `#141318` / `#1C1B21` / `#26252C`, ink `#F3F3F8`, muted `#A4A6B3`, coral ember `#FF6A4A` with night text (6.5:1); the Home hero panel stays a deep ember `#C93A1A` with white text (5.1:1). OK `#5FD394`, not OK `#FF7A8E`, near-limit `#F2C14E`.
+- **Type**: page and section titles (`h1`, `h2`) and the wordmark use **Barlow Condensed** 500 (wordmark 600), sentence case, tracking -0.005em: page titles 2.75rem (2.25rem on phones), section titles 2rem, Home section heads 2.5rem, the Home wordmark 6rem (4.5rem below 54rem). Body, labels, controls, tables and `h3` stay the system sans of Stone & Ink. Font files are local woff2 (`assets/fonts/barlow-condensed-*`, SIL OFL 1.1 in `assets/fonts/OFL.txt`) and only load while this skin is active; fallbacks are Avenir Next Condensed and Arial Narrow.
+- **Shape**: buttons, segmented tracks and knobs, header tools, the search trigger and the nav highlight are pills (they set `--radius-ctl: 999px` on themselves, so no `!important` is needed); text inputs and the section jump bar keep 12px / 10px; boxes 20px; page-head panels 28px; checkboxes 5px. Controls are 40px tall (34px small).
+- **Surfaces**: page heads (`.dz-hero`, `.rt-hero`, the Home data panel, the oil & gas flow link) are filled lilac panels without a border, the one place this skin uses a filled surface; boxes inside the page stay white with 1px hairlines and a light lilac head row. Never a panel inside a panel. The Home title block becomes two panels side by side: ember (wordmark in a white-to-blush ramp with a dark ember 3D side, lede 1.375rem, a white pill primary and white outline pills) and lilac (project cells with horizontal hairlines only).
+- **Header**: a floating bar, 8px from the top and sides (6px on phones), 28px radius (22px on phones), 1px hairline and a soft float shadow (`--c-float`), which is this skin's only shadow besides overlays. `--hh` includes the bar's top margin so sticky status bars sit under it. The current route is an ember pill with white text.
+- **Big figures**: the Home register counts are Barlow Condensed 600, 3.25rem, ember (not-OK counts keep the not-OK colour), each in its own 20px hairline box.
+- **Drawings** follow the skin on screen (`palette()` in `js/desain/draw.js`: white or night background, lilac grid); PDF and print always use the print palette, and print drops the coloured panels.
+- **Logo**: the header logo swaps to `icons/logo-ember.svg` (the Raven & Poppy glass drop recoloured to ink, ember and lilac). The home-screen icon stays the main icon.
+
 ## Signature
 The **title block**: every page head is a hairline block of cells (label top-left, value below), like the title block of a drawing sheet: project, document, codes, units, status and the governing UR. Sequences (the project flow) run along a dimension string with a tick per step.
 
@@ -68,4 +81,4 @@ The **title block**: every page head is a hairline block of cells (label top-lef
 Static, drafted, except the wordmark (see above). Only state changes move (120–260 ms, ease-out): the palette grows from its trigger, the sidebar bar scales in, checkboxes fill and tick, the loading skeleton shimmers. Engineering animations inside drawings stay because they explain behaviour. Everything stops under reduced motion. No hover lifts.
 
 ## Do-nots
-Never a filled card, a card in a card, a radius outside the steps above, a decorative shadow, a gradient, a blue cast on the paper, an emoji as icon, an eyebrow label, gradient text (the wordmark is the single exception), or an invented figure.
+Never a filled card (Ember & Lilac allows filled lilac page-head panels only), a card in a card, a radius outside the steps above (each skin lists its own), a decorative shadow (the Ember & Lilac floating header shadow is functional: it separates the bar from content scrolling under it), a gradient, a blue cast on the paper, an emoji as icon, an eyebrow label, gradient text (the wordmark is the single exception), or an invented figure.
