@@ -15,7 +15,7 @@ export function mountHome(app, ctx) {
   main.append(h1, el("p", "hm-lede", L("Kalkulator desain pondasi dan sipil migas yang berjalan penuh di iPad tanpa internet.", "Oil & gas foundation and civil design calculator that runs entirely on the iPad, offline.")))
   const cta = el("div", "hm-cta")
   cta.append(link("hm-btn pri", L("Mulai dari data tanah", "Start with soil data"), "#/tanah"), link("hm-btn", L("Desain", "Design"), "#/desain"),
-    link("hm-btn", L("Alur produksi migas", "Oil & gas flow"), "#/alur"), link("hm-btn", L("Cari RTS", "Search RTS"), "#/rts", "Rokan Technical Standard"))
+    link("hm-btn", L("Alur produksi migas", "Oil & gas flow"), "#/alur"), link("hm-btn", L("Code Finding · cari RTS", "Code Finding · search RTS"), "#/rts", "Rokan Technical Standard"))
   main.append(cta)
   const cells = el("dl", "hm-tb-cells")
   const cell = (k, v, cls) => { const d = el("div", "hm-cell" + (cls ? " " + cls : "")); d.append(el("dt", null, k), el("dd", null, v)); cells.append(d); return d }

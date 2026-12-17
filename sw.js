@@ -1,5 +1,5 @@
 // Semula dibuat oleh ipad_build.py; daftar berkas & VERSION diperbarui untuk YMD-CAL (lihat README). Menyimpan semua berkas supaya app jalan tanpa internet; versi baru menunggu sampai pengguna menekan Muat ulang.
-const VERSION = "1eeb10a435"
+const VERSION = "5cab61ab45"
 const CACHE = "ymd-ipad-" + VERSION
 const FILES = [
  "./",
@@ -51,6 +51,8 @@ const FILES = [
  "assets/flowd_9_cloud_en.svg",
  "assets/flowd_9_dark.svg",
  "assets/flowd_9_dark_en.svg",
+ "assets/fonts/barlow-condensed-latin-500-normal.woff2",
+ "assets/fonts/barlow-condensed-latin-ext-500-normal.woff2",
  "assets/fonts/instrument-sans-latin-ext-wght-normal.woff2",
  "assets/fonts/instrument-sans-latin-wght-normal.woff2",
  "assets/fonts/instrument-serif-latin-400-normal.woff2",
@@ -75,11 +77,16 @@ const FILES = [
  "assets/pid2_dark_en.svg",
  "css/app.css",
  "css/base.css",
+ "css/bencho.css",
+ "css/brand.css",
+ "css/brand_cal.css",
+ "css/coral.css",
  "css/desain.css",
  "css/flow.css",
  "css/fonts.css",
  "css/fx.css",
  "css/home.css",
+ "css/onyx.css",
  "css/primer.css",
  "css/proyek.css",
  "css/rts.css",
@@ -97,6 +104,9 @@ const FILES = [
  "index.html",
  "js/app.js",
  "js/bank_ui.js",
+ "js/bencho.js",
+ "js/brand.js",
+ "js/brand_cal.js",
  "js/cmdk.js",
  "js/desain/aisc.js",
  "js/desain/angin.js",

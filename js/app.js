@@ -1,9 +1,13 @@
-// Kerangka app: menu (hash), bahasa Indonesia/Inggris, tema terang/gelap/otomatis, gaya tampilan (Stone & Ink / Raven & Poppy), pemasangan offline (service worker). Tiap alat dimuat saat dibuka.
+// Kerangka app: menu (hash), bahasa Indonesia/Inggris, tema terang/gelap/otomatis, gaya tampilan (Stone & Ink / Raven & Poppy / Koral & Grafit /
+// Onyx & Perak), merek interaktif di kepala, pemasangan offline (service worker). Tiap alat dimuat saat dibuka.
 import { glide } from "./fx.js"
+import { toast as stackToast, soundOn, setSound, setSoundKey } from "./bencho.js"
+import { mountCalBrand, CAL_BRAND } from "./brand_cal.js"
 import { mountPalette, paletteTrigger } from "./cmdk.js"
 import { ico } from "./icons.js"
 const $ = (s) => document.querySelector(s)
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e }
+setSoundKey("ymd.sound")                          // suara antarmuka bencho: kunci YMD-CAL (YMD-RTS memakai ymdrts.sound)
 const store = {
   get(k, d) { try { return localStorage.getItem(k) ?? d } catch (e) { return d } },
   set(k, v) { try { localStorage.setItem(k, v) } catch (e) { /* tanpa penyimpanan */ } },
@@ -15,19 +19,20 @@ const EN = {}                                   // terjemahan antarmuka lama (al
 const SHELL = {
   sub: { id: "Desain pondasi & sipil migas, offline", en: "O&G foundation & civil design, offline" },
   home: { id: "Beranda", en: "Home" }, penurunan: { id: "Penurunan Pondasi", en: "Foundation Settlement" }, alur: { id: "Alur Produksi Migas", en: "Oil & Gas Production Flow" },
-  desain: { id: "Desain Pondasi", en: "Foundation Design" }, tanah: { id: "Data Tanah", en: "Soil Data" }, gempa: { id: "Parameter Gempa", en: "Seismic Parameters" }, laporan: { id: "Laporan Proyek", en: "Project Report" }, rts: { id: "RTS · Rokan Technical Standard", en: "RTS · Rokan Technical Standard" },
+  desain: { id: "Desain Pondasi", en: "Foundation Design" }, tanah: { id: "Data Tanah", en: "Soil Data" }, gempa: { id: "Parameter Gempa", en: "Seismic Parameters" }, laporan: { id: "Laporan Proyek", en: "Project Report" }, rts: { id: "Code Finding · Rokan Technical Standard", en: "Code Finding · Rokan Technical Standard" },
   nHome: { id: "Beranda", en: "Home" }, nPenurunan: { id: "Penurunan", en: "Settlement" }, nAlur: { id: "Alur Migas", en: "Oil & Gas Flow" }, nDesain: { id: "Desain", en: "Design" },
-  nTanah: { id: "Tanah", en: "Soil" }, nGempa: { id: "Gempa", en: "Seismic" }, nLaporan: { id: "Laporan", en: "Report" }, nRts: { id: "RTS", en: "RTS" },
+  nTanah: { id: "Tanah", en: "Soil" }, nGempa: { id: "Gempa", en: "Seismic" }, nLaporan: { id: "Laporan", en: "Report" }, nRts: { id: "Code Finding", en: "Code Finding" },
   offlineOk: { id: "Siap offline", en: "Offline ready" }, newVer: { id: "Versi baru siap.", en: "A new version is ready." }, reload: { id: "Muat ulang", en: "Reload" },
   load: { id: "Memuat…", en: "Loading…" }, fail: { id: "Gagal memuat. Periksa sambungan lalu coba lagi.", en: "Could not load. Check the connection and try again." },
   themeTip: { id: "Tema: otomatis / terang / gelap", en: "Theme: auto / light / dark" },
-  skinTip: { id: "Gaya tampilan: Stone & Ink / Raven & Poppy", en: "Style: Stone & Ink / Raven & Poppy" }, skinNow: { id: "Gaya tampilan: ", en: "Style: " },
+  skinTip: { id: "Gaya tampilan: Stone & Ink / Raven & Poppy / Koral & Grafit / Onyx & Perak", en: "Style: Stone & Ink / Raven & Poppy / Coral & Graphite / Onyx & Silver" }, skinNow: { id: "Gaya tampilan: ", en: "Style: " },
   cmd: { id: "Cari…", en: "Search…" }, cmdAria: { id: "Palet perintah: cari halaman, modul & aksi", en: "Command palette: search pages, modules & actions" },
   cmdPh: { id: "Cari halaman, modul Desain, dokumen RTS, aksi…", en: "Search pages, design modules, RTS documents, actions…" }, cmdEmpty: { id: "Tidak ada yang cocok", en: "No matches" },
-  gPages: { id: "Halaman", en: "Pages" }, gRts: { id: "RTS", en: "RTS" }, gAct: { id: "Aksi", en: "Actions" }, gRecent: { id: "Terakhir dipakai", en: "Recently used" }, gDocs: { id: "Dokumen RTS", en: "RTS documents" },
+  gPages: { id: "Halaman", en: "Pages" }, gRts: { id: "Code Finding", en: "Code Finding" }, gAct: { id: "Aksi", en: "Actions" }, gRecent: { id: "Terakhir dipakai", en: "Recently used" }, gDocs: { id: "Dokumen RTS", en: "RTS documents" },
   gF: { id: "Desain · Pondasi", en: "Design · Foundations" }, gS: { id: "Desain · Struktur", en: "Design · Structures" }, gC: { id: "Desain · Sipil", en: "Design · Civil" },
   kNav: { id: "pilih", en: "move" }, kOpen: { id: "buka", en: "open" }, kClose: { id: "tutup", en: "close" }, now: { id: "aktif", en: "current" },
   aTheme: { id: "Tema", en: "Theme" }, aSkin: { id: "Gaya tampilan", en: "Style" }, aLang: { id: "Bahasa", en: "Language" }, aPrint: { id: "Cetak halaman ini", en: "Print this page" },
+  aSound: { id: "Suara antarmuka", en: "Interface sounds" }, on: { id: "hidup", en: "on" }, off: { id: "mati", en: "off" },
   tAuto: { id: "otomatis", en: "auto" }, tLight: { id: "terang", en: "light" }, tDark: { id: "gelap", en: "dark" }, rtsAsk: { id: "Cari di RTS", en: "Search RTS" },
   disc: { id: "Alat bantu desain & pembanding; angka bawaan hanya contoh umum. Ikuti Design Basis dan kode yang berlaku.", en: "Design aid & cross-check; default values are general examples. Follow the Design Basis and governing codes." },
 }
@@ -63,12 +68,13 @@ const THEME_ICO = {
   dark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg>',
 }
 let theme = store.get("ymd.theme", "auto")                 // auto | light | dark
-// gaya tampilan (dua tema warna + huruf): stone = Stone & Ink, poppy = Raven & Poppy (Helvetica, raven / biru bedak / merah poppy)
-const SKIN_NAME = { stone: "Stone & Ink", poppy: "Raven & Poppy" }
+// gaya tampilan: stone = Stone & Ink, poppy = Raven & Poppy, coral = Koral & Grafit (css/coral.css), onyx = Onyx & Perak (css/onyx.css)
+const SKIN_NAME = { stone: "Stone & Ink", poppy: "Raven & Poppy", coral: "Koral & Grafit", onyx: "Onyx & Perak" }
 let skin = store.get("ymd.skin", "stone"); if (!SKIN_NAME[skin]) skin = "stone"
 const SKIN_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5" fill="currentColor"/></svg>'
-const PAPER = { stone: ["#FAF9F6", "#161311"], poppy: ["#E4F0F9", "#0B0707"] }      // warna bilah status = kertas tiap tema (terang, gelap)
-const dark = () => theme === "dark" || (theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches)
+const PAPER = { stone: ["#FAF9F6", "#161311"], poppy: ["#E4F0F9", "#0B0707"], coral: ["#FFFFFF", "#141317"], onyx: ["#FFFFFF", "#000000"] }      // warna bilah status = kertas tiap tema (terang, gelap)
+// Onyx & Perak berwatak gelap: "otomatis" selalu gelap; "terang" tetap bisa dipilih
+const dark = () => theme === "dark" || (theme === "auto" && (skin === "onyx" || matchMedia("(prefers-color-scheme: dark)").matches))
 function applyTheme() {
   const de = document.documentElement
   de.dataset.theme = dark() ? "dark" : "light"
@@ -77,7 +83,6 @@ function applyTheme() {
   tb.title = S("themeTip"); tb.setAttribute("aria-label", S("themeTip") + " (" + theme + ")")
   const sb = $("#btnSkin"); sb.innerHTML = SKIN_ICO
   sb.title = S("skinTip"); sb.setAttribute("aria-label", S("skinTip") + " (" + SKIN_NAME[skin] + ")")
-  const logo = $(".logo img"); if (logo) logo.src = skin === "poppy" ? "icons/logo-poppy.svg" : "icons/logo.svg"
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = PAPER[skin][dark() ? 1 : 0] })
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (theme === "auto") { applyTheme(); route() } })
@@ -105,7 +110,7 @@ async function route() {
   const my = ++token, r = current(), app = $("#app")
   try { if (self.speechSynthesis) speechSynthesis.cancel() } catch (e) { /* abaikan */ }
   drawNav(); applyTheme()
-  document.title = (r === "home" ? "YMD-CAL" : S(r) + " · YMD-CAL")
+  document.title = (r === "home" ? CAL_BRAND : S(r) + " · " + CAL_BRAND)
   if (r !== "home") scrollTo(0, 0)
   app.textContent = ""
   if (r === "home") return home(app, my)
@@ -157,7 +162,7 @@ async function home(app, my) {
 // ---------------------------------------------------------------- tombol
 $("#btnLang").onclick = () => { lang = lang === "id" ? "en" : "id"; store.set("ymd.lang", lang); route() }
 $("#btnTheme").onclick = () => { theme = { auto: "light", light: "dark", dark: "auto" }[theme]; store.set("ymd.theme", theme); route() }
-$("#btnSkin").onclick = () => { skin = skin === "stone" ? "poppy" : "stone"; store.set("ymd.skin", skin); route(); toast(S("skinNow") + SKIN_NAME[skin]) }
+$("#btnSkin").onclick = () => { const ks = Object.keys(SKIN_NAME); skin = ks[(ks.indexOf(skin) + 1) % ks.length]; store.set("ymd.skin", skin); route(); toast(S("skinNow") + SKIN_NAME[skin]) }
 addEventListener("hashchange", route)
 
 // ---------------------------------------------------------------- palet perintah (⌘K / Ctrl+K atau tombol cari di kepala)
@@ -167,10 +172,11 @@ function cmdItems(q) {
   ROUTES.forEach((r) => out.push({ id: "p:" + r, group: S("gPages"), label: S(r), hint: r === current() ? S("now") : "", icon: ico(PAGE_ICO[r]), keys: S("n" + r[0].toUpperCase() + r.slice(1)), run: () => go("#/" + (r === "home" ? "" : r)) }))
   DMODS.forEach(([id, ic, g, li, le, kw]) => out.push({ id: "d:" + id, group: S(g), label: lang === "en" ? le : li, icon: ico(ic), keys: `${li} ${le} ${kw} desain design`, run: () => go("#/desain/" + id) }))
   ;[["cari", "search", "Cari pasal", "Search clauses"], ["param", "list", "Parameter kunci", "Key parameters"], ["cek", "check", "Kepatuhan", "Compliance"], ["pustaka", "book", "Pustaka dokumen", "Document library"]]
-    .forEach(([id, ic, li, le]) => out.push({ id: "r:" + id, group: S("gRts"), label: `RTS · ${lang === "en" ? le : li}`, icon: ico(ic), keys: "rts rokan technical standard", run: () => go("#/rts/" + id) }))
+    .forEach(([id, ic, li, le]) => out.push({ id: "r:" + id, group: S("gRts"), label: `Code Finding · ${lang === "en" ? le : li}`, icon: ico(ic), keys: "rts rokan technical standard code finding", run: () => go("#/rts/" + id) }))
   ;[["auto", "tAuto"], ["light", "tLight"], ["dark", "tDark"]].forEach(([k, n]) => out.push({ id: "t:" + k, group: S("gAct"), label: `${S("aTheme")}: ${S(n)}`, hint: theme === k ? S("now") : "", icon: ico("spark"), keys: "theme tema mode", run: () => { theme = k; store.set("ymd.theme", theme); route() } }))
   Object.entries(SKIN_NAME).forEach(([k, n]) => out.push({ id: "s:" + k, group: S("gAct"), label: `${S("aSkin")}: ${n}`, hint: skin === k ? S("now") : "", icon: ico("edit"), keys: "skin gaya style warna color", run: () => { skin = k; store.set("ymd.skin", skin); route() } }))
   ;[["id", "Bahasa Indonesia"], ["en", "English"]].forEach(([k, n]) => out.push({ id: "l:" + k, group: S("gAct"), label: `${S("aLang")}: ${n}`, hint: lang === k ? S("now") : "", icon: ico("info"), keys: "language bahasa", run: () => { lang = k; store.set("ymd.lang", lang); route() } }))
+  ;[[true, "on"], [false, "off"]].forEach(([v, n]) => out.push({ id: "snd:" + n, group: S("gAct"), label: `${S("aSound")}: ${S(n)}`, hint: soundOn() === v ? S("now") : "", icon: ico("speaker"), keys: "sound suara bunyi audio sfx", run: () => { setSound(v); toast(`${S("aSound")}: ${S(n)}`) } }))
   out.push({ id: "a:print", group: S("gAct"), label: S("aPrint"), icon: ico("print"), keys: "print cetak pdf", run: () => setTimeout(() => print(), 60) })
   RDOCS.forEach((d) => out.push({ id: "doc:" + d.id, group: S("gDocs"), label: `${d.docNo}${d.title ? " · " + d.title : ""}`, hint: d.file ? "PDF" : "", icon: ico("book"), keys: `${d.fileName} rts dokumen document`, run: () => openRtsDoc(d) }))
   if (q) out.push({ id: "", group: S("gRts"), label: `${S("rtsAsk")}: “${q}”`, icon: ico("search"), always: true, run: () => {
@@ -201,10 +207,8 @@ if (self.ResizeObserver) new ResizeObserver(setHH).observe($(".top")); else addE
 setHH()
 
 // ---------------------------------------------------------------- offline (service worker)
-function toast(msg, action, fn) {
-  const tt = $("#toast"); tt.textContent = msg; tt.hidden = false
-  if (action) { const b = el("button", null, action); b.onclick = fn; tt.append(b) } else setTimeout(() => { tt.hidden = true }, 4000)
-}
+// pemberitahuan bertumpuk (bencho Toast stack, js/bencho.js); dengan aksi = tetap sampai diketuk / ditutup
+function toast(msg, action, fn) { stackToast(msg, action ? { action, onAction: fn, ms: 0, sound: null } : { ms: 4000 }) }
 if ("serviceWorker" in navigator && location.search.includes("nosw")) {         // pengembangan: ?nosw mematikan penyimpanan offline dan menghapus yang lama
   navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()))
   if (self.caches) caches.keys().then((ks) => ks.forEach((k) => caches.delete(k)))
@@ -223,4 +227,6 @@ if ("serviceWorker" in navigator && location.search.includes("nosw")) {         
   }).catch(() => { /* tanpa service worker: app tetap jalan saat online */ })
 }
 
+// merek interaktif di kepala (lambang tetes + kepala tiang, tulisan YMD-CAL), lalu halaman pertama
+mountCalBrand($(".brand"))
 route()

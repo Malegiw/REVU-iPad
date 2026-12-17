@@ -4,7 +4,7 @@ The locked system. Every screen reads this first and all screens share it. Chang
 
 ## System
 - Genre: modern-minimal · surface mode: Operate (a working tool; the world lends type, palette, density and one signature move, never the layout or the controls)
-- Shape: app screen (top bar shell, routes Beranda, Alur Migas, Tanah, Gempa, Desain + modules, Laporan, RTS)
+- Shape: app screen (top bar shell, routes Beranda, Alur Migas, Tanah, Gempa, Desain + modules, Laporan, Code Finding (the RTS tab))
 - Theme: **Stone & Ink** (custom, by request; replaced Blueprint), two sheets: **warm ivory** (light) and **warm charcoal** (dark)
 - Axes: neutral system sans (Primer-like controls) + warm palette · posture: quiet (the sheet is calm; graphite carries emphasis)
 
@@ -45,6 +45,23 @@ The base tokens still live in `css/tokens.css`; `css/primer.css` (loaded last, i
 - **Wordmark** `YMD-CAL` (`.wm`, top bar and the home title): Instrument Sans 700, tracking -0.035em, filled with one warm metal ramp (bronze, gold, champagne, rose gold; tokens `--wm-1..4`, hues within 40°) that drifts slowly across the letters (14 s, alternate). The 3D side is a stack of 1px `drop-shadow`s in darker bronze (`--wm-d1..4`) plus one soft shadow. The home title (`.wm-xl`, 4.1rem, 3.2rem on phones) also sways in perspective (±9° rotateY, 10 s). Reduced motion stops both; forced colours and print fall back to solid ink. This is the one gradient and the one shadow in the app, by request; nothing else copies it.
 - **Icon** (`icons/logo.svg`, master 1024): liquid-glass style. An amber glass oil drop rests on a frosted glass pile cap; three piles sink into a frosted soil layer. Background: warm charcoal with a jade glow top-left and a copper glow bottom-right. PNGs are rendered from the SVG: `app-icon-v2-192/512` (rounded, transparent corners), `app-icon-v2-maskable-512` (full bleed, glyph at 80% for the safe zone), `app-icon-v2-180` (apple-touch-icon, full bleed; iOS applies the mask). The PNG names carry a version (`v2`) because iOS and the service worker cache icons by URL: a new icon needs a new filename, and an icon already on the home screen only changes when the user removes it and adds it again from Safari.
 
+## Live brand (header) and Code Finding
+- **Header** (`js/brand_cal.js`, `css/brand_cal.css`, by request): the header logo and wordmark are live. Emblem = the icon's motif drawn in SVG: an oil drop above a pile cap with three piles in a soil band. The drop follows the pointer; on load and on tap it falls, the cap settles 1.4 px, the pile tips light in the accent and a pressure bulb pulses under each pile, then a new drop forms. Wordmark = "YMD-" in the mono stack (letters lift up to 3 px near the pointer) + "CAL" in the metal ramp (`--wm-*`, the same tokens as the home title), whose highlight follows the pointer, with a **dimension string** (the signature) drawn under it once the drop lands. Colours per skin via `--yc-*`. The home title keeps the 3D metal wordmark and the home-screen icon is unchanged.
+- **Code Finding** (`js/brand.js`, `css/brand.css`, identical in YMD-RTS): the RTS tab is named Code Finding (nav, page title, palette group) and its hero carries the Code Finding emblem (code lines + magnifying lens that scans and finds one line) and wordmark ("Code" mono + "Finding" with the search-match highlight).
+- Both stop under reduced motion and show their final state.
+
+## Skins 3 and 4: Koral & Grafit, Onyx & Perak
+Selectable with the skin button / ⌘K (`ymd.skin` = `coral` / `onyx`); files `css/coral.css` and `css/onyx.css`, identical in YMD-RTS, loaded after `css/primer.css`. Logos, images and commercial fonts of the reference sites are not used.
+- **Koral & Grafit** (reference style: salesmore.pl): white paper, graphite ink `#28272D`, coral accent (`#D23C18` on buttons for contrast, `#F8502C` light accent), coral hero card, soft coral tiles, Barlow Condensed (OFL, bundled) for headings and big figures, Instrument Sans for text, pill controls (radius 999px) and 16–20px boxes. Its radii are outside the base steps on purpose.
+- **Onyx & Perak** (reference style: resend.com): dark-first (the *auto* theme is always dark; *light* gives a white-paper version). Pure black paper, ink `#F0F0F0`, Instrument Serif headings, light Inter section titles with a silver gradient, 24px hairline cards with a soft top-edge glow, 16px buttons, a translucent blurred header, blue/violet/green accents on the meter and chart. These gradients, the gradient text and the glass header are this skin's deliberate exceptions to the do-nots.
+
+## bencho.dev blocks
+`js/bencho.js` + `css/bencho.css` (free MIT blocks, rewritten in vanilla JS, identical in YMD-RTS; licence `js/vendor/LICENSE-bencho.txt`), coloured by the skin tokens:
+- **Slide to confirm** replaces "tap again" on Delete document and Delete all documents (Code Finding → Library); Cancel / Esc; Undo stays.
+- **Storage meter** (original files · text & clauses · offline app) and **library chart** (discipline × type, Documents / Clauses, tap a column to filter) in Code Finding → Library.
+- **Toast stack** for every notification (up to three, opens on tap/hover). **Interface sounds** (Web Audio, off by default, `ymd.sound`).
+- These blocks move with springs (the one place motion overshoots slightly); all of it stops under reduced motion.
+
 ## Second skin: Raven & Poppy
 A user-selectable alternative (header button with the two-circle swatch; stored as `ymd.skin`, set as `data-scheme="poppy"` on `<html>`). Same layout, radii, controls and states; only tokens change, in `css/tokens.css`.
 - **Colours** (from the user's reference): Raven Black `#090303`, Powder Blue `#BEDDF3`, Poppy Red `#CF2F2E`. Light: powder paper `#E4F0F9` / `#D5E8F5` / `#C3DFF3`, raven ink `#0E0707`, slate muted `#4D5A66`. Dark: raven paper `#0B0707`, cool white ink `#F2F7FB`, selected cells filled powder blue with raven text.
@@ -65,7 +82,7 @@ The **title block**: every page head is a hairline block of cells (label top-lef
 - Touch targets: 36px controls inside 44px rows where space allows; disabled = opacity 0.55 + not-allowed cursor + the native attribute.
 
 ## Motion
-Static, drafted, except the wordmark (see above). Only state changes move (120–260 ms, ease-out): the palette grows from its trigger, the sidebar bar scales in, checkboxes fill and tick, the loading skeleton shimmers. Engineering animations inside drawings stay because they explain behaviour. Everything stops under reduced motion. No hover lifts.
+Static, drafted, except the wordmark, the live header brand and the bencho blocks (see above). Only state changes move (120–260 ms, ease-out): the palette grows from its trigger, the sidebar bar scales in, checkboxes fill and tick, the loading skeleton shimmers. Engineering animations inside drawings stay because they explain behaviour. Everything stops under reduced motion. No hover lifts.
 
 ## Do-nots
 Never a filled card, a card in a card, a radius outside the steps above, a decorative shadow, a gradient, a blue cast on the paper, an emoji as icon, an eyebrow label, gradient text (the wordmark is the single exception), or an invented figure.
