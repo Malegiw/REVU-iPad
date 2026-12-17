@@ -4,7 +4,7 @@
 /* ---------------------------------------------------------------- warna per gaya */
 :root {
   --cf-t1: #2E2823; --cf-t2: #100E0C; --cf-edge: transparent;
-  --cf-line: rgb(250 244 236 / 0.4); --cf-line-hi: rgb(255 250 242 / 0.95); --cf-glass: rgb(255 255 255 / 0.1); --cf-acc: #E8A24A;
+  --cf-line: rgb(250 244 236 / 0.4); --cf-line-hi: rgb(255 250 242 / 0.95); --cf-glass: rgb(255 255 255 / 0.1); --cf-acc: #E8A24A; --cf-glint: rgb(255 255 255 / 0.6); --cf-flash: #FFFFFF;
 }
 :root[data-theme="dark"] { --cf-edge: rgb(255 255 255 / 0.12); }
 :root[data-scheme="poppy"] { --cf-t1: #241010; --cf-t2: #090303; --cf-line: rgb(190 221 243 / 0.45); --cf-line-hi: #E4F0F9; --cf-acc: #E5483F; }
@@ -26,9 +26,9 @@
 .cf-found .cf-lines .cf-lhit { animation: cf-hit 720ms ease-out; }
 .cf-ring { fill: none; stroke: var(--cf-acc); stroke-width: 2.6; }
 .cf-handle { stroke: var(--cf-acc); stroke-width: 4.4; stroke-linecap: round; }
-.cf-glint { fill: none; stroke: rgb(255 255 255 / 0.6); stroke-width: 1.4; stroke-linecap: round; }
+.cf-glint { fill: none; stroke: var(--cf-glint); stroke-width: 1.4; stroke-linecap: round; }
 .cf-found .cf-ring { animation: cf-ring 620ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-@keyframes cf-hit { 0% { fill: var(--cf-line); } 30% { fill: #FFFFFF; } 100% { fill: var(--cf-acc); } }
+@keyframes cf-hit { 0% { fill: var(--cf-line); } 30% { fill: var(--cf-flash); } 100% { fill: var(--cf-acc); } }
 @keyframes cf-ring { 0%, 100% { stroke-width: 2.6; } 40% { stroke-width: 4.2; } }
 
 /* ---------------------------------------------------------------- tulisan */

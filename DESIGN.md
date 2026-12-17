@@ -18,7 +18,7 @@ A calm calculation sheet from the engineer's own document set: hairline boxes wi
   --color-paper: oklch(98.2% 0.0035 85); --color-paper-2: oklch(96.2% 0.005 80); --color-paper-3: oklch(93.6% 0.007 78);
   --color-ink: oklch(23% 0.012 60); --color-muted: oklch(50% 0.012 65);
   --color-rule: ink / 0.15; --color-rule-2: ink / 0.085; --color-rule-strong: ink / 0.4; --color-accent: = ink; --color-accent-ink: = paper;
-  --color-ok: oklch(49% 0.1 155); --color-bad: oklch(53% 0.17 27); --color-warn: oklch(57% 0.12 68);
+  --color-ok: oklch(49% 0.1 155); --color-bad: oklch(53% 0.17 27); --color-warn: oklch(54% 0.12 68);
 }
 :root[data-theme="dark"] {   /* warm charcoal + ivory */
   --color-paper: oklch(19% 0.006 65); --color-paper-2: oklch(22.5% 0.007 65); --color-paper-3: oklch(26% 0.008 65);
@@ -61,6 +61,13 @@ Selectable with the skin button / ⌘K (`ymd.skin` = `coral` / `onyx`); files `c
 - **Storage meter** (original files · text & clauses · offline app) and **library chart** (discipline × type, Documents / Clauses, tap a column to filter) in Code Finding → Library.
 - **Toast stack** for every notification (up to three, opens on tap/hover). **Interface sounds** (Web Audio, off by default, `ymd.sound`).
 - These blocks move with springs (the one place motion overshoots slightly); all of it stops under reduced motion.
+
+## Hairline figures
+`js/figure.js` + `css/figure.css` + `js/vendor/hairline.mjs` (`@lucasmarkes/hairline` 0.5.1, MIT, three figures only; identical in YMD-RTS). Isometric line drawings in one stroke that answer the finger or pointer; the drawing is the moment, the chrome around it stays quiet.
+- **Where:** Home title block (terrain: 81 pillars on a plinth that rise around the finger, read as a pile group in the ground); Code Finding head (loupe on a ruled sheet); Code Finding empty library (a tray of document cards, arrow keys walk the cards). One figure per region, never decoration elsewhere.
+- **Colour:** no colours of their own. `--hairline-hi` is the text colour of the host, edge / mid / lo are `color-mix` steps of that ink into the host background (`--hl-bg`), and plates are filled with the host background, so the figure sits in every skin and theme (coral head: on coral; Onyx head: on its lifted grey).
+- **Motion:** springs and tweens from the library only; frames stop when the figure is off screen and under reduced motion. Figures whose element leaves the page are destroyed on the next mount.
+- **Phone:** the figure moves above the text (Code Finding) or below the actions (Home), at most 190 to 220 px wide.
 
 ## Second skin: Raven & Poppy
 A user-selectable alternative (header button with the two-circle swatch; stored as `ymd.skin`, set as `data-scheme="poppy"` on `<html>`). Same layout, radii, controls and states; only tokens change, in `css/tokens.css`.
