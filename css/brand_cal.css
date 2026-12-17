@@ -4,6 +4,7 @@
 :root {
   --yc-t1: #2E2823; --yc-t2: #100E0C; --yc-edge: transparent; --yc-soil: rgb(196 150 96 / 0.24); --yc-line: rgb(250 244 236 / 0.34);
   --yc-cap: rgb(250 244 236 / 0.86); --yc-pile: rgb(250 244 236 / 0.55); --yc-acc: #E8A24A; --yc-d1: #FFE6B3; --yc-d2: #D9773A;
+  --yc-glint: rgb(255 255 255 / 0.6);
 }
 :root[data-theme="dark"] { --yc-edge: rgb(255 255 255 / 0.12); }
 :root[data-scheme="poppy"] { --yc-t1: #241010; --yc-t2: #090303; --yc-soil: rgb(190 221 243 / 0.16); --yc-line: rgb(190 221 243 / 0.36); --yc-cap: rgb(228 240 249 / 0.9); --yc-pile: rgb(228 240 249 / 0.55); --yc-acc: #E5483F; --yc-d1: #FFD3CC; --yc-d2: #CF2F2E; }
@@ -28,7 +29,7 @@
 .yc-bulb { fill: none; stroke: var(--yc-acc); stroke-width: 1.2; stroke-linecap: round; opacity: 0.35; }
 .yc-ok .yc-bulb { animation: yc-bulb 900ms ease-out; }
 .yc-ok .yc-bulb:nth-child(2) { animation-delay: 60ms; } .yc-ok .yc-bulb:nth-child(3) { animation-delay: 120ms; }
-.yc-glint { fill: rgb(255 255 255 / 0.6); }
+.yc-glint { fill: var(--yc-glint); }
 @keyframes yc-bulb { 0% { opacity: 0.35; stroke-width: 1.2; } 35% { opacity: 1; stroke-width: 2.2; } 100% { opacity: 0.35; stroke-width: 1.2; } }
 
 /* ---------------------------------------------------------------- tulisan */

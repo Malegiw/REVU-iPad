@@ -37,6 +37,8 @@
   --c-input: #0B0B0C; --c-input-border: rgb(214 235 253 / 0.19); --c-box-head: #0B0B0C;
   --c-counter: rgb(240 240 240 / 0.1); --c-navbar: #F0F0F0; --c-overlay: #0E0E0F;
   --c-shadow-overlay: 0 0 0 1px rgb(214 235 253 / 0.14), 0 16px 48px -8px rgb(0 0 0 / 0.8);
+  /* aksen kode (blok bencho) & tinta geser-hapus */
+  --onyx-k0: #3B9EFF; --onyx-k1: #9176FE; --onyx-k2: #43FEA4; --onyx-on-danger: #000000;
 }
 /* ---------------------------------------------------------------- token: terang (versi kertas putih) */
 :root[data-scheme="onyx"][data-theme="light"] {
@@ -63,6 +65,7 @@
   --c-input: #FFFFFF; --c-input-border: rgb(17 17 17 / 0.16); --c-box-head: #F7F7F8;
   --c-counter: rgb(17 17 17 / 0.07); --c-navbar: #111111; --c-overlay: #FFFFFF;
   --c-shadow-overlay: 0 0 0 1px rgb(17 17 17 / 0.08), 0 12px 32px -8px rgb(17 17 17 / 0.18);
+  --onyx-k0: #0A6BD8; --onyx-k1: #6E56CF; --onyx-k2: #12A26B; --onyx-on-danger: #FFFFFF;
 }
 
 /* ---------------------------------------------------------------- huruf: judul serif besar, judul bagian sans tipis dengan gradasi perak */
@@ -103,10 +106,8 @@
 :root[data-scheme="onyx"] :focus-visible { outline-color: var(--color-focus); }
 
 /* ---------------------------------------------------------------- blok bencho: warna aksen kode (biru, ungu, hijau) */
-:root[data-scheme="onyx"] .ctx, :root[data-scheme="onyx"] .stb { --k0: #3B9EFF; --k1: #9176FE; --k2: #43FEA4; --k3: color-mix(in srgb, var(--color-ink) 28%, var(--color-paper)); }
-:root[data-scheme="onyx"][data-theme="light"] .ctx, :root[data-scheme="onyx"][data-theme="light"] .stb { --k0: #0A6BD8; --k1: #6E56CF; --k2: #12A26B; }
+:root[data-scheme="onyx"] .ctx, :root[data-scheme="onyx"] .stb { --k0: var(--onyx-k0); --k1: var(--onyx-k1); --k2: var(--onyx-k2); --k3: color-mix(in srgb, var(--color-ink) 28%, var(--color-paper)); }
 :root[data-scheme="onyx"] .ctx-num, :root[data-scheme="onyx"] .stb-num { font-weight: 400; letter-spacing: -0.04em; font-size: 2.25rem; }
-:root[data-scheme="onyx"] .sld[data-tone="danger"] { --sld-on: #000000; }
-:root[data-scheme="onyx"][data-theme="light"] .sld[data-tone="danger"] { --sld-on: #FFFFFF; }
+:root[data-scheme="onyx"] .sld[data-tone="danger"] { --sld-on: var(--onyx-on-danger); }
 
 @media (prefers-reduced-transparency: reduce) { :root[data-scheme="onyx"] .top { background: var(--color-paper); -webkit-backdrop-filter: none; backdrop-filter: none; } }
