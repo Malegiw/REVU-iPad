@@ -1,0 +1,62 @@
+/* Merek YMD-CAL di kepala app (js/brand_cal.js): tetes minyak, kepala tiang & tiga tiang yang hidup, dan tulisan "YMD-" mono + "CAL" berkilau
+   logam (ramp --wm-* yang sama dengan judul Beranda) dengan garis ukur. Warna per gaya tampilan lewat --yc-*. Khusus YMD-CAL. */
+
+:root {
+  --yc-t1: #2E2823; --yc-t2: #100E0C; --yc-edge: transparent; --yc-soil: rgb(196 150 96 / 0.24); --yc-line: rgb(250 244 236 / 0.34);
+  --yc-cap: rgb(250 244 236 / 0.86); --yc-pile: rgb(250 244 236 / 0.55); --yc-acc: #E8A24A; --yc-d1: #FFE6B3; --yc-d2: #D9773A;
+}
+:root[data-theme="dark"] { --yc-edge: rgb(255 255 255 / 0.12); }
+:root[data-scheme="poppy"] { --yc-t1: #241010; --yc-t2: #090303; --yc-soil: rgb(190 221 243 / 0.16); --yc-line: rgb(190 221 243 / 0.36); --yc-cap: rgb(228 240 249 / 0.9); --yc-pile: rgb(228 240 249 / 0.55); --yc-acc: #E5483F; --yc-d1: #FFD3CC; --yc-d2: #CF2F2E; }
+:root[data-scheme="coral"] { --yc-t1: #3A3940; --yc-t2: #1B1A1F; --yc-soil: rgb(255 255 255 / 0.1); --yc-acc: #FF6A47; --yc-d1: #FFC9B8; --yc-d2: #F8502C; }
+:root[data-scheme="onyx"] { --yc-t1: #18181A; --yc-t2: #000000; --yc-edge: rgb(214 235 253 / 0.22); --yc-soil: rgb(59 158 255 / 0.12); --yc-line: rgb(240 240 240 / 0.3); --yc-cap: rgb(240 240 240 / 0.88); --yc-pile: rgb(240 240 240 / 0.5); --yc-acc: #3B9EFF; --yc-d1: #CFE7FF; --yc-d2: #3B9EFF; }
+
+/* ---------------------------------------------------------------- lambang */
+.yc-logo { width: 40px; height: 40px; flex: 0 0 40px; }
+.yc-mark { display: block; width: 100%; height: 100%; overflow: visible; transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.yc-brand:hover .yc-mark { transform: rotate(-4deg) scale(1.05); }
+.yc-brand:active .yc-mark { transform: scale(0.94); transition-duration: 90ms; }
+.yc-t1 { stop-color: var(--yc-t1); } .yc-t2 { stop-color: var(--yc-t2); }
+.yc-d1 { stop-color: var(--yc-d1); } .yc-d2 { stop-color: var(--yc-d2); }
+.yc-tile { stroke: var(--yc-edge); stroke-width: 1; }
+.yc-soil { fill: var(--yc-soil); }
+.yc-layer { stroke: var(--yc-line); stroke-width: 0.8; stroke-dasharray: 2 2.4; }
+.yc-ground { stroke: var(--yc-line); stroke-width: 1.2; stroke-linecap: round; }
+.yc-cap { fill: var(--yc-cap); }
+.yc-pile { fill: var(--yc-pile); }
+.yc-tip { fill: var(--yc-pile); transition: fill 300ms ease; }
+.yc-ok .yc-tip { fill: var(--yc-acc); }
+.yc-bulb { fill: none; stroke: var(--yc-acc); stroke-width: 1.2; stroke-linecap: round; opacity: 0.35; }
+.yc-ok .yc-bulb { animation: yc-bulb 900ms ease-out; }
+.yc-ok .yc-bulb:nth-child(2) { animation-delay: 60ms; } .yc-ok .yc-bulb:nth-child(3) { animation-delay: 120ms; }
+.yc-glint { fill: rgb(255 255 255 / 0.6); }
+@keyframes yc-bulb { 0% { opacity: 0.35; stroke-width: 1.2; } 35% { opacity: 1; stroke-width: 2.2; } 100% { opacity: 0.35; stroke-width: 1.2; } }
+
+/* ---------------------------------------------------------------- tulisan */
+.bt .yc-wm { display: inline-flex; align-items: baseline; gap: 0.06em; line-height: 1.05; white-space: nowrap; }
+.yc-ymd { font-family: var(--font-mono); font-weight: 600; font-size: 0.74em; letter-spacing: -0.03em; color: var(--color-muted); }
+.yc-ch { display: inline-block; transform: translateY(calc(var(--p, 0) * -3px)); transition: transform 140ms ease-out, color 140ms ease-out; color: color-mix(in srgb, var(--yc-acc) calc(var(--p, 0) * 100%), var(--color-muted)); }
+.yc-calw { position: relative; display: inline-block; padding-bottom: 0.08em; }
+.yc-cal { display: inline-block; font-weight: 700; letter-spacing: -0.035em; padding: 0 0.06em 0.04em 0;
+  background-image: linear-gradient(105deg, var(--wm-1) 0%, var(--wm-2) 18%, var(--wm-3) 32%, var(--wm-2) 48%, var(--wm-4) 64%, var(--wm-1) 80%, var(--wm-2) 100%);
+  background-size: 260% 100%; background-position: 0% 50%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: var(--color-ink);
+  filter: drop-shadow(0 1px 0 var(--wm-d1)) drop-shadow(0 1px 0 var(--wm-d3)) drop-shadow(0 2px 3px var(--wm-shadow));
+  animation: yc-drift 14s ease-in-out infinite alternate; }
+/* penunjuk di atas merek: kilau mengikuti posisinya */
+.yc-cal.yc-live { animation: none; background-position: var(--shine, 50%) 50%; transition: background-position 220ms ease-out; }
+@keyframes yc-drift { to { background-position: 100% 50%; } }
+/* garis ukur di bawah "CAL": dua tanda ujung + garis, tergambar dari tengah setelah tetes mendarat */
+.yc-dim { position: absolute; left: 0.04em; right: 0.1em; bottom: -0.22em; height: 0.26em; border-left: 1.5px solid var(--yc-acc); border-right: 1.5px solid var(--yc-acc); transform: scaleX(0); transform-origin: 50% 50%; }
+.yc-dim::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1.5px; margin-top: -0.75px; background: var(--yc-acc); }
+.yc-on .yc-dim { transform: scaleX(1); transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1); }
+.yc-brand { -webkit-tap-highlight-color: transparent; }
+.yc-brand:focus-visible { outline: 2px solid var(--color-focus, var(--color-ink)); outline-offset: 4px; border-radius: 10px; }
+
+@media (max-width: 30rem) { .bt .yc-wm, :root[data-scheme] .bt .yc-wm { font-size: 1.3rem; } .yc-logo { width: 34px; height: 34px; flex-basis: 34px; } }
+@media (prefers-reduced-motion: reduce) {
+  .yc-mark, .yc-ch, .yc-on .yc-dim { transition: none !important; }
+  .yc-cal { animation: none; }
+  .yc-ok .yc-bulb { animation: none; }
+  .yc-brand:hover .yc-mark { transform: none; }
+}
+@media (forced-colors: active) { .yc-cal { background: none; -webkit-text-fill-color: CanvasText; filter: none; } }
+@media print { .yc-cal { background: none; -webkit-text-fill-color: currentColor; color: var(--color-ink); filter: none; animation: none; } }

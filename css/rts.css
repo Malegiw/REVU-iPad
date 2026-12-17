@@ -462,3 +462,18 @@ mark.rt-val[role=button]:focus-visible { outline: 2px solid var(--color-focus); 
 .rt-dadd { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: var(--space-sm) 0 var(--space-2xs); }
 .rt-dadd input { flex: 1 1 200px; min-width: 0; min-height: 44px; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-ctl); border: 1px solid var(--color-rule-2); background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-md); }
 .rt-dadd input:focus { outline: 2px solid var(--color-ink); outline-offset: 1px; }
+
+/* bilah tab yang menempel di bawah kepala: latar penuh (Primer membuat .rt-tabs transparan) dan celah 8 px di atasnya ikut tertutup,
+   supaya isi halaman tidak tembus di belakang tab saat digulir (sama dengan YMD-RTS) */
+.rt-tabs-wrap { background: var(--color-paper); box-shadow: 0 -8px 0 0 var(--color-paper); }
+
+/* merek Code Finding (js/brand.js) di kepala tab: lambang & tulisan interaktif di atas judul */
+.rt-hero .cf-hero { display: inline-flex; align-items: center; gap: var(--space-sm); min-height: 0; margin-bottom: var(--space-xs); color: inherit; cursor: pointer; text-decoration: none; }
+.rt-hero .cf-hero .cf-logo { width: 46px; height: 46px; flex-basis: 46px; }
+.rt-hero .cf-hero .bt b { font-size: 1.5rem; }
+.rt-hero .cf-hero .bt small { display: block; }
+:root[data-scheme="coral"] .rt-hero .cf-find { color: inherit; }
+:root[data-scheme="coral"] .rt-hero .cf-code { color: color-mix(in srgb, currentColor 78%, transparent); }
+/* di kartu utama berwarna (gaya Koral): tulisan, keterangan & sorotan Code Finding ikut warna teks kartu */
+:root[data-scheme="coral"] .rt-hero .cf-code .cf-ch, :root[data-scheme="coral"] .rt-hero .cf-hero .bt small { color: color-mix(in srgb, currentColor 82%, transparent); }
+:root[data-scheme="coral"] .rt-hero .cf-hl { background: color-mix(in srgb, currentColor 18%, transparent); border-bottom-color: currentColor; }

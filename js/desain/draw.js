@@ -14,10 +14,10 @@ export function palette(mode) {
   if (mode !== "print" && document.documentElement.dataset.scheme === "poppy")
     Object.assign(P, dark ? { bg: "#0B0707", ink: "#F2F7FB", mut: "#9EABB6", line: "#34393F", grid: "#1A1D22", fill: "#151011" }
       : { bg: "#E4F0F9", ink: "#0E0707", mut: "#4D5A66", line: "#B4CADB", grid: "#D2E4F1" })
-  // gaya Ember & Lilac: latar putih / malam, garis dan kisi lila
-  if (mode !== "print" && document.documentElement.dataset.scheme === "ember")
-    Object.assign(P, dark ? { bg: "#141318", ink: "#F3F3F8", mut: "#A4A6B3", line: "#34333C", grid: "#1F1E27", fill: "#1C1B21" }
-      : { bg: "#FFFFFF", ink: "#28272D", mut: "#5F6472", line: "#D6D6E4", grid: "#ECECF5" })
+  // gaya Koral & Grafit: latar putih / grafit malam, garis dan kisi lila
+  if (mode !== "print" && document.documentElement.dataset.scheme === "coral")
+    Object.assign(P, dark ? { bg: "#141317", ink: "#F4F3F6", mut: "#A3A2AB", line: "#34333B", grid: "#1F1E26", fill: "#1D1C21" }
+      : { bg: "#FFFFFF", ink: "#28272D", mut: "#6B6A73", line: "#D6D6E4", grid: "#ECECF5" })
   return P
 }
 const FONT = "Helvetica, Arial, sans-serif"
