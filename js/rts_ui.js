@@ -109,9 +109,9 @@ export function mountRts(box, ctx) {
   const cf = el("div", "brand cf-hero"); cf.setAttribute("role", "img")
   const cfT = el("span", "bt"); cfT.append(el("b"), el("small", null, L("Pembaca Rokan Technical Standard", "Rokan Technical Standard reader")))
   cf.append(el("span", "logo"), cfT); mountBrand(cf)
-  hx.append(cf, el("h1", null, L("Cari persyaratan RTS", "Find RTS requirements")),
-    el("p", null, L("Rokan Technical Standard. Tanya bebas dalam bahasa Indonesia atau Inggris. Hasil menunjuk dokumen, pasal & halaman; nilainya bisa ditetapkan lalu dicek ke modul Desain.",
-      "Rokan Technical Standard. Ask in Indonesian or English. Results point to the document, clause & page; values can be pinned and checked against the Design modules.")), meta)
+  hx.append(cf, el("h1", null, L("Cari persyaratan code", "Find code requirements")),
+    el("p", null, L("Temukan persyaratan dari code yang berlaku, lengkap dengan dokumen, pasal, dan halamannya. Tanya dalam bahasa Indonesia atau Inggris.",
+      "Find the requirements of the governing codes, with the document, clause and page. Ask in Indonesian or English.")), meta)
   heroT.append(hx)
   const tiles = {}
   const mkTile = (id, icon, label, go) => {
