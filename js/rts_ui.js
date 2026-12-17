@@ -17,6 +17,8 @@ import { reduced, roll, jelly } from "./fx.js"
 import { buildIndex, search, findParam, PARAMS, PARAM_GROUPS, extractValues, parseQuery, termSpans, pinNumber, fold, isBoilerplate, detectDocMeta, CATS, CAT_OTHER, catLab, detectCategory, DISC_OTHER, discLab, detectDiscipline, normDiscCodes, discSlug } from "./rts.js"
 import * as store from "./rts_store.js"
 import { openPdf, shareFile } from "./rts_viewer.js"
+import { toast as stackToast, armSlide, storageMeter, stackedBars, play } from "./bencho.js"
+import { mountBrand } from "./brand.js"
 
 const KEY = "ymd.rts.v1"
 const APPN = "YMD-CAL"                                             // nama app di paket sinkron
@@ -103,7 +105,11 @@ export function mountRts(box, ctx) {
   const meta = el("div", "rt-hero-meta")
   const m1 = el("span"); m1.append(ico("lock"), el("span", null, L("Hanya di perangkat ini, offline", "This device only, offline")))
   meta.append(m1, el("span", null, "PDF, DOCX, XLSX"), el("span", null, L("Sinonim ID ↔ EN", "ID ↔ EN synonyms")))
-  hx.append(el("h1", null, L("Cari persyaratan RTS", "Find RTS requirements")),
+  // merek Code Finding (js/brand.js, sama dengan app YMD-RTS): lambang & tulisan interaktif di kepala tab; ketuk = pindai lagi
+  const cf = el("div", "brand cf-hero"); cf.setAttribute("role", "img")
+  const cfT = el("span", "bt"); cfT.append(el("b"), el("small", null, L("Pembaca Rokan Technical Standard", "Rokan Technical Standard reader")))
+  cf.append(el("span", "logo"), cfT); mountBrand(cf)
+  hx.append(cf, el("h1", null, L("Cari persyaratan RTS", "Find RTS requirements")),
     el("p", null, L("Rokan Technical Standard. Tanya bebas dalam bahasa Indonesia atau Inggris. Hasil menunjuk dokumen, pasal & halaman; nilainya bisa ditetapkan lalu dicek ke modul Desain.",
       "Rokan Technical Standard. Ask in Indonesian or English. Results point to the document, clause & page; values can be pinned and checked against the Design modules.")), meta)
   heroT.append(hx)
@@ -417,6 +423,7 @@ export function mountRts(box, ctx) {
       if (sn.notes) P.push(`${sn.notes} ${L("catatan diperbarui", "notes updated")}`)
       if (sn.proj) P.push(L("data proyek diperbarui", "project data updated"))
       importMsg = ptx.textContent = `✓ ${isSync ? L("Sinkron", "Synced") : L("Selesai", "Done")}: ${P.join(" · ")}${r.errs.length ? ` · ${r.errs.length} ${L("gagal", "failed")}` : ""}${scan.length ? ` · ⚠︎ ${scan.length} ${L("PDF hasil scan tanpa teks (perlu OCR di komputer dulu)", "scanned PDFs without text (OCR them on a computer first)")}` : ""}`
+      play(r.errs.length && !r.done.length && !r.upd.length && !nAtt && !isSync ? "buzz" : "landed")
       if (r.gone.length) toast(`${r.gone.length} ${L("dokumen dihapus mengikuti paket", "documents deleted to match the pack")}`, async () => { for (const [d, f] of r.gone) { d.upd = Date.now(); await store.putDoc(d); if (f) await store.putFile(d.id, f.blob, f.name, f.type).catch(() => null) } IXS.clear(); await loadDocs(true); drawAll() })
       bar.style.width = "100%"
       drawAll(); repairTitles()
@@ -434,22 +441,66 @@ export function mountRts(box, ctx) {
     return c
   }
   const openDocs = new Set()
+  const kbg = (n) => (n >= 1073741824 ? `${nf(n / 1073741824, 1)} GB` : kb(n))
+  async function drawMeter(slot, all) {
+    const pz = async () => { try { return navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null } catch (e) { return null } }
+    const [u, fi, kept] = await Promise.all([store.usage(), store.fileInfo().catch(() => new Map()), pz()])
+    if (!slot.isConnected) return
+    let fB = 0; for (const v of fi.values()) fB += v.size
+    // teks pasal: perkiraan dari jumlah karakter (IndexedDB tidak melaporkan ukuran per catatan)
+    const tB = all.reduce((a, d) => a + (d.secs || []).reduce((b, x) => b + String(x.text || "").length + String(x.title || "").length + String(x.no || "").length + 24, 0), 0)
+    if (!(u && u.usage != null) && !fB && !tB) return
+    const used = u && u.usage != null ? Math.max(u.usage, fB + tB) : fB + tB
+    let act = null
+    if (kept !== null) {
+      act = el("button", "ctx-act"); act.type = "button"
+      const paint = (on) => { act.textContent = on ? `✓ ${L("Data dijaga", "Data kept")}` : L("Jaga data", "Keep data"); act.toggleAttribute("data-quiet", on); act.title = on ? L("Peramban tidak akan membersihkan pustaka ini saat ruang penyimpanan menipis.", "The browser will not clear this library when storage runs low.") : L("Minta peramban agar tidak membersihkan pustaka ini saat ruang penyimpanan menipis.", "Ask the browser not to clear this library when storage runs low.") }
+      paint(kept)
+      act.onclick = async () => { if (act.hasAttribute("data-quiet")) return; const ok = await store.persist(); paint(ok); toast(ok ? `✓ ${L("Pustaka dijaga: tidak dibersihkan peramban saat ruang menipis.", "Library kept: the browser will not clear it when space runs low.")}` : `⚠︎ ${L("Peramban menolak. Di iPad, buka app dari ikon Layar Utama agar data lebih awet, dan simpan paket sinkron .zip sebagai cadangan.", "The browser declined. On iPad, open the app from its Home Screen icon to keep data longer, and keep a .zip sync pack as backup.")}`) }
+    }
+    slot.replaceWith(storageMeter({
+      title: L("Penyimpanan di perangkat", "On-device storage"), total: used, quota: u && u.quota, fmt: kbg, action: act,
+      kinds: [
+        { id: "file", name: L("Berkas asli", "Original files"), bytes: fB, note: L("PDF, DOCX & XLSX asli yang diimpor", "Imported original PDF, DOCX & XLSX") },
+        { id: "text", name: L("Teks & pasal", "Text & clauses"), bytes: tB, note: L("Perkiraan dari jumlah karakter", "Estimated from character count") },
+        { id: "app", name: L("App offline & lainnya", "Offline app & other"), bytes: Math.max(0, used - fB - tB), note: L("Berkas app untuk offline, indeks peramban, dan sisa lainnya", "Offline app files, browser indexes and the rest") },
+      ],
+    }))
+  }
+  // grafik komposisi pustaka (bencho Stacked bars): kolom = disiplin, tumpukan = jenis dokumen; ketuk kolom = saring disiplin itu
+  let chartMode = "docs", chartGrown = false
+  function libChart(all) {
+    const dl = store.allDiscs()
+    const ids = [...dl.map((d) => d.id), ...(all.some((d) => discId(d) === DISC_OTHER) ? [DISC_OTHER] : [])]
+    const cats = [...CATS.map((c) => c.id), ...(all.some((d) => catId(d) === CAT_OTHER) ? [CAT_OTHER] : [])]
+    const ch = stackedBars({
+      title: L("Komposisi pustaka", "Library makeup"),
+      modes: [{ id: "docs", label: L("Dokumen", "Documents"), unit: L("dokumen", "documents") }, { id: "secs", label: L("Pasal", "Clauses"), unit: L("pasal", "clauses") }],
+      mode: chartMode, onMode: (m) => { chartMode = m }, grow: !chartGrown, sel: S.disc === "all" ? null : S.disc,
+      pickHint: S.disc === "all" ? L("Ketuk untuk menyaring disiplin ini", "Tap to filter to this discipline") : L("Ketuk untuk menyaring / kembali ke semua", "Tap to filter / back to all"),
+      data: (m) => ({
+        cats: cats.map((c) => ({ id: c, name: L(...catLab(c)) })),
+        cols: ids.map((id) => ({ id, label: L(...discLab(id, dl)), vals: cats.map((c) => all.reduce((a, d) => a + (discId(d) === id && catId(d) === c ? (m === "docs" ? 1 : d.secs.length) : 0), 0)) })),
+      }),
+      onPick: (c) => { if (!c.vals.some(Boolean)) { toast(L("Belum ada dokumen disiplin ini", "No documents in this discipline yet")); return } setDisc(S.disc === c.id ? "all" : c.id) },
+    })
+    chartGrown = true
+    return ch
+  }
   function drawLib() {
     libBox.textContent = ""
     const all = DOCS || [], docs = scopeDocs(), nSec = docs.reduce((a, d) => a + d.secs.length, 0)
     const head = el("div", "rt-ph")
     head.append(el("h2", null, L("Pustaka dokumen", "Document library")), el("small", null, docs.length ? `${docs.length} ${L("dokumen", docs.length === 1 ? "document" : "documents")} · ${nSec} ${L("pasal", nSec === 1 ? "clause" : "clauses")}` : L("belum ada dokumen", "no documents yet")))
     libBox.append(head, makeDrop(!all.length))
-    // pengukur penyimpanan
-    const meter = el("div", "rt-meter")
-    const mb = el("i"), mt = el("small")
+    // meter penyimpanan (bencho Context meter): berkas asli · teks & pasal · app offline & lainnya; dihitung async lalu menggantikan slot
     const lk = el("small", "rt-lockn"); lk.append(ico("lock"), el("span", null, L("Disimpan hanya di perangkat ini (IndexedDB), tidak diunggah. Repo app publik, jadi isi RTS sengaja tidak dibundel.", "Stored only on this device (IndexedDB), never uploaded. The app repo is public, so RTS content is deliberately not bundled.")))
-    const mbar = el("span", "rt-meter-bar"); mbar.append(mb)
-    meter.append(mbar, mt)
-    libBox.append(lk)
-    store.usage().then((u) => { if (!u || u.usage == null) return; mt.textContent = `${L("Penyimpanan app", "App storage")}: ${kb(u.usage)}${u.quota ? " / " + kb(u.quota) : ""}`; if (u.quota) mb.style.width = `${Math.max(1, Math.min(100, (u.usage / u.quota) * 100))}%`; libBox.insertBefore(meter, lk) })
+    const slot = el("div", "rt-meter-slot")
+    libBox.append(slot, lk)
+    drawMeter(slot, all)
     if (DOCS && DOCS.err) libBox.append(el("div", "err", DOCS.err))
     if (!all.length) { libBox.append(discMgr()); return }
+    libBox.append(libChart(all))
     // dikelompokkan per disiplin (Civil, …, Lainnya), di dalamnya per jenis (Specification, Procedure, Lainnya), lalu urut nomor dokumen
     const dorder = [...store.allDiscs().map((x) => x.id), DISC_OTHER], corder = [...CATS.map((c) => c.id), CAT_OTHER]
     const ox = (arr, v) => { const k = arr.indexOf(v); return k < 0 ? arr.length : k }
@@ -492,11 +543,11 @@ export function mountRts(box, ctx) {
         d.upd = Date.now(); await store.putDoc(d); IXS.clear(); await loadDocs(true); drawAll(); toast(`✓ ${d.docNo}: ${L(...discLab(discId(d), store.allDiscs()))} · ${L(...catLab(catId(d)))}`)
       }
       const bDel = btn("rt-btn danger", L("Hapus", "Delete"), "trash")
-      inlineConfirm(bDel, L("Ketuk lagi untuk menghapus", "Tap again to delete"), async () => {
+      armSlide(bDel, { label: L("Geser untuk menghapus", "Slide to delete"), doneLabel: L("Dihapus", "Deleted"), onConfirm: async () => {
         const f = await store.getFile(d.id).catch(() => null)
         await store.delDoc(d.id); if (S.doc === d.id) { S.doc = ""; saveSt(S) } await loadDocs(true); drawAll()
         toast(`${L("Dihapus", "Deleted")}: ${d.docNo}`, async () => { d.upd = Date.now(); await store.putDoc(d); if (f) await store.putFile(d.id, f.blob, f.name, f.type).catch(() => null); await loadDocs(true); drawAll() })
-      })
+      } })
       acts.append(...[bFind, bOpen, bRen, bDel].filter(Boolean))
       // daftar pasal dengan penyaring
       const heads = d.secs.filter((s) => s.title && !(s.part > 1)).slice(0, 400)
@@ -546,12 +597,12 @@ export function mountRts(box, ctx) {
     const bPack = btn("rt-btn", L("Paket teks saja (.json)", "Text-only pack (.json)"), "download")
     bPack.onclick = () => { const a = el("a"); a.href = URL.createObjectURL(new Blob([store.makePack(all, store.stateOut(S, APPN))], { type: "application/json" })); a.download = `RTS_sinkron_${nowName()}_teks.json`; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1500) }
     const bClr = btn("rt-btn danger ghosty", scoped() ? `${L("Hapus semua", "Delete all")} ${scopeLabel()}` : L("Hapus semua dokumen", "Delete all documents"), "trash")
-    inlineConfirm(bClr, L(`Ketuk lagi: hapus ${docs.length} dokumen`, `Tap again: delete ${docs.length} documents`), async () => {
+    armSlide(bClr, { label: L(`Geser: hapus ${docs.length} dokumen`, `Slide: delete ${docs.length} documents`), doneLabel: L("Dihapus", "Deleted"), onConfirm: async () => {
       const keep = await Promise.all(docs.map(async (d) => [d, await store.getFile(d.id).catch(() => null)]))
       if (!scoped()) await store.clearAll(); else for (const d of docs) await store.delDoc(d.id)
       const prevDoc = S.doc; S.doc = ""; saveSt(S); await loadDocs(true); drawAll()
       toast(`${L("Semua dokumen dihapus", "All documents deleted")} (${keep.length})`, async () => { for (const [d, f] of keep) { d.upd = Date.now(); await store.putDoc(d); if (f) await store.putFile(d.id, f.blob, f.name, f.type).catch(() => null) } S.doc = prevDoc; saveSt(S); await loadDocs(true); drawAll() })
-    })
+    } })
     tools.append(bZip, bPack, bClr)
     const info = el("p", "rt-syncinfo")
     if (sy.out || sy.in) info.textContent = `${L("Sinkron terakhir", "Last sync")}: ${[sy.out ? `${L("ekspor", "export")} ${when(sy.out)}` : "", sy.in ? `${L("impor", "import")} ${when(sy.in)}${sy.inFrom ? ` (${L("dari", "from")} ${sy.inFrom})` : ""}` : ""].filter(Boolean).join(" · ")}`
@@ -830,13 +881,8 @@ export function mountRts(box, ctx) {
   }
 
   // ---------------------------------------------------------------- penetapan nilai
-  let toastT = 0
-  function toast(msg, undo) {
-    const t = document.getElementById("toast"); if (!t) return
-    t.textContent = msg
-    if (undo) { const b = el("button", null, L("Urungkan", "Undo")); b.type = "button"; b.onclick = () => { clearTimeout(toastT); t.hidden = true; undo() }; t.append(b) }
-    t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true }, undo ? 5200 : 2600)
-  }
+  // pemberitahuan bertumpuk (bencho Toast stack, js/bencho.js); undo → tombol Urungkan, tampil lebih lama
+  function toast(msg, undo) { stackToast(msg, undo ? { action: L("Urungkan", "Undo"), onAction: undo, undo: true } : {}) }
   // jejak hapus parameter / pasal tersimpan: dibawa paket sinkron agar hapusan ikut ke perangkat lain
   const tomb = (k, id, on = true) => { S.del = S.del || {}; S.del[k] = S.del[k] || {}; if (on) S.del[k][id] = Date.now(); else delete S.del[k][id] }
   const restore = (id, prev) => () => { if (prev) { S.pins[id] = prev; tomb("pins", id, false) } else { delete S.pins[id]; tomb("pins", id) } saveSt(S); refreshPins() }
