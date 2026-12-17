@@ -25,7 +25,7 @@
   --color-accent: oklch(23% 0.012 60); --color-accent-ink: oklch(98.2% 0.0035 85); --color-focus: oklch(23% 0.012 60);
   --color-cta: oklch(23% 0.012 60); --color-cta-2: oklch(31% 0.012 60); --color-cta-ink: oklch(98.2% 0.0035 85);   /* aksi utama */
   --color-hover: oklch(23% 0.012 60 / 0.045); --color-select: oklch(23% 0.012 60 / 0.08);
-  --color-ok: oklch(49% 0.1 155); --color-bad: oklch(53% 0.17 27); --color-warn: oklch(57% 0.12 68);
+  --color-ok: oklch(49% 0.1 155); --color-bad: oklch(53% 0.17 27); --color-warn: oklch(54% 0.12 68);
   --color-ok-bg: oklch(49% 0.1 155 / 0.09); --color-bad-bg: oklch(53% 0.17 27 / 0.08); --color-warn-bg: oklch(78% 0.12 80 / 0.18);
   --color-error: var(--color-bad); --color-success: var(--color-ok);
   --color-scrim: oklch(20% 0.01 60 / 0.42);

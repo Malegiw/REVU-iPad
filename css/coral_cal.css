@@ -58,6 +58,7 @@
 :root[data-scheme="coral"] .hm-tb-main .hm-btn:hover { background: rgb(255 255 255 / 0.14); color: var(--cc-hero-ink); border-color: #FFFFFF; }
 :root[data-scheme="coral"] .hm-tb-main .hm-btn.pri { background: #FFFFFF; color: #28272D; border-color: #FFFFFF; }
 :root[data-scheme="coral"] .hm-tb-main .hm-btn.pri:hover { background: #FFE4E1; color: #28272D; }
+:root[data-scheme="coral"] .hm-tb-main .hl-fig { --hl-bg: var(--cc-hero); color: var(--cc-hero-ink); }   /* figur Hairline menyatu dengan panel koral */
 :root[data-scheme="coral"] .hm-tb-cells { background: var(--cc-panel); border-radius: var(--cc-radius); padding: 12px 20px; }
 :root[data-scheme="coral"] .hm-cell { padding: 12px 8px; }
 :root[data-scheme="coral"] .hm-cell:nth-child(n) { border-right: 0; }                          /* hanya garis datar di panel lila */
@@ -106,7 +107,8 @@
 /* ---------------------------------------------------------------- cetak: lembar biasa tanpa panel berwarna */
 @media print {
   :root[data-scheme="coral"] :is(.hm-tb-main, .hm-tb-cells, .hm-flow, .dz-hero) { background: transparent; color: var(--color-ink); border: 1px solid var(--color-rule); }
-  :root[data-scheme="coral"] .hm-tb-main .hm-lede { color: var(--color-ink); }
+  :root[data-scheme="coral"] .hm-tb-main :is(.hm-lede, .hl-fig) { color: var(--color-ink); }
+  :root[data-scheme="coral"] .hm-tb-main .hl-fig { --hl-bg: var(--color-paper); }
   :root[data-scheme="coral"] .top { box-shadow: none; }
 }
 @media (forced-colors: active) {

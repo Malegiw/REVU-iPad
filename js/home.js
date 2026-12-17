@@ -1,5 +1,6 @@
 import { ico, MOD_ICO } from "./icons.js"
 import { badge } from "./fx.js"
+import { figure } from "./figure.js"
 // Beranda YMD-CAL: blok judul (seperti title block gambar kerja), alur proyek, register status semua kalkulator (dihitung dari masukan tersimpan), dan Alur Produksi Migas.
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e }
 const nf = (x, d = 1) => (x == null || !isFinite(x) ? "–" : Number(x).toFixed(d))
@@ -17,6 +18,8 @@ export function mountHome(app, ctx) {
   cta.append(link("hm-btn pri", L("Mulai dari data tanah", "Start with soil data"), "#/tanah"), link("hm-btn", L("Desain", "Design"), "#/desain"),
     link("hm-btn", L("Alur produksi migas", "Oil & gas flow"), "#/alur"), link("hm-btn", L("Code Finding · cari RTS", "Code Finding · search RTS"), "#/rts", "Rokan Technical Standard"))
   main.append(cta)
+  // figur Hairline (js/figure.js): 81 tiang di atas pelat yang naik di sekitar jari, seperti kelompok tiang di tanah
+  main.classList.add("has-fig"); main.append(figure("terrain"))
   const cells = el("dl", "hm-tb-cells")
   const cell = (k, v, cls) => { const d = el("div", "hm-cell" + (cls ? " " + cls : "")); d.append(el("dt", null, k), el("dd", null, v)); cells.append(d); return d }
   const CELLS = [["project", L("Proyek", "Project")], ["doc", L("Dokumen", "Document")], ["codes", L("Kode acuan", "Codes"), "wide"], ["site", L("Kelas situs", "Site class")], ["sds", "SDS"], ["wind", L("Angin", "Wind")], ["units", L("Satuan", "Units")]]

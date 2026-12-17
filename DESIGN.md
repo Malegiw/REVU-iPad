@@ -18,7 +18,7 @@ A calm calculation sheet from the engineer's own document set: hairline boxes wi
   --color-paper: oklch(98.2% 0.0035 85); --color-paper-2: oklch(96.2% 0.005 80); --color-paper-3: oklch(93.6% 0.007 78);
   --color-ink: oklch(23% 0.012 60); --color-muted: oklch(50% 0.012 65);
   --color-rule: ink / 0.15; --color-rule-2: ink / 0.085; --color-rule-strong: ink / 0.4; --color-accent: = ink; --color-accent-ink: = paper;
-  --color-ok: oklch(49% 0.1 155); --color-bad: oklch(53% 0.17 27); --color-warn: oklch(57% 0.12 68);
+  --color-ok: oklch(49% 0.1 155); --color-bad: oklch(53% 0.17 27); --color-warn: oklch(54% 0.12 68);
 }
 :root[data-theme="dark"] {   /* warm charcoal + ivory */
   --color-paper: oklch(19% 0.006 65); --color-paper-2: oklch(22.5% 0.007 65); --color-paper-3: oklch(26% 0.008 65);
@@ -56,6 +56,7 @@ Selectable with the skin button / ⌘K (`ymd.skin` = `coral` / `onyx`); files `c
 - **Koral & Grafit, YMD-CAL layer** (`css/coral_cal.css`, YMD-CAL only, loaded last; `coral.css` stays identical to YMD-RTS). Koral is the default skin here: `<html>` carries `data-scheme="coral"` for the first paint, and after this change every device switches to it once (marker `ymd.skin.coral`), then the user's choice is kept.
   - Header: a floating bar 8px from the top and sides (6px on phones), 28px radius (22px on phones), 1px hairline and a soft float shadow (`--cc-float`, the only non-overlay shadow, separating the bar from content scrolling under it); `--hh` includes its top margin. The current route is a filled coral pill with white text.
   - Home: the title block becomes two 28px panels: a deep coral panel `#D63E1A` (white text 4.5:1 or better, in both themes) with the wordmark at 6rem in a white-to-blush ramp with a dark coral 3D side, a 1.375rem lede, a white pill primary and white outline pills; and a lilac panel (`--cc-panel` `#EDEDF7`, dark `#1F1E26`) with the project cells and horizontal hairlines only. Section heads 2.5rem without a rule; the register counts are Barlow Condensed 3.25rem in coral ink (not-OK counts keep the not-OK colour), each in its own hairline box; the oil & gas flow link is a lilac panel with a coral pill.
+  - The Hairline terrain figure in the coral panel takes the panel as its plate (`--hl-bg: #D63E1A`) and white ink, the same way coral.css tints the Code Finding loupe; print gives it paper and ink again.
   - Desain, Tanah and Gempa page heads (`.dz-hero`) are lilac panels without a border; module icons sit in lilac circles; the current project step and its dimension line are coral. The sidebar group labels stay 0.75rem body type (coral.css enlarges every `h2`).
   - Drawings follow the skin on screen (`palette()` in `js/desain/draw.js`: white or night background, lilac grid); print and PDF keep the print palette, and print drops the coloured panels and the float shadow.
 - **Onyx & Perak** (reference style: resend.com): dark-first (the *auto* theme is always dark; *light* gives a white-paper version). Pure black paper, ink `#F0F0F0`, Instrument Serif headings, light Inter section titles with a silver gradient, 24px hairline cards with a soft top-edge glow, 16px buttons, a translucent blurred header, blue/violet/green accents on the meter and chart. These gradients, the gradient text and the glass header are this skin's deliberate exceptions to the do-nots.
@@ -66,6 +67,13 @@ Selectable with the skin button / ⌘K (`ymd.skin` = `coral` / `onyx`); files `c
 - **Storage meter** (original files · text & clauses · offline app) and **library chart** (discipline × type, Documents / Clauses, tap a column to filter) in Code Finding → Library.
 - **Toast stack** for every notification (up to three, opens on tap/hover). **Interface sounds** (Web Audio, off by default, `ymd.sound`).
 - These blocks move with springs (the one place motion overshoots slightly); all of it stops under reduced motion.
+
+## Hairline figures
+`js/figure.js` + `css/figure.css` + `js/vendor/hairline.mjs` (`@lucasmarkes/hairline` 0.5.1, MIT, three figures only; identical in YMD-RTS). Isometric line drawings in one stroke that answer the finger or pointer; the drawing is the moment, the chrome around it stays quiet.
+- **Where:** Home title block (terrain: 81 pillars on a plinth that rise around the finger, read as a pile group in the ground); Code Finding head (loupe on a ruled sheet); Code Finding empty library (a tray of document cards, arrow keys walk the cards). One figure per region, never decoration elsewhere.
+- **Colour:** no colours of their own. `--hairline-hi` is the text colour of the host, edge / mid / lo are `color-mix` steps of that ink into the host background (`--hl-bg`), and plates are filled with the host background, so the figure sits in every skin and theme (coral head: on coral; Onyx head: on its lifted grey).
+- **Motion:** springs and tweens from the library only; frames stop when the figure is off screen and under reduced motion. Figures whose element leaves the page are destroyed on the next mount.
+- **Phone:** the figure moves above the text (Code Finding) or below the actions (Home), at most 190 to 220 px wide.
 
 ## Second skin: Raven & Poppy
 A user-selectable alternative (header button with the two-circle swatch; stored as `ymd.skin`, set as `data-scheme="poppy"` on `<html>`). Same layout, radii, controls and states; only tokens change, in `css/tokens.css`.
