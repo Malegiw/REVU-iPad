@@ -19,5 +19,5 @@ export async function run({ check }) {
   // Code Finding di tab RTS: blok merek yang sama dengan app YMD-RTS
   const cf = document.createElement("div"); cf.className = "brand cf-hero"; cf.innerHTML = '<span class="logo"></span><span class="bt"><b></b><small>RTS</small></span>'
   mountBrand(cf)
-  truthy("Code Finding di tab RTS: lambang baris kode + lensa, tulisan Code Finding", BRAND === "Code Finding" && cf.querySelectorAll(".cf-lines rect").length === LINES.length && cf.querySelector(".cf-wm").textContent === "CodeFinding" && cf.getAttribute("aria-label") === "Code Finding" && !!emblem().svg)
+  truthy("Code Finding di tab RTS: lambang baris kode + lensa, tulisan Code Finding by YMD", BRAND === "Code Finding" && cf.querySelectorAll(".cf-lines rect").length === LINES.length && cf.querySelector(".cf-wm").textContent === "CodeFindingby YMD" && cf.getAttribute("aria-label") === "Code Finding by YMD" && !!emblem().svg)
 }
