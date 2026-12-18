@@ -9,6 +9,7 @@
 import { reduced } from "./fx.js"
 
 export const BRAND = "Code Finding"
+export const BY = "by YMD"   // tanda tangan pembuat, kecil di belakang "Finding"
 const NS = "http://www.w3.org/2000/svg"
 const sv = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); return e }
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e }
@@ -57,7 +58,8 @@ function wordmark() {
   const word = (cls, txt) => { const w = el("span", cls); [...txt].forEach((c) => w.append(el("span", "cf-ch", c))); return w }
   const code = word("cf-code", "Code"), find = word("cf-find", "Finding")
   find.prepend(el("i", "cf-hl"))
-  b.append(code, find)
+  const by = el("span", "cf-by", "by "); by.append(el("span", "cf-by-n", "YMD"))
+  b.append(code, find, by)
   return b
 }
 
@@ -70,7 +72,7 @@ export function mountBrand(a) {
   logo.textContent = ""; logo.append(E.svg); logo.classList.add("cf-logo")
   const wm = wordmark()
   if (bt) { bt.textContent = ""; bt.append(wm); if (sub) bt.append(sub) }
-  a.classList.add("cf-brand"); a.setAttribute("aria-label", BRAND)
+  a.classList.add("cf-brand"); a.setAttribute("aria-label", `${BRAND} ${BY}`)
   const chars = [...wm.querySelectorAll(".cf-ch")]
 
   // lensa: posisi sekarang mengejar sasaran (rAF), jadi gerak penunjuk terasa lembut
