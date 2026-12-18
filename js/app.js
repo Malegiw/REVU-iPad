@@ -70,7 +70,9 @@ const THEME_ICO = {
 let theme = store.get("ymd.theme", "auto")                 // auto | light | dark
 // gaya tampilan: stone = Stone & Ink, poppy = Raven & Poppy, coral = Koral & Grafit (css/coral.css), onyx = Onyx & Perak (css/onyx.css)
 const SKIN_NAME = { stone: "Stone & Ink", poppy: "Raven & Poppy", coral: "Koral & Grafit", onyx: "Onyx & Perak" }
-let skin = store.get("ymd.skin", "stone"); if (!SKIN_NAME[skin]) skin = "stone"
+let skin = store.get("ymd.skin", "coral"); if (!SKIN_NAME[skin]) skin = "coral"         // bawaan: Koral & Grafit (referensi salesmore.pl)
+// sekali saja saat Koral & Grafit menjadi bawaan: tampilkan gaya ini walau gaya lain pernah dipilih (bisa diganti lagi lewat tombol gaya)
+if (store.get("ymd.skin.coral", "") !== "1") { skin = "coral"; store.set("ymd.skin", skin); store.set("ymd.skin.coral", "1") }
 const SKIN_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5" fill="currentColor"/></svg>'
 const PAPER = { stone: ["#FAF9F6", "#161311"], poppy: ["#E4F0F9", "#0B0707"], coral: ["#FFFFFF", "#141317"], onyx: ["#FFFFFF", "#000000"] }      // warna bilah status = kertas tiap tema (terang, gelap)
 // Onyx & Perak berwatak gelap: "otomatis" selalu gelap; "terang" tetap bisa dipilih
@@ -84,6 +86,7 @@ function applyTheme() {
   const sb = $("#btnSkin"); sb.innerHTML = SKIN_ICO
   sb.title = S("skinTip"); sb.setAttribute("aria-label", S("skinTip") + " (" + SKIN_NAME[skin] + ")")
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = PAPER[skin][dark() ? 1 : 0] })
+  setHH()
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (theme === "auto") { applyTheme(); route() } })
 
@@ -202,7 +205,8 @@ async function openRtsDoc(d) {
 const cmdBtn = paletteTrigger(S("cmd"), S("cmdAria"))
 $(".tools").prepend(cmdBtn)
 mountPalette({ trigger: cmdBtn, items: cmdItems, recentKey: "ymd.cmd.recent", labels: () => ({ ph: S("cmdPh"), empty: S("cmdEmpty"), nav: S("kNav"), open: S("kOpen"), close: S("kClose"), recent: S("gRecent") }), onOpen: loadRtsDocs })
-const setHH = () => document.documentElement.style.setProperty("--hh", ($(".top") ? $(".top").offsetHeight : 64) + "px")
+// tinggi kepala untuk elemen lengket di bawahnya; bilah mengambang (Koral & Grafit) ikut menghitung jarak atasnya
+function setHH() { const t = $(".top"); document.documentElement.style.setProperty("--hh", (t ? t.offsetHeight + (parseFloat(getComputedStyle(t).marginTop) || 0) : 64) + "px") }
 if (self.ResizeObserver) new ResizeObserver(setHH).observe($(".top")); else addEventListener("resize", setHH)
 setHH()
 

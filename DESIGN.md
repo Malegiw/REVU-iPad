@@ -5,7 +5,7 @@ The locked system. Every screen reads this first and all screens share it. Chang
 ## System
 - Genre: modern-minimal · surface mode: Operate (a working tool; the world lends type, palette, density and one signature move, never the layout or the controls)
 - Shape: app screen (top bar shell, routes Beranda, Alur Migas, Tanah, Gempa, Desain + modules, Laporan, Code Finding (the RTS tab))
-- Theme: **Stone & Ink** (custom, by request; replaced Blueprint), two sheets: **warm ivory** (light) and **warm charcoal** (dark)
+- Theme: **Koral & Grafit** is the default skin in YMD-CAL (by request, from the user's reference salesmore.pl; see "Skins 3 and 4" and its YMD-CAL layer). **Stone & Ink** (custom, by request; replaced Blueprint), two sheets: **warm ivory** (light) and **warm charcoal** (dark), stays selectable, and the rules below describe it unless a skin section says otherwise.
 - Axes: neutral system sans (Primer-like controls) + warm palette · posture: quiet (the sheet is calm; graphite carries emphasis)
 
 ## World
@@ -53,6 +53,13 @@ The base tokens still live in `css/tokens.css`; `css/primer.css` (loaded last, i
 ## Skins 3 and 4: Koral & Grafit, Onyx & Perak
 Selectable with the skin button / ⌘K (`ymd.skin` = `coral` / `onyx`); files `css/coral.css` and `css/onyx.css`, identical in YMD-RTS, loaded after `css/primer.css`. Logos, images and commercial fonts of the reference sites are not used.
 - **Koral & Grafit** (reference style: salesmore.pl): white paper, graphite ink `#28272D`, coral accent (`#D23C18` on buttons for contrast, `#F8502C` light accent), coral hero card, soft coral tiles, Barlow Condensed (OFL, bundled) for headings and big figures, Instrument Sans for text, pill controls (radius 999px) and 16–20px boxes. Its radii are outside the base steps on purpose.
+- **Koral & Grafit, YMD-CAL layer** (`css/coral_cal.css`, YMD-CAL only, loaded last; `coral.css` stays identical to YMD-RTS). Koral is the default skin here: `<html>` carries `data-scheme="coral"` for the first paint, and after this change every device switches to it once (marker `ymd.skin.coral`), then the user's choice is kept.
+  - Header: a floating bar 8px from the top and sides (6px on phones), 28px radius (22px on phones), 1px hairline and a soft float shadow (`--cc-float`, the only non-overlay shadow, separating the bar from content scrolling under it); `--hh` includes its top margin. The current route is a filled coral pill with white text.
+  - Home: the title block becomes two 28px panels: a deep coral panel `#D63E1A` (white text 4.5:1 or better, in both themes) with the wordmark at 6rem in a white-to-blush ramp with a dark coral 3D side, a 1.375rem lede, a white pill primary and white outline pills; and a lilac panel (`--cc-panel` `#EDEDF7`, dark `#1F1E26`) with the project cells and horizontal hairlines only. Section heads 2.5rem without a rule; the register counts are Barlow Condensed 3.25rem in coral ink (not-OK counts keep the not-OK colour), each in its own hairline box; the oil & gas flow link is a lilac panel with a coral pill.
+  - The Hairline terrain figure in the coral panel takes the panel as its plate (`--hl-bg: #D63E1A`) and white ink, the same way coral.css tints the Code Finding loupe; print gives it paper and ink again.
+  - Code Finding head: the "by YMD" signature (brand.css) takes the coral card ink `--coral-on` for both words (4.6:1 light, 5.25:1 dark), weight alone sets "by" apart; the muted grey would sit at 1.2:1 on coral. The same fix belongs in coral.css in both repos.
+  - Desain, Tanah and Gempa page heads (`.dz-hero`) are lilac panels without a border; module icons sit in lilac circles; the current project step and its dimension line are coral. The sidebar group labels stay 0.75rem body type (coral.css enlarges every `h2`).
+  - Drawings follow the skin on screen (`palette()` in `js/desain/draw.js`: white or night background, lilac grid); print and PDF keep the print palette, and print drops the coloured panels and the float shadow.
 - **Onyx & Perak** (reference style: resend.com): dark-first (the *auto* theme is always dark; *light* gives a white-paper version). Pure black paper, ink `#F0F0F0`, Instrument Serif headings, light Inter section titles with a silver gradient, 24px hairline cards with a soft top-edge glow, 16px buttons, a translucent blurred header, blue/violet/green accents on the meter and chart. These gradients, the gradient text and the glass header are this skin's deliberate exceptions to the do-nots.
 
 ## bencho.dev blocks
