@@ -84,7 +84,7 @@ Seluruh app memakai satu bahasa visual yang tenang seperti lembar hitungan (rinc
 
 ## Code Finding: RTS (Rokan Technical Standard)
 
-Tab RTS bernama **Code Finding**, sama dengan app RTS tersendiri (YMD-RTS). Kepala tabnya memuat lambang & tulisan Code Finding yang interaktif (`js/brand.js` + `css/brand.css`, sama persis dengan YMD-RTS): lensa memindai baris kode lalu menemukan satu baris yang menyala, dan kata "Finding" mendapat sorotan hasil cari.
+Tab RTS bernama **Code Finding**, sama dengan app RTS tersendiri (YMD-RTS). Kepala tabnya memuat lambang & tulisan Code Finding yang interaktif (`js/brand.js` + `css/brand.css`, sama persis dengan YMD-RTS): lensa memindai baris kode lalu menemukan satu baris yang menyala, dan kata "Finding" mendapat sorotan hasil cari. Di belakangnya ada tanda tangan kecil **by YMD** (di ponsel turun ke bawah ujung "Finding").
 
 
 1. Simpan berkas RTS (PDF/DOCX/XLSX) ke app **Files** / iCloud Drive di iPad.

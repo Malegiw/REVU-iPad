@@ -42,6 +42,11 @@
 :root[data-scheme="coral"] .dz-ttl-ic { border-radius: 18px; border-color: transparent; background: var(--cc-panel); }
 :root[data-scheme="coral"] .dz-card:hover .dz-go { background: var(--color-cta); color: var(--color-cta-ink); border-color: transparent; }
 
+/* ---------------------------------------------------------------- Code Finding: tanda tangan "by YMD" (brand.css) memakai abu & tinta biasa,
+   di kartu koral jadi 1,2 : 1. Pakai tinta kartu koral dari coral.css (4,6 : 1 terang, 5,25 : 1 gelap); "by" dibedakan lewat tebal huruf saja,
+   karena --coral-on-2 di bawah 4,5 : 1 untuk huruf 11 px. (Perbaikan yang sama sebaiknya masuk coral.css di kedua repo.) */
+:root[data-scheme="coral"] .rt-hero :is(.cf-by, .cf-by-n) { color: var(--coral-on); }
+
 /* ---------------------------------------------------------------- alur proyek: garis ukur tipis, langkah aktif koral */
 :root[data-scheme="coral"] :is(.pj-step::before, .pj-step::after, .pj-steps::after) { background: var(--color-rule-strong); }
 :root[data-scheme="coral"] .pj-step.on::before { background: var(--color-cta); }
