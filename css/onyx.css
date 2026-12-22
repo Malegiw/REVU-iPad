@@ -86,10 +86,11 @@
 :root[data-scheme="onyx"] .rt-hero::before, :root[data-scheme="onyx"] .rt-tile::before, :root[data-scheme="onyx"] .ctx::before, :root[data-scheme="onyx"] .stb::before {
   content: ""; position: absolute; top: -1px; left: 12%; right: 12%; height: 1px; pointer-events: none;
   background: linear-gradient(90deg, transparent, var(--onyx-glow), transparent); }
-:root[data-scheme="onyx"] .rt-hero { background: radial-gradient(120% 90% at 85% 0%, var(--color-paper-3) 0%, var(--color-paper) 62%); padding: var(--space-xl) var(--space-lg) var(--space-lg); }
-:root[data-scheme="onyx"] .rt-hero h1 { font-size: clamp(2.5rem, 4.6vw, 3.75rem); line-height: 0.98; margin-bottom: var(--space-2xs); }
+:root[data-scheme="onyx"] .rt-hero { background: radial-gradient(120% 90% at 85% 0%, var(--color-paper-3) 0%, var(--color-paper) 62%); padding: var(--space-lg); }
+:root[data-scheme="onyx"] .rt-hero h1 { font-size: 2.75rem; line-height: 1; }
+@media (max-width: 760px) { :root[data-scheme="onyx"] .rt-hero h1 { font-size: 2.125rem; } }
 :root[data-scheme="onyx"] .rt-hero p { color: var(--color-muted); font-size: 1.0625rem; line-height: 1.5; }
-:root[data-scheme="onyx"] .rt-hero-meta > span { border-color: var(--color-rule); color: var(--color-muted); background: var(--color-hover); }
+:root[data-scheme="onyx"] .rt-bento { gap: var(--space-sm); border: 0; overflow: visible; }
 :root[data-scheme="onyx"] .rt-tile:hover { background: var(--color-paper-2); }
 :root[data-scheme="onyx"] .rt-tile-v { font-family: var(--font-sys); font-weight: 400; letter-spacing: -0.04em; font-size: 2.25rem; }
 :root[data-scheme="onyx"] .rt-tile-top .ico { color: var(--color-muted); }

@@ -66,6 +66,7 @@ kbd, .kbd { display: inline-flex; align-items: center; justify-content: center; 
 
 /* ---------------------------------------------------------------- kepala & menu (UnderlineNav) */
 .top { min-height: 56px; gap: var(--space-sm); }
+.tools { margin-left: auto; }
 .bt small { font-size: 0.75rem; }
 .nav { gap: 0; }
 .nav a { isolation: isolate; padding: 0 10px; min-height: 48px; font-size: 0.875rem; font-weight: 400; }
@@ -115,11 +116,13 @@ button, .btn { font: 500 0.875rem/1.25 var(--font-sys); }
 .dz-exp .dz-btn.ghost { min-height: 64px; padding: var(--space-xs) var(--space-md); background: transparent; box-shadow: none; border: 0; border-radius: 0;
   border-right: var(--rule-hair) solid var(--color-rule); border-bottom: var(--rule-hair) solid var(--color-rule); margin: 0; font-size: var(--text-sm); font-weight: 500; line-height: 1.25; }
 .dz-exp .dz-btn.ghost:hover:not(:disabled) { background: var(--color-hover); border-color: var(--color-rule); }
-.dz-btn.xl .ic, .dz-btn.pdf .ic { font-size: 1.125rem; }
+.dz-exp .dz-btn .ic { color: var(--color-ink); background: var(--color-paper-2); border-color: var(--color-rule); }
 .rt-btn.danger.ghosty:hover:not(:disabled) { background: var(--color-bad); }
 /* tombol "ketuk lagi" bersenjata: kuning seperti Flash warn */
 button.warn, .rt-btn.warn, .rt-btn.armed { background: var(--color-warn-bg) !important; border-color: var(--color-warn) !important; color: var(--color-ink) !important; }
 button:disabled, .btn[aria-disabled="true"] { opacity: 0.5; box-shadow: none; cursor: not-allowed; }
+.icw { display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.icw > svg { display: block; }
 .rt-btn .ico, .ghost .ico, .pri .ico, .hm-btn .ico { width: 16px; height: 16px; }
 
 /* ---------------------------------------------------------------- kontrol segmen (SegmentedControl): rel abu + kenop terangkat */

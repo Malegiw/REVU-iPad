@@ -64,10 +64,10 @@ Selectable with the skin button / ⌘K (`ymd.skin` = `coral` / `onyx`); files `c
 
 ## Hairline figures
 `js/figure.js` + `css/figure.css` + `js/vendor/hairline.mjs` (`@lucasmarkes/hairline` 0.5.1, MIT, three figures only; identical in YMD-RTS). Isometric line drawings in one stroke that answer the finger or pointer; the drawing is the moment, the chrome around it stays quiet.
-- **Where:** Home title block (terrain: 81 pillars on a plinth that rise around the finger, read as a pile group in the ground); Code Finding head (loupe on a ruled sheet); Code Finding empty library (a tray of document cards, arrow keys walk the cards). One figure per region, never decoration elsewhere.
+- **Where:** Home title block (the project's own soil section, `js/figure_soil.js` on the kernel in `js/vendor/hairline-kernel.mjs`: layers of the reference point with soil hatching, groundwater line and the design pile in an opened corner; depths to scale, widths not; the layer under the finger lights and the caption gives its type, depth and N); Code Finding head (loupe on a ruled sheet, beside the search field, hidden on phones and while a query is open); Code Finding empty library (a tray of document cards, arrow keys walk the cards). One figure per region, never decoration elsewhere.
 - **Colour:** no colours of their own. `--hairline-hi` is the text colour of the host, edge / mid / lo are `color-mix` steps of that ink into the host background (`--hl-bg`), and plates are filled with the host background, so the figure sits in every skin and theme (coral head: on coral; Onyx head: on its lifted grey).
 - **Motion:** springs and tweens from the library only; frames stop when the figure is off screen and under reduced motion. Figures whose element leaves the page are destroyed on the next mount.
-- **Phone:** the figure moves above the text (Code Finding) or below the actions (Home), at most 190 to 220 px wide.
+- **Phone:** the figure moves above the text (Code Finding) or below the actions (Home), at most 190 to 220 px wide. The soil section stays beside the lede at 132 px.
 
 ## Second skin: Raven & Poppy
 A user-selectable alternative (header button with the two-circle swatch; stored as `ymd.skin`, set as `data-scheme="poppy"` on `<html>`). Same layout, radii, controls and states; only tokens change, in `css/tokens.css`.
@@ -81,7 +81,13 @@ A user-selectable alternative (header button with the two-circle swatch; stored 
 ## Signature
 The **title block**: every page head is a hairline block of cells (label top-left, value below), like the title block of a drawing sheet: project, document, codes, units, status and the governing UR. Sequences (the project flow) run along a dimension string with a tick per step.
 
+Page heads (Soil, Seismic, Design, Report) follow the same block: title and one sentence on the left, two columns of label/value cells on the right (`hero()` in `js/pj_ui.js`). Codes are cell text, never rows of pills.
+
+**Problems first.** Home lists every failing calculator right under the title block ("Fix these first": governing check, number not OK, UR), and each row opens the module at its failing checks (`#/desain/<id>/gagal`). The red status bar in a module does the same; the Report status lists the failing calculators too. The same failing check on many elements is written once with its count and highest UR.
+
 ## Controls
+- Button labels that start with a symbol (＋ ⊞ ⧉ ★ ✕ …) are drawn with the line icons of `js/icons.js` through `setLabel()`; no emoji or font glyph as an icon.
+- On narrow screens the nav scrolls so the current page is always visible, and the side with more items fades.
 - Default button: 36px, 6px radius, 1px border, light gray fill (`--c-btn`), darker on hover and press. Primary: `--color-cta` fill. Danger: red text on the default button, solid red on hover. A saved/pinned toggle stays a default button with its icon filled in the accent (like "Starred"). One primary per screen region.
 - Inputs and selects: 36px (16px text on phones so iOS does not zoom), 6px radius, custom chevron; focus = ink border plus a 1px inset ring, instantly, never a glow. Checkbox and radio are drawn: the ink fill grows from the centre, then the tick is revealed.
 - Segmented: a gray track with a raised light knob for the selected cell (weight 600), dividers between unselected cells. RTS tabs are an underline nav with pill counters. Nav links are text with an underline for the current route.

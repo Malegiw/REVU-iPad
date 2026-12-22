@@ -76,9 +76,10 @@
 
 /* ---------------------------------------------------------------- kartu utama koral */
 :root[data-scheme="coral"] .rt-hero { background: var(--coral-deep); border-color: transparent; color: var(--coral-on); border-radius: var(--radius-lg); }
-:root[data-scheme="coral"] .rt-hero h1 { font-size: clamp(2.25rem, 4.2vw, 3.25rem); line-height: 1; letter-spacing: -0.025em; }
-:root[data-scheme="coral"] .rt-hero-k { color: var(--coral-on-2); }
-:root[data-scheme="coral"] .rt-hero-meta > span { border-color: var(--coral-on-rule); color: var(--coral-on); }
+:root[data-scheme="coral"] .rt-hero h1 { line-height: 1; letter-spacing: -0.025em; }
+:root[data-scheme="coral"] .rt-bento { gap: var(--space-sm); border: 0; overflow: visible; }
+:root[data-scheme="coral"] .rt-hero h1 { font-size: 2.5rem; }
+:root[data-scheme="coral"] .rt-hero .rt-q { color: var(--color-ink); border-color: transparent; }
 
 /* ubin ringkasan: koral muda, angka besar sempit */
 :root[data-scheme="coral"] .rt-tile { background: var(--coral-wash); border-color: transparent; border-radius: var(--radius-lg); }

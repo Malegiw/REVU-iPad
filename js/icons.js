@@ -60,6 +60,22 @@ const P = {
   door: '<path d="M6.5 20.5v-17h11v17"/><path d="M3.5 20.5h17"/><path d="M14.5 11.5v1.5"/>',
   bulb: '<path d="M9.5 17.5h5M10.5 20.5h3"/><path d="M12 3.5a5.5 5.5 0 0 0-3.3 9.9c.6.5 1 1.2 1 2v.6h4.6v-.6c0-.8.4-1.5 1-2A5.5 5.5 0 0 0 12 3.5z"/>',
   flame: '<path d="M12 20.5a5.5 5.5 0 0 0 5.5-5.5c0-3.6-2.8-5.4-3.4-9-2 1.4-3.1 3.2-3.1 5.2-.9-.7-1.5-1.8-1.6-3-1.7 1.6-2.9 4-2.9 6.8a5.5 5.5 0 0 0 5.5 5.5z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><path d="M16.8 13.5V20M13.5 16.8H20"/>',
+  star: '<path d="m12 4 2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.7-5 2.7.9-5.6-4-3.9 5.6-.8z"/>',
+  sort: '<path d="M8 4.5v15m-3.5-3.5L8 19.5 11.5 16"/><path d="M16 19.5v-15m-3.5 3.5L16 4.5 19.5 8"/>',
+  split: '<path d="M4 4.5h16M4 12h16M4 19.5h16" /><path d="M12 7v2.5M12 14.5V17"/>',
+  merge: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12h8"/>',
+  paste: '<path d="M9 4.5H6.5A1.5 1.5 0 0 0 5 6v13a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V6a1.5 1.5 0 0 0-1.5-1.5H15"/><rect x="9" y="3" width="6" height="3.5" rx="1"/><path d="M8.5 11.5h7M8.5 15.5h7M12 11.5v7"/>',
+  target: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
+  undo: '<path d="M8 5 4 9l4 4"/><path d="M4.5 9H14a5.5 5.5 0 0 1 0 11H9"/>',
+  warn: '<path d="M12 4.5 21 19.5H3z"/><path d="M12 10v4.5M12 17h.01"/>',
+  history: '<path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M12 8v4.5l3 1.8"/>',
+  tick: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+  answer: '<path d="M4 6h16M4 18h10"/><rect x="3.5" y="9.5" width="17" height="5" rx="1.5"/><path d="M6.5 12h8"/>',
+  sheet: '<path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14.5 3v4.5H19"/><path d="M9 11h7v6.5H9zM9 14.25h7M12.5 11v6.5"/>',
+  filepdf: '<path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14.5 3v4.5H19"/><path d="M9 11.5h7M9 14.5h7M9 17.5h4"/>',
   print: '<path d="M7 9.5v-6h10v6"/><path d="M7 16.5H3.5v-7h17v7H17"/><path d="M7 13.5h10v7H7z"/>',
 }
 // emoji lama → nama ikon
@@ -79,6 +95,14 @@ export function ico(x, cls) {
   if (n) s.innerHTML = SVG(n, cls)
   else s.textContent = x ?? ""
   return s
+}
+// label tombol: simbol di depan teks (＋ ⊞ ⧉ ★ …) digambar sebagai ikon garis yang sama dengan ikon lain; teks label tidak berubah
+const G = { "＋": "plus", "⊞": "grid", "⧉": "copy", "★": "star", "⇅": "split", "↕": "sort", "✕": "close", "📋": "paste", "⊟": "merge", "◎": "target", "⚠": "warn", "↺": "undo", "✓": "tick" }
+export function setLabel(node, text) {
+  const t = String(text ?? ""), n = G[[...t][0]]
+  if (!n) { node.textContent = t; return node }
+  node.replaceChildren(ico(n), document.createTextNode([...t].slice(1).join("").replace(/^[\uFE0E\uFE0F]?\s*/, "")))
+  return node
 }
 // ikon modul Desain (dipakai kartu, tab modul, dashboard)
 export const MOD_ICO = { tiang: "pile", tangki: "tank", vessel: "vessel", dinamis: "pump", trafo: "trafo", pole: "pole", pipesup: "pipesup", gedung: "building", rangka: "frame", sambungan: "bolt", angin: "wind", galian: "earth", jalan: "road", drainase: "drain" }

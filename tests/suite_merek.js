@@ -1,4 +1,6 @@
 // Kelompok uji merek YMD-CAL: lambang interaktif di kepala app (js/brand_cal.js) dan merek Code Finding di tab RTS (js/brand.js).
+import { soilFigure } from "../js/figure_soil.js"
+import { setLabel } from "../js/icons.js"
 import { calEmblem, mountCalBrand, CAL_BRAND, PILES } from "../js/brand_cal.js"
 import { emblem, mountBrand, BRAND, LINES } from "../js/brand.js"
 
@@ -20,4 +22,16 @@ export async function run({ check }) {
   const cf = document.createElement("div"); cf.className = "brand cf-hero"; cf.innerHTML = '<span class="logo"></span><span class="bt"><b></b><small>RTS</small></span>'
   mountBrand(cf)
   truthy("Code Finding di tab RTS: lambang baris kode + lensa, tulisan Code Finding by YMD", BRAND === "Code Finding" && cf.querySelectorAll(".cf-lines rect").length === LINES.length && cf.querySelector(".cf-wm").textContent === "CodeFindingby YMD" && cf.getAttribute("aria-label") === "Code Finding by YMD" && !!emblem().svg)
+  // figur beranda: penampang tanah dari data proyek, kedalaman sesuai skala
+  const t = { L: (id) => id, nf: (x, d) => Number(x).toFixed(d), typeName: (k) => k }
+  const so = { name: "BH-9", gwt: 2, layers: [{ h: 5, type: "clay", N: 4 }, { h: 15, type: "sand", N: 30 }] }
+  const f = soilFigure(so, { D: 400, L: 12, z0: 1 }, t), bx = f.querySelector(".sf-box")
+  const ys = [...f.querySelectorAll(".sf-z")].map((n) => parseFloat(n.style.top))
+  truthy("penampang tanah: satu kelompok per lapis, keterangan & label kedalaman", f.querySelectorAll("svg > g").length === 2 && f.querySelector(".sf-cap").textContent === "BH-9: 2 lapis, 20.0 m. Tiang Ø400 mm, L 12.0 m" && [...f.querySelectorAll(".sf-z")].map((n) => n.textContent).join() === "0,5,20 m")
+  truthy("penampang tanah: jarak label = tebal lapis (5 m : 15 m)", Math.abs((ys[2] - ys[1]) / (ys[1] - ys[0]) - 3) < 1e-3, String(ys))
+  bx.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })); bx.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }))
+  truthy("penampang tanah: panah bawah → data lapis ke-2", f.querySelector(".sf-cap").textContent === "sand, 5.0–20.0 m, N 30" && f.querySelectorAll("g.on").length === 1)
+  truthy("penampang tanah: tanpa lapisan → disembunyikan", soilFigure({ layers: [] }, null, t).hidden)
+  const lb = setLabel(document.createElement("button"), "📋 Tempel dari Excel")
+  truthy("label tombol: simbol di depan → ikon, teks tetap", !!lb.querySelector("svg.ico") && lb.textContent === "Tempel dari Excel" && setLabel(document.createElement("i"), "Biasa").innerHTML === "Biasa")
 }

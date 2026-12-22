@@ -259,18 +259,21 @@ export function storageMeter(o) {
   const kinds = o.kinds.filter((k) => k.bytes > 0).sort((a, b) => b.bytes - a.bytes)
   const total = o.total ?? kinds.reduce((a, k) => a + k.bytes, 0)
   const fmt = o.fmt || ((n) => String(n))
-  const ofTotal = o.quota ? `${L("dari", "of")} ${fmt(o.quota)} · ${Math.max(total / o.quota * 100, 0.01).toLocaleString(L("id-ID", "en-GB"), { maximumFractionDigits: total / o.quota < 0.1 ? 2 : 0 })} %` : L("terpakai", "used")
+  const pct = o.quota ? total / o.quota * 100 : 0
+  const ofTotal = o.quota ? `${L("dari", "of")} ${fmt(o.quota)}, ${Math.max(pct, 0.01).toLocaleString(L("id-ID", "en-GB"), { maximumFractionDigits: pct < 10 ? 2 : 0 })} % ${L("terpakai", "used")}` : L("terpakai", "used")
   let hot = null, last = total
   const segs = kinds.map((k, n) => {
     const s = el("i", "ctx-seg"); s.dataset.kind = String(n)
     s.style.flexGrow = reduced() ? String(k.bytes) : "0"
-    s.classList.toggle("first", n === 0); s.classList.toggle("last", n === kinds.length - 1)
+    s.classList.toggle("first", n === 0); s.classList.toggle("last", n === kinds.length - 1 && !o.quota)
     s.addEventListener("pointerenter", () => set(k.id)); bar.append(s); return s
   })
+  // sisa kuota: bagian bilah yang kosong, supaya 0,01 % tidak tampak seperti penuh
+  if (o.quota > total) { const f = el("i", "ctx-free"); f.style.flexGrow = String(o.quota - total); bar.append(f) }
   const chipEls = kinds.map((k, n) => {
     const c = el("button", "ctx-chip"); c.type = "button"
     const sw = el("i", "ctx-swatch"); sw.dataset.kind = String(n)
-    c.append(sw, el("span", null, k.name)); c.title = k.note || ""
+    const nm = el("span", null, k.name); nm.dataset.v = fmt(k.bytes); c.append(sw, nm); c.title = k.note || ""
     c.addEventListener("pointerenter", () => set(k.id)); c.addEventListener("focus", () => set(k.id)); c.addEventListener("blur", () => set(null))
     c.addEventListener("click", () => set(hot === k.id ? null : k.id))
     chips.append(c); return c

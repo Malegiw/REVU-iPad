@@ -1,6 +1,7 @@
 // Bank data tanah proyek (tab Tanah): daftar titik penyelidikan (bor N-SPT BH-1…, sondir CPT S-1…), tambah satu / banyak titik sekaligus,
 // duplikat, hapus, urutkan, titik acuan ★, atribut lokasi (koordinat, elevasi, tanggal), tabel perbandingan semua titik, denah titik, dan
 // grafik N60 / qc semua titik. Modul Desain memilih titik yang dipakai (lihat js/desain/deep.js soilFields, project.js modSoil).
+import { setLabel } from "./icons.js"
 import { L, nf, toDisp, uName } from "./desain/core.js"
 import { el, field, sv } from "./desain/ui.js"
 import { root, T } from "./desain/draw.js"
@@ -67,12 +68,12 @@ export function bankBody(P, so, on) {
     list.append(b)
   })
   const bar = el("div", "pj-row pj-soilbar")
-  const btn = (txt, cls, fn, dis) => { const x = el("button", cls || "dz-add ghost", txt); x.type = "button"; x.disabled = !!dis; x.onclick = fn; return x }
+  const btn = (txt, cls, fn, dis) => { const x = setLabel(el("button", cls || "dz-add ghost"), txt); x.type = "button"; x.disabled = !!dis; x.onclick = fn; return x }
   const full = P.soils.length >= MAX_PTS, msg = el("span", "hint pj-soilinfo")
   const addOne = (test) => { const n = addSoil(P, { name: nextName(P, test), test }); if (n) { P.soilEdit = n.id; on.changed(true) } }
   let armed = 0
   const del = btn(L(`✕ Hapus ${so.name}`, `✕ Delete ${so.name}`), "dz-add ghost", () => {
-    if (!armed) { armed = setTimeout(() => { armed = 0; del.classList.remove("warn"); del.textContent = L(`✕ Hapus ${so.name}`, `✕ Delete ${so.name}`) }, 3500); del.classList.add("warn"); del.textContent = L(`Ketuk lagi: hapus ${so.name}`, `Tap again: delete ${so.name}`); return }
+    if (!armed) { armed = setTimeout(() => { armed = 0; del.classList.remove("warn"); setLabel(del, L(`✕ Hapus ${so.name}`, `✕ Delete ${so.name}`)) }, 3500); del.classList.add("warn"); setLabel(del, L(`Ketuk lagi: hapus ${so.name}`, `Tap again: delete ${so.name}`)); return }
     clearTimeout(armed); armed = 0
     if (delSoil(P, so.id)) on.changed(true)
   }, P.soils.length <= 1)
