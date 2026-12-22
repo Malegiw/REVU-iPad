@@ -208,7 +208,7 @@ export function mepChecks(M) {
 // ---------------------------------------------------------------- tabel
 export function mepTables(o, s, M) {
   const t = [], li = M.lit, ac = M.ac, dr = M.dr, fr = M.fr
-  t.push({ mep: true, title: L("Penerangan — metode lumen (SNI 6197:2011)", "Lighting — lumen method (SNI 6197:2011)"), cols: [L("Besaran", "Quantity"), L("Rumus", "Formula"), L("Nilai", "Value")], rows: [
+  t.push({ mep: true, title: L("Penerangan: metode lumen (SNI 6197:2011)", "Lighting: lumen method (SNI 6197:2011)"), cols: [L("Besaran", "Quantity"), L("Rumus", "Formula"), L("Nilai", "Value")], rows: [
     [L("Luas dalam A · tinggi plafon", "Inside area A · ceiling height"), "", `${nf(M.Ain, 1)} m² · ${nf(M.hc, 2)} m`],
     [L("Target kuat penerangan", "Target illuminance"), "E", `${nf(li.E, 0)} lux`],
     [L("Indeks ruang", "Room index"), "K = L·W / (hm·(L + W))", `${nf(li.K, 2)} (hm ${nf(li.hm, 2)} m)`],
@@ -224,13 +224,13 @@ export function mepTables(o, s, M) {
       [L("Jumlah", "Total"), `ΔT ${nf(ac.dT, 0)} K (${nf(ac.tOut, 0)} → ${nf(ac.tIn, 0)} °C)`, nf(ac.Qs, 2), nf(ac.Ql, 2)],
       [L("Beban rencana (+10 %)", "Design load (+10 %)"), `= ${nf(ac.Qt / BTU / 1000, 1)} ×1000 BTU/h`, nf(ac.Qt, 2), ""],
       [L("Unit dipasang", "Units installed"), `${ac.n} × ${ac.acu.nm} = ${nf(ac.n * ac.Qu, 1)} kW`, `${L("perlu", "required")} ${ac.nReq}${ac.n > ac.nReq ? ` + 1 ${L("cadangan", "standby")}` : ""}`, `${nf(ac.Pin, 1)} kW ${L("listrik", "electric")}`]] })
-  t.push({ mep: true, title: L("Drainase atap — talang, pipa tegak & saluran keliling", "Roof drainage — gutters, downpipes & perimeter drain"), cols: [L("Besaran", "Quantity"), L("Rumus / acuan", "Formula / reference"), L("Nilai", "Value")], rows: [
+  t.push({ mep: true, title: L("Drainase atap: talang, pipa tegak & saluran keliling", "Roof drainage: gutters, downpipes & perimeter drain"), cols: [L("Besaran", "Quantity"), L("Rumus / acuan", "Formula / reference"), L("Nilai", "Value")], rows: [
     [L("Intensitas hujan rencana", "Design rainfall intensity"), L("data lokal (5 menit, T = 10 th)", "local data (5 min, T = 10 yr)"), `${nf(dr.i, 0)} mm/${L("jam", "h")}`],
     [L("Luas atap per sisi (proyeksi)", "Roof area per side (plan)"), "(Lx + 0,3)·(Ly/2 + ov)", `${nf(dr.Aside, 1)} m²`],
     [L("Debit per sisi", "Flow per side"), "Q = i·A / 3600 (C = 1)", `${nf(dr.Qside, 2)} L/s`],
     ...(dr.gut ? [[L("Kapasitas pipa tegak", "Downpipe capacity"), `IPC 1106.2 · Ø${dr.dD}"`, `${nf(dr.Aallow, 0)} m² / ${L("pipa", "pipe")}`],
       [L("Pipa tegak per sisi", "Downpipes per side"), L("maks(2; A/Aizin; L/12 m)", "max(2; A/Aallow; L/12 m)"), `${dr.nPer} × Ø${dr.dD}" (${nf(dr.Aper, 1)} m² ${L("tiap pipa", "each")})`],
-      [L("Talang (setara ½ lingkaran)", "Gutter (half-round equivalent)"), L("IPC 1106.6 · kemiringan 0,5 %", "IPC 1106.6 · 0.5 % fall"), `Ø${dr.dG}" (${L("lebar", "width")} ≈ ${nf(dr.dG * 25.4, 0)} mm)`]] : [[L("Talang", "Gutters"), "", L("tidak ada — air jatuh dari tritisan ke saluran", "none — water drips from the eaves into the drain")]]),
+      [L("Talang (setara ½ lingkaran)", "Gutter (half-round equivalent)"), L("IPC 1106.6 · kemiringan 0,5 %", "IPC 1106.6 · 0.5 % fall"), `Ø${dr.dG}" (${L("lebar", "width")} ≈ ${nf(dr.dG * 25.4, 0)} mm)`]] : [[L("Talang", "Gutters"), "", L("tidak ada: air jatuh dari tritisan ke saluran", "none: water drips from the eaves into the drain")]]),
     [L("Saluran keliling (U-ditch beton)", "Perimeter drain (precast U-ditch)"), `Manning · S ${nf(dr.S0 * 100, 1)} % · n ${dr.nMan}`, `U${dr.dSize}: ${nf(dr.dcap * 1000, 0)} L/s ≥ ${nf(dr.Qtot * 1000, 1)} L/s · ${nf(dr.ditchLen, 1)} m`]] })
   if (fr.on) t.push({ mep: true, title: L("Proteksi kebakaran (indikatif)", "Fire protection (indicative)"), cols: [L("Perangkat", "Device"), L("Acuan", "Reference"), L("Jumlah", "Qty")], rows: [
     [L("Detektor asap di plafon", "Ceiling smoke detectors"), L("jarak ≤ 9,1 m, ≤ 4,55 m dari dinding (NFPA 72 / SNI 03-3985)", "spacing ≤ 9.1 m, ≤ 4.55 m from walls (NFPA 72 / SNI 03-3985)"), `${fr.sds.length} (${fr.nSx} × ${fr.nSy})`],
@@ -252,8 +252,8 @@ export function mepMto(mto, o, s, M) {
   }
   mto.add(A, L("Kotak kontak 1 fasa 16 A + arde (h 0,3 m)", "1-phase 16 A socket outlet + earth (h 0.3 m)"), L("merata di keliling dinding", "spread along the walls"), li.socks.length, "unit", { n: li.socks.length })
   mto.add(A, L("Panel penerangan & daya LP (MCB + ELCB)", "Lighting & small-power panel LP (MCB + RCCB)"), L(`${li.nC} sirkit lampu + ${li.nSC} sirkit kotak kontak + ${ac.n} sirkit AC + cadangan`, `${li.nC} lighting + ${li.nSC} socket + ${ac.n} AC circuits + spares`), 1, "unit", { n: 1 })
-  mto.add(A, L("Kabel NYM 3×2,5 mm² — penerangan", "NYM 3×2.5 mm² cable — lighting"), L("jalur antar armatur + ke LP + turun saklar, +15 %", "luminaire runs + homeruns + switch drops, +15 %"), li.cabL, "m")
-  mto.add(A, L("Kabel NYM 3×2,5 mm² — kotak kontak", "NYM 3×2.5 mm² cable — sockets"), L("sepanjang dinding + ke LP + turun, +15 %", "along walls + homeruns + drops, +15 %"), li.cabS, "m")
+  mto.add(A, L("Kabel NYM 3×2,5 mm²: penerangan", "NYM 3×2.5 mm² cable: lighting"), L("jalur antar armatur + ke LP + turun saklar, +15 %", "luminaire runs + homeruns + switch drops, +15 %"), li.cabL, "m")
+  mto.add(A, L("Kabel NYM 3×2,5 mm²: kotak kontak", "NYM 3×2.5 mm² cable: sockets"), L("sepanjang dinding + ke LP + turun, +15 %", "along walls + homeruns + drops, +15 %"), li.cabS, "m")
   mto.add(A, L("Pipa conduit PVC Ø20 mm + aksesori", "Ø20 mm PVC conduit + fittings"), L("= panjang kabel penerangan & kotak kontak", "= lighting & socket cable length"), li.cabL + li.cabS, "m")
   mto.add(A, `${ac.acu.nm} (${L("unit dalam + luar", "indoor + outdoor")})`, `${ac.nReq}${ac.n > ac.nReq ? " + 1 " + L("cadangan", "standby") : ""} · ${nf(ac.Qt, 1)} kW ${L("beban", "load")}`, ac.n, L("set", "set"), { n: ac.n })
   mto.add(A, L("Pipa refrigeran tembaga berinsulasi (sepasang)", "Insulated copper refrigerant pipe (pair)"), L("tembus dinding + turun ke unit luar + 1,5 m", "through wall + down to the outdoor unit + 1.5 m"), ac.units.reduce((a, u) => a + u.pipe, 0), "m")
@@ -279,7 +279,7 @@ export function mepMto(mto, o, s, M) {
 // ---------------------------------------------------------------- lembar hitung
 export function mepSteps(M) {
   const li = M.lit, ac = M.ac, dr = M.dr
-  return [{ h: L("MEP — penerangan, tata udara & drainase atap", "MEP — lighting, air conditioning & roof drainage"), rows: [
+  return [{ h: L("MEP: penerangan, tata udara & drainase atap", "MEP: lighting, air conditioning & roof drainage"), rows: [
     [L("Indeks ruang", "Room index"), "K = L·W / (hm·(L + W))", `${nf(M.Lx, 2)} × ${nf(M.Ly, 2)} / (${nf(li.hm, 2)} × ${nf(M.Lx + M.Ly, 2)})`, nf(li.K, 2)],
     [L("Jumlah armatur", "Luminaires"), "N = E·A / (Φ·UF·MF)", `${nf(li.E, 0)} × ${nf(M.Ain, 1)} / (${nf(li.lp.lm, 0)} × ${nf(li.UF, 2)} × ${nf(li.MF, 2)})`, `${li.Nreq} → ${li.nx} × ${li.ny} = ${li.N}`],
     [L("Kuat penerangan terpasang", "Installed illuminance"), "E = N·Φ·UF·MF / A", "", `${nf(li.Eavg, 0)} lux`],
@@ -337,7 +337,7 @@ function legend(s0, P, x, y, items) {
 // ---------------------------------------------------------------- denah ME: penerangan, kotak kontak, proteksi kebakaran
 export function mepPlan(o, s, A, M, P) {
   const li = M.lit, fr = M.fr
-  const { s0, X, Y, k, Hd } = shell(o, A, P, L(`Denah ME — titik lampu, saklar, kotak kontak & proteksi kebakaran (plafon +${nf(o.geo.hF + M.hc, 2)})`, `ME plan — luminaires, switches, sockets & fire protection (ceiling +${nf(o.geo.hF + M.hc, 2)})`), L("Denah ME", "ME plan"), { eq: true })
+  const { s0, X, Y, k, Hd } = shell(o, A, P, L(`Denah ME: titik lampu, saklar, kotak kontak & proteksi kebakaran (plafon +${nf(o.geo.hF + M.hc, 2)})`, `ME plan: luminaires, switches, sockets & fire protection (ceiling +${nf(o.geo.hF + M.hc, 2)})`), L("Denah ME", "ME plan"), { eq: true })
   const Ylw = "#D9A400", red = P.bad
   // jalur sirkit (putus-putus tipis) + label
   li.circ.forEach((cc, ci) => {
@@ -389,7 +389,7 @@ export function mepPlan(o, s, A, M, P) {
 // ---------------------------------------------------------------- denah tata udara (AC)
 export function acPlan(o, s, A, M, P) {
   const ac = M.ac
-  const { s0, X, Y, k, Hd } = shell(o, A, P, L(`Denah tata udara — ${ac.n} × ${ac.acu.nm} (${ac.nReq} bekerja${ac.n > ac.nReq ? " + 1 cadangan" : ""}), pipa refrigeran & kondensat`, `HVAC plan — ${ac.n} × ${ac.acu.nm} (${ac.nReq} duty${ac.n > ac.nReq ? " + 1 standby" : ""}), refrigerant & condensate piping`), L("Denah tata udara", "HVAC plan"), { margin: Math.max(o.geo.ov, 2.2) + 0.4 })
+  const { s0, X, Y, k, Hd } = shell(o, A, P, L(`Denah tata udara: ${ac.n} × ${ac.acu.nm} (${ac.nReq} bekerja${ac.n > ac.nReq ? " + 1 cadangan" : ""}), pipa refrigeran & kondensat`, `HVAC plan: ${ac.n} × ${ac.acu.nm} (${ac.nReq} duty${ac.n > ac.nReq ? " + 1 standby" : ""}), refrigerant & condensate piping`), L("Denah tata udara", "HVAC plan"), { margin: Math.max(o.geo.ov, 2.2) + 0.4 })
   const c = P.wind
   // sumber panas peralatan
   o.EQ.forEach((e) => {
@@ -417,14 +417,14 @@ export function acPlan(o, s, A, M, P) {
     `Load: equipment ${nf(ac.Qeq, 1)} + lighting ${nf(M.lit.N * M.lit.lp.W / 1000, 2)} + people + envelope + fresh air ${nf(ac.Lps, 0)} L/s → ${nf(ac.Qt, 1)} kW (${nf(ac.Qt / BTU / 1000, 1)}k BTU/h, +10 %) · room ${nf(ac.tIn, 0)} °C, outdoor ${nf(ac.tOut, 0)} °C`),
     L(`Unit dalam h ${nf(ac.zIn - o.geo.hF, 1)} m dari lantai · unit luar di dudukan beton di tanah, ±1 m dari dinding · pipa refrigeran berinsulasi tembus dinding (sleeve) · kondensat PVC Ø¾" ke saluran keliling. Unit tidak dipasang di atas panel listrik (bebas tetesan kondensat).`,
     `Indoor units h ${nf(ac.zIn - o.geo.hF, 1)} m above the floor · outdoor units on concrete pads at grade, ±1 m from the wall · insulated refrigerant pipes through wall sleeves · Ø¾" PVC condensate to the perimeter drain. Units are kept clear of electrical panels (no condensate over switchgear).`),
-    L("Ruang panel di area berbahaya umumnya bertekanan positif (udara segar tersaring, damper) — sesuaikan dengan klasifikasi area & spesifikasi HVAC proyek.", "Panel rooms in hazardous areas are usually pressurised (filtered fresh air, dampers) — align with the area classification & project HVAC specification.")])
+    L("Ruang panel di area berbahaya umumnya bertekanan positif (udara segar tersaring, damper): sesuaikan dengan klasifikasi area & spesifikasi HVAC proyek.", "Panel rooms in hazardous areas are usually pressurised (filtered fresh air, dampers): align with the area classification & project HVAC specification.")])
   return s0
 }
 
 // ---------------------------------------------------------------- denah atap & drainase air hujan
 export function roofDrainPlan(o, s, A, M, P) {
   const dr = M.dr, G = o.geo, c = P.water
-  const { s0, X, Y, k, Hd } = shell(o, A, P, L(`Denah atap & drainase air hujan — i ${nf(dr.i, 0)} mm/jam, talang Ø${dr.dG}", ${2 * dr.dpX.length} pipa tegak Ø${dr.dD}", saluran U${dr.dSize}`, `Roof & rainwater drainage plan — i ${nf(dr.i, 0)} mm/h, Ø${dr.dG}" gutters, ${2 * dr.dpX.length} Ø${dr.dD}" downpipes, U${dr.dSize} drain`), L("Denah atap & drainase", "Roof & drainage plan"), { walls: false, floor: false, margin: G.ov + 1.4 })
+  const { s0, X, Y, k, Hd } = shell(o, A, P, L(`Denah atap & drainase air hujan: i ${nf(dr.i, 0)} mm/jam, talang Ø${dr.dG}", ${2 * dr.dpX.length} pipa tegak Ø${dr.dD}", saluran U${dr.dSize}`, `Roof & rainwater drainage plan: i ${nf(dr.i, 0)} mm/h, Ø${dr.dG}" gutters, ${2 * dr.dpX.length} Ø${dr.dD}" downpipes, U${dr.dSize} drain`), L("Denah atap & drainase", "Roof & drainage plan"), { walls: false, floor: false, margin: G.ov + 1.4 })
   // dinding di bawah atap (putus-putus)
   path(s0, `M${X(0)} ${Y(0)} H${X(o.Lx)} V${Y(o.Ly)} H${X(0)} Z`, { stroke: P.mut, "stroke-width": 0.9, "stroke-dasharray": "4 3", fill: "none" })
   // atap
@@ -455,6 +455,6 @@ export function roofDrainPlan(o, s, A, M, P) {
     `Per roof side: A = ${nf(dr.Aside, 1)} m² → Q = i·A/3600 = ${nf(dr.Qside, 2)} L/s; ${dr.gut ? `${dr.nPer} Ø${dr.dD}" downpipes (${nf(dr.Aper, 1)} ≤ ${nf(dr.Aallow, 0)} m² each, IPC 1106.2 / SNI 8153), fixed to columns` : "no gutters"}.`),
     L(`Saluran keliling ${nf(dr.eD, 2)} m dari as dinding (di luar tritisan): kapasitas ${nf(dr.dcap * 1000, 0)} L/s ≥ ${nf(dr.Qtot * 1000, 1)} L/s (Manning, n ${dr.nMan})${dr.culv ? ` · ${dr.culv} lintasan di bawah tangga: pakai tutup beton / gorong-gorong` : ""}. Kondensat AC dibuang ke saluran ini.`,
     `Perimeter drain ${nf(dr.eD, 2)} m from wall lines (outside the eaves): capacity ${nf(dr.dcap * 1000, 0)} L/s ≥ ${nf(dr.Qtot * 1000, 1)} L/s (Manning, n ${dr.nMan})${dr.culv ? ` · ${dr.culv} crossings under stairs: use covers / culverts` : ""}. AC condensate discharges here.`),
-    L("Intensitas hujan dari data stasiun terdekat (SNI 8153:2015 / kurva IDF lokal) — angka bawaan 150 mm/jam hanya perkiraan awal.", "Rainfall intensity from the nearest station (SNI 8153:2015 / local IDF curve) — the default 150 mm/h is a first estimate only.")])
+    L("Intensitas hujan dari data stasiun terdekat (SNI 8153:2015 / kurva IDF lokal): angka bawaan 150 mm/jam hanya perkiraan awal.", "Rainfall intensity from the nearest station (SNI 8153:2015 / local IDF curve): the default 150 mm/h is a first estimate only.")])
   return s0
 }

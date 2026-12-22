@@ -22,7 +22,7 @@ export const UNITS = {
   us: { F: ["kip", KIP], M: ["kip·ft", KIP * FT], Mm: ["kip·ft/ft", KIP], Q: ["ksf", KIP / (FT * FT), 1], W: ["kip/ft", KIP / FT, 1], G: ["pcf", 0.15708746],
     mm: ["in", 25.4, 2], m: ["ft", FT, 1], MPa: ["ksi", 6.8947573, 2] },
 }
-export const SYS_NAMES = () => ({ si: "kN · kPa", t: "ton · t/m²", us: 'kip · ft · in (")' })
+export const SYS_NAMES = () => ({ si: "kN, kPa", t: "ton, t/m²", us: 'kip, ft, in (")' })
 export const units = { sys: "si" }
 export const setUnits = (k) => { units.sys = UNITS[k] ? k : "si"; return units.sys }
 export const uName = (k) => (UNITS[units.sys][k] ? UNITS[units.sys][k][0] : k)

@@ -1,4 +1,4 @@
-// Merek YMD-CAL di kepala app: lambang + tulisan yang interaktif (vanilla JS). Gaya di css/brand_cal.css; warna dari token tema (--yc-*,
+// Merek YMD-CAL di kepala app: lambang + tulisan yang interaktif (vanilla JS). Gaya di css/ymd.css; warna dari token tema (--yc-*,
 // --wm-*), jadi ikut keempat gaya tampilan. Satu keluarga dengan merek Code Finding (js/brand.js) di tab RTS.
 //  · Lambang: motif ikon app — tetes minyak di atas kepala tiang, tiga tiang menembus lapisan tanah. Tetes mengikuti penunjuk (mouse/pena).
 //  · Ketuk / klik / saat app dibuka: tetes jatuh ke kepala tiang, memipih lalu meresap; kepala tiang turun sedikit (penurunan), ujung tiang

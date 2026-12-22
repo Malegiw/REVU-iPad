@@ -109,7 +109,7 @@ export function frame2d(nodes, elems, supports) {
   for (let j = 0; j < m; j++) {
     let d = A[j * m + j]
     for (let k = 0; k < j; k++) d -= A[j * m + k] ** 2
-    if (!(d > 1e-12)) throw new Error(L("Rangka tidak stabil (mekanisme) — periksa jenis tumpuan & sambungan.", "Unstable frame (mechanism) — check supports & connections."))
+    if (!(d > 1e-12)) throw new Error(L("Rangka tidak stabil (mekanisme): periksa jenis tumpuan & sambungan.", "Unstable frame (mechanism): check supports & connections."))
     A[j * m + j] = Math.sqrt(d)
     for (let i = j + 1; i < m; i++) { let s = A[i * m + j]; for (let k = 0; k < j; k++) s -= A[i * m + k] * A[j * m + k]; A[i * m + j] = s / A[j * m + j] }
   }
@@ -486,7 +486,7 @@ export function analyzeSupport(o) {
     if (Tu > 1e-9 && (!wT || Tu > wT.Tu)) wT = r
   }))
   const cnm = G.col.sec.nm
-  if (capC.slenderC) warn.push(L(`Profil kolom ${cnm} memiliki elemen langsing untuk tekan (AISC Tabel B4.1a) — kapasitas tekan E3 perlu direduksi (E7).`, `Column ${cnm} has slender compression elements (AISC Table B4.1a) — E3 capacity must be reduced (E7).`))
+  if (capC.slenderC) warn.push(L(`Profil kolom ${cnm} memiliki elemen langsing untuk tekan (AISC Tabel B4.1a): kapasitas tekan E3 perlu direduksi (E7).`, `Column ${cnm} has slender compression elements (AISC Table B4.1a): E3 capacity must be reduced (E7).`))
   if (wC) checks.push(chk(gM, L(`Kolom ${cnm}: ${isPipeC ? "tekan + lentur resultan" : "tekan + lentur biaksial"} H1-1 (B1, K ${nf(Kin, 1)} bidang / ${nf(Kout, 1)} luar bidang)${isPipeC && wC.Tu > 1e-9 ? " + torsi H3-6" : ""}`, `Column ${cnm}: ${isPipeC ? "compression + resultant flexure" : "compression + biaxial flexure"} H1-1 (B1, K ${nf(Kin, 1)} in-plane / ${nf(Kout, 1)} out-of-plane)${isPipeC && wC.Tu > 1e-9 ? " + torsion H3-6" : ""}`), "AISC 360-16 §H1, H3, Lamp. 8", wC.ur, 1, "", { note: `${wC.c.id}${M.cols.length > 1 ? " · K" + (wC.ci + 1) : ""}`, d: 3 }))
   if (wCV) checks.push(chk(gM, L(`Kolom ${cnm}: geser sumbu kuat / lemah`, `Column ${cnm}: strong / weak axis shear`), "AISC 360-16 §G2, G6", wCV.urv, 1, "", { note: wCV.c.id, d: 3 }))
   if (wT && !isPipeC) checks.push(chk(gM, L(`Torsi kolom profil terbuka Tu = ${nf(wT.Tu, 2)} kN·m dari beban arah Y di lengan (cek terpisah, AISC Design Guide 9)`, `Open-section column torsion Tu = ${nf(wT.Tu, 2)} kN·m from Y loads on the arm (check separately, AISC Design Guide 9)`), "AISC DG 9", wT.Tu, 0, "kN·m", { info: true, d: 2 }))
@@ -533,7 +533,7 @@ export function analyzeSupport(o) {
       minDone.add(it.kind + it.opt.w + it.tThin)
       checks.push(chk(gW, L(`${nm}: ukuran las sudut w ≥ minimum (tebal tertipis ${nf(it.tThin, 1)} mm)`, `${nm}: fillet size w ≥ minimum (thinner part ${nf(it.tThin, 1)} mm)`), "AISC 360-16 Tabel J2.4", it.opt.w, minFillet(it.tThin), "mm", { mode: "ge", d: 0 }))
     }
-    checks.push(chk(gW, L(`${nm} — ${DET[it.det]} (${wTxt(it)}${it.opt.type === "cjp" ? "" : ", metode elastis"})`, `${nm} — ${DET[it.det]} (${wTxt(it)}${it.opt.type === "cjp" ? "" : ", elastic method"})`), it.opt.type === "cjp" ? "AISC 360-16 Tabel J2.5" : "AISC 360-16 §J2.4, J4.2", it.w.r.ur, 1, "", { note: `${it.w.c.id}${M.cols.length > 1 ? " · K" + (it.ci + 1) : ""}`, d: 3 }))
+    checks.push(chk(gW, L(`${nm}: ${DET[it.det]} (${wTxt(it)}${it.opt.type === "cjp" ? "" : ", metode elastis"})`, `${nm}: ${DET[it.det]} (${wTxt(it)}${it.opt.type === "cjp" ? "" : ", elastic method"})`), it.opt.type === "cjp" ? "AISC 360-16 Tabel J2.5" : "AISC 360-16 §J2.4, J4.2", it.w.r.ur, 1, "", { note: `${it.w.c.id}${M.cols.length > 1 ? " · K" + (it.ci + 1) : ""}`, d: 3 }))
   }
   const wW = WD.items.reduce((a, b) => (!a || b.w.r.ur > a.w.r.ur ? b : a), null)
   const res = { checks, warn, capC, capB, Kin, Kout, colRows, beamRows, wC, wCV, wB, wBV, wT, dmax, dC, Hc, welds: WD, weldGroups: [...groups.values()], wW, DET }

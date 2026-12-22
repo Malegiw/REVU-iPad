@@ -12,7 +12,7 @@ import { L, lang, nf } from "./desain/core.js"
 import { el, sv, exportBar, reveal } from "./desain/ui.js"
 import { projLoad } from "./project.js"
 import { initUnits, footer } from "./pj_ui.js"
-import { ico } from "./icons.js"
+import { ico, mark } from "./icons.js"
 import { reduced, roll, jelly } from "./fx.js"
 import { buildIndex, search, findParam, PARAMS, PARAM_GROUPS, extractValues, parseQuery, termSpans, pinNumber, fold, isBoilerplate, detectDocMeta, CATS, CAT_OTHER, catLab, detectCategory, DISC_OTHER, discLab, detectDiscipline, normDiscCodes, discSlug } from "./rts.js"
 import * as store from "./rts_store.js"
@@ -35,7 +35,7 @@ let FILES = new Set()          // id dokumen yang berkas aslinya tersimpan
 const fileCache = new Map()    // berkas asli yang sudah dibaca (agar Bagikan bisa langsung dari ketukan)
 let keyHandler = null          // pintasan papan ketik (dilepas saat tab dipasang ulang)
 const kb = (n) => (n > 1048576 ? `${nf(n / 1048576, 1)} MB` : `${nf(n / 1024, 0)} kB`)
-const refOf = (doc, sec) => `${doc.docNo}${doc.rev ? " Rev." + doc.rev : ""}${sec ? ` · ${sec.no ? "§" + sec.no + " " : ""}${sec.title || ""}${sec.page ? ` · ${L("hal.", "p.")} ${sec.page}` : ""}` : ""}`.trim()
+const refOf = (doc, sec) => `${doc.docNo}${doc.rev ? " Rev." + doc.rev : ""}${sec ? `, ${sec.no ? "§" + sec.no + " " : ""}${sec.title || ""}${sec.page ? `, ${L("hal.", "p.")} ${sec.page}` : ""}` : ""}`.trim()
 // judul dokumen untuk tampilan: teks klasifikasi/kop ("Intended for internal use …") atau nomor dokumen diganti nama berkas
 const docTitle = (doc) => { const t = String(doc.title || "").trim(); if (t && t !== doc.docNo && !isBoilerplate(t)) return t; const f = String(doc.fileName || "").replace(/\.[^.]+$/, "").replace(/_/g, " ").trim(); return f && f !== doc.docNo ? f : "" }
 const catId = (d) => d.cat || CAT_OTHER
@@ -59,7 +59,7 @@ function docLine(doc, cls = "rt-docl") {
   if (SCOPE === "all") { const c = catChip(catId(doc)); if (c) d.append(c) }
   if (docTitle(doc)) d.append(el("span", "rt-docl-t", docTitle(doc)))
   if (doc.rev) d.append(el("small", null, "Rev." + doc.rev))
-  d.title = `${doc.docNo}${doc.rev ? " Rev." + doc.rev : ""} — ${docTitle(doc)}`
+  d.title = `${doc.docNo}${doc.rev ? " Rev." + doc.rev : ""}: ${docTitle(doc)}`
   return d
 }
 const btn = (cls, label, icon) => { const b = el("button", cls); b.type = "button"; if (icon) b.append(ico(icon)); if (label != null) b.append(el("span", null, label)); return b }
@@ -219,7 +219,7 @@ export function mountRts(box, ctx) {
   const catCounts = (cross = true) => tally(catId, cross ? inDisc : () => true)
   const discCounts = (cross = true) => tally(discId, cross ? inCat : () => true)
   const scoped = () => S.disc !== "all" || S.cat !== "all"
-  const scopeLabel = () => [S.disc === "all" ? "" : L(...discLab(S.disc, store.allDiscs())), S.cat === "all" ? "" : L(...catLab(S.cat))].filter(Boolean).join(" · ")
+  const scopeLabel = () => [S.disc === "all" ? "" : L(...discLab(S.disc, store.allDiscs())), S.cat === "all" ? "" : L(...catLab(S.cat))].filter(Boolean).join(", ")
   // pilihan harus punya dokumen; dokumen terpilih harus berada di ruang lingkup
   function normScope() {
     const all = DOCS || []
@@ -266,7 +266,7 @@ export function mountRts(box, ctx) {
     const c = cId && CATS.find((x) => x.id === cId), h = el("div", "rt-cgrp-h")
     if (dId) h.append(discChip(dId, true))
     if (cId) h.append(catChip(cId, true))
-    h.append(el("span", "rt-cgrp-t", c ? L(...c.sub) : cId ? L("Belum dikelompokkan · atur lewat Ubah judul / jenis", "Not classified yet · set it via Edit title / type") : ""), el("i", null, text))
+    h.append(el("span", "rt-cgrp-t", c ? L(...c.sub) : cId ? L("Belum dikelompokkan, atur lewat Ubah judul / jenis", "Not classified yet, set it via Edit title / type") : ""), el("i", null, text))
     return h
   }
   const catHead = (id, text) => groupHead(null, id, text)
@@ -297,7 +297,7 @@ export function mountRts(box, ctx) {
     const grp = el("div", "rt-group")
     dl.forEach((d) => {
       const r = el("div", "rt-drow")
-      r.append(el("span", "rt-dotc dh" + hueOf(d.id)), el("b", null, L(...d.lab)), el("span", "rt-dcodes", d.codes.length ? d.codes.map((c) => c.toUpperCase()).join(" · ") : L("tanpa kode", "no code")), el("small", null, `${cnt[d.id] || 0} ${L("dokumen", "docs")}`))
+      r.append(el("span", "rt-dotc dh" + hueOf(d.id)), el("b", null, L(...d.lab)), el("span", "rt-dcodes", d.codes.length ? d.codes.map((c) => c.toUpperCase()).join(", ") : L("tanpa kode", "no code")), el("small", null, `${cnt[d.id] || 0} ${L("dokumen", "docs")}`))
       if (d.custom) {
         const del = btn("rt-link danger", L("hapus", "remove"), "trash")
         inlineConfirm(del, L("ketuk lagi", "tap again"), async () => {
@@ -329,7 +329,7 @@ export function mountRts(box, ctx) {
       store.saveCustomDiscs([...store.customDiscs(), { id, name, codes }])
       IXS.clear(); await loadDocs(true); drawAll()
       const n = (DOCS || []).filter((x) => discId(x) === id).length
-      toast(`✓ ${name}${codes.length ? " (" + codes.map((c) => c.toUpperCase()).join(", ") + ")" : ""}: ${n} ${L("dokumen cocok", "documents matched")}${skipped.length ? ` · ${L("dilewati", "skipped")}: ${skipped.join(", ")}` : ""}`)
+      toast(`✓ ${name}${codes.length ? " (" + codes.map((c) => c.toUpperCase()).join(", ") + ")" : ""}: ${n} ${L("dokumen cocok", "documents matched")}${skipped.length ? `, ${L("dilewati", "skipped")}: ${skipped.join(", ")}` : ""}`)
     }
     wrap.append(hd, grp, f, el("p", "dz-note", L("Kode dibaca dari nomor dokumen, mis. CIV pada PHR-CIV-PRC-104841. Dokumen yang cocok masuk ke disiplin ini otomatis; kode SP / PRC dipakai untuk jenis dokumen sehingga tidak bisa jadi kode disiplin. Disiplin tersimpan di perangkat ini dan ikut paket .zip/.json.", "Codes are read from the document number, e.g. CIV in PHR-CIV-PRC-104841. Matching documents join the discipline automatically; SP / PRC are used for document types and cannot be discipline codes. Disciplines are stored on this device and travel with the .zip/.json pack.")))
     return wrap
@@ -342,7 +342,7 @@ export function mountRts(box, ctx) {
   async function openOriginal(doc, sec, groups) {
     const f = fileCache.get(doc.id) || (FILES.has(doc.id) ? await store.getFile(doc.id).catch(() => null) : null)
     if (!f) { toast(L("Berkas asli dokumen ini tidak tersimpan (mis. diimpor dari paket .json). Impor PDF yang sama di Pustaka: berkasnya dilampirkan ke dokumen ini.", "This document's original file is not stored (e.g. imported from a .json pack). Import the same PDF in the Library to attach it.")); return }
-    if (doc.type === "pdf") openPdf({ blob: f.blob, name: f.name || doc.fileName, type: f.type || "application/pdf", title: `${doc.docNo}${docTitle(doc) ? " · " + docTitle(doc) : ""}`, page: sec ? sec.page : 1, groups: groups || null, heading: sec ? sec.title : "" })
+    if (doc.type === "pdf") openPdf({ blob: f.blob, name: f.name || doc.fileName, type: f.type || "application/pdf", title: `${doc.docNo}${docTitle(doc) ? ", " + docTitle(doc) : ""}`, page: sec ? sec.page : 1, groups: groups || null, heading: sec ? sec.title : "" })
     else shareFile(f.blob, f.name || doc.fileName, f.type)
   }
   function origBtn(doc, sec, groups) {
@@ -401,7 +401,7 @@ export function mountRts(box, ctx) {
       files = files.filter((f) => f && f.name); if (!files.length) return
       prog.hidden = false; drop.classList.add("busy"); ptx.classList.add("rt-shimmer"); chips.textContent = ""
       store.persist()
-      const r = await store.importFiles(files, (i, n, fr, note, name) => { bar.style.width = `${Math.round(((i - 1 + fr) / n) * 100)}%`; ptx.textContent = `${L("Membaca", "Reading")} ${i}/${n} · ${name}${note ? " · " + L("hal.", "p.") + " " + note : ""}` })
+      const r = await store.importFiles(files, (i, n, fr, note, name) => { bar.style.width = `${Math.round(((i - 1 + fr) / n) * 100)}%`; ptx.textContent = `${L("Membaca", "Reading")} ${i}/${n}, ${name}${note ? ", " + L("hal.", "p.") + " " + note : ""}` })
       drop.classList.remove("busy"); inp.value = ""; ptx.classList.remove("rt-shimmer")
       await loadDocs(true)
       // gabung keadaan pengguna dari paket sinkron (parameter, pasal tersimpan, catatan, data proyek): per butir, yang lebih baru menang
@@ -424,7 +424,7 @@ export function mountRts(box, ctx) {
       if (sn.unsaved) P.push(`${sn.unsaved} ${L("pasal tersimpan dihapus", "saved clauses removed")}`)
       if (sn.notes) P.push(`${sn.notes} ${L("catatan diperbarui", "notes updated")}`)
       if (sn.proj) P.push(L("data proyek diperbarui", "project data updated"))
-      importMsg = ptx.textContent = `✓ ${isSync ? L("Sinkron", "Synced") : L("Selesai", "Done")}: ${P.join(" · ")}${r.errs.length ? ` · ${r.errs.length} ${L("gagal", "failed")}` : ""}${scan.length ? ` · ⚠︎ ${scan.length} ${L("PDF hasil scan tanpa teks (perlu OCR di komputer dulu)", "scanned PDFs without text (OCR them on a computer first)")}` : ""}`
+      importMsg = `✓ ${isSync ? L("Sinkron", "Synced") : L("Selesai", "Done")}: ${P.join(", ")}${r.errs.length ? `, ${r.errs.length} ${L("gagal", "failed")}` : ""}${scan.length ? `, ⚠︎ ${scan.length} ${L("PDF hasil scan tanpa teks (perlu OCR di komputer dulu)", "scanned PDFs without text (OCR them on a computer first)")}` : ""}`; mark(ptx, importMsg)
       play(r.errs.length && !r.done.length && !r.upd.length && !nAtt && !isSync ? "buzz" : "landed")
       if (r.gone.length) toast(`${r.gone.length} ${L("dokumen dihapus mengikuti paket", "documents deleted to match the pack")}`, async () => { for (const [d, f] of r.gone) { d.upd = Date.now(); await store.putDoc(d); if (f) await store.putFile(d.id, f.blob, f.name, f.type).catch(() => null) } IXS.clear(); await loadDocs(true); drawAll() })
       bar.style.width = "100%"
@@ -456,7 +456,7 @@ export function mountRts(box, ctx) {
     let act = null
     if (kept !== null) {
       act = el("button", "ctx-act"); act.type = "button"
-      const paint = (on) => { act.textContent = on ? `✓ ${L("Data dijaga", "Data kept")}` : L("Jaga data", "Keep data"); act.toggleAttribute("data-quiet", on); act.title = on ? L("Peramban tidak akan membersihkan pustaka ini saat ruang penyimpanan menipis.", "The browser will not clear this library when storage runs low.") : L("Minta peramban agar tidak membersihkan pustaka ini saat ruang penyimpanan menipis.", "Ask the browser not to clear this library when storage runs low.") }
+      const paint = (on) => { mark(act, on ? `✓ ${L("Data dijaga", "Data kept")}` : L("Jaga data", "Keep data")); act.toggleAttribute("data-quiet", on); act.title = on ? L("Peramban tidak akan membersihkan pustaka ini saat ruang penyimpanan menipis.", "The browser will not clear this library when storage runs low.") : L("Minta peramban agar tidak membersihkan pustaka ini saat ruang penyimpanan menipis.", "Ask the browser not to clear this library when storage runs low.") }
       paint(kept)
       act.onclick = async () => { if (act.hasAttribute("data-quiet")) return; const ok = await store.persist(); paint(ok); toast(ok ? `✓ ${L("Pustaka dijaga: tidak dibersihkan peramban saat ruang menipis.", "Library kept: the browser will not clear it when space runs low.")}` : `⚠︎ ${L("Peramban menolak. Di iPad, buka app dari ikon Layar Utama agar data lebih awet, dan simpan paket sinkron .zip sebagai cadangan.", "The browser declined. On iPad, open the app from its Home Screen icon to keep data longer, and keep a .zip sync pack as backup.")}`) }
     }
@@ -493,7 +493,7 @@ export function mountRts(box, ctx) {
     libBox.textContent = ""
     const all = DOCS || [], docs = scopeDocs(), nSec = docs.reduce((a, d) => a + d.secs.length, 0)
     const head = el("div", "rt-ph")
-    head.append(el("h2", null, L("Pustaka dokumen", "Document library")), el("small", null, docs.length ? `${docs.length} ${L("dokumen", docs.length === 1 ? "document" : "documents")} · ${nSec} ${L("pasal", nSec === 1 ? "clause" : "clauses")}` : L("belum ada dokumen", "no documents yet")))
+    head.append(el("h2", null, L("Pustaka dokumen", "Document library")), el("small", null, docs.length ? `${docs.length} ${L("dokumen", docs.length === 1 ? "document" : "documents")}, ${nSec} ${L("pasal", nSec === 1 ? "clause" : "clauses")}` : L("belum ada dokumen", "no documents yet")))
     libBox.append(head, makeDrop(!all.length))
     // meter penyimpanan (bencho Context meter): berkas asli · teks & pasal · app offline & lainnya; dihitung async lalu menggantikan slot
     const lk = el("small", "rt-lockn"); lk.append(ico("lock"), el("span", null, L("Disimpan hanya di perangkat ini (IndexedDB), tidak diunggah. Repo app publik, jadi isi RTS sengaja tidak dibundel.", "Stored only on this device (IndexedDB), never uploaded. The app repo is public, so RTS content is deliberately not bundled.")))
@@ -515,7 +515,7 @@ export function mountRts(box, ctx) {
       row.addEventListener("toggle", () => { if (row.open) { openDocs.add(d.id); prefetch(d.id) } else openDocs.delete(d.id) })
       const sm = el("summary")
       const tx = el("span", "rt-doc-tx")
-      tx.append(el("b", null, d.docNo + (d.rev ? ` · Rev.${d.rev}` : "")), el("span", null, docTitle(d) || d.fileName || "–"), el("small", null, `${d.pages} ${L("hal.", "pp.")} · ${d.secs.length} ${L("pasal", "clauses")}${d.size ? " · " + kb(d.size) : ""}${FILES.has(d.id) || !["pdf", "docx", "xlsx"].includes(d.type) ? "" : " · " + L("tanpa berkas asli", "no original file")}${d.warn === "scan" ? " · ⚠︎ " + L("scan, teks kosong", "scanned, no text") : ""}`))
+      tx.append(el("b", null, d.docNo + (d.rev ? `, Rev.${d.rev}` : "")), el("span", null, docTitle(d) || d.fileName || "–"), el("small", null, `${d.pages} ${L("hal.", "pp.")}, ${d.secs.length} ${L("pasal", "clauses")}${d.size ? ", " + kb(d.size) : ""}${FILES.has(d.id) || !["pdf", "docx", "xlsx"].includes(d.type) ? "" : ", " + L("tanpa berkas asli", "no original file")}${d.warn === "scan" ? ", ⚠︎ " + L("scan, teks kosong", "scanned, no text") : ""}`))
       const chev = el("span", "rt-chev"); chev.append(ico("chevR"))
       sm.append(el("span", "rt-type t-" + d.type, d.type.toUpperCase()), tx, chev)
       row.append(sm)
@@ -542,7 +542,7 @@ export function mountRts(box, ctx) {
         if (v !== docTitle(d)) { d.title = v; d.titleManual = true }
         if (rsel.value === "auto") { delete d.catManual; d.cat = detectCategory(d.docNo, d.title, d.fileName) } else { d.cat = rsel.value; d.catManual = true }
         if (dsel.value === "auto") { delete d.discManual; d.disc = detectDiscipline(d.docNo, d.title, d.fileName, store.allDiscs()) } else { d.disc = dsel.value; d.discManual = true }
-        d.upd = Date.now(); await store.putDoc(d); IXS.clear(); await loadDocs(true); drawAll(); toast(`✓ ${d.docNo}: ${L(...discLab(discId(d), store.allDiscs()))} · ${L(...catLab(catId(d)))}`)
+        d.upd = Date.now(); await store.putDoc(d); IXS.clear(); await loadDocs(true); drawAll(); toast(`✓ ${d.docNo}: ${L(...discLab(discId(d), store.allDiscs()))}, ${L(...catLab(catId(d)))}`)
       }
       const bDel = btn("rt-btn danger", L("Hapus", "Delete"), "trash")
       armSlide(bDel, { label: L("Geser untuk menghapus", "Slide to delete"), doneLabel: L("Dihapus", "Deleted"), onConfirm: async () => {
@@ -580,7 +580,7 @@ export function mountRts(box, ctx) {
       const paint = () => { for (const [b, k] of [[sAll, "all"], [sNew, "new"]]) { b.classList.toggle("on", scope === k); b.setAttribute("aria-pressed", String(scope === k)) } }
       sAll.onclick = () => { scope = "all"; resetZip(); paint() }; sNew.onclick = () => { scope = "new"; resetZip(); paint() }
       syncSeg.append(sAll, sNew); paint()
-      store.fileInfo().then((m) => { let a = 0, as = 0, n = 0, ns = 0; for (const v of m.values()) { a++; as += v.size; if (v.at > sy.out) { n++; ns += v.size } } sAll.append(el("i", null, `${a} · ${kb(as)}`)); sNew.append(el("i", null, `${n} · ${kb(ns)}`)) }).catch(() => {})
+      store.fileInfo().then((m) => { let a = 0, as = 0, n = 0, ns = 0; for (const v of m.values()) { a++; as += v.size; if (v.at > sy.out) { n++; ns += v.size } } sAll.append(el("i", null, `${a}, ${kb(as)}`)); sNew.append(el("i", null, `${n}, ${kb(ns)}`)) }).catch(() => {})
     }
     bZip.onclick = async () => {
       if (zip) { S.sync = { ...(S.sync || {}), out: zip.t0 }; saveSt(S); shareFile(zip.blob, zip.name, "application/zip"); return }
@@ -592,7 +592,7 @@ export function mountRts(box, ctx) {
         const r = await store.makeZipPack(all, (i, n) => { zLab.textContent = `${L("Menyiapkan paket", "Preparing pack")} ${i}/${n}` }, undefined, { sync: store.stateOut(S, APPN), since: scope === "new" ? sy.out || 0 : 0 })
         zip = { blob: r.blob, name: `RTS_sinkron_${nowName()}.zip`, t0 }
         zLab.textContent = `${L("Simpan / AirDrop paket", "Save / AirDrop pack")} (${kb(r.blob.size)})`
-        toast(`✓ ${L("Paket siap", "Pack ready")}: ${r.docs} ${L("dokumen", "documents")} · ${r.files} PDF${r.held ? ` · ${r.held} PDF ${L("sudah dikirim sebelumnya", "sent before")}` : ""}${r.missing ? ` · ${r.missing} ${L("tanpa berkas asli", "without original")}` : ""}`)
+        toast(`✓ ${L("Paket siap", "Pack ready")}: ${r.docs} ${L("dokumen", "documents")}, ${r.files} PDF${r.held ? `, ${r.held} PDF ${L("sudah dikirim sebelumnya", "sent before")}` : ""}${r.missing ? `, ${r.missing} ${L("tanpa berkas asli", "without original")}` : ""}`)
       } catch (e) { resetZip(); toast(`⚠︎ ${e.message || e}`) }
       bZip.classList.remove("busy"); bZip.removeAttribute("aria-busy")
     }
@@ -607,7 +607,7 @@ export function mountRts(box, ctx) {
     } })
     tools.append(bZip, bPack, bClr)
     const info = el("p", "rt-syncinfo")
-    if (sy.out || sy.in) info.textContent = `${L("Sinkron terakhir", "Last sync")}: ${[sy.out ? `${L("ekspor", "export")} ${when(sy.out)}` : "", sy.in ? `${L("impor", "import")} ${when(sy.in)}${sy.inFrom ? ` (${L("dari", "from")} ${sy.inFrom})` : ""}` : ""].filter(Boolean).join(" · ")}`
+    if (sy.out || sy.in) info.textContent = `${L("Sinkron terakhir", "Last sync")}: ${[sy.out ? `${L("ekspor", "export")} ${when(sy.out)}` : "", sy.in ? `${L("impor", "import")} ${when(sy.in)}${sy.inFrom ? ` (${L("dari", "from")} ${sy.inFrom})` : ""}` : ""].filter(Boolean).join(", ")}`
     const sh = el("div", "rt-ph rt-synch"); sh.append(el("h2", null, L("Sinkron ke perangkat lain", "Sync to another device")), el("small", null, L("manual, lewat AirDrop / File", "manual, via AirDrop / Files")))
     libBox.append(sh, syncSeg, tools, info, el("p", "dz-note", L("Ekspor paket sinkron di perangkat ini, kirim lewat AirDrop atau Simpan ke File, lalu impor berkas .zip itu di perangkat lain (iPad lain, YMD-CAL, atau YMD-RTS). Dokumen, PDF, parameter, pasal tersimpan, catatan & data proyek digabung: yang lebih baru menang, hapusan ikut. Lakukan dua arah agar kedua perangkat sama. Paket .json: sama, tanpa PDF.", "Export a sync pack on this device, send it by AirDrop or Save to Files, then import that .zip on the other device (another iPad, YMD-CAL or YMD-RTS). Documents, PDFs, parameters, saved clauses, notes and project data are merged: newer wins, deletions carry over. Do it both ways to make both devices match. The .json pack does the same without PDFs.")))
   }
@@ -680,7 +680,7 @@ export function mountRts(box, ctx) {
     const heads = headsOf(doc)
     let hi = heads.indexOf(sec)
     if (hi < 0) hi = heads.reduce((best, s, i) => (s.no === sec.no && s.title === sec.title && s.page <= sec.page ? i : best), -1)
-    const pan = openPanel(false, `${doc.docNo}${doc.rev ? " · Rev." + doc.rev : ""} · ${doc.title || ""}`, `${sec.no ? "§" + sec.no + " " : ""}${sec.title || L("(tanpa judul)", "(untitled)")}`, `${sec.parent ? sec.parent + " · " : ""}${L("halaman", "page")} ${sec.page}`)
+    const pan = openPanel(false, `${doc.docNo}${doc.rev ? ", Rev." + doc.rev : ""}, ${doc.title || ""}`, `${sec.no ? "§" + sec.no + " " : ""}${sec.title || L("(tanpa judul)", "(untitled)")}`, `${sec.parent ? sec.parent + ", " : ""}${L("halaman", "page")} ${sec.page}`)
     const bodyTx = el("div", "rt-pan-b")
     // bagian lanjutan (pasal panjang dipecah) digabung kembali
     const parts = doc.secs.filter((s) => s.no === sec.no && s.title === sec.title && s.page >= sec.page - 3 && s.page <= sec.page + 6 && (s.part || sec.part))
@@ -750,7 +750,7 @@ export function mountRts(box, ctx) {
     const chip = (id, label, n) => {
       const b = btn("rt-facet" + (S.doc === id ? " on" : ""), label)
       b.setAttribute("aria-pressed", S.doc === id)
-      const d = id && docs.find((x) => x.id === id); if (d) b.title = `${d.docNo} — ${docTitle(d)}`
+      const d = id && docs.find((x) => x.id === id); if (d) b.title = `${d.docNo}: ${docTitle(d)}`
       if (n != null) b.append(el("i", null, String(n)))
       b.onclick = () => { S.doc = S.doc === id && id ? "" : id; saveSt(S); shown = PAGE; run(false); jelly(facetBox.querySelector(".rt-facet.on")) }
       facetBox.append(b)
@@ -779,12 +779,12 @@ export function mountRts(box, ctx) {
     const nDoc = new Set(rs.map((r) => r.doc.id)).size
     const head = el("div", "rt-res-h")
     const ht = el("div")
-    ht.append(el("b", null, rs.length ? `${rs.length}${rs.length === 50 ? "+" : ""} ${L("pasal relevan", "relevant clauses")} · ${nDoc} ${L("dokumen", nDoc === 1 ? "document" : "documents")}` : L("Tidak ada yang cocok", "No match")), el("small", null, `${scoped() ? scopeLabel() + " · " : ""}${groups.map((g) => g.raw).join(" · ")} · ${nf(ms, 0)} ms`))
+    ht.append(el("b", null, rs.length ? `${rs.length}${rs.length === 50 ? "+" : ""} ${L("pasal relevan", "relevant clauses")}, ${nDoc} ${L("dokumen", nDoc === 1 ? "document" : "documents")}` : L("Tidak ada yang cocok", "No match")), el("small", null, `${scoped() ? scopeLabel() + ", " : ""}${groups.map((g) => g.raw).join(", ")}, ${nf(ms, 0)} ms`))
     const view = el("div", "rt-view"); view.setAttribute("role", "group"); view.setAttribute("aria-label", L("Tampilan hasil", "Result view"))
     ;[["rel", L("Relevansi", "Relevance")], ["doc", L("Per dokumen", "By document")]].forEach(([k, lab]) => { const b = btn("rt-viewb" + ((S.view || "rel") === k ? " on" : ""), lab); b.setAttribute("aria-pressed", (S.view || "rel") === k); b.onclick = () => { S.view = k; saveSt(S); run(false); jelly(resBox.querySelector(".rt-viewb.on")) }; view.append(b) })
     head.append(ht, view)
     resBox.append(head)
-    if (rs.length) { const leg = el("div", "rt-legend"); leg.append(el("mark", "rt-hl", L("kata dicari", "query word")), el("mark", "rt-val", L("nilai · ketuk untuk menetapkan", "value · tap to pin"))); resBox.append(leg) }
+    if (rs.length) { const leg = el("div", "rt-legend"); leg.append(el("mark", "rt-hl", L("kata dicari", "query word")), el("mark", "rt-val", L("nilai, ketuk untuk menetapkan", "value, tap to pin"))); resBox.append(leg) }
     if (!rs.length) {
       const e = el("div", "rt-none-box")
       e.append(el("b", null, L("Belum ketemu", "Nothing found")), el("p", null, S.doc ? L("Pencarian dibatasi pada satu dokumen. Coba “Semua dokumen”, atau kata lain yang lebih umum (mis. “beton” saja).", "Search is limited to one document. Try “All documents”, or a broader word (e.g. just “concrete”).") : L("Coba kata lain atau lebih umum (mis. “beton” saja). Kata Indonesia & Inggris dicocokkan bersama.", "Try other or broader words (e.g. just “concrete”). Indonesian & English words are matched together.")))
@@ -799,7 +799,7 @@ export function mountRts(box, ctx) {
       cp.onclick = (e) => { e.stopPropagation(); copyTo(cp, `${top.best}\n— ${refOf(top.doc, top.sec)}${docTitle(top.doc) ? " (" + docTitle(top.doc) + ")" : ""}`) }
       k.append(cp)
       const src = el("div", "rt-ans-src")
-      src.append(el("small", null, L("Sumber", "Source")), docLine(top.doc), el("small", null, `${top.sec.no ? "§" + top.sec.no + " " : ""}${top.sec.title || ""} · ${L("hal.", "p.")} ${top.sec.page} · ${L("verifikasi di dokumen sumber", "verify in the source document")}`))
+      src.append(el("small", null, L("Sumber", "Source")), docLine(top.doc), el("small", null, `${top.sec.no ? "§" + top.sec.no + " " : ""}${top.sec.title || ""}, ${L("hal.", "p.")} ${top.sec.page}, ${L("verifikasi di dokumen sumber", "verify in the source document")}`))
       ans.append(k, marked(top.best, groups, { cls: "rt-ans-tx", onVal: (v) => quickPin(v, top.doc, top.sec) }), src)
       ans.onclick = () => openSection(top.doc, top.sec, groups)
       resBox.append(ans)
@@ -931,7 +931,7 @@ export function mountRts(box, ctx) {
     const seg = el("div", "rt-seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", L("Saring parameter", "Filter parameters"))
     PF().forEach(([k, lab]) => { const b = btn("rt-segb" + (S.pf === k ? " on" : ""), lab); b.append(el("i", null, String(cnt[k]))); b.setAttribute("aria-pressed", S.pf === k); b.onclick = () => { S.pf = k; saveSt(S); drawParams(); jelly(paramBox.querySelector(".rt-segb.on")) }; seg.append(b) })
     paramBox.append(head, prog, seg, el("p", "dz-note", docs.length
-      ? L("Ketuk baris untuk melihat kandidat & pasal sumbernya, atau ketuk nilai saran untuk langsung menetapkannya. Nilai saran adalah kandidat — selalu baca pasalnya.", "Tap a row to see candidates & their source clause, or tap a suggested value to pin it right away. Suggestions are candidates — always read the clause.")
+      ? L("Ketuk baris untuk melihat kandidat & pasal sumbernya, atau ketuk nilai saran untuk langsung menetapkannya. Nilai saran adalah kandidat: selalu baca pasalnya.", "Tap a row to see candidates & their source clause, or tap a suggested value to pin it right away. Suggestions are candidates: always read the clause.")
       : L("Impor dokumen RTS di tab Pustaka agar nilai dicari otomatis. Nilai juga bisa diisi manual.", "Import RTS documents in the Library tab for automatic suggestions. Values can also be typed in.")))
     if (scoped()) paramBox.append(el("p", "rt-scopenote", L(`Kandidat dicari hanya di dokumen ${scopeLabel()}. Pilih “Semua” pada Disiplin / Jenis untuk mencari di semuanya.`, `Candidates are searched only in ${scopeLabel()} documents. Choose “All” in Discipline / Type to search everything.`)))
     let any = false
@@ -948,7 +948,7 @@ export function mountRts(box, ctx) {
         const r = el("div", "rt-prow s-" + st[p.id]); r.tabIndex = 0; r.setAttribute("role", "button")
         const dot = el("span", "rt-dot"); dot.title = st[p.id] === "pinned" ? L("ditetapkan", "pinned") : st[p.id] === "sugg" ? L("ada saran", "suggested") : L("tidak ditemukan", "not found")
         const tx = el("span", "rt-ptx")
-        tx.append(el("b", null, L(...p.lab)), el("small", null, pinv ? pinv.src : c0 ? refOf(c0.doc, c0.sec) : docs.length ? L("Tidak ditemukan otomatis — isi manual atau cari", "Not found automatically — type it or search") : L("Belum ada dokumen", "No documents yet")))
+        tx.append(el("b", null, L(...p.lab)), el("small", null, pinv ? pinv.src : c0 ? refOf(c0.doc, c0.sec) : docs.length ? L("Tidak ditemukan otomatis: isi manual atau cari", "Not found automatically: type it or search") : L("Belum ada dokumen", "No documents yet")))
         const val = el("span", "rt-pval")
         if (pinv) val.append(el("span", "rt-pinv", pinv.txt))
         else if (c0 && c0.vals[0]) {
@@ -971,7 +971,7 @@ export function mountRts(box, ctx) {
   }
   function openParam(p) {
     const pinv = S.pins[p.id], cands = candsOf(p), grpQ = parseQuery(p.q)
-    const pan = openPanel(false, L(...PARAM_GROUPS[p.grp]), L(...p.lab), p.unit ? `${L("satuan", "unit")}: ${p.unit}${p.cmp === "min" ? " · " + L("desain ≥ RTS", "design ≥ RTS") : p.cmp === "max" ? " · " + L("desain ≤ RTS", "design ≤ RTS") : ""}` : "")
+    const pan = openPanel(false, L(...PARAM_GROUPS[p.grp]), L(...p.lab), p.unit ? `${L("satuan", "unit")}: ${p.unit}${p.cmp === "min" ? ", " + L("desain ≥ RTS", "design ≥ RTS") : p.cmp === "max" ? ", " + L("desain ≤ RTS", "design ≤ RTS") : ""}` : "")
     const b = el("div", "rt-pan-b plain")
     // nilai saat ini
     const cur = el("div", "rt-cur" + (pinv ? " on" : ""))
@@ -994,7 +994,7 @@ export function mountRts(box, ctx) {
       cd.append(marked(r.best, grpQ, { cls: "rt-cand-tx", plain: p.kinds.includes("num"), onVal: (v) => { killSheet(); pin(p, v, r.doc, r.sec) } }))
       const ft = el("div", "rt-cand-f")
       const more = btn("rt-link", L("lihat pasal", "view clause"), "chevR"); more.onclick = () => openSection(r.doc, r.sec, grpQ, (v, d, s) => pin(p, v, d, s))
-      const fs = el("div", "rt-cand-src"); fs.append(docLine(r.doc), el("small", null, `${r.sec.no ? "§" + r.sec.no + " " : ""}${r.sec.title || ""} · ${L("hal.", "p.")} ${r.sec.page}`))
+      const fs = el("div", "rt-cand-src"); fs.append(docLine(r.doc), el("small", null, `${r.sec.no ? "§" + r.sec.no + " " : ""}${r.sec.title || ""}, ${L("hal.", "p.")} ${r.sec.page}`))
       ft.append(fs, more)
       cd.append(ft)
       b.append(cd)
@@ -1003,7 +1003,7 @@ export function mountRts(box, ctx) {
     const bs = btn("rt-btn", L("Cari di RTS", "Search RTS"), "search")
     bs.onclick = () => { killSheet(); if (!qInput) return setTab("cari", true); qInput.value = p.q; shown = PAGE; run(true); setTab("cari", true) }
     acts.append(bs)
-    pan.append(el("p", "rt-tip", L("Ketuk nilai bergaris pada kandidat untuk menetapkannya. Kandidat bisa saja nilai untuk elemen lain — baca pasal sumbernya.", "Tap an underlined value in a candidate to pin it. A candidate may refer to another element — read its source clause.")), b, acts)
+    pan.append(el("p", "rt-tip", L("Ketuk nilai bergaris pada kandidat untuk menetapkannya. Kandidat bisa saja nilai untuk elemen lain: baca pasal sumbernya.", "Tap an underlined value in a candidate to pin it. A candidate may refer to another element: read its source clause.")), b, acts)
   }
 
   // ---------------------------------------------------------------- cek kepatuhan Desain
@@ -1021,7 +1021,7 @@ export function mountRts(box, ctx) {
       for (const r of (out && out.rts) || []) {
         const proj = r.tgt === "proj" || r.tgt === "site"
         if (proj) { const k = r.pid + "|" + r.key; if (seen.has(k)) continue; seen.add(k) }
-        cmpRows.push({ r, ok: r.ok, mod: m.id, where: `${proj ? L("Proyek", "Project") : m.title().split(" (")[0]} · ${r.lab}`, href: proj ? PROJ_HREF[r.pid] || "#/desain/" + m.id : "#/desain/" + m.id })
+        cmpRows.push({ r, ok: r.ok, mod: m.id, where: `${proj ? L("Proyek", "Project") : m.title().split(" (")[0]}, ${r.lab}`, href: proj ? PROJ_HREF[r.pid] || "#/desain/" + m.id : "#/desain/" + m.id })
       }
     }
     cmpReady = true
@@ -1032,7 +1032,7 @@ export function mountRts(box, ctx) {
     if (!cmpRows.length) {
       const e = el("div", "rt-none-box")
       const go = btn("rt-btn pri", L("Buka Parameter", "Open Parameters"), "list"); go.onclick = () => setTab("param", true)
-      e.append(el("b", null, L("Belum ada yang bisa dicek", "Nothing to check yet")), el("p", null, L("Tetapkan dulu nilai RTS — fc', fy, selimut, kedalaman pondasi, baut angkur, mutu baja, mutu tiang baja, elektroda las, FS, penurunan izin, kecepatan angin, pemadatan, CBR, atau kecepatan aliran, kemiringan & jagaan drainase. Masukan ke-14 modul Desain lalu dicek otomatis di sini dan di halaman hasil tiap modul.", "Pin RTS values first — fc', fy, cover, foundation depth, anchor bolts, steel grade, steel pile grade, weld electrode, FS, allowable settlement, wind speed, compaction, CBR, or drainage flow velocity, slope & freeboard. Inputs of all 14 Design modules are then checked here automatically and on each module's results page.")), go)
+      e.append(el("b", null, L("Belum ada yang bisa dicek", "Nothing to check yet")), el("p", null, L("Tetapkan dulu nilai RTS: fc', fy, selimut, kedalaman pondasi, baut angkur, mutu baja, mutu tiang baja, elektroda las, FS, penurunan izin, kecepatan angin, pemadatan, CBR, atau kecepatan aliran, kemiringan & jagaan drainase. Masukan ke-14 modul Desain lalu dicek otomatis di sini dan di halaman hasil tiap modul.", "Pin RTS values first: fc', fy, cover, foundation depth, anchor bolts, steel grade, steel pile grade, weld electrode, FS, allowable settlement, wind speed, compaction, CBR, or drainage flow velocity, slope & freeboard. Inputs of all 14 Design modules are then checked here automatically and on each module's results page.")), go)
       cmpBox.append(e)
     } else {
       const sum = el("div", "rt-kpis")
@@ -1068,7 +1068,7 @@ export function mountRts(box, ctx) {
           const list = []
           for (const { m, out } of all.mods) {
             const rows = ((out && out.rts) || []).filter((r) => r.ok === false && r.apply)
-            for (const t of R.applyRows(rows, { st: all.S.m[m.id], P: all.P, site: all.S.site })) list.push(`${m.title().split(" (")[0]} · ${t}`)
+            for (const t of R.applyRows(rows, { st: all.S.m[m.id], P: all.P, site: all.S.site })) list.push(`${m.title().split(" (")[0]}, ${t}`)
           }
           saveState(all.S); projSave(all.P)
           cmpUndo = { raw, list }
@@ -1079,7 +1079,7 @@ export function mountRts(box, ctx) {
       cmpBox.append(el("p", "dz-note", L("Arah pembanding: fc', selimut, kedalaman, FS, angin, pemadatan, CBR, jagaan, V min & kemiringan → nilai desain ≥ RTS; fy, Fy baja/tiang, FEXX las, penurunan izin & V maks → nilai desain ≤ RTS (memakai mutu lebih tinggi dari yang disyaratkan tidak aman); baut angkur → mutu sama. Hasil yang sama muncul sebagai grup \"Persyaratan RTS\" di hasil, lembar hitung, PDF & Excel tiap modul. Ketuk lokasi masukan untuk membuka modulnya. K-xxx → fc' ≈ 0,083·K MPa; ASTM Grade N (ksi) ≈ 6,895·N MPa.", "Comparison: fc', cover, depth, FS, wind, compaction, CBR, freeboard, min V & slope → design value ≥ RTS; fy, steel/pile Fy, weld FEXX, allowable settlement & max V → design value ≤ RTS (using a higher grade than specified is unsafe); anchor bolts → same grade. The same results appear as the \"RTS requirements\" group in each module's results, calc sheet, PDF & Excel. Tap an input location to open its module. K-xxx → fc' ≈ 0.083·K MPa; ASTM Grade N (ksi) ≈ 6.895·N MPa.")))
     }
     if (tab === "cek") placeExp()
-    tabBadge.cek.textContent = cmpRows.length ? (nb ? String(nb) : "✓") : ""
+    mark(tabBadge.cek, cmpRows.length ? (nb ? String(nb) : "✓") : "")
     tabBadge.cek.className = "rt-tab-n" + (nb ? " bad" : cmpRows.length ? " ok" : "")
     drawStats()
   }
@@ -1090,19 +1090,19 @@ export function mountRts(box, ctx) {
     const nPin = PARAMS.filter((p) => S.pins[p.id]).length, nSug = docs.length ? PARAMS.filter((p) => !S.pins[p.id] && candsOf(p).length).length : 0
     const set = (k, v, s) => { const T = tiles[k]; if (T.v.dataset.v !== String(v)) { T.v.dataset.v = String(v); roll(T.v, v) } T.s.textContent = s }
     const dcc = discCounts(false), cc = catCounts(false)
-    const dsplit = [...store.allDiscs().map((d) => [d.lab, dcc[d.id] || 0]), [["Lainnya", "Other"], dcc[DISC_OTHER] || 0]].filter(([, n]) => n).map(([lab, n]) => `${n}\u00A0${L(...lab)}`).join(" · ")
-    const csplit = [...CATS.map((c) => [c.lab, cc[c.id] || 0]), [["Lainnya", "Other"], cc[CAT_OTHER] || 0]].filter(([, n]) => n).map(([lab, n]) => `${n}\u00A0${L(...lab)}`).join(" · ")
+    const dsplit = [...store.allDiscs().map((d) => [d.lab, dcc[d.id] || 0]), [["Lainnya", "Other"], dcc[DISC_OTHER] || 0]].filter(([, n]) => n).map(([lab, n]) => `${n}\u00A0${L(...lab)}`).join(", ")
+    const csplit = [...CATS.map((c) => [c.lab, cc[c.id] || 0]), [["Lainnya", "Other"], cc[CAT_OTHER] || 0]].filter(([, n]) => n).map(([lab, n]) => `${n}\u00A0${L(...lab)}`).join(", ")
     set("docs", docs.length, docs.length ? `${dsplit}\n${csplit}` : L("ketuk untuk impor", "tap to import"))
     tiles.docs.t.title = docs.length ? `${nSec} ${L("pasal terindeks", "clauses indexed")}` : ""
     set("pins", nPin, `${L("dari", "of")} ${PARAMS.length} ${L("parameter", "parameters")}`)
     ring.lastChild.setAttribute("stroke-dasharray", `${(nPin / PARAMS.length) * 100} 100`); ring.lastChild.style.opacity = nPin ? 1 : 0
-    set("sugg", nSug, docs.length ? `${L("parameter punya kandidat nilai", "parameters with candidate values")}${scoped() ? " · " + scopeLabel() : ""}` : L("impor dokumen dulu", "import documents first"))
+    set("sugg", nSug, docs.length ? `${L("parameter punya kandidat nilai", "parameters with candidate values")}${scoped() ? ", " + scopeLabel() : ""}` : L("impor dokumen dulu", "import documents first"))
     const nb = cmpRows.filter((r) => r.ok === false).length
     const T = tiles.cmp
     T.t.classList.toggle("bad", nb > 0); T.t.classList.toggle("ok", cmpReady && cmpRows.length > 0 && !nb)
     if (!cmpReady || !cmpRows.length) set("cmp", "–", cmpReady ? L("tetapkan nilai RTS dulu", "pin RTS values first") : "")
     else if (nb) set("cmp", nb, L("masukan tidak sesuai RTS", "inputs not meeting RTS"))
-    else set("cmp", "✓", `${cmpRows.length} ${L("masukan sesuai RTS", "inputs meet RTS")}`)
+    else set("cmp", "OK", `${cmpRows.length} ${L("masukan sesuai RTS", "inputs meet RTS")}`)
     tabBadge.pustaka.textContent = docs.length ? String(docs.length) : ""
   }
 
@@ -1113,10 +1113,10 @@ export function mountRts(box, ctx) {
     const dids = store.allDiscs().map((x) => x.id), dixOf = (d) => { const k = dids.indexOf(discId(d)); return k < 0 ? 99 : k }
     const docs = (DOCS || []).slice().sort((a, b) => dixOf(a) - dixOf(b) || CATS.findIndex((c) => c.id === catId(a)) - CATS.findIndex((c) => c.id === catId(b)) || fold(a.docNo).localeCompare(fold(b.docNo))).map((d) => [d.docNo, L(...discLab(discId(d), store.allDiscs())), L(...catLab(catId(d))), d.rev || "", docTitle(d), d.fileName || "", d.pages, d.secs.length])
     return {
-      file: "RTS_Parameter", suite: "RTS", title: L("Parameter Desain menurut Rokan Technical Standard", "Design Parameters per Rokan Technical Standard"), sub: `${Object.keys(S.pins).length} ${L("parameter ditetapkan", "parameters pinned")} · ${(DOCS || []).length} ${L("dokumen RTS", "RTS documents")}`, refs: "Rokan Technical Standard (RTS)",
+      file: "RTS_Parameter", suite: "RTS", title: L("Parameter Desain menurut Rokan Technical Standard", "Design Parameters per Rokan Technical Standard"), sub: `${Object.keys(S.pins).length} ${L("parameter ditetapkan", "parameters pinned")}, ${(DOCS || []).length} ${L("dokumen RTS", "RTS documents")}`, refs: "Rokan Technical Standard (RTS)",
       metrics: [{ lab: L("Parameter ditetapkan", "Pinned parameters"), val: Object.keys(S.pins).length }, { lab: L("Dicek", "Checked"), val: cmpRows.length }, { lab: L("Tidak sesuai", "Not meeting"), val: cmpRows.filter((r) => r.ok === false).length }],
       checks: [], kv: [],
-      tables: [{ title: L("Parameter kunci & sumber RTS", "Key parameters & RTS source"), cols: [L("Kelompok", "Group"), L("Parameter", "Parameter"), L("Nilai RTS", "RTS value"), L("Sumber (dokumen · pasal · halaman)", "Source (document · clause · page)")], rows: rowsP, align: ["l", "l", "l", "l"] },
+      tables: [{ title: L("Parameter kunci & sumber RTS", "Key parameters & RTS source"), cols: [L("Kelompok", "Group"), L("Parameter", "Parameter"), L("Nilai RTS", "RTS value"), L("Sumber (dokumen, pasal, halaman)", "Source (document, clause, page)")], rows: rowsP, align: ["l", "l", "l", "l"] },
         ...(rowsC.length ? [{ title: L("Kepatuhan masukan Desain", "Design input compliance"), cols: [L("Parameter", "Parameter"), L("Lokasi", "Location"), L("Desain", "Design"), "RTS", L("Status", "Status")], rows: rowsC, align: ["l", "l", "r", "l", "l"] }] : []),
         ...(docs.length ? [{ title: L("Dokumen RTS di perangkat", "RTS documents on device"), cols: [L("No. dokumen", "Document no."), L("Disiplin", "Discipline"), L("Jenis", "Type"), "Rev.", L("Judul", "Title"), L("Berkas", "File"), L("Hal.", "Pages"), L("Pasal", "Clauses")], rows: docs, dec: [null, null, null, null, null, null, 0, 0], align: ["l", "l", "l", "l", "l", "l", "r", "r"] }] : [])],
       notes: [L("Nilai RTS ditetapkan pengguna dari pasal yang dikutip; verifikasi terhadap revisi RTS yang berlaku dan Design Basis proyek.", "RTS values are pinned by the user from the quoted clauses; verify against the governing RTS revision and the project Design Basis.")],

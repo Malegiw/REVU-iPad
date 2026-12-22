@@ -31,7 +31,7 @@ export function mountFlow(parentElement, data, setTriggerValue) {
   const hint = el("div", "hint", data.hint)
   const g1 = el("div", "grp"), g2 = el("div", "grp")
   g1.append(el("b", null, U.g1)); g2.append(el("b", null, U.g2))
-  const tour = el("button", "tour", U.tour); tour.type = "button"
+  const tour = el("button", "tour", U.tour); tour.type = "button"; tour.insertAdjacentHTML("afterbegin", icoHTML("play"))
   chips.append(hint, g1, g2, tour)
 
   const panel = el("div", "panel"); panel.hidden = true
@@ -43,10 +43,10 @@ export function mountFlow(parentElement, data, setTriggerValue) {
   // ---- narasi suara (Indonesia: suara wanita, Inggris: suara pria)
   const lang = data.lang === "en" ? "en" : "id"
   const VT = lang === "en"
-    ? { listen: "Listen to the story", play: "Play", pause: "Pause", resume: "Resume", stop: "Stop", auto: "Continue to next stage", voice: "Voice", speed: "Speed", none: "Voice narration is not supported in this browser.", male: "male voice", female: "female voice", nov: "no English voice installed — use Settings → Accessibility → Spoken Content → Voices",
+    ? { listen: "Listen to the story", play: "Play", pause: "Pause", resume: "Resume", stop: "Stop", auto: "Continue to next stage", voice: "Voice", speed: "Speed", none: "Voice narration is not supported in this browser.", male: "male voice", female: "female voice", nov: "no English voice installed: use Settings → Accessibility → Spoken Content → Voices",
         src: "Voice source", rec: "Natural recording", dev: "Device voice", dl: "Save for offline", dling: "Saving", dlok: "Saved for offline", recOn: "natural recording",
         tip: "Tip for a more natural device voice: download an Enhanced/Premium voice (iPad: Settings → Accessibility → Spoken Content → Voices → English → Daniel (Enhanced)) and pick it here." }
-    : { listen: "Dengarkan cerita", play: "Putar", pause: "Jeda", resume: "Lanjut", stop: "Berhenti", auto: "Lanjut otomatis ke tahap berikutnya", voice: "Suara", speed: "Kecepatan", none: "Narasi suara tidak didukung peramban ini.", male: "suara pria", female: "suara wanita", nov: "suara Bahasa Indonesia belum terpasang — buka Pengaturan → Aksesibilitas → Konten Lisan → Suara",
+    : { listen: "Dengarkan cerita", play: "Putar", pause: "Jeda", resume: "Lanjut", stop: "Berhenti", auto: "Lanjut otomatis ke tahap berikutnya", voice: "Suara", speed: "Kecepatan", none: "Narasi suara tidak didukung peramban ini.", male: "suara pria", female: "suara wanita", nov: "suara Bahasa Indonesia belum terpasang: buka Pengaturan → Aksesibilitas → Konten Lisan → Suara",
         src: "Sumber suara", rec: "Rekaman alami", dev: "Suara perangkat", dl: "Simpan untuk offline", dling: "Menyimpan", dlok: "Tersimpan offline", recOn: "rekaman alami",
         tip: "Tip suara perangkat lebih natural: unduh suara Enhanced/Premium (iPad: Pengaturan → Aksesibilitas → Konten Lisan → Suara → Bahasa Indonesia → Damayanti (Enhanced)), lalu pilih di sini." }
   let autoNext = true, chain = false
@@ -80,7 +80,7 @@ export function mountFlow(parentElement, data, setTriggerValue) {
       const list = V.langVoices(lang), cur = V.pickVoice(lang)
       if (!list.length) { const o = el("option", null, VT.nov); vname.append(o); vname.disabled = true; return }
       vname.disabled = false
-      list.forEach((v) => { const q = V.qualityTag(v), o = el("option", null, `${v.name} (${v.lang})${q ? " " + q : ""}`); o.value = v.voiceURI; if (cur.v && cur.v.voiceURI === v.voiceURI) o.selected = true; vname.append(o) })
+      list.forEach((v) => { const q = { hi: ["suara alami", "natural"], good: ["suara jernih", "clear"], low: ["suara robot", "robotic"] }[V.qualityTag(v)], o = el("option", null, `${v.name} (${v.lang})${q ? ", " + q[lang === "en" ? 1 : 0] : ""}`); o.value = v.voiceURI; if (cur.v && cur.v.voiceURI === v.voiceURI) o.selected = true; vname.append(o) })
     }
     fill(); V.onVoices(fill)
     vname.onchange = () => { V.setPreferred(lang, vname.value); sync() }
@@ -94,7 +94,7 @@ export function mountFlow(parentElement, data, setTriggerValue) {
       const recN = V.recCount(lang), useRec = recN > 0 && V.srcGet() !== "dev"
       vsrc.hidden = !recN; vsrc.value = V.srcGet(); dl.hidden = !useRec
       vname.hidden = useRec
-      who.textContent = (lang === "en" ? VT.male : VT.female) + (useRec ? " · " + VT.recOn : "")
+      who.textContent = (lang === "en" ? VT.male : VT.female) + (useRec ? ", " + VT.recOn : "")
       const pv = V.pickVoice(lang).v
       tip.hidden = useRec || !V.supported() || (pv && V.quality(pv) >= 20); tip.textContent = VT.tip
     }
@@ -134,9 +134,9 @@ export function mountFlow(parentElement, data, setTriggerValue) {
     const ph = el("div", "ph")
     const tt = el("div", "tt")
     tt.append(el("h3", null, s.name), el("div", "al", s.alias))
-    const prev = el("button", "nav", U.prev); prev.type = "button"; prev.disabled = n <= 1; prev.onclick = () => show(n - 1, true)
-    const next = el("button", "nav", U.next); next.type = "button"; next.disabled = n >= N; next.onclick = () => show(n + 1, true)
-    const x = el("button", "x", "✕"); x.type = "button"; x.title = U.close; x.setAttribute("aria-label", U.close); x.onclick = () => show(null)
+    const prev = el("button", "nav", U.prev); prev.type = "button"; prev.insertAdjacentHTML("afterbegin", icoHTML("chevL")); prev.disabled = n <= 1; prev.onclick = () => show(n - 1, true)
+    const next = el("button", "nav", U.next); next.type = "button"; next.insertAdjacentHTML("beforeend", icoHTML("chevR")); next.disabled = n >= N; next.onclick = () => show(n + 1, true)
+    const x = el("button", "x"); x.innerHTML = icoHTML("close"); x.type = "button"; x.title = U.close; x.setAttribute("aria-label", U.close); x.onclick = () => show(null)
     ph.append(el("div", "num", String(n)), tt, prev, next, x)
     const gist = el("div", "gist", s.fn)
     panel.append(ph, gist)
@@ -152,7 +152,7 @@ export function mountFlow(parentElement, data, setTriggerValue) {
       const li = el("li")
       const b = el("b", null, p.name)
       li.append(el("span", "lt", String.fromCharCode(65 + i)), el("span", null))
-      li.lastChild.append(b, document.createTextNode(" — " + p.fn))
+      li.lastChild.append(b, document.createTextNode("- " + p.fn))
       parts.append(li)
     })
     left.append(parts)

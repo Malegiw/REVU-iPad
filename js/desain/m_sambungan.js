@@ -129,7 +129,7 @@ function runBase(s) {
   const col = colOf(s), I = bpIn(s), G = bpGeom(I, col), loads = rowsOf(s.bpLoads)
   if (!loads) throw new Error(L("Belum ada baris beban.", "No load rows yet."))
   if (I.N <= col.d || I.B <= col.bf) throw new Error(L("Pelat dasar harus lebih besar dari penampang kolom.", "The base plate must be larger than the column section."))
-  if (G.f <= col.d / 2) throw new Error(L("Baut angkur jatuh di dalam penampang kolom — perbesar N atau kurangi ed.", "Anchors fall inside the column footprint — increase N or reduce ed."))
+  if (G.f <= col.d / 2) throw new Error(L("Baut angkur jatuh di dalam penampang kolom: perbesar N atau kurangi ed.", "Anchors fall inside the column footprint: increase N or reduce ed."))
   const checks = [], res = []
   for (const ld0 of loads) {
     const ld = { id: String(ld0.id || "").trim() || "LC", P: num(ld0.P), M: num(ld0.M), V: num(ld0.V) }
@@ -231,13 +231,13 @@ export function run(s) {
     kv.push({ title: L("Kolom & pelat", "Column & plate"), rows: [[L("Profil kolom", "Column"), col.name], [L("Pelat N × B × tp", "Plate N × B × tp"), `${MM(I.N)} × ${MM(I.B)} × ${MM(I.tp)}`], [L("Mutu pelat", "Plate grade"), (STEEL[s.pg] || STEEL.BJ41).nm], [L("Grout", "Grout"), MM(I.tg)], ["m · n · λn'", `${nf(G.m, 1)} · ${nf(G.n, 1)} · ${nf(G.ln, 1)} mm`]] },
       { title: L("Pedestal & angkur", "Pedestal & anchors"), rows: [[L("Pedestal N₂ × B₂ × ha", "Pedestal N₂ × B₂ × ha"), `${MM(I.N2)} × ${MM(I.B2)} × ${MM(I.ha)}`], ["fc'", I.fc, "MPa", 0], [L("Beton", "Concrete"), `${I.cracked ? L("retak", "cracked") : L("tak retak", "uncracked")} · ${I.condA ? L("kondisi A", "condition A") : L("kondisi B", "condition B")}`],
         [L("Angkur", "Anchors"), `${G.anchors.length} × M${I.da} ${(ANCHOR[I.grade] || {}).nm || ""}`], ["hef", MM(I.hef)], [L("Jarak ke tepi pedestal (N · B)", "Edge distance to pedestal (N · B)"), `${MM(G.cX)} · ${MM(G.cY)}`], [L("Geser", "Shear"), I.fric ? `${L("gesek", "friction")} μ ${nf(I.mu, 2)} → ${L("angkur", "anchors")}` : L("angkur saja", "anchors only")]] })
-    tables.push({ title: L("Ringkasan per kombinasi — pelat dasar & angkur", "Summary per combination — base plate & anchors"), cols: [L("Kombinasi", "Combination"), `Pu (${uF()})`, `Mu (${uM()})`, `Vu (${uF()})`, L("Kasus", "Case"), "Y (mm)", "fp (MPa)", `Tu (${uF()})`, `tp,req (mm)`, "N/φN", "V/φV", "UR"],
+    tables.push({ title: L("Ringkasan per kombinasi: pelat dasar & angkur", "Summary per combination: base plate & anchors"), cols: [L("Kombinasi", "Combination"), `Pu (${uF()})`, `Mu (${uM()})`, `Vu (${uF()})`, L("Kasus", "Case"), "Y (mm)", "fp (MPa)", `Tu (${uF()})`, `tp,req (mm)`, "N/φN", "V/φV", "UR"],
       rows: R.res.map((x) => ({ cells: [x.ld.id, dF(x.ld.P), dM(x.ld.M), dF(x.ld.V), { small: L("kecil", "small"), large: L("besar", "large"), tension: L("tarik", "tension") }[x.r.kind], x.r.Y, x.r.fp, dF(x.r.Tg), x.r.tReq, x.a.rn, x.a.rv, x.ur], cls: x.ur > 1 ? "bad" : "" })), dec: [null, 1, 1, 1, null, 1, 2, 1, 1, 2, 2, 2], align: ["l", "r", "r", "r", "l", "r", "r", "r", "r", "r", "r", "r"] })
-    tables.push({ title: `${L("Kapasitas baut angkur (ACI 318-19 Bab 17) —", "Anchor capacities (ACI 318-19 Ch. 17) —")} ${gov.ld.id}`, cols: [L("Mode", "Mode"), L("Rumus", "Formula"), "φ", `φRn (${uF()})`],
+    tables.push({ title: `${L("Kapasitas baut angkur (ACI 318-19 Bab 17):", "Anchor capacities (ACI 318-19 Ch. 17):")} ${gov.ld.id}`, cols: [L("Mode", "Mode"), L("Rumus", "Formula"), "φ", `φRn (${uF()})`],
       rows: [[L("Baja tarik (per baut)", "Steel tension (per bolt)"), "Ase·futa", "0,75", dF(a.phiNsa)], [L(`Jebol tarik (${a.nT} angkur)`, `Breakout tension (${a.nT} anchors)`), "A_Nc/A_Nco·ψec·ψed·ψc·Nb", nf(a.phiN, 2), dF(a.phiN * a.brk.N)], [L("Cabut (per baut)", "Pullout (per bolt)"), "8·Abrg·fc'·ψc,P", "0,70", dF(a.phiNpn)],
         [L("Ledak sisi", "Side-face blowout"), "13·ca1·√Abrg·√fc'", nf(a.phiN, 2), isFinite(a.Nsbg) ? dF(a.phiN * a.Nsbg) : "–"], [L("Baja geser (per baut)", "Steel shear (per bolt)"), `0,6·Ase·futa${I.tg > 0 ? "·0,8" : ""}`, "0,65", dF(a.phiVsa)], [L("Jebol geser (baris depan)", "Breakout shear (front row)"), "A_Vc/A_Vco·ψed·ψc·ψh·Vb", nf(a.phiV, 2), dF(a.phiV * a.Vcbg)], ["Pryout", "kcp·Ncpg", "0,70", dF(0.70 * a.Vcpg)]], dec: [null, null, null, 1], align: ["l", "l", "r", "r"] })
     const sk = (v) => nf(v, 2)
-    steps.push({ h: `${L("Tumpu & tebal pelat —", "Bearing & plate thickness —")} ${gov.ld.id}`, rows: [
+    steps.push({ h: `${L("Tumpu & tebal pelat:", "Bearing & plate thickness:")} ${gov.ld.id}`, rows: [
       ["A1 · A2", "N·B · (geometris serupa)", `${nf(I.N * I.B, 0)} · ${nf(r.A2, 0)} mm²`, `√(A2/A1) = ${sk(r.k)}`],
       ["φfp,maks", "0,65·0,85·fc'·√(A2/A1) ≤ 0,65·1,7·fc'", `0,65·0,85·${nf(I.fc, 0)}·${sk(r.k)}`, `${sk(r.fpmax)} MPa`],
       ["qmaks", "φfp,maks·B", `${sk(r.fpmax)}·${nf(I.B, 0)}`, `${nf(r.qmax, 1)} N/mm`],
@@ -249,7 +249,7 @@ export function run(s) {
       ...(r.Y > 0 ? [["tp (tumpu)", r.Y >= G.l ? "1,5·l·√(fp/Fy)" : "2,11·√(fp·Y·(l − Y/2)/Fy)", `fp ${sk(r.fp)} · Fy ${nf(I.Fyp, 0)}`, `${nf(r.tBear, 1)} mm`]] : []),
       ...(r.Tg > 0 ? [["tp (tarik)", "2,11·√(Tu·x/(B·Fy))", `x = f − d/2 + tf/2 = ${nf(r.x, 1)} mm`, `${nf(r.tTen, 1)} mm`]] : []),
     ] })
-    steps.push({ h: `${L("Baut angkur —", "Anchor bolts —")} ${gov.ld.id}`, rows: [
+    steps.push({ h: `${L("Baut angkur:", "Anchor bolts:")} ${gov.ld.id}`, rows: [
       ["Ase · futa", "π/4·(da − 0,9382·p)² · min(fu, 1,9fy, 860)", `M${I.da}`, `${nf(a.Ase, 0)} mm² · ${nf(a.futa, 0)} MPa`],
       ["φNsa", "0,75·Ase·futa", "", F(a.phiNsa)],
       ["hef", a.hefRed ? L("≥ 3 tepi < 1,5hef → maks(ca,maks/1,5, s/3)", "≥ 3 edges < 1.5hef → max(ca,max/1.5, s/3)") : L("tanpa reduksi", "no reduction"), `${nf(I.hef, 0)} mm`, `${nf(a.hefT, 0)} mm`],
@@ -264,11 +264,11 @@ export function run(s) {
       ["φVcpg", "0,70·kcp·Ncpg", `kcp ${a.kcp}`, F(0.70 * a.Vcpg)],
       [L("Interaksi", "Interaction"), "N/φN + V/φV ≤ 1,2", `${sk(a.rn)} + ${sk(a.rv)}`, nf(a.inter, 3)],
     ] })
-    drawings.push({ make: (md) => bpPlan(I, col, G, r, a, P0(md)), cap: `${L("Gambar 1 — Denah pelat dasar, angkur & proyeksi jebol beton —", "Figure 1 — Base plate plan, anchors & breakout projection —")} ${gov.ld.id}` })
-    drawings.push({ make: (md) => bpElev(I, col, G, r, P0(md)), cap: `${L("Gambar 2 — Tampak: tekanan tumpu Y & tarik angkur —", "Figure 2 — Elevation: bearing Y & anchor tension —")} ${gov.ld.id}` })
-    drawings.push(fig3d(() => bp3d(I, col, G), `${L("Gambar", "Figure")} 3 — ${L("Model 3D pelat dasar, kolom, grout, pedestal & baut angkur", "3D model of base plate, column, grout, pedestal & anchor bolts")}`, { id: "bp3d", tab: "3D" }))
+    drawings.push({ make: (md) => bpPlan(I, col, G, r, a, P0(md)), cap: `${L("Gambar 1: Denah pelat dasar, angkur & proyeksi jebol beton,", "Figure 1: Base plate plan, anchors & breakout projection,")} ${gov.ld.id}` })
+    drawings.push({ make: (md) => bpElev(I, col, G, r, P0(md)), cap: `${L("Gambar 2: Tampak, tekanan tumpu Y & tarik angkur,", "Figure 2: Elevation, bearing Y & anchor tension,")} ${gov.ld.id}` })
+    drawings.push(fig3d(() => bp3d(I, col, G), `${L("Gambar", "Figure")} 3: ${L("Model 3D pelat dasar, kolom, grout, pedestal & baut angkur", "3D model of base plate, column, grout, pedestal & anchor bolts")}`, { id: "bp3d", tab: "3D" }))
     notes.push(L("Pelat dasar mengikuti AISC Design Guide 1 (2nd ed.) LRFD: eksentrisitas kecil (e ≤ e_crit) → tekanan merata pada Y = N − 2e tanpa tarik angkur; eksentrisitas besar → blok tekan Y pada φfp,maks dan tarik angkur Tu = qmaks·Y − Pu. Tebal pelat dari kantilever l = maks(m, n, λn') dengan λ = 1 (konservatif).", "Base plate per AISC Design Guide 1 (2nd ed.) LRFD: small eccentricity (e ≤ e_crit) → uniform bearing over Y = N − 2e with no anchor tension; large eccentricity → bearing block Y at φfp,max and anchor tension Tu = qmax·Y − Pu. Plate thickness from cantilever l = max(m, n, λn') with λ = 1 (conservative)."),
-      L("Baut angkur cor di tempat ACI 318-19 Bab 17 (= SNI 2847:2019 Ps. 17): baja daktail φ 0,75/0,65, beton kondisi B φ 0,70 (A: 0,75). Jebol geser memakai baris depan menerima seluruh geser (lubang pelat dasar biasanya diperbesar — R17.7.2.1b kasus 1); geser baja dibagi ke semua angkur dengan ring pelat yang dilas. Pryout dari jebol tarik seluruh kelompok.", "Cast-in anchors per ACI 318-19 Ch. 17: ductile steel φ 0.75/0.65, concrete condition B φ 0.70 (A: 0.75). Shear breakout assumes the front row takes all shear (oversized base-plate holes — R17.7.2.1b case 1); steel shear is shared by all anchors with welded plate washers. Pryout uses the whole-group tension breakout."),
+      L("Baut angkur cor di tempat ACI 318-19 Bab 17 (= SNI 2847:2019 Ps. 17): baja daktail φ 0,75/0,65, beton kondisi B φ 0,70 (A: 0,75). Jebol geser memakai baris depan menerima seluruh geser (lubang pelat dasar biasanya diperbesar: R17.7.2.1b kasus 1); geser baja dibagi ke semua angkur dengan ring pelat yang dilas. Pryout dari jebol tarik seluruh kelompok.", "Cast-in anchors per ACI 318-19 Ch. 17: ductile steel φ 0.75/0.65, concrete condition B φ 0.70 (A: 0.75). Shear breakout assumes the front row takes all shear (oversized base-plate holes: R17.7.2.1b case 1); steel shear is shared by all anchors with welded plate washers. Pryout uses the whole-group tension breakout."),
       L("Tulangan angkur (anchor reinforcement) yang dapat menggantikan kuat jebol beton tidak dihitung di sini; bila dipakai, rencanakan sesuai §17.5.2.1. Las kolom ke pelat dasar dihitung di jenis 'Kelompok las sudut'.", "Anchor reinforcement that may replace concrete breakout strength is not computed here; if used, design it per §17.5.2.1. Design the column-to-plate weld with the 'Fillet weld group' type."))
     const kgP = I.N * I.B * I.tp * 7.85e-6, Lr = (I.hef + I.tg + I.tp + 2.5 * I.da + 50) / 1000
     mto.add("steel", `${L("Pelat dasar", "Base plate")} ${(STEEL[s.pg] || STEEL.BJ41).nm}`, `${nf(I.N, 0)} × ${nf(I.B, 0)} × ${nf(I.tp, 0)} mm`, kgP, "kg", { n: 1 })
@@ -287,10 +287,10 @@ export function run(s) {
     ]
     sub = `${L("Las sudut", "Fillet weld")} ${nf(I.w, 0)} mm · E${Math.round(I.Fexx / 6.895)}XX · Lw ${nf(W.Lw, 0)} mm · ${R.res.length} ${L("kombinasi", "combinations")}`
     kv.push({ title: L("Kelompok las", "Weld group"), rows: [[L("Konfigurasi", "Configuration"), s.wshape], [L("Panjang Lw", "Length Lw"), MM(W.Lw)], [L("Titik berat (xc, yc)", "Centroid (xc, yc)"), `${nf(W.xc, 1)}, ${nf(W.yc, 1)} mm`], ["Ix · Iy · Ip (mm³)", `${nf(W.Ix, 0)} · ${nf(W.Iy, 0)} · ${nf(W.Ip, 0)}`], [L("Logam dasar", "Base metal"), `t ${MM(I.tp)} · Fy ${nf(I.Fy, 0)} · Fu ${nf(I.Fu, 0)} MPa`]] })
-    tables.push({ title: L("Ringkasan per kombinasi — kelompok las", "Summary per combination — weld group"), cols: [L("Kombinasi", "Combination"), `Px (${uF()})`, `Py (${uF()})`, `N (${uF()})`, `Mx (${uM()})`, `Mz (${uM()})`, "fx", "fy", "fz", "f (N/mm)", "φRw", "UR"],
+    tables.push({ title: L("Ringkasan per kombinasi: kelompok las", "Summary per combination: weld group"), cols: [L("Kombinasi", "Combination"), `Px (${uF()})`, `Py (${uF()})`, `N (${uF()})`, `Mx (${uM()})`, `Mz (${uM()})`, "fx", "fy", "fz", "f (N/mm)", "φRw", "UR"],
       rows: R.res.map((x) => ({ cells: [x.ld.id, dF(x.ld.Px), dF(x.ld.Py), dF(x.ld.N), dM(x.ld.Mx), dM(x.r.Mz / 1e6), x.r.worst.fx, x.r.worst.fy, x.r.worst.fz, x.r.worst.fr, x.r.phiRw, x.ur], cls: x.ur > 1 ? "bad" : "" })), dec: [null, 1, 1, 1, 2, 2, 0, 0, 0, 0, 0, 2], align: ["l", "r", "r", "r", "r", "r", "r", "r", "r", "r", "r", "r"] })
     const wv = r.worst
-    steps.push({ h: `${L("Kelompok las (garis, metode elastis) —", "Weld group (lines, elastic method) —")} ${gov.ld.id}`, rows: [
+    steps.push({ h: `${L("Kelompok las (garis, metode elastis):", "Weld group (lines, elastic method):")} ${gov.ld.id}`, rows: [
       ["Lw", "Σ L", "", `${nf(W.Lw, 1)} mm`], [L("Titik berat", "Centroid"), "Σ x·dL / Lw", "", `(${nf(W.xc, 1)}, ${nf(W.yc, 1)}) mm`],
       ["Ip", "Ix + Iy = Σ(y² + x²)·dL", `${nf(W.Ix, 0)} + ${nf(W.Iy, 0)}`, `${nf(W.Ip, 0)} mm³`],
       ["Mz", "Py·(ex − xc) − Px·(ey − yc)", `${nf(gov.ld.Py, 1)}·(${nf(I.ex, 0)} − ${nf(W.xc, 1)}) − ${nf(gov.ld.Px, 1)}·(${nf(I.ey, 0)} − ${nf(W.yc, 1)})`, Mm(r.Mz / 1e6)],
@@ -299,10 +299,10 @@ export function run(s) {
       ["φRw", "0,75·0,6·FEXX·0,707·w", `0,75·0,6·${nf(I.Fexx, 0)}·0,707·${nf(I.w, 0)}`, `${nf(r.phiRw, 1)} N/mm`],
       ["φRbm", "min(1,0·0,6·Fy·t, 0,75·0,6·Fu·t)", `t ${nf(I.tp, 0)} mm`, `${nf(r.phiBm, 1)} N/mm`],
     ] })
-    drawings.push({ make: (md) => weldDraw(I, lines, r, P0(md)), cap: `${L("Gambar 1 — Kelompok las: titik berat, beban & titik kritis —", "Figure 1 — Weld group: centroid, load & critical point —")} ${gov.ld.id}` })
-    drawings.push(fig3d(() => weld3d(I, lines), `${L("Gambar", "Figure")} 2 — ${L("Model 3D sambungan las", "3D model of the welded connection")}`, { id: "wd3d", tab: "3D" }))
-    notes.push(L("Metode elastis (AISC Manual Bag. 8): las dianggap garis dengan tebal satuan; gaya per satuan panjang dari geser langsung + torsi bidang (Mz·r/Ip) + gaya keluar bidang (N/Lw + Mx·y/Ix). Kekuatan arah (1 + 0,5·sin^1,5 θ) tidak dipakai — konservatif.", "Elastic method (AISC Manual Part 8): welds treated as lines of unit width; force per unit length from direct shear + in-plane torsion (Mz·r/Ip) + out-of-plane force (N/Lw + Mx·y/Ix). The directional strength increase (1 + 0.5·sin^1.5 θ) is not used — conservative."),
-      L("Logam dasar diperiksa per satuan panjang las pada bagian tertipis t; untuk las dua sisi pada satu pelat, gaya kedua las bekerja pada pelat yang sama — periksa juga pelat itu sendiri.", "Base metal is checked per unit weld length on the thinner part t; for welds on both faces of one plate both welds load the same plate — check the plate itself too."))
+    drawings.push({ make: (md) => weldDraw(I, lines, r, P0(md)), cap: `${L("Gambar 1: Kelompok las, titik berat, beban & titik kritis,", "Figure 1: Weld group, centroid, load & critical point,")} ${gov.ld.id}` })
+    drawings.push(fig3d(() => weld3d(I, lines), `${L("Gambar", "Figure")} 2: ${L("Model 3D sambungan las", "3D model of the welded connection")}`, { id: "wd3d", tab: "3D" }))
+    notes.push(L("Metode elastis (AISC Manual Bag. 8): las dianggap garis dengan tebal satuan; gaya per satuan panjang dari geser langsung + torsi bidang (Mz·r/Ip) + gaya keluar bidang (N/Lw + Mx·y/Ix). Kekuatan arah (1 + 0,5·sin^1,5 θ) tidak dipakai: konservatif.", "Elastic method (AISC Manual Part 8): welds treated as lines of unit width; force per unit length from direct shear + in-plane torsion (Mz·r/Ip) + out-of-plane force (N/Lw + Mx·y/Ix). The directional strength increase (1 + 0.5·sin^1.5 θ) is not used: conservative."),
+      L("Logam dasar diperiksa per satuan panjang las pada bagian tertipis t; untuk las dua sisi pada satu pelat, gaya kedua las bekerja pada pelat yang sama: periksa juga pelat itu sendiri.", "Base metal is checked per unit weld length on the thinner part t; for welds on both faces of one plate both welds load the same plate: check the plate itself too."))
     mto.add("weld", `${L("Las sudut", "Fillet weld")} ${nf(I.w, 0)} mm E${Math.round(I.Fexx / 6.895)}XX`, L("panjang total", "total length"), W.Lw / 1000, "m")
   } else {
     const R = runBolt(s), { I, Ly, gov } = R, r = gov.r
@@ -317,12 +317,12 @@ export function run(s) {
     ]
     sub = `${Ly.bolts.length} × M${I.bd} ${R.g.nm} (${I.thr}) · ${I.slip ? "slip-critical" : L("tumpu", "bearing-type")} · ${L("pelat", "plate")} t ${nf(I.tp, 0)} mm · ${R.res.length} ${L("kombinasi", "combinations")}`
     kv.push({ title: L("Baut & pelat", "Bolts & plate"), rows: [[L("Mutu baut", "Bolt grade"), R.g.nm], ["Fnt · Fnv", `${nf(R.g.Fnt, 0)} · ${nf(I.thr === "X" ? R.g.FnvX : R.g.FnvN, 0)} MPa`], [L("Lubang standar", "Standard hole"), `${nf(holeStd(I.bd), 0)} mm`], [L("Pola", "Pattern"), `${I.nr} × ${I.nc} · p ${MM(I.p)} · g ${MM(I.g)}`], [L("Tepi Lev · Leh", "Edges Lev · Leh"), `${MM(I.Lev)} · ${MM(I.Leh)}`], [L("Pelat", "Plate"), `t ${MM(I.tp)} · Fy ${nf(I.Fy, 0)} · Fu ${nf(I.Fu, 0)} MPa`], ["ex", MM(I.ex)]] })
-    tables.push({ title: L("Ringkasan per kombinasi — kelompok baut", "Summary per combination — bolt group"), cols: [L("Kombinasi", "Combination"), `Vy (${uF()})`, `Vx (${uF()})`, `T (${uF()})`, `rv ${L("kritis", "crit.")} (${uF()})`, `φRnv (${uF()})`, `${L("tumpu", "bearing")} φRn (${uF()})`, `rt (${uF()})`, "UR"],
+    tables.push({ title: L("Ringkasan per kombinasi: kelompok baut", "Summary per combination: bolt group"), cols: [L("Kombinasi", "Combination"), `Vy (${uF()})`, `Vx (${uF()})`, `T (${uF()})`, `rv ${L("kritis", "crit.")} (${uF()})`, `φRnv (${uF()})`, `${L("tumpu", "bearing")} φRn (${uF()})`, `rt (${uF()})`, "UR"],
       rows: R.res.map((x) => ({ cells: [x.ld.id, dF(x.ld.Vy), dF(x.ld.Vx), dF(x.ld.T), dF(x.r.crit.r / 1e3), dF(x.r.phiRnv / 1e3), dF(x.r.critBr.phiRbr / 1e3), dF(x.r.tu / 1e3), x.ur], cls: x.ur > 1 ? "bad" : "" })), dec: [null, 1, 1, 1, 2, 2, 2, 2, 2], align: ["l", "r", "r", "r", "r", "r", "r", "r", "r"] })
-    tables.push({ title: `${L("Gaya per baut —", "Force per bolt —")} ${gov.ld.id}`, cols: [L("Baut", "Bolt"), "x (mm)", "y (mm)", `rx (${uF()})`, `ry (${uF()})`, `r (${uF()})`, "lc (mm)", `φRn ${L("tumpu", "bearing")} (${uF()})`],
+    tables.push({ title: `${L("Gaya per baut:", "Force per bolt:")} ${gov.ld.id}`, cols: [L("Baut", "Bolt"), "x (mm)", "y (mm)", `rx (${uF()})`, `ry (${uF()})`, `r (${uF()})`, "lc (mm)", `φRn ${L("tumpu", "bearing")} (${uF()})`],
       rows: r.per.map((b) => ({ cells: [`B${b.i + 1}.${b.j + 1}`, b.x, b.y, dF(b.rx / 1e3), dF(b.ry / 1e3), dF(b.r / 1e3), b.lc, dF(b.phiRbr / 1e3)], cls: b === r.crit ? "bad" : "" })), dec: [null, 1, 1, 2, 2, 2, 1, 1], align: ["l", "r", "r", "r", "r", "r", "r", "r"] })
     const c = r.crit
-    steps.push({ h: `${L("Kelompok baut (elastis) —", "Bolt group (elastic) —")} ${gov.ld.id}`, rows: [
+    steps.push({ h: `${L("Kelompok baut (elastis):", "Bolt group (elastic):")} ${gov.ld.id}`, rows: [
       ["Σr²", "Σ(x² + y²)", `${Ly.bolts.length} ${L("baut", "bolts")}`, `${nf(r.J, 0)} mm²`], ["Mz", "Vy·ex", `${nf(gov.ld.Vy, 1)}·${nf(I.ex, 0)}`, Mm(r.Mz / 1e6)],
       ["rx", "Vx/n + Mz·y/Σr²", `y = ${nf(c.y, 1)} mm`, F(c.rx / 1e3, 2)], ["ry", "−Vy/n − Mz·x/Σr²", `x = ${nf(c.x, 1)} mm`, F(c.ry / 1e3, 2)], ["rv", "√(rx² + ry²)", "", F(c.r / 1e3, 2)],
       ["φRnv", "0,75·Fnv·Ab·ns", `0,75·${nf(r.Fnv, 0)}·${nf(r.Ab, 0)}·${I.ns}`, F(r.phiRnv / 1e3, 2)],
@@ -332,15 +332,15 @@ export function run(s) {
       ...(I.slip ? [["φRn slip", "1,0·μ·1,13·hf·Tb·ns·ksc", `μ ${nf(I.mu, 2)} · Tb ${nf(r.Tb / 1e3, 0)} kN`, F(r.phiRs / 1e3, 2)]] : []),
       [L("Geser blok", "Block shear"), "0,75·min(0,6Fu·Anv + Ubs·Fu·Ant, 0,6Fy·Agv + Ubs·Fu·Ant)", `Agv ${nf(r.Agv_b, 0)} · Anv ${nf(r.Anv_b, 0)} · Ant ${nf(r.Ant_b, 0)}`, F(r.phiRbs / 1e3, 1)],
     ] })
-    drawings.push({ make: (md) => boltDraw(I, Ly, r, P0(md)), cap: `${L("Gambar 1 — Kelompok baut: gaya tiap baut & jalur geser blok —", "Figure 1 — Bolt group: force per bolt & block-shear path —")} ${gov.ld.id}` })
-    drawings.push(fig3d(() => bolt3d(I, Ly), `${L("Gambar", "Figure")} 2 — ${L("Model 3D sambungan baut", "3D model of the bolted connection")}`, { id: "bt3d", tab: "3D" }))
-    notes.push(L("Metode elastis (AISC Manual Bag. 7) — konservatif dibanding metode pusat rotasi sesaat (IC). Tumpu memakai deformasi lubang diperhitungkan (1,2·lc·t·Fu ≤ 2,4·d·t·Fu) dengan lc searah gaya baut kritis. Gaya ungkit (prying) pada sambungan tarik tidak dihitung.", "Elastic method (AISC Manual Part 7) — conservative versus the instantaneous centre (IC) method. Bearing considers hole deformation (1.2·lc·t·Fu ≤ 2.4·d·t·Fu) with lc along the critical bolt force. Prying in tension connections is not computed."),
+    drawings.push({ make: (md) => boltDraw(I, Ly, r, P0(md)), cap: `${L("Gambar 1: Kelompok baut, gaya tiap baut & jalur geser blok,", "Figure 1: Bolt group, force per bolt & block-shear path,")} ${gov.ld.id}` })
+    drawings.push(fig3d(() => bolt3d(I, Ly), `${L("Gambar", "Figure")} 2: ${L("Model 3D sambungan baut", "3D model of the bolted connection")}`, { id: "bt3d", tab: "3D" }))
+    notes.push(L("Metode elastis (AISC Manual Bag. 7): konservatif dibanding metode pusat rotasi sesaat (IC). Tumpu memakai deformasi lubang diperhitungkan (1,2·lc·t·Fu ≤ 2,4·d·t·Fu) dengan lc searah gaya baut kritis. Gaya ungkit (prying) pada sambungan tarik tidak dihitung.", "Elastic method (AISC Manual Part 7): conservative versus the instantaneous centre (IC) method. Bearing considers hole deformation (1.2·lc·t·Fu ≤ 2.4·d·t·Fu) with lc along the critical bolt force. Prying in tension connections is not computed."),
       L("Pelat tersambung: leleh/putus geser, geser blok (bidang geser sepanjang kolom baut tepi, bidang tarik ke tepi datar), dan lentur akibat eksentrisitas Vy·ex. Periksa juga elemen tumpuan (badan balok/gusset) dengan cara yang sama.", "Connected plate: shear yield/rupture, block shear (shear plane along the edge bolt column, tension plane to the horizontal edge) and flexure from Vy·ex. Check the supporting element (beam web/gusset) the same way."))
     mto.add("bolt", `${L("Baut", "Bolts")} M${I.bd} ${R.g.nm}`, `${Ly.bolts.length} set (${L("baut + mur + ring", "bolt + nut + washer")})`, Ly.bolts.length, L("set", "sets"), { n: Ly.bolts.length })
     mto.add("steel", `${L("Pelat sambung", "Connection plate")} ${(STEEL[s.bpg] || STEEL.BJ41).nm}`, `${nf(Ly.Wp, 0)} × ${nf(Ly.Hp, 0)} × ${nf(I.tp, 0)} mm`, Ly.Wp * Ly.Hp * I.tp * 7.85e-6, "kg", { n: 1 })
   }
   const bad = checks.filter((c) => !c.ok && !c.info).length
   const ttl = { base: L("Pelat Dasar & Baut Angkur", "Base Plate & Anchor Bolts"), weld: L("Kelompok Las Sudut", "Fillet Weld Group"), bolt: L("Kelompok Baut", "Bolt Group") }[s.ctype] || ""
-  return { mto, title: `${L("Sambungan Baja", "Steel Connection")} — ${ttl}`, file: `Sambungan_${s.ctype}`, sub: `${sub} · ${bad ? `${bad} ${L("pemeriksaan tidak OK", "checks not OK")}` : L("semua OK", "all OK")}`,
+  return { mto, title: `${L("Sambungan Baja", "Steel Connection")}: ${ttl}`, file: `Sambungan_${s.ctype}`, sub: `${sub}, ${bad ? `${bad} ${L("pemeriksaan tidak OK", "checks not OK")}` : L("semua OK", "all OK")}`,
     refs: codes, metrics, checks, kv, tables, notes, drawings, cases: {}, combos: [], steps, govTxt }
 }

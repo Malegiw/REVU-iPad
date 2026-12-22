@@ -21,7 +21,7 @@ export function planDraw(o, P) {
   const { X: XS, Y: YS, Lx, Ly, C, B1, B2, sx, sy } = o
   const k = Math.min((W - 250) / Lx, (H - 270) / Ly), x0 = 130 + (W - 250 - Lx * k) / 2, yb = H - 100 - (H - 270 - Ly * k) / 2
   const X = (x) => x0 + x * k, Y = (y) => yb - y * k, mm = (v) => Math.max(v / 1000 * k, 3)
-  T(s, 20, 30, L(`Denah struktur lantai (+${nf(o.geo.hF, 2)} m) — kolom, balok, pelat`, `Floor framing plan (+${nf(o.geo.hF, 2)} m) — columns, beams, slab`), { c: P.ink, fs: 14, b: true })
+  T(s, 20, 30, L(`Denah struktur lantai (+${nf(o.geo.hF, 2)} m): kolom, balok, pelat`, `Floor framing plan (+${nf(o.geo.hF, 2)} m): columns, beams, slab`), { c: P.ink, fs: 14, b: true })
   for (let i = 0; i < sx.length; i++) for (let j = 0; j < sy.length; j++) {
     R(s, X(XS[i]), Y(YS[j + 1]), sx[i] * k, sy[j] * k, P.concL, "none", { op: 0.75 })
     const cx = X(XS[i] + sx[i] / 2), cy = Y(YS[j] + sy[j] / 2)
@@ -48,8 +48,8 @@ export function planDraw(o, P) {
   // keterangan
   const yl = Y(0) + 54
   T(s, 20, yl, `${L("Kolom", "Column")} K1 ${C.b}×${C.h} · B1 ${B1.b}×${B1.h} · B2 ${B2.b}×${B2.h} · ${L("pelat", "slab")} ${nf(o.tS, 0)} mm`, { c: P.ink, fs: 11.5 })
-  if (o.BPL && o.BPL.lines.length + o.BPL.voids.length) T(s, 20, yl + 36, L(`BP ${o.BP.b}×${o.BP.h} = balok dudukan panel (garis putus: di bawah pelat), menumpu di B1/B2 · VOID = bukaan kabel di bawah panel (${o.BPL.voids.length} buah, ${nf(o.BPL.Avoid, 2)} m²) — detail di gambar void kabel.`, `BP ${o.BP.b}×${o.BP.h} = panel support beam (dashed: below slab), seated on B1/B2 · VOID = cable opening under a panel (${o.BPL.voids.length} no., ${nf(o.BPL.Avoid, 2)} m²) — see the cable void detail.`), { c: P.mut, fs: 10.5 })
-  T(s, 20, yl + 18, `${L("Pelat lapangan", "Slab bottom")}: X ${o.SX.pos.b.txt} · Y ${o.SY.pos.b.txt} — ${L("tumpuan (atas)", "supports (top)")}: X ${o.SX.neg.b.txt} · Y ${o.SY.neg.b.txt} — ${L("tepi luar (atas)", "exterior edge (top)")}: X ${o.SX.ext.b.txt} · Y ${o.SY.ext.b.txt}`, { c: P.mut, fs: 10.5 })
+  if (o.BPL && o.BPL.lines.length + o.BPL.voids.length) T(s, 20, yl + 36, L(`BP ${o.BP.b}×${o.BP.h} = balok dudukan panel (garis putus: di bawah pelat), menumpu di B1/B2 · VOID = bukaan kabel di bawah panel (${o.BPL.voids.length} buah, ${nf(o.BPL.Avoid, 2)} m²), detail di gambar void kabel.`, `BP ${o.BP.b}×${o.BP.h} = panel support beam (dashed: below slab), seated on B1/B2 · VOID = cable opening under a panel (${o.BPL.voids.length} no., ${nf(o.BPL.Avoid, 2)} m²), see the cable void detail.`), { c: P.mut, fs: 10.5 })
+  T(s, 20, yl + 18, `${L("Pelat lapangan", "Slab bottom")}: X ${o.SX.pos.b.txt} · Y ${o.SY.pos.b.txt}, ${L("tumpuan (atas)", "supports (top)")}: X ${o.SX.neg.b.txt} · Y ${o.SY.neg.b.txt}, ${L("tepi luar (atas)", "exterior edge (top)")}: X ${o.SX.ext.b.txt} · Y ${o.SY.ext.b.txt}`, { c: P.mut, fs: 10.5 })
   return s
 }
 
@@ -59,7 +59,7 @@ export function sectionT(o, P, F, fd) {
   const Df = fd ? fd.Df : 1.5, ymin = -G.ov - 1.2, ymax = o.Ly + G.ov + 1.6, zmin = -Df - 0.4, zmax = G.zRidge + 0.7
   const k = Math.min((W - 170) / (ymax - ymin), (H - 120) / (zmax - zmin)), X = (y) => 70 + (y - ymin) * k, Z = (z) => H - 50 - (z - zmin) * k, mm = (v) => Math.max(v / 1000 * k, 2.5)
   const zr = (y) => G.hE + (o.Ly / 2 - Math.abs(y - o.Ly / 2)) * Math.tan(G.th * Math.PI / 180)
-  T(s, 20, 30, L(`Potongan melintang — as ${gridN(F.k)} (rangka pemikul momen arah Y + kuda-kuda baja)`, `Cross-section — line ${gridN(F.k)} (Y moment frame + steel roof)`), { c: P.ink, fs: 14, b: true })
+  T(s, 20, 30, L(`Potongan melintang: as ${gridN(F.k)} (rangka pemikul momen arah Y + kuda-kuda baja)`, `Cross-section: line ${gridN(F.k)} (Y moment frame + steel roof)`), { c: P.ink, fs: 14, b: true })
   hatchGround(s, X(ymin), X(ymax), Z(0), P)
   T(s, X(ymax) - 4, Z(0) - 6, "±0,00", { c: P.mut, fs: 10.5, a: "end" })
   const C = o.C, cw = mm(C.h), zt = -G.dT
@@ -115,7 +115,7 @@ export function sectionL(o, P, F, fd) {
   const Df = fd ? fd.Df : 1.5, xmin = -1.2, xmax = o.Lx + 1.6, zmin = -Df - 0.4, zmax = G.zRidge + 0.6
   const k = Math.min((W - 170) / (xmax - xmin), (H - 110) / (zmax - zmin)), X = (x) => 70 + (x - xmin) * k, Z = (z) => H - 46 - (z - zmin) * k, mm = (v) => Math.max(v / 1000 * k, 2.5)
   const edge = F.k === 0 || F.k === o.ny
-  T(s, 20, 30, L(`Potongan memanjang — as ${gridL(F.k)} (rangka pemikul momen arah X)`, `Longitudinal section — line ${gridL(F.k)} (X moment frame)`), { c: P.ink, fs: 14, b: true })
+  T(s, 20, 30, L(`Potongan memanjang: as ${gridL(F.k)} (rangka pemikul momen arah X)`, `Longitudinal section: line ${gridL(F.k)} (X moment frame)`), { c: P.ink, fs: 14, b: true })
   hatchGround(s, X(xmin), X(xmax), Z(0), P)
   // siluet atap (bubungan) di belakang
   R(s, X(0), Z(G.zRidge), o.Lx * k, (G.zRidge - G.hE) * k, P.concL, "none", { op: 0.45 })
@@ -150,7 +150,7 @@ export function roofPlan(o, P) {
   const W = 980, H = 640, G = o.geo, s = root(W, H, P, L("Denah rangka atap", "Roof framing plan"))
   const y0 = -G.ov, y1 = o.Ly + G.ov, k = Math.min((W - 250) / o.Lx, (H - 210) / (y1 - y0)), x0 = 130 + (W - 250 - o.Lx * k) / 2, yb = H - 96 - (H - 210 - (y1 - y0) * k) / 2
   const X = (x) => x0 + x * k, Y = (y) => yb - (y - y0) * k, I = o.inp
-  T(s, 20, 30, L("Denah rangka atap — rafter, gording, trekstang, ikatan angin", "Roof framing plan — rafters, purlins, sag rods, bracing"), { c: P.ink, fs: 14, b: true })
+  T(s, 20, 30, L("Denah rangka atap: rafter, gording, trekstang, ikatan angin", "Roof framing plan: rafters, purlins, sag rods, bracing"), { c: P.ink, fs: 14, b: true })
   R(s, X(0), Y(y1), o.Lx * k, (y1 - y0) * k, P.concL, P.line, { op: 0.45, sw: 1 })
   o.X.forEach((x, i) => { gl(s, `M${X(x)} ${Y(y1) - 30} V${Y(y0) + 30}`, P); bubble(s, X(x), Y(y1) - 44, gridN(i), P) })
   o.Y.forEach((y, j) => { gl(s, `M${X(0) - 30} ${Y(y)} H${X(o.Lx) + 30}`, P); bubble(s, X(0) - 44, Y(y), gridL(j), P) })
@@ -176,7 +176,7 @@ export function roofPlan(o, P) {
   // keterangan
   const yl = Y(y0) + 52
   T(s, 20, yl, `${L("Rafter", "Rafter")} ${secOf(I.rafSec).nm} · ${L("king post", "king post")} ${secOf(I.kpSec).nm} (○) · ${L("gording", "purlin")} ${cName(I.pur)} @ ${nf(I.pSp, 2)} m ${L("miring", "on slope")}`, { c: P.ink, fs: 11.5 })
-  T(s, 20, yl + 18, `${L("Trekstang", "Sag rods")} Ø${I.dSag} — ${nS} ${L("baris per bentang", "rows per bay")} (- -) · ${L("ikatan angin", "bracing")} Ø${I.dBr} ${L("silang di bentang ujung", "X-braced in end bays")} (${nP} ${L("panel per sisi", "panels per side")}) · ${L("overhang", "overhang")} ${nf(G.ov, 2)} m`, { c: P.mut, fs: 10.5 })
+  T(s, 20, yl + 18, `${L("Trekstang", "Sag rods")} Ø${I.dSag}: ${nS} ${L("baris per bentang", "rows per bay")} (- -) · ${L("ikatan angin", "bracing")} Ø${I.dBr} ${L("silang di bentang ujung", "X-braced in end bays")} (${nP} ${L("panel per sisi", "panels per side")}) · ${L("overhang", "overhang")} ${nf(G.ov, 2)} m`, { c: P.mut, fs: 10.5 })
   return s
 }
 

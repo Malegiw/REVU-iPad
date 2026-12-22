@@ -6,11 +6,11 @@ import { buildXlsx, ST } from "./xlsx.js"
 import { reportPdf } from "./pdf.js"
 import { mtoTables } from "./mto.js"
 import { KSHORT, kindNote, comboTables, governBy, govLines, comboTxt } from "./kombinasi.js"
-import { ico, icoHTML } from "../icons.js"
+import { ico, icoHTML, mark } from "../icons.js"
 
-export const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e }
+export const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) mark(e, txt); return e }
 const svgNS = "http://www.w3.org/2000/svg"
-export const sv = (tag, attrs, txt) => { const e = document.createElementNS(svgNS, tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); if (txt != null) e.textContent = txt; return e }
+export const sv = (tag, attrs, txt) => { const e = document.createElementNS(svgNS, tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); if (txt != null) mark(e, txt); return e }
 export const parseNum = (s) => { const v = parseFloat(String(s).trim().replace(",", ".")); return isFinite(v) ? v : NaN }
 export const fmtIn = (v) => (isFinite(v) ? String(+(+v).toPrecision(6)) : "")
 // masukan panjang boleh bersatuan, apa pun sistem satuannya: 6", 6 in, 6-5/8", 2'-6", 2 ft, 150 mm, 15 cm, 0,5 m → nilai dalam satuan tampilan kolom
@@ -168,9 +168,9 @@ export function layersEditor(st, key, onChange) {
 }
 
 // Editor beban pengguna: baris {k, ped, P, Vx, Vy, Mx, My} di puncak pedestal / pile cap
-export const LOAD_LABEL = () => ({ D: L("D — mati (struktur/peralatan kosong)", "D — dead (structure/empty equipment)"), Do: L("Do — isi operasi", "Do — operating contents"), Dt: L("Dt — isi uji hidrostatik", "Dt — hydrotest contents"),
-  L: L("L — hidup/platform", "L — live/platform"), T: L("T — termal/gesek pipa", "T — thermal/pipe friction"), Wx: L("Wx — angin arah X", "Wx — wind X"), Wy: L("Wy — angin arah Y", "Wy — wind Y"),
-  Ex: L("Ex — gempa arah X", "Ex — seismic X"), Ey: L("Ey — gempa arah Y", "Ey — seismic Y") })
+export const LOAD_LABEL = () => ({ D: L("D: mati (struktur/peralatan kosong)", "D: dead (structure/empty equipment)"), Do: L("Do: isi operasi", "Do: operating contents"), Dt: L("Dt: isi uji hidrostatik", "Dt: hydrotest contents"),
+  L: L("L: hidup/platform", "L: live/platform"), T: L("T: termal/gesek pipa", "T: thermal/pipe friction"), Wx: L("Wx: angin arah X", "Wx: wind X"), Wy: L("Wy: angin arah Y", "Wy: wind Y"),
+  Ex: L("Ex: gempa arah X", "Ex: seismic X"), Ey: L("Ey: gempa arah Y", "Ey: seismic Y") })
 export function loadsEditor(st, key, peds, onChange, opts = {}) {
   const box = el("div", "dz-tbl-wrap")
   const draw = () => {
@@ -269,7 +269,7 @@ export function comboGovMark(box, res) {
     const b = td.dataset.base, cs = (res.checks || []).filter((c) => !c.info && c.combo && base.get(c.combo) === b)
     const w = cs.reduce((a, c) => (!a || (isFinite(c.ur) ? c.ur : 99) > (isFinite(a.ur) ? a.ur : 99) ? c : a), null)
     const star = ["ASD", "LRFD"].filter((k) => G[k].g && G[k].g.combo && base.get(G[k].g.combo) === b)
-    td.textContent = cs.length ? `${star.length ? "★ " : ""}${cs.length} ${L("cek", "chk")} · UR ${nf(w.ur, 2)}` : "–"
+    mark(td, cs.length ? `${star.length ? "★ " : ""}${cs.length} ${L("cek", "chk")}, UR ${nf(w.ur, 2)}` : "–")
     td.title = w ? `${w.item} (${w.combo})` : ""
     td.className = "dz-gv" + (star.length ? " " + urClass(w.ur) : "")
   })
@@ -284,6 +284,8 @@ export function fmtCheck(c) {
   const unit = conv ? uName(c.unit) : c.unit
   return { dem: c.mode === "bool" ? (c.ok ? "✓" : "✗") : v(c.dem), cap: c.mode === "bool" ? "" : v(c.cap), unit, urTxt: c.info ? "–" : isFinite(c.ur) ? nf(c.ur, 3) : "∞" }
 }
+// kelompok yang dibuka/ditutup pengguna diingat selama halaman hidup; bawaan: kelompok bermasalah terbuka dan di depan, yang lolos terlipat
+const GOPEN = new Map()
 // Daftar pemeriksaan: satu kolom ke bawah, dikelompokkan; tiap baris = status | pemeriksaan (+ acuan, kombinasi) | demand / kapasitas | UR + batang
 export function checksView(checks, key, onlyBad, kindF) {
   const box = el("div", "dz-checks")
@@ -294,14 +296,17 @@ export function checksView(checks, key, onlyBad, kindF) {
   box.append(sum)
   const groups = []
   for (const c of checks) { let g = groups.find((x) => x.n === c.grp); if (!g) groups.push(g = { n: c.grp, items: [] }); g.items.push(c) }
-  let no = 0
-  groups.forEach((g, gi) => {
+  let nn = 0
+  groups.forEach((g) => { g.no = nn; nn += g.items.length; g.bad = g.items.filter((c) => !c.ok && !c.info).length })
+  ;[...groups.filter((g) => g.bad), ...groups.filter((g) => !g.bad)].forEach((g, gi) => {
+    const no = g.no
     const items = g.items.filter((c) => (!onlyBad || (!c.ok && !c.info)) && (!kindF || kindF === "all" || (c.kind || "none") === kindF))
-    if (!items.length) { no += g.items.length; return }
-    const sec = el("details", "dz-cgrp dz-in"); sec.open = true; sec.style.setProperty("--i", gi)
-    const bad = g.items.filter((c) => !c.ok && !c.info).length
+    if (!items.length) return
+    const sec = el("details", "dz-cgrp dz-in"); sec.style.setProperty("--i", gi)
+    const bad = g.bad, gk = `${key}|${g.n}`
+    sec.open = bad > 0 || (kindF && kindF !== "all") || GOPEN.get(gk) === true
     const worst = g.items.filter((c) => !c.info).reduce((a, b) => (!a || (isFinite(b.ur) ? b.ur : 99) > (isFinite(a.ur) ? a.ur : 99) ? b : a), null)
-    const h = el("summary", "dz-cgh")
+    const h = el("summary", "dz-cgh"); h.addEventListener("click", () => GOPEN.set(gk, !sec.open))
     h.append(el("b", null, g.n), el("span", "dz-cgn", `${g.items.length} ${L("pemeriksaan", "checks")}`))
     if (worst) h.append(el("span", "dz-ur " + urClass(worst.ur), `UR ${L("maks", "max")} ${fmtCheck(worst).urTxt}`))
     h.append(badge(el("span", "dz-pill"), bad ? "bad" : "ok", bad ? `${bad} ${L("tidak OK", "not OK")}` : L("semua OK", "all OK")))
@@ -316,7 +321,7 @@ export function checksView(checks, key, onlyBad, kindF) {
       const it = el("div", "dz-it")
       it.append(el("span", "dz-item", c.item))
       const sub = el("span", "dz-sub2")
-      if (c.kind) sub.append(el("span", "dz-kind k-" + c.kind, `${KSHORT()[c.kind]}${c.combo ? " · " + c.combo : c.env ? " · " + L("selubung", "envelope") : ""}`))
+      if (c.kind) sub.append(el("span", "dz-kind k-" + c.kind, `${KSHORT()[c.kind]}${c.combo ? ", " + c.combo : c.env ? ", " + L("selubung", "envelope") : ""}`))
       if (c.ref) sub.append(el("span", "dz-ref", c.ref))
       if (c.note && c.note !== c.combo) sub.append(el("span", "dz-tag", c.combo && c.note.startsWith(c.combo) ? c.note.slice(c.combo.length).replace(/^\s*·?\s*/, "") || c.note : c.note))
       it.append(sub)
@@ -332,11 +337,10 @@ export function checksView(checks, key, onlyBad, kindF) {
         requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.transform = `scaleX(${target})` }))
         prevUR.set(id, target)
       } else urc.append(el("span", "dz-ur", "–"))
-      row.append(urc, el("span", "dz-stat " + (c.info ? "info" : c.ok ? "ok" : "bad"), c.info ? "INFO" : c.ok ? "OK" : "NOT OK"))
+      row.append(urc, el("span", "dz-stat " + (c.info ? "info" : c.ok ? "ok" : "bad"), c.info ? "Info" : c.ok ? "OK" : L("Tidak OK", "Not OK")))
       row.style.setProperty("--j", i)
       sec.append(row)
     })
-    no += g.items.length
     box.append(sec)
   })
   return box
@@ -403,7 +407,7 @@ const fileStamp = (d) => { const p = (x) => String(x).padStart(2, "0"); return `
 const LBL = () => ({ suite: L("DESAIN PONDASI", "FOUNDATION DESIGN"), project: L("Proyek", "Project"), client: L("Klien", "Client"), doc: L("No. dokumen", "Document no."), rev: "Rev.", eng: L("Dihitung", "Prepared"),
   chk: L("Diperiksa", "Checked"), date: L("Tanggal", "Date"), units: L("Satuan", "Units"), codes: L("Acuan", "Codes"), allOk: L("SEMUA PEMERIKSAAN OK", "ALL CHECKS OK"), notOk: L("ADA PEMERIKSAAN YANG TIDAK MEMENUHI", "SOME CHECKS NOT SATISFIED"),
   param: L("Parameter", "Parameter"), value: L("Nilai", "Value"), check: L("Pemeriksaan", "Check"), ref: L("Acuan", "Reference"), dem: "Demand", cap: L("Kapasitas", "Capacity"), unit: L("Satuan", "Unit"), status: "Status",
-  combo: L("Kombinasi", "Combination"), foot: L("YMD-CAL · kalkulator desain offline", "YMD-CAL · offline design calculator"), page: L("Hal.", "Page") })
+  combo: L("Kombinasi", "Combination"), foot: L("YMD-CAL, kalkulator desain offline", "YMD-CAL, offline design calculator"), page: L("Hal.", "Page") })
 
 // out: hasil modul (title, sub, refs, metrics, kv, tables, checks, notes, drawings), S: state global
 export function buildReport(out, S, now) {
@@ -414,7 +418,7 @@ export function buildReport(out, S, now) {
   const gf = g ? fmtCheck(g) : null
   return { title: out.title, sub: out.sub, refs: out.refs, project: S.project, stamp: stamp(now), copy: copyright(now), author: AUTHOR, units: unitsTxt, ok,
     banner: out.checks.length ? null : (out.banner || L("RINGKASAN DATA PROYEK", "PROJECT DATA SUMMARY")),
-    gov: g ? `${L("Menentukan", "Governing")}: ${g.item} — UR ${gf.urTxt}${g.kind ? " · " + KSHORT()[g.kind] + (comboTxt(g, out.combos) ? " " + comboTxt(g, out.combos) : "") : g.note ? " (" + g.note + ")" : ""}` : (out.govTxt || ""), govLines: out.checks.length ? govLines(out) : [], metrics, g }
+    gov: g ? `${L("Menentukan", "Governing")}: ${g.item}, UR ${gf.urTxt}${g.kind ? ", " + KSHORT()[g.kind] + (comboTxt(g, out.combos) ? " " + comboTxt(g, out.combos) : "") : g.note ? " (" + g.note + ")" : ""}` : (out.govTxt || ""), govLines: out.checks.length ? govLines(out) : [], metrics, g }
 }
 export function exportBar(box, getOut, S) {
   box.textContent = ""
@@ -445,7 +449,7 @@ export function exportBar(box, getOut, S) {
   }
   bpr.onclick = () => window.print()
   g.append(bx, bp, bpr)
-  box.append(h, g, el("p", "dz-copy", `© ${AUTHOR} · ${L("cap waktu ditambahkan saat ekspor", "timestamp added on export")} (DD/MM/YYYY - HH:MM)`))
+  box.append(h, g, el("p", "dz-copy", `© ${AUTHOR}, ${L("cap waktu ditambahkan saat ekspor", "timestamp added on export")} (DD/MM/YYYY - HH:MM)`))
 }
 function kvRows(kv) { return kv.map(([a, b, u, d]) => [a, typeof b === "number" ? nf(b, d ?? 3) : String(b ?? ""), u || ""]) }
 // lebar kolom (%) tabel kombinasi PDF: kode, nama, rumus, faktor D, [gaya…], jumlah cek, UR, pemeriksaan kritis
@@ -465,7 +469,7 @@ export function pdfSections(o, imgs, prefix = "") {
   return sec.filter((s) => s.h || s.img || s.table || s.kv || s.checks || s.text)      // bagian lanjutan tanpa judul (langkah ke-2 dst.) tetap ikut
 }
 function xlsxFrom(o, S, now) {
-  const rep = buildReport(o, S, now), head = `&L&"Calibri,Bold"YMD-CAL · ${o.title}&R${S.project.doc || ""}`, foot = `&L${copyright(now)}&C${L("Hal.", "Page")} &P / &N&R${AUTHOR}`
+  const rep = buildReport(o, S, now), head = `&L&"Calibri,Bold"YMD-CAL, ${o.title}&R${S.project.doc || ""}`, foot = `&L${copyright(now)}&C${L("Hal.", "Page")} &P / &N&R${AUTHOR}`
   const cp = [{ v: copyright(now), s: ST.copy }]
   const sum = [[{ v: o.title, s: ST.title }], [{ v: o.sub, s: ST.sub }], [{ v: `${L("Acuan", "Codes")}: ${o.refs}`, s: ST.sub }], []]
   const P = S.project
@@ -492,7 +496,7 @@ function xlsxFrom(o, S, now) {
   o.checks.forEach((c, i) => {
     const conv = isConv(c.unit), num = (x) => (typeof x === "number" ? { v: conv ? toDisp(c.unit, x) : x, s: c.d === 0 ? ST.n0 : c.d === 1 ? ST.n1 : c.d >= 3 ? ST.n3 : ST.n2 } : { v: String(x), s: ST.text })
     ck.push([{ v: i + 1, s: ST.n0 }, { v: c.grp, s: ST.text }, { v: c.item, s: ST.text }, { v: c.ref, s: ST.text }, c.mode === "bool" ? { v: c.ok ? "✓" : "✗", s: ST.text } : num(c.dem), c.mode === "bool" ? { v: "", s: ST.text } : num(c.cap),
-      { v: conv ? uName(c.unit) : c.unit, s: ST.text }, c.info ? { v: "–", s: ST.info } : { v: isFinite(c.ur) ? c.ur : "∞", s: ST.n3 }, { v: c.info ? "INFO" : c.ok ? "OK" : "NOT OK", s: c.info ? ST.info : c.ok ? ST.ok : ST.bad },
+      { v: conv ? uName(c.unit) : c.unit, s: ST.text }, c.info ? { v: "–", s: ST.info } : { v: isFinite(c.ur) ? c.ur : "∞", s: ST.n3 }, { v: c.info ? "Info" : c.ok ? "OK" : L("Tidak OK", "Not OK"), s: c.info ? ST.info : c.ok ? ST.ok : ST.bad },
       { v: c.kind ? KSHORT()[c.kind] : "", s: ST.text }, { v: c.kind ? comboTxt(c, o.combos) : "", s: ST.text }, { v: c.note && c.note !== c.combo ? c.note : "", s: ST.text }])
   })
   ck.push([], cp)
@@ -505,7 +509,7 @@ function xlsxFrom(o, S, now) {
     stS.push([])
   }
   stS.push(cp)
-  const cmbT = o.cmbTables || [], cmbS = [[{ v: L("Kombinasi beban — tak terfaktor (ASD) & terfaktor (LRFD)", "Load combinations — unfactored (ASD) & factored (LRFD)"), s: ST.title }], []]
+  const cmbT = o.cmbTables || [], cmbS = [[{ v: L("Kombinasi beban: tak terfaktor (ASD) & terfaktor (LRFD)", "Load combinations: unfactored (ASD) & factored (LRFD)"), s: ST.title }], []]
   for (const t of cmbT) {
     cmbS.push([{ v: t.title, s: ST.sec }, ...t.cols.slice(1).map(() => ({ v: "", s: ST.sec }))])
     cmbS.push(t.cols.map((c) => ({ v: c, s: ST.head })))
@@ -536,8 +540,8 @@ function xlsxFrom(o, S, now) {
     { name: L("Beban & hasil", "Loads & results"), rows: tabS, widths: Array.from({ length: wTab }, (_, i) => (i === 0 ? 16 : i === 1 ? 30 : 13)), head, foot },
     { name: L("Pemeriksaan", "Checks"), rows: ck, widths: [5, 22, 56, 22, 12, 12, 9, 9, 10, 14, 34, 20], head, foot },
     ...(cmbT.length ? [{ name: L("Kombinasi", "Combinations"), rows: cmbS, widths: [16, 30, 40, 12, 12, 12, 12, 12, 12, 12, 10, 44], head, foot }] : []),
-    ...(mtSum.length ? [{ name: L("MTO ringkasan", "MTO summary"), rows: mtoSheet(mtSum, L("Material Take-Off (MTO) — ringkasan", "Material Take-Off (MTO) — summary")), widths: [40, 14, 14, 16, 12, 12], head, foot }] : []),
-    ...(mtDet.length ? [{ name: L("MTO rincian", "MTO detail"), rows: mtoSheet(mtDet, L("Material Take-Off (MTO) — rincian", "Material Take-Off (MTO) — breakdown")), widths: [6, 22, 52, 44, 12, 8, 9, 12], head, foot }] : []),
+    ...(mtSum.length ? [{ name: L("MTO ringkasan", "MTO summary"), rows: mtoSheet(mtSum, L("Material Take-Off (MTO): ringkasan", "Material Take-Off (MTO): summary")), widths: [40, 14, 14, 16, 12, 12], head, foot }] : []),
+    ...(mtDet.length ? [{ name: L("MTO rincian", "MTO detail"), rows: mtoSheet(mtDet, L("Material Take-Off (MTO): rincian", "Material Take-Off (MTO): breakdown")), widths: [6, 22, 52, 44, 12, 8, 9, 12], head, foot }] : []),
   ], { title: o.title, author: AUTHOR, rights: copyright(now) })
 }
 

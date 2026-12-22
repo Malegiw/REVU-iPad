@@ -29,7 +29,7 @@ export function planMap(R, P, o = {}) {
   const k = Math.min((W - 170) / R.Lx, 470 / R.Ly), pw = R.Lx * k, ph = R.Ly * k, H = ph + 168
   const s = root(W, H, P, L("Peta kedalaman galian dan timbunan", "Cut and fill depth map"))
   const ox = 74, oy = 64, X = (x) => ox + x * k, Y = (y) => oy + ph - y * k
-  T(s, 24, 32, L("Peta galian / timbunan — kedalaman di titik grid (+ galian, − timbunan)", "Cut / fill map — depth at grid nodes (+ cut, − fill)"), { c: P.ink, fs: 13, b: true })
+  T(s, 24, 32, L("Peta galian / timbunan: kedalaman di titik grid (+ galian, − timbunan)", "Cut / fill map: depth at grid nodes (+ cut, − fill)"), { c: P.ink, fs: 13, b: true })
   const hAbs = Math.max(Math.abs(R.hMax), Math.abs(R.hMin), 0.05), cC = cutC(P), fC = fillC(P)
   for (const c of R.cells) {
     const col = c.hm >= 0 ? mix(P.bg, cC, 0.14 + 0.66 * c.hm / hAbs) : mix(P.bg, fC, 0.14 + 0.66 * -c.hm / hAbs)
@@ -89,7 +89,7 @@ function sectionPanel(s, R, P, ax, idx, oy, H, W, lab) {
   let ve = 1; for (const v of VE) if (v <= veMax) ve = v
   const ky = kx * ve, zc = (zLo + zHi) / 2
   const X = (u) => m.l + (u - u0) * kx, Y = (z) => oy + m.t + ph / 2 - (z - zc) * ky
-  T(s, 24, oy + 22, `${lab} — ${ax === "x" ? `y = ${nf(Ld(idx * I.dy), 1)}` : `x = ${nf(Ld(idx * I.dx), 1)}`} ${uM()} · ${L("skala tegak", "vertical scale")} ×${nf(ve, ve % 1 ? 1 : 0)}`, { c: P.ink, fs: 12.5, b: true })
+  T(s, 24, oy + 22, `${lab}: ${ax === "x" ? `y = ${nf(Ld(idx * I.dy), 1)}` : `x = ${nf(Ld(idx * I.dx), 1)}`} ${uM()} · ${L("skala tegak", "vertical scale")} ×${nf(ve, ve % 1 ? 1 : 0)}`, { c: P.ink, fs: 12.5, b: true })
   // grid elevasi
   for (const z of niceTicks(Y(zHi) < oy + m.t ? zc - ph / 2 / ky : zLo, zc + ph / 2 / ky, 4)) {
     const y = Y(z); if (y < oy + m.t - 2 || y > oy + m.t + ph + 2) continue

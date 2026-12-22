@@ -223,7 +223,7 @@ export function frameDef(M, def, u, P, o = {}) {
   const W = o.W || 900, pad = { l: 100, r: 100, t: 90, b: 74 }
   const tf = xform(M.nodes, W, pad, 380, 720), { H, X, Y } = tf
   const s = root(W, H, P, L("Bentuk deformasi", "Deformed shape"))
-  T(s, 20, 30, `${L("Bentuk deformasi —", "Deformed shape —")} ${o.combo || ""}`, { c: P.ink, fs: 14, b: true })
+  T(s, 20, 30, `${L("Bentuk deformasi:", "Deformed shape:")} ${o.combo || ""}`, { c: P.ink, fs: 14, b: true })
   frameBase(s, M, X, Y, P, { w: 1.6, colOf: () => P.line })
   let dmax = 0
   def.forEach((d) => { d.v.forEach((v, i) => { dmax = Math.max(dmax, Math.hypot(v, d.ua[i])) }) })

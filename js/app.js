@@ -1,5 +1,5 @@
-// Kerangka app: menu (hash), bahasa Indonesia/Inggris, tema terang/gelap/otomatis, gaya tampilan (Stone & Ink / Raven & Poppy / Koral & Grafit /
-// Onyx & Perak), merek interaktif di kepala, pemasangan offline (service worker). Tiap alat dimuat saat dibuka.
+// Kerangka app: menu (hash), bahasa Indonesia/Inggris, tema terang/gelap/otomatis, empat gaya tampilan
+// (css/ymd.css), merek interaktif di kepala, pemasangan offline (service worker). Tiap alat dimuat saat dibuka.
 import { glide } from "./fx.js"
 import { toast as stackToast, soundOn, setSound, setSoundKey } from "./bencho.js"
 import { mountCalBrand, CAL_BRAND } from "./brand_cal.js"
@@ -19,17 +19,17 @@ const EN = {}                                   // terjemahan antarmuka lama (al
 const SHELL = {
   sub: { id: "Desain pondasi & sipil migas, offline", en: "O&G foundation & civil design, offline" },
   home: { id: "Beranda", en: "Home" }, penurunan: { id: "Penurunan Pondasi", en: "Foundation Settlement" }, alur: { id: "Alur Produksi Migas", en: "Oil & Gas Production Flow" },
-  desain: { id: "Desain Pondasi", en: "Foundation Design" }, tanah: { id: "Data Tanah", en: "Soil Data" }, gempa: { id: "Parameter Gempa", en: "Seismic Parameters" }, laporan: { id: "Laporan Proyek", en: "Project Report" }, rts: { id: "Code Finding · Rokan Technical Standard", en: "Code Finding · Rokan Technical Standard" },
+  desain: { id: "Desain Pondasi", en: "Foundation Design" }, tanah: { id: "Data Tanah", en: "Soil Data" }, gempa: { id: "Parameter Gempa", en: "Seismic Parameters" }, laporan: { id: "Laporan Proyek", en: "Project Report" }, rts: { id: "Code Finding, Rokan Technical Standard", en: "Code Finding, Rokan Technical Standard" },
   nHome: { id: "Beranda", en: "Home" }, nPenurunan: { id: "Penurunan", en: "Settlement" }, nAlur: { id: "Alur Migas", en: "Oil & Gas Flow" }, nDesain: { id: "Desain", en: "Design" },
   nTanah: { id: "Tanah", en: "Soil" }, nGempa: { id: "Gempa", en: "Seismic" }, nLaporan: { id: "Laporan", en: "Report" }, nRts: { id: "Code Finding", en: "Code Finding" },
   offlineOk: { id: "Siap offline", en: "Offline ready" }, newVer: { id: "Versi baru siap.", en: "A new version is ready." }, reload: { id: "Muat ulang", en: "Reload" },
   load: { id: "Memuat…", en: "Loading…" }, fail: { id: "Gagal memuat. Periksa sambungan lalu coba lagi.", en: "Could not load. Check the connection and try again." },
-  themeTip: { id: "Tema: otomatis / terang / gelap", en: "Theme: auto / light / dark" },
-  skinTip: { id: "Gaya tampilan: Stone & Ink / Raven & Poppy / Koral & Grafit / Onyx & Perak", en: "Style: Stone & Ink / Raven & Poppy / Coral & Graphite / Onyx & Silver" }, skinNow: { id: "Gaya tampilan: ", en: "Style: " },
+  themeTip: { id: "Ganti tema: otomatis, terang, gelap", en: "Change theme: auto, light, dark" },
+  skinTip: { id: "Ganti gaya tampilan", en: "Change style" }, skinNow: { id: "Gaya tampilan: ", en: "Style: " },
   cmd: { id: "Cari…", en: "Search…" }, cmdAria: { id: "Palet perintah: cari halaman, modul & aksi", en: "Command palette: search pages, modules & actions" },
   cmdPh: { id: "Cari halaman, modul Desain, dokumen RTS, aksi…", en: "Search pages, design modules, RTS documents, actions…" }, cmdEmpty: { id: "Tidak ada yang cocok", en: "No matches" },
   gPages: { id: "Halaman", en: "Pages" }, gRts: { id: "Code Finding", en: "Code Finding" }, gAct: { id: "Aksi", en: "Actions" }, gRecent: { id: "Terakhir dipakai", en: "Recently used" }, gDocs: { id: "Dokumen RTS", en: "RTS documents" },
-  gF: { id: "Desain · Pondasi", en: "Design · Foundations" }, gS: { id: "Desain · Struktur", en: "Design · Structures" }, gC: { id: "Desain · Sipil", en: "Design · Civil" },
+  gF: { id: "Desain: pondasi", en: "Design: foundations" }, gS: { id: "Desain: struktur", en: "Design: structures" }, gC: { id: "Desain: sipil", en: "Design: civil" },
   kNav: { id: "pilih", en: "move" }, kOpen: { id: "buka", en: "open" }, kClose: { id: "tutup", en: "close" }, now: { id: "aktif", en: "current" },
   aTheme: { id: "Tema", en: "Theme" }, aSkin: { id: "Gaya tampilan", en: "Style" }, aLang: { id: "Bahasa", en: "Language" }, aPrint: { id: "Cetak halaman ini", en: "Print this page" },
   aSound: { id: "Suara antarmuka", en: "Interface sounds" }, on: { id: "hidup", en: "on" }, off: { id: "mati", en: "off" },
@@ -68,14 +68,15 @@ const THEME_ICO = {
   dark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg>',
 }
 let theme = store.get("ymd.theme", "auto")                 // auto | light | dark
-// gaya tampilan: stone = Stone & Ink, poppy = Raven & Poppy, coral = Koral & Grafit (css/coral.css), onyx = Onyx & Perak (css/onyx.css)
-const SKIN_NAME = { stone: "Stone & Ink", poppy: "Raven & Poppy", coral: "Koral & Grafit", onyx: "Onyx & Perak" }
-let skin = store.get("ymd.skin", "coral"); if (!SKIN_NAME[skin]) skin = "coral"         // bawaan: Koral & Grafit (referensi salesmore.pl)
-// sekali saja saat Koral & Grafit menjadi bawaan: tampilkan gaya ini walau gaya lain pernah dipilih (bisa diganti lagi lewat tombol gaya)
+// gaya tampilan (css/ymd.css). Kunci lama dipertahankan supaya pilihan yang tersimpan tetap terbaca; hanya nama dan rupanya yang baru.
+const SKINS = { coral: ["Beton & Petrol", "Concrete & Petrol"], stone: ["Kertas & Tinta", "Paper & Ink"], poppy: ["Kalkir & Sepia", "Tracing & Sepia"], onyx: ["Aspal & Kuning", "Asphalt & Yellow"] }
+const skinName = (k) => SKINS[k][lang === "en" ? 1 : 0]
+let skin = store.get("ymd.skin", "coral"); if (!SKINS[skin]) skin = "coral"
+// sekali saja: tampilkan gaya bawaan walau gaya lain pernah dipilih (bisa diganti lagi lewat tombol gaya)
 if (store.get("ymd.skin.coral", "") !== "1") { skin = "coral"; store.set("ymd.skin", skin); store.set("ymd.skin.coral", "1") }
 const SKIN_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5" fill="currentColor"/></svg>'
-const PAPER = { stone: ["#FAF9F6", "#161311"], poppy: ["#E4F0F9", "#0B0707"], coral: ["#FFFFFF", "#141317"], onyx: ["#FFFFFF", "#000000"] }      // warna bilah status = kertas tiap tema (terang, gelap)
-// Onyx & Perak berwatak gelap: "otomatis" selalu gelap; "terang" tetap bisa dipilih
+const PAPER = { stone: ["#FCFCFC", "#100F0E"], poppy: ["#EAEBE8", "#14110E"], coral: ["#FCFDFD", "#161A1B"], onyx: ["#161615", "#0A0A09"] }      // warna bilah status = --head tiap tema (terang, gelap)
+// Aspal & Kuning: "otomatis" selalu gelap; "terang" tetap bisa dipilih
 const dark = () => theme === "dark" || (theme === "auto" && (skin === "onyx" || matchMedia("(prefers-color-scheme: dark)").matches))
 function applyTheme() {
   const de = document.documentElement
@@ -84,7 +85,7 @@ function applyTheme() {
   const tb = $("#btnTheme"); tb.innerHTML = THEME_ICO[theme] || THEME_ICO.auto
   tb.title = S("themeTip"); tb.setAttribute("aria-label", S("themeTip") + " (" + theme + ")")
   const sb = $("#btnSkin"); sb.innerHTML = SKIN_ICO
-  sb.title = S("skinTip"); sb.setAttribute("aria-label", S("skinTip") + " (" + SKIN_NAME[skin] + ")")
+  sb.title = S("skinTip"); sb.setAttribute("aria-label", S("skinTip") + " (" + skinName(skin) + ")")
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = PAPER[skin][dark() ? 1 : 0] })
   setHH()
 }
@@ -102,6 +103,7 @@ function drawNav() {
   const nav = $("#nav"); nav.textContent = ""
   ROUTES.forEach((r) => { const a = el("a", current() === r ? "on" : "", S("n" + r[0].toUpperCase() + r.slice(1))); a.title = S(r); a.href = "#/" + (r === "home" ? "" : r); nav.append(a) })
   glide(nav, "nav")
+  const on = nav.querySelector(".on"); if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2     // ponsel: tab aktif selalu terlihat
   $("#btnLang").textContent = lang === "id" ? "ID" : "EN"
   $("#sub").textContent = S("sub")
   const ct = $(".cmd-trig"); if (ct) { ct.querySelector("span").textContent = S("cmd"); ct.setAttribute("aria-label", S("cmdAria")) }
@@ -113,7 +115,7 @@ async function route() {
   const my = ++token, r = current(), app = $("#app")
   try { if (self.speechSynthesis) speechSynthesis.cancel() } catch (e) { /* abaikan */ }
   drawNav(); applyTheme()
-  document.title = (r === "home" ? CAL_BRAND : S(r) + " · " + CAL_BRAND)
+  document.title = (r === "home" ? CAL_BRAND : S(r) + ", " + CAL_BRAND)
   if (r !== "home") scrollTo(0, 0)
   app.textContent = ""
   if (r === "home") return home(app, my)
@@ -165,7 +167,7 @@ async function home(app, my) {
 // ---------------------------------------------------------------- tombol
 $("#btnLang").onclick = () => { lang = lang === "id" ? "en" : "id"; store.set("ymd.lang", lang); route() }
 $("#btnTheme").onclick = () => { theme = { auto: "light", light: "dark", dark: "auto" }[theme]; store.set("ymd.theme", theme); route() }
-$("#btnSkin").onclick = () => { const ks = Object.keys(SKIN_NAME); skin = ks[(ks.indexOf(skin) + 1) % ks.length]; store.set("ymd.skin", skin); route(); toast(S("skinNow") + SKIN_NAME[skin]) }
+$("#btnSkin").onclick = () => { const ks = Object.keys(SKINS); skin = ks[(ks.indexOf(skin) + 1) % ks.length]; store.set("ymd.skin", skin); route(); toast(S("skinNow") + skinName(skin)) }
 addEventListener("hashchange", route)
 
 // ---------------------------------------------------------------- palet perintah (⌘K / Ctrl+K atau tombol cari di kepala)
@@ -175,13 +177,13 @@ function cmdItems(q) {
   ROUTES.forEach((r) => out.push({ id: "p:" + r, group: S("gPages"), label: S(r), hint: r === current() ? S("now") : "", icon: ico(PAGE_ICO[r]), keys: S("n" + r[0].toUpperCase() + r.slice(1)), run: () => go("#/" + (r === "home" ? "" : r)) }))
   DMODS.forEach(([id, ic, g, li, le, kw]) => out.push({ id: "d:" + id, group: S(g), label: lang === "en" ? le : li, icon: ico(ic), keys: `${li} ${le} ${kw} desain design`, run: () => go("#/desain/" + id) }))
   ;[["cari", "search", "Cari pasal", "Search clauses"], ["param", "list", "Parameter kunci", "Key parameters"], ["cek", "check", "Kepatuhan", "Compliance"], ["pustaka", "book", "Pustaka dokumen", "Document library"]]
-    .forEach(([id, ic, li, le]) => out.push({ id: "r:" + id, group: S("gRts"), label: `Code Finding · ${lang === "en" ? le : li}`, icon: ico(ic), keys: "rts rokan technical standard code finding", run: () => go("#/rts/" + id) }))
+    .forEach(([id, ic, li, le]) => out.push({ id: "r:" + id, group: S("gRts"), label: `Code Finding: ${lang === "en" ? le : li}`, icon: ico(ic), keys: "rts rokan technical standard code finding", run: () => go("#/rts/" + id) }))
   ;[["auto", "tAuto"], ["light", "tLight"], ["dark", "tDark"]].forEach(([k, n]) => out.push({ id: "t:" + k, group: S("gAct"), label: `${S("aTheme")}: ${S(n)}`, hint: theme === k ? S("now") : "", icon: ico("spark"), keys: "theme tema mode", run: () => { theme = k; store.set("ymd.theme", theme); route() } }))
-  Object.entries(SKIN_NAME).forEach(([k, n]) => out.push({ id: "s:" + k, group: S("gAct"), label: `${S("aSkin")}: ${n}`, hint: skin === k ? S("now") : "", icon: ico("edit"), keys: "skin gaya style warna color", run: () => { skin = k; store.set("ymd.skin", skin); route() } }))
+  Object.keys(SKINS).forEach((k) => out.push({ id: "s:" + k, group: S("gAct"), label: `${S("aSkin")}: ${skinName(k)}`, hint: skin === k ? S("now") : "", icon: ico("edit"), keys: "skin gaya style warna color", run: () => { skin = k; store.set("ymd.skin", skin); route() } }))
   ;[["id", "Bahasa Indonesia"], ["en", "English"]].forEach(([k, n]) => out.push({ id: "l:" + k, group: S("gAct"), label: `${S("aLang")}: ${n}`, hint: lang === k ? S("now") : "", icon: ico("info"), keys: "language bahasa", run: () => { lang = k; store.set("ymd.lang", lang); route() } }))
   ;[[true, "on"], [false, "off"]].forEach(([v, n]) => out.push({ id: "snd:" + n, group: S("gAct"), label: `${S("aSound")}: ${S(n)}`, hint: soundOn() === v ? S("now") : "", icon: ico("speaker"), keys: "sound suara bunyi audio sfx", run: () => { setSound(v); toast(`${S("aSound")}: ${S(n)}`) } }))
   out.push({ id: "a:print", group: S("gAct"), label: S("aPrint"), icon: ico("print"), keys: "print cetak pdf", run: () => setTimeout(() => print(), 60) })
-  RDOCS.forEach((d) => out.push({ id: "doc:" + d.id, group: S("gDocs"), label: `${d.docNo}${d.title ? " · " + d.title : ""}`, hint: d.file ? "PDF" : "", icon: ico("book"), keys: `${d.fileName} rts dokumen document`, run: () => openRtsDoc(d) }))
+  RDOCS.forEach((d) => out.push({ id: "doc:" + d.id, group: S("gDocs"), label: `${d.docNo}${d.title ? ", " + d.title : ""}`, hint: d.file ? "PDF" : "", icon: ico("book"), keys: `${d.fileName} rts dokumen document`, run: () => openRtsDoc(d) }))
   if (q) out.push({ id: "", group: S("gRts"), label: `${S("rtsAsk")}: “${q}”`, icon: ico("search"), always: true, run: () => {
     try { const o = JSON.parse(localStorage.getItem("ymd.rts.v1") || "{}") || {}; o.q = q; o.tab = "cari"; localStorage.setItem("ymd.rts.v1", JSON.stringify(o)) } catch (e) { /* tanpa penyimpanan */ }
     go("#/rts/cari")
@@ -197,7 +199,7 @@ async function loadRtsDocs() {
 async function openRtsDoc(d) {
   if (d.file) {
     const [st, vw] = await Promise.all([import("./rts_store.js"), import("./rts_viewer.js")]), f = await st.getFile(d.id).catch(() => null)
-    if (f) return vw.openPdf({ blob: f.blob, name: f.name || d.fileName, type: f.type || "application/pdf", title: `${d.docNo}${d.title ? " · " + d.title : ""}`, page: 1 })
+    if (f) return vw.openPdf({ blob: f.blob, name: f.name || d.fileName, type: f.type || "application/pdf", title: `${d.docNo}${d.title ? ", " + d.title : ""}`, page: 1 })
   }
   try { const o = JSON.parse(localStorage.getItem("ymd.rts.v1") || "{}") || {}; o.doc = d.id; o.tab = "cari"; localStorage.setItem("ymd.rts.v1", JSON.stringify(o)) } catch (e) { /* tanpa penyimpanan */ }
   go("#/rts/cari")
@@ -205,8 +207,8 @@ async function openRtsDoc(d) {
 const cmdBtn = paletteTrigger(S("cmd"), S("cmdAria"))
 $(".tools").prepend(cmdBtn)
 mountPalette({ trigger: cmdBtn, items: cmdItems, recentKey: "ymd.cmd.recent", labels: () => ({ ph: S("cmdPh"), empty: S("cmdEmpty"), nav: S("kNav"), open: S("kOpen"), close: S("kClose"), recent: S("gRecent") }), onOpen: loadRtsDocs })
-// tinggi kepala untuk elemen lengket di bawahnya; bilah mengambang (Koral & Grafit) ikut menghitung jarak atasnya
-function setHH() { const t = $(".top"); document.documentElement.style.setProperty("--hh", (t ? t.offsetHeight + (parseFloat(getComputedStyle(t).marginTop) || 0) : 64) + "px") }
+// tinggi kepala yang tetap menempel, untuk elemen lengket di bawahnya (di layar sempit baris merek ikut tergulung: top negatif)
+function setHH() { const t = $(".top"); document.documentElement.style.setProperty("--hh", (t ? t.offsetHeight + (parseFloat(getComputedStyle(t).top) || 0) : 64) + "px") }
 if (self.ResizeObserver) new ResizeObserver(setHH).observe($(".top")); else addEventListener("resize", setHH)
 setHH()
 

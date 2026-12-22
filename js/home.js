@@ -1,132 +1,139 @@
 import { ico, MOD_ICO } from "./icons.js"
 import { badge } from "./fx.js"
-import { figure } from "./figure.js"
-// Beranda YMD-CAL: blok judul (seperti title block gambar kerja), alur proyek, register status semua kalkulator (dihitung dari masukan tersimpan), dan Alur Produksi Migas.
+import { soilSection, fdName } from "./section.js"
+// Beranda YMD-CAL: penampang tanah proyek dengan pondasi berskala, lalu register yang mendahulukan kalkulator bermasalah (dihitung dari masukan tersimpan),
+// masukan proyek, dan Alur Produksi Migas.
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e }
-const nf = (x, d = 1) => (x == null || !isFinite(x) ? "–" : Number(x).toFixed(d))
-const link = (cls, txt, href, title) => { const a = el("a", cls, txt); a.href = href; if (title) a.title = title; return a }
+const nf = (x, d = 1) => (x == null || !isFinite(x) ? "0" : Number(x).toFixed(d))
+const link = (cls, txt, href) => { const a = el("a", cls, txt); a.href = href; return a }
+const short = (m) => m.title.split(" (")[0]
+const ratio = (m) => (m.error ? Infinity : m.gov ? m.gov.ur : 0)
 
 export function mountHome(app, ctx) {
-  const L = (id, en) => (ctx.lang === "en" ? en : id)
+  const en = ctx.lang === "en", L = (id, e) => (en ? e : id)
   app.textContent = ""
-  // ---- blok judul: identitas + aksi di kiri, sel data proyek di kanan
-  const tb = el("section", "hm-tb"); tb.setAttribute("aria-labelledby", "hm-title")
-  const main = el("div", "hm-tb-main")
-  const h1 = el("h1", "wm wm-xl", "YMD-CAL"); h1.id = "hm-title"
-  main.append(h1, el("p", "hm-lede", L("Kalkulator desain pondasi dan sipil migas yang berjalan penuh di iPad tanpa internet.", "Oil & gas foundation and civil design calculator that runs entirely on the iPad, offline.")))
-  const cta = el("div", "hm-cta")
-  cta.append(link("hm-btn pri", L("Mulai dari data tanah", "Start with soil data"), "#/tanah"), link("hm-btn", L("Desain", "Design"), "#/desain"),
-    link("hm-btn", L("Alur produksi migas", "Oil & gas flow"), "#/alur"), link("hm-btn", L("Code Finding · cari RTS", "Code Finding · search RTS"), "#/rts", "Rokan Technical Standard"))
-  main.append(cta)
-  // figur Hairline (js/figure.js): 81 tiang di atas pelat yang naik di sekitar jari, seperti kelompok tiang di tanah
-  main.classList.add("has-fig"); main.append(figure("terrain"))
-  const cells = el("dl", "hm-tb-cells")
-  const cell = (k, v, cls) => { const d = el("div", "hm-cell" + (cls ? " " + cls : "")); d.append(el("dt", null, k), el("dd", null, v)); cells.append(d); return d }
-  const CELLS = [["project", L("Proyek", "Project")], ["doc", L("Dokumen", "Document")], ["codes", L("Kode acuan", "Codes"), "wide"], ["site", L("Kelas situs", "Site class")], ["sds", "SDS"], ["wind", L("Angin", "Wind")], ["units", L("Satuan", "Units")]]
-  const C = {}; CELLS.forEach(([k, lab, cls]) => { C[k] = cell(lab, "–", cls).lastChild })
-  tb.append(main, cells)
-  app.append(tb)
+  // ---- kepala: nama proyek, keadaannya dalam satu kalimat, dan dua tindakan
+  const head = el("section", "hm-head"); head.setAttribute("aria-labelledby", "hm-title")
+  const tx = el("div"), h1 = el("h1", null, L("Proyek", "Project")), lede = el("p", "hm-lede", L("Menghitung semua kalkulator dari masukan terakhir", "Running every calculator from your latest inputs")), cta = el("div", "hm-cta")
+  h1.id = "hm-title"; lede.setAttribute("role", "status")
+  tx.append(h1, lede); head.append(tx, cta); app.append(head)
 
-  // ---- alur proyek (garis ukur bertitik per langkah)
-  const wf = el("section", "hm-sec"); wf.setAttribute("aria-label", L("Alur proyek", "Project workflow"))
-  const wfh = el("div", "hm-sech"); wfh.append(el("h2", null, L("Alur proyek", "Project workflow")), el("span", "hm-meta", L("Tanah, gempa, desain dengan penurunan, lalu laporan", "Soil, seismic, design with settlement, then report")))
-  const wfBox = el("div", "hm-wf")
-  wf.append(wfh, wfBox)
-  app.append(wf)
+  // ---- penampang tanah proyek
+  const site = el("figure", "hm-site"), sect = el("div", "hm-sect"), capt = el("figcaption"), cells = el("dl", "hm-cells")
+  site.append(sect, capt, cells); app.append(site)
 
-  // ---- register kalkulator
-  const reg = el("section", "hm-sec")
-  const dh = el("div", "hm-sech"); dh.append(el("h2", null, L("Register kalkulator", "Calculator register")), el("span", "hm-meta", L("Dihitung dari masukan terakhir", "Computed from your latest inputs")))
-  const stats = el("div", "hm-stats")
-  for (let i = 0; i < 3; i++) stats.append(el("div", "hm-stat sk"))
-  const tw = el("div", "hm-regwrap"), table = el("table", "hm-reg"), thead = el("thead"), tbody = el("tbody")
-  const hr = el("tr")
-  ;[L("Kalkulator", "Calculator"), L("Pondasi", "Foundation"), L("Status", "Status"), L("UR penentu", "Governing UR"), L("Pemeriksaan penentu", "Governing check"), L("Kombinasi", "Combinations")].forEach((t, i) => { const th = el("th", i === 3 || i === 5 ? "r" : null, t); th.scope = "col"; hr.append(th) })
-  thead.append(hr); table.append(thead, tbody); tw.append(table)
-  for (let i = 0; i < 6; i++) { const r = el("tr", "sk-row"); for (let j = 0; j < 6; j++) r.append(el("td", null, "")); tbody.append(r) }
-  reg.append(dh, stats, tw)
-  app.append(reg)
+  // ---- register kalkulator: yang bermasalah tampil dulu, yang memenuhi dilipat
+  const reg = el("section", "hm-sec"), regH = el("div", "hm-sech"), regB = el("div")
+  regH.append(el("h2", null, L("Register kalkulator", "Calculator register")))
+  regB.append(skeleton()); reg.append(regH, regB); app.append(reg)
+
+  // ---- masukan proyek (empat langkah)
+  const wf = el("section", "hm-sec"), wfB = el("div")
+  const wfH = el("div", "hm-sech"); wfH.append(el("h2", null, L("Langkah proyek", "Project steps")), el("span", "hm-meta", L("Isian tiap langkah dipakai semua kalkulator", "Every calculator uses what you enter in these steps")))
+  wf.append(wfH, wfB); app.append(wf)
 
   // ---- alur migas
-  const fl = el("a", "hm-flow"); fl.href = "#/alur"
-  const ft = el("div", "hm-flow-tx")
-  ft.append(el("h2", null, L("Alur Produksi Migas", "Oil & Gas Production Flow")),
-    el("p", null, L("Dari sumur sampai gathering station: PFD, dua P&ID bergerak, 12 animasi alat dengan narasi suara, dan catatan sipil/struktur yang terhubung ke kalkulator desain tiap peralatan.",
-      "From the well to the gathering station: PFD, two animated P&IDs, 12 equipment animations with voice narration, and civil/structural notes linked to each equipment's design calculator.")),
+  const fl = link("hm-flow", null, "#/alur"), ft = el("div", "hm-flow-tx")
+  ft.append(el("h2", null, L("Alur produksi migas", "Oil & gas production flow")),
+    el("p", null, L("Dari sumur sampai gathering station: PFD, dua P&ID bergerak, 12 animasi alat dengan narasi suara, dan catatan sipil yang terhubung ke kalkulator tiap peralatan.",
+      "From the well to the gathering station: PFD, two animated P&IDs, 12 equipment animations with voice narration, and civil notes linked to each equipment's calculator.")),
     el("span", "hm-go", L("Jelajahi alur", "Explore the flow")))
-  const fig = el("div", "hm-flow-fig")
-  const img = el("img", "hm-flow-img"); img.alt = L("Ilustrasi alur produksi migas", "Oil & gas production flow illustration"); img.loading = "lazy"; img.width = 1200; img.height = 420
-  img.src = `assets/hero_${ctx.dark ? "dark" : "cloud"}${ctx.lang === "en" ? "_en" : ""}.svg`
-  fig.append(img); fl.append(ft, fig)
-  app.append(fl)
+  const fig = el("div", "hm-flow-fig"), img = el("img", "hm-flow-img")
+  img.alt = L("Ilustrasi alur produksi migas", "Oil & gas production flow illustration"); img.loading = "lazy"; img.width = 1200; img.height = 420
+  img.src = `assets/hero_${ctx.dark ? "dark" : "cloud"}${en ? "_en" : ""}.svg`
+  fig.append(img); fl.append(ft, fig); app.append(fl)
 
-  // ---- pasang & kaki
-  const ins = el("details", "hm-install")
-  const sm = el("summary"); sm.append(ico("download"), el("span", null, L("Pasang di iPad (offline)", "Install on iPad (offline)")))
-  ins.append(sm)
-  const ol = el("ol")
+  // ---- pasang dan kaki
+  const ins = el("details", "hm-install"), sm = el("summary"), ol = el("ol")
+  sm.append(ico("download"), el("span", null, L("Pasang di iPad supaya jalan tanpa internet", "Install on the iPad to use it offline")))
   ;[L("Buka alamat ini di Safari sekali saat ada internet.", "Open this address in Safari once while online."), L("Ketuk Bagikan, lalu Tambah ke Layar Utama.", "Tap Share, then Add to Home Screen."),
     L("Buka dari ikon YMD-CAL: layar penuh dan jalan tanpa internet. Saat ada versi baru, ketuk Muat ulang.", "Open from the YMD-CAL icon: full screen and works offline. When a new version arrives, tap Reload.")].forEach((x) => ol.append(el("li", null, x)))
-  ins.append(ol)
+  ins.append(sm, ol)
   app.append(ins, el("p", "hm-foot", `© Yan Malegi Diardi. ${L("YMD-CAL adalah alat bantu desain; ikuti Design Basis dan kode yang berlaku.", "YMD-CAL is a design aid; follow the Design Basis and governing codes.")}`))
 
-  // isi register setelah halaman tampil (perhitungan semua modul ± 0,3 detik)
+  // isi setelah halaman tampil (perhitungan semua modul sekitar 0,3 detik)
   setTimeout(async () => {
-    let D
+    let D, P, pj, core, soil
     try {
-      const [dm, pj] = await Promise.all([import("./desain_ui.js"), import("./project.js")])
-      D = dm.dashboard(ctx.lang)
-      const steps = pj.stepper("", pj.projLoad()); steps.classList.add("on"); wfBox.append(steps)
-    } catch (e) { tbody.textContent = ""; const r = el("tr"), td = el("td"); td.colSpan = 6; td.append(el("div", "err", L("Register gagal dihitung: ", "Register could not be computed: ") + e.message)); r.append(td); tbody.append(r); stats.textContent = ""; return }
+      const dm = await import("./desain_ui.js"); [pj, core, soil] = await Promise.all([import("./project.js"), import("./desain/core.js"), import("./desain/soil.js")])
+      D = dm.dashboard(ctx.lang); P = pj.projLoad()
+      const steps = pj.stepper("", P); steps.classList.add("on"); wfB.append(steps)
+    } catch (e) {
+      lede.textContent = L("Kalkulator gagal dihitung", "The calculators could not run"); regB.textContent = ""; site.remove()
+      regB.append(el("div", "err", `${L("Register gagal dihitung", "Register could not be computed")}: ${e.message}`)); return
+    }
     if (!app.isConnected) return
-    // sel blok judul
-    C.project.textContent = D.project.name || "–"; C.doc.textContent = D.project.doc || "–"; C.codes.textContent = D.codes.replace(/ · /g, ", ")
-    C.site.textContent = D.ss.cls; C.sds.textContent = nf(D.sp.SDS, 3); C.wind.textContent = `${nf(D.site.V, 0)} m/s, ${L("eksposur", "exposure")} ${D.site.exp}`
-    C.units.textContent = ({ t: "ton, t/m²", us: "kip, ft, in" })[D.units] || "kN, kPa"
-    // angka ringkas
-    const okMods = D.mods.filter((m) => m.ok).length, nChk = D.mods.reduce((a, m) => a + (m.nChk || 0), 0), nBad = D.mods.reduce((a, m) => a + (m.nBad || 0), 0)
+    const bad = D.mods.filter((m) => !m.ok).sort((a, b) => ratio(b) - ratio(a)), okM = D.mods.filter((m) => m.ok)
+    const nChk = D.mods.reduce((a, m) => a + (m.nChk || 0), 0), nBad = D.mods.reduce((a, m) => a + (m.nBad || 0), 0)
+    // kepala
+    h1.textContent = D.project.name || L("Proyek tanpa nama", "Untitled project")
+    const names = bad.slice(0, 3).map((m) => short(m).replace("Pondasi ", "").replace(" Foundation", "")), more = bad.length - names.length
+    const list = names.length > 1 && !more ? `${names.slice(0, -1).join(", ")} ${L("dan", "and")} ${names[names.length - 1]}` : names.join(", ") + (more > 0 ? L(`, dan ${more} lagi`, `, and ${more} more`) : "")
+    lede.textContent = bad.length ? L(`${bad.length} dari ${D.mods.length} kalkulator belum memenuhi: ${list}`, `${bad.length} of ${D.mods.length} calculators do not pass yet: ${list}`) : L(`Semua ${D.mods.length} kalkulator memenuhi`, `All ${D.mods.length} calculators pass`)
+    cta.append(bad.length ? link("hm-btn pri", L(`Perbaiki ${names[0]}`, `Fix ${names[0]}`), "#/desain/" + bad[0].id) : link("hm-btn pri", L("Buka laporan proyek", "Open the project report"), "#/laporan"), link("hm-btn", L("Isi data tanah", "Enter soil data"), "#/tanah"))
+    // penampang
+    const ds = pj.soilDS(P), fd = D.mods.filter((m) => m.geo && !m.error), q = (kPa) => `${core.nf(core.toDisp("Q", kPa), core.units.sys === "si" ? 0 : 1)} ${core.uName("Q")}`
+    const T = { L, en, type: soil.typeName, par: (l) => (l.coh ? `cu ${q(l.cu)}` : `φ ${core.nf(l.phi, 0)}°`) }
+    let lastW = 0
+    const draw = () => { const w = Math.max(Math.floor(sect.clientWidth), 720); if (w === lastW) return; lastW = w; sect.textContent = ""; sect.append(soilSection(ds, fd, w, T)); sect.style.minHeight = "0" }
+    if (fd.length && ds.layers.length) {
+      draw(); if (self.ResizeObserver) new ResizeObserver(draw).observe(sect)
+      const failing = fd.filter((m) => !m.ok).map((m) => fdName(m, en))
+      capt.textContent = L(`Penampang tanah ${ds.name}. Lebar dan kedalaman dasar pondasi sesuai skala; ketuk pondasi untuk membuka kalkulatornya.`, `Soil section at ${ds.name}. Foundation width and base depth are to scale; tap a foundation to open its calculator.`) + (failing.length ? " " + L(`Merah: ${failing.join(", ")} belum memenuhi.`, `Red: ${failing.join(", ")} not passing.`) : "")
+    } else sect.remove()
     const sMax = D.mods.filter((m) => m.settle).reduce((a, m) => (!a || m.settle.s > a.settle.s ? m : a), null)
-    stats.textContent = ""
-    const stat = (lab, val, sub, cls) => { const c = el("div", "hm-stat " + (cls || "")); c.append(el("span", null, lab), el("b", null, val), el("small", null, sub)); return c }
-    stats.append(stat(L("Kalkulator memenuhi", "Calculators passing"), `${okMods} / ${D.mods.length}`, okMods === D.mods.length ? L("semua pemeriksaan OK", "all checks OK") : `${D.mods.length - okMods} ${L("perlu diperbaiki", "need fixing")}`, okMods === D.mods.length ? "ok" : "bad"),
-      stat(L("Pemeriksaan OK", "Checks OK"), `${nChk - nBad} / ${nChk}`, nBad ? `${nBad} ${L("tidak OK", "not OK")}` : L("tanpa kegagalan", "no failures"), nBad ? "bad" : "ok"),
-      stat(L("Penurunan terbesar", "Largest settlement"), sMax ? `${nf(sMax.settle.s, 1)} mm` : "–", sMax ? `${sMax.title.split(" (")[0]}, ${L("izin", "limit")} ${nf(sMax.settle.allow, 0)} mm` : L("belum ada hasil", "no results yet"), sMax && sMax.settle.s > sMax.settle.allow ? "bad" : "ok"))
-    tbody.textContent = ""
-    D.mods.forEach((m) => tbody.append(row(m, L)))
-    // baris penurunan (semua pondasi dari modul Desain)
-    const st = D.mods.filter((m) => m.settle)
-    const tr = el("tr"), w = st.reduce((a, m) => (!a || m.settle.s / m.settle.allow > a.settle.s / a.settle.allow ? m : a), null)
-    const t0 = el("td", "hm-mod"); t0.append(modLink(w ? "#/desain/" + w.id : "#/desain", "settle", L("Penurunan Pondasi", "Foundation Settlement"), w ? `${st.length} ${L("pondasi", "foundations")}, ${st.filter((m) => m.settle.kind === "deep").length} ${L("bertiang", "piled")}` : L("Belum ada hasil penurunan.", "No settlement results yet.")))
-    tr.append(t0, el("td", null, "–"))
+    const cell = (k, v) => { const d = el("div"); d.append(el("dt", null, k), el("dd", null, v)); cells.append(d) }
+    cell(L("Dokumen", "Document"), D.project.doc || L("belum diisi", "not set"))
+    cell(L("Pemeriksaan OK", "Checks OK"), `${nChk - nBad} ${L("dari", "of")} ${nChk}`)
+    if (sMax) cell(L("Penurunan terbesar", "Largest settlement"), `${nf(sMax.settle.s, 1)} ${L("dari izin", "of")} ${nf(sMax.settle.allow, 0)} mm`)
+    cell(L("Kelas situs", "Site class"), `${D.ss.cls}, SDS ${nf(D.sp.SDS, 3)}`)
+    cell(L("Angin", "Wind"), `${nf(D.site.V, 0)} m/s, ${L("eksposur", "exposure")} ${D.site.exp}`)
+    cell(L("Kode acuan", "Codes"), D.codes.replace(/ · /g, ", "))
+    // register
+    const rows = D.mods.map((m) => ({ ok: m.ok, ur: ratio(m), tr: row(m, L) }))
+    const st = D.mods.filter((m) => m.settle), w = st.reduce((a, m) => (!a || m.settle.s / m.settle.allow > a.settle.s / a.settle.allow ? m : a), null)
     if (w) {
-      const ok = w.settle.s <= w.settle.allow
-      tr.append(stCell(ok, ok ? "OK" : L("melebihi izin", "exceeds limit"), "hm|settle"), urCell(w.settle.s / w.settle.allow, `${nf(w.settle.s, 1)} / ${nf(w.settle.allow, 0)} mm`), el("td", "hm-gov", `${L("Penentu", "Governing")}: ${w.title.split(" (")[0]}`), el("td", "r", "–"))
-    } else for (let j = 0; j < 4; j++) tr.append(el("td", null, "–"))
-    tbody.append(tr)
+      const u = w.settle.s / w.settle.allow, ok = u <= 1, tr = el("tr", ok ? null : "bad"), deep = st.filter((m) => m.settle.kind === "deep").length
+      tr.append(modCell("#/desain/" + w.id, "settle", L("Penurunan pondasi", "Foundation settlement"), `${st.length} ${L("pondasi", "foundations")}${deep ? `, ${deep} ${L("bertiang", "piled")}` : ""}`),
+        stCell(ok, ok ? "OK" : L("Melebihi izin", "Over the limit"), "hm|settle"), urCell(u, `${nf(w.settle.s, 1)} / ${nf(w.settle.allow, 0)} mm`), el("td", "hm-gov", `${L("Terbesar terhadap izin", "Largest against its limit")}: ${short(w)}`))
+      rows.push({ ok, ur: u, tr })
+    }
+    const fail = rows.filter((r) => !r.ok).sort((a, b) => b.ur - a.ur), pass = rows.filter((r) => r.ok)
+    regB.textContent = ""
+    regH.append(el("span", "hm-meta", fail.length ? L(`${fail.length} perlu diperbaiki, ${okM.length} kalkulator memenuhi`, `${fail.length} to fix, ${okM.length} calculators passing`) : L("Tidak ada yang perlu diperbaiki", "Nothing to fix")))
+    if (fail.length) regB.append(table(fail.map((r) => r.tr), L))
+    if (pass.length) {
+      const d = el("details", "hm-pass"), s = el("summary"); d.open = !fail.length
+      s.append(ico("check"), el("span", null, pass.length > okM.length ? L(`${okM.length} kalkulator dan penurunan pondasi memenuhi`, `${okM.length} calculators and foundation settlement pass`) : L(`${okM.length} kalkulator memenuhi`, `${okM.length} calculators pass`))); d.append(s, table(pass.map((r) => r.tr), L)); regB.append(d)
+    }
   }, 60)
 }
 
-function modLink(href, icon, title, sub) {
-  const a = el("a", "hm-mod-a"); a.href = href
-  const ic = el("span", "hm-ic"); ic.append(ico(icon))
-  const tx = el("span", "hm-mod-tx"); tx.append(el("b", null, title)); if (sub) tx.append(el("small", null, sub))
-  a.append(ic, tx); return a
+function skeleton() { const t = el("div", "pm-skel"); t.setAttribute("aria-hidden", "true"); t.append(el("i"), el("i"), el("i")); return t }
+function table(trs, L) {
+  const wrap = el("div", "hm-regwrap"), t = el("table", "hm-reg"), h = el("thead"), hr = el("tr"), b = el("tbody")
+  ;[L("Kalkulator", "Calculator"), "Status", L("UR penentu", "Governing UR"), L("Pemeriksaan penentu", "Governing check")].forEach((x) => { const th = el("th", null, x); th.scope = "col"; hr.append(th) })
+  h.append(hr); b.append(...trs); t.append(h, b); wrap.append(t); return wrap
 }
-function stCell(ok, label, key) { const td = el("td"); td.append(badge(el("span", "hm-pill"), ok ? "ok" : "bad", label, key)); return td }
+function modCell(href, icon, title, sub) {
+  const td = el("td", "hm-mod"), a = link("hm-mod-a", null, href), ic = el("span", "hm-ic"), tx = el("span", "hm-mod-tx")
+  ic.append(ico(icon)); tx.append(el("b", null, title)); if (sub) { const s = el("small", null, sub); s.title = sub; tx.append(s) }
+  a.append(ic, tx); td.append(a); return td
+}
+function stCell(ok, label, key) { const td = el("td", "hm-stc"); td.append(badge(el("span", "hm-pill"), ok ? "ok" : "bad", label, key)); return td }
 function urCell(ur, label) {
-  const td = el("td", "r hm-urc"), cls = !isFinite(ur) || ur > 1 ? "bad" : ur > 0.9 ? "warn" : "ok"
+  const td = el("td", "hm-urc"), cls = !isFinite(ur) || ur > 1 ? "bad" : ur > 0.9 ? "warn" : "ok"
   td.append(el("b", "hm-ur " + cls, label))
   const bar = el("span", "hm-bar"), f = el("i", cls); f.style.setProperty("--f", Math.min(isFinite(ur) ? ur : 1.2, 1.2) / 1.2)
   bar.append(f, el("em")); td.append(bar)
   return td
 }
 function row(m, L) {
-  const tr = el("tr" , m.ok === false ? "bad" : null)
-  const t0 = el("td", "hm-mod"); t0.append(modLink("#/desain/" + m.id, MOD_ICO[m.id], m.title, String(m.error || m.sub || "").replace(/ · /g, ", "))); tr.append(t0)
-  if (m.error) { const td = el("td"); td.colSpan = 5; td.append(el("span", "hm-pill bad", L("Gagal dihitung", "Failed to compute"))); tr.append(td); return tr }
-  tr.append(el("td", "hm-fd", m.fdType === "deep" ? L("Dalam, tiang", "Deep, piles") : m.fdType ? L("Dangkal", "Shallow") : "–"))
-  tr.append(stCell(m.ok, m.ok ? "OK" : `${m.nBad} ${L("tidak OK", "not OK")}`, "hm|" + m.id))
-  tr.append(urCell(m.gov ? m.gov.ur : 0, m.gov ? (isFinite(m.gov.ur) ? m.gov.ur.toFixed(3) : "∞") : "–"))
-  tr.append(el("td", "hm-gov", m.gov ? m.gov.item : "–"), el("td", "r", String(m.nCmb)))
+  const tr = el("tr", m.ok ? null : "bad")
+  tr.append(modCell("#/desain/" + m.id, MOD_ICO[m.id], m.title, String(m.error || m.sub || "").replace(/ · /g, ", ")))
+  if (m.error) { tr.append(stCell(false, L("Gagal dihitung", "Failed to compute"), "hm|" + m.id), el("td"), el("td")); return tr }
+  tr.append(stCell(m.ok, m.ok ? "OK" : `${m.nBad} ${L("tidak OK", "not OK")}`, "hm|" + m.id),
+    urCell(m.gov ? m.gov.ur : 0, m.gov ? (isFinite(m.gov.ur) ? m.gov.ur.toFixed(3) : "∞") : L("tidak ada", "none")),
+    el("td", "hm-gov", (m.gov ? m.gov.item : L("tidak ada", "none")) + (m.nCmb ? `, ${m.nCmb} ${L("kombinasi", "combinations")}` : "")))
   return tr
 }

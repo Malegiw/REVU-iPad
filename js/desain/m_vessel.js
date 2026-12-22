@@ -138,7 +138,7 @@ export function run(s, ctx) {
     { lab: L("q maks (ASD)", "Max q (ASD)"), val: toDisp("Q", gq.pr.qmax), d: 1, unit: uQ },
     { lab: L("FS guling min", "Min FS overturning"), val: Math.min(...r0.asd.map((a) => a.fsOT)), d: 2 },
     { lab: L("Gaya angin", "Wind force"), val: toDisp("F", meta.wind.F), d: 1, unit: uF },
-    { lab: "Cs · V " + L("gempa", "seismic"), val: `${nf(meta.cs, 3)} · ${nf(toDisp("F", meta.Vs), 1)} ${uF}` },
+    { lab: "Cs, V " + L("gempa", "seismic"), val: `${nf(meta.cs, 3)} · ${nf(toDisp("F", meta.Vs), 1)} ${uF}` },
     { lab: L("Berat pondasi", "Foundation weight"), val: toDisp("F", out.res.reduce((a, x) => a + x.r.W.total, 0)), d: 0, unit: uF },
     { lab: L("Tulangan bawah X", "Bottom bars X"), val: r0.reinf.x.bot.txt },
     ...(r0.pedRes[0] ? [{ lab: L("Tulangan pedestal", "Pedestal bars"), val: `${I.nBars} D${I.dbP} · ρ ${nf(r0.pedRes[0].rho * 100, 2)}%` }] : []),
@@ -162,23 +162,23 @@ export function run(s, ctx) {
     { title: L("Kasus beban dasar di puncak pedestal", "Basic load cases at pedestal top"), cols: [L("Kasus", "Case"), `P (${uF})`, `Vx (${uF})`, `Vy (${uF})`, `Mx (${uM})`, `My (${uM})`], rows: caseRows, dec: [null, 2, 2, 2, 2, 2], align: ["l", "r", "r", "r", "r", "r"] },
   ]
   out.res.forEach(({ m, r }) => {
-    if (!deep) tables.push({ title: `${L("Kombinasi ASD — tekanan & stabilitas", "ASD combinations — pressure & stability")}${m.label ? " · " + m.label : ""}`, cols: [L("Kode", "Code"), L("Rumus", "Formula"), `P (${uF})`, "ex (m)", "ey (m)", `q ${L("maks", "max")} (${uQ})`, L("Kontak", "Contact"), "FS OT", "FS SL", "Status"],
+    if (!deep) tables.push({ title: `${L("Kombinasi ASD: tekanan & stabilitas", "ASD combinations: pressure & stability")}${m.label ? " · " + m.label : ""}`, cols: [L("Kode", "Code"), L("Rumus", "Formula"), `P (${uF})`, "ex (m)", "ey (m)", `q ${L("maks", "max")} (${uQ})`, L("Kontak", "Contact"), "FS OT", "FS SL", "Status"],
       rows: r.asd.map((a) => ({ cells: [a.c.id, a.c.formula, toDisp("F", a.R.P), a.pr.ex, a.pr.ey, isFinite(a.pr.qmax) ? toDisp("Q", a.pr.qmax) : "∞", `${nf(a.pr.contact * 100, 0)}%`, a.fsOT, a.fsSL, a.ok ? "OK" : "NOT OK"], cls: a.ok ? "" : "bad" })), dec: [null, null, 1, 3, 3, 1, null, 2, 2, null], align: ["l", "l", "r", "r", "r", "r", "r", "r", "r", "l"] })
     tables.push({ title: `${deep ? L("Desain pile cap (LRFD)", "Pile cap design (LRFD)") : L("Desain telapak (LRFD)", "Footing design (LRFD)")}${m.label ? " · " + m.label : ""}`, cols: [L("Arah", "Direction"), `Mu+ (${uName("Mm")})`, `Mu− (${uName("Mm")})`, L("Bawah", "Bottom"), L("Atas", "Top"), `Vu (${uName("W")})`, `φVc (${uName("W")})`],
       rows: ["x", "y"].map((ax) => { const q = r.reinf[ax]; return [ax.toUpperCase(), toDisp("Mm", q.Mpos), toDisp("Mm", q.Mneg), q.bot.txt, q.top ? q.top.txt : "–", toDisp("W", q.Vu), toDisp("W", q.phiVc)] }), dec: [null, 1, 1, null, null, 1, 1], align: ["l", "r", "r", "l", "l", "r", "r"] })
   })
   if (deep) tables.push(...DB.tables)
   else if (stTable) tables.push(stTable)
-  const drawings = [{ make: (md) => vesselDraw(I, out, palette(md)), cap: deep ? L("Gambar 1 — Tampak peralatan, pile cap, dan tiang", "Figure 1 — Equipment elevation, pile cap and piles") : L("Gambar 1 — Tampak peralatan, pondasi, dan tekanan tanah", "Figure 1 — Equipment elevation, foundation and soil pressure") }]
-  if (deep) DB.drawings.forEach((d, i) => drawings.push({ ...d, cap: `${L("Gambar", "Figure")} ${i + 2} — ${d.cap}` }))
-  else out.res.forEach(({ m, r }, i) => drawings.push({ make: (md) => footingPlan(r, m, palette(md), `${L("Denah tekanan tanah", "Soil pressure plan")}${m.label ? " · " + m.label : ""}`), cap: `${L("Gambar", "Figure")} ${i + 2} — ${L("Denah telapak, pedestal, dan peta tekanan (ASD penentu)", "Footing plan, pedestals and pressure map (governing ASD)")}`, maxH: 300 }))
+  const drawings = [{ make: (md) => vesselDraw(I, out, palette(md)), cap: deep ? L("Gambar 1: Tampak peralatan, pile cap, dan tiang", "Figure 1: Equipment elevation, pile cap and piles") : L("Gambar 1: Tampak peralatan, pondasi, dan tekanan tanah", "Figure 1: Equipment elevation, foundation and soil pressure") }]
+  if (deep) DB.drawings.forEach((d, i) => drawings.push({ ...d, cap: `${L("Gambar", "Figure")} ${i + 2}: ${d.cap}` }))
+  else out.res.forEach(({ m, r }, i) => drawings.push({ make: (md) => footingPlan(r, m, palette(md), `${L("Denah tekanan tanah", "Soil pressure plan")}${m.label ? " · " + m.label : ""}`), cap: `${L("Gambar", "Figure")} ${i + 2}: ${L("Denah telapak, pedestal, dan peta tekanan (ASD penentu)", "Footing plan, pedestals and pressure map (governing ASD)")}`, maxH: 300 }))
   const p0 = r0.pedRes[0]
   if (p0 && p0.worst) {
     const curve = pmCurve(p0.poly, p0.bars, I.fc, I.fy, 0, false, 32)
     const pts = r0.lrfd.map((x) => { const q = x.c.vec; const Pu = q[0] + x.c.fD * r0.W.peds[0], Mx = q[3] + q[2] * out.res[0].m.peds[0].h, My = q[4] + q[1] * out.res[0].m.peds[0].h; return [Math.hypot(Mx, My), Pu, true] })
-    drawings.push({ make: (md) => pmChart(curve, pts, palette(md), L("Interaksi P–M pedestal (kombinasi LRFD)", "Pedestal P–M interaction (LRFD combinations)")), cap: L("Gambar — Diagram interaksi pedestal", "Figure — Pedestal interaction diagram"), maxH: 260, small: true })
+    drawings.push({ make: (md) => pmChart(curve, pts, palette(md), L("Interaksi P–M pedestal (kombinasi LRFD)", "Pedestal P–M interaction (LRFD combinations)")), cap: L("Gambar: Diagram interaksi pedestal", "Figure: Pedestal interaction diagram"), maxH: 260, small: true })
   }
-  drawings.push(fig3d(() => vessel3d(I, out), `${L("Gambar", "Figure")} ${drawings.length + 1} — ${L("Model 3D peralatan, pedestal & pondasi (putar, zoom, pandangan depan/samping/atas)", "3D model of the equipment, pedestal & foundation (orbit, zoom, front/side/top views)")}`, { id: "vs3d", tab: "3D" }))
+  drawings.push(fig3d(() => vessel3d(I, out), `${L("Gambar", "Figure")} ${drawings.length + 1}: ${L("Model 3D peralatan, pedestal & pondasi (putar, zoom, pandangan depan/samping/atas)", "3D model of the equipment, pedestal & foundation (orbit, zoom, front/side/top views)")}`, { id: "vs3d", tab: "3D" }))
   const notes = [
     L("Angin: SNI 1727:2020 Bab 29 (qz per pias tinggi, G = 0,85, Cf penampang bulat, diameter efektif termasuk isolasi/tangga). Gempa: SNI 1726:2019 §15.4 (Cs struktur nongedung atau 0,3·SDS·Ie untuk peralatan kaku) di pusat massa operasi.", "Wind: SNI 1727:2020 Ch. 29 (qz per height strip, G = 0.85, round-section Cf, effective diameter incl. insulation/ladders). Seismic: SNI 1726:2019 §15.4 (nonbuilding Cs or 0.3·SDS·Ie for rigid equipment) at the operating CG."),
     L("Separator: gaya memanjang (angin/gempa) dipikul saddle tetap dan menimbulkan kopel vertikal F·hc/Ls antar saddle; gesek termal μ·W/2 bekerja berlawanan pada kedua saddle (PIP STE03360).", "Separator: longitudinal forces (wind/seismic) go to the fixed saddle and create a vertical couple F·hc/Ls between saddles; thermal friction μ·W/2 acts in opposite directions on both saddles (PIP STE03360)."),
@@ -198,7 +198,7 @@ export function run(s, ctx) {
   const mto = mtoBag()
   out.res.forEach(({ m, r }) => mtoFooting(mto, m, r, { fc: I.fc, nBars: I.nBars, dbP: I.dbP, pedName: I.kind === "v" ? L("Pedestal", "Pedestal") : L("Pedestal saddle", "Saddle pedestal"), bolts: { n: I.nb, d: I.bd, L: I.hef / 1000 + 0.2, grade: ANCHOR[I.bg] ? ANCHOR[I.bg].nm : "" }, pile: deep ? pileOf(I) : null }))
   mto.notes.push(MTO_NOTE(), L("Baut angkur: panjang = hef + 200 mm (tonjolan di atas beton).", "Anchor bolts: length = hef + 200 mm (projection above concrete)."))
-  return { mto, nSup: nP, rbAuto: rbOf(r0.reinf), file: "Pondasi_" + nm.replace(/\s+/g, ""), title: `${L("Desain Pondasi", "Foundation Design")} ${nm}`, sub: (deep ? `${L("Pondasi tiang", "Piled")} · ` : "") + (I.kind === "v" ? `Ø${nf(I.D, 2)} × ${nf(I.H, 2)} m · ${L("pedestal", "pedestal")} ${PED_NAME()[I.pedShape] || I.pedShape} ${I.nBars} D${I.dbP} · ${L("telapak", "footing")} ${I.fShape}` : `Ø${nf(I.D, 2)} × ${nf(I.Ltt, 2)} m T/T · Ls ${nf(I.Ls, 2)} m · ${I.fType === "comb" ? L("telapak gabungan", "combined footing") : L("telapak terpisah", "isolated footings")}`),
+  return { mto, nSup: nP, rbAuto: rbOf(r0.reinf), file: "Pondasi_" + nm.replace(/\s+/g, ""), title: `${L("Desain Pondasi", "Foundation Design")} ${nm}`, sub: (deep ? `${L("Pondasi tiang", "Piled")}, ` : "") + (I.kind === "v" ? `Ø${nf(I.D, 2)} × ${nf(I.H, 2)} m, ${L("pedestal", "pedestal")} ${PED_NAME()[I.pedShape] || I.pedShape} ${I.nBars} D${I.dbP}, ${L("telapak", "footing")} ${I.fShape}` : `Ø${nf(I.D, 2)} × ${nf(I.Ltt, 2)} m T/T, Ls ${nf(I.Ls, 2)} m, ${I.fType === "comb" ? L("telapak gabungan", "combined footing") : L("telapak terpisah", "isolated footings")}`),
     refs: codes, metrics, checks: out.checks, kv, tables, notes: [...notes, deep ? L("Pondasi dalam: telapak menjadi pile cap kaku; reaksi tiang Pi = P/n ± M·x/Σx²; kapasitas dari data tanah; cap didesain dengan reaksi tiang sebagai beban titik (§13.4.2.5).", "Deep foundation: the footing acts as a rigid pile cap; pile reactions Pi = P/n ± M·x/Σx²; capacity from the soil data; cap designed with pile reactions as point loads (§13.4.2.5).") : qaNote(qs)],
     drawings, cases, combos, out, settle, fdType: deep ? "deep" : "shallow", flow, steps: [flowStep(flow), ...(deep ? [] : qs && qs.r ? [{ h: L("Daya dukung izin dari data tanah", "Allowable bearing from soil data"), rows: qs.r.rows }] : []), ...vesselSteps(I, meta, out), ...(deep ? DB.steps : [])] }
 }

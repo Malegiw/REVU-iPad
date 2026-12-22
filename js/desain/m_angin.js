@@ -12,8 +12,8 @@ import * as D from "./angin_draw.js"
 export const id = "angin"
 export const icon = "wind"
 export const title = () => L("Beban Angin", "Wind Loads")
-export const blurb = () => L("Beban angin pada gedung (SPGAU Bab 27), cerobong & bejana tegak (Cf, faktor tiupan fleksibel Gf, pusaran, defleksi), rak pipa (PIP STC01015), daftar peralatan, dan papan reklame/dinding pejal — profil qz, gaya, geser & momen dasar.",
-  "Wind loads on buildings (MWFRS Ch. 27), stacks & vertical vessels (Cf, flexible gust factor Gf, vortex, deflection), pipe racks (PIP STC01015), equipment lists and solid signs/walls — qz profile, forces, base shear & moment.")
+export const blurb = () => L("Beban angin pada gedung (SPGAU Bab 27), cerobong & bejana tegak (Cf, faktor tiupan fleksibel Gf, pusaran, defleksi), rak pipa (PIP STC01015), daftar peralatan, dan papan reklame/dinding pejal: profil qz, gaya, geser & momen dasar.",
+  "Wind loads on buildings (MWFRS Ch. 27), stacks & vertical vessels (Cf, flexible gust factor Gf, vortex, deflection), pipe racks (PIP STC01015), equipment lists and solid signs/walls: qz profile, forces, base shear & moment.")
 export const codes = "SNI 1727:2020 §26–29 · PIP STC01015"
 export const noCombos = true
 
@@ -105,7 +105,7 @@ export function form(s) {
       { k: "V", lab: L("Kecepatan angin dasar V (3 detik)", "Basic wind speed V (3-s gust)"), u: "m/s", lo: 10, hi: 90, show: (st) => st.wsrc === "own" },
       { k: "exp", type: "seg", lab: L("Eksposur", "Exposure"), opts: { B: "B", C: "C", D: "D" }, show: (st) => st.wsrc === "own" },
       { k: "Kzt", lab: L("Faktor topografi Kzt", "Topographic factor Kzt"), u: "", lo: 1, hi: 3, show: (st) => st.wsrc === "own" },
-      { k: "kdm", type: "seg", lab: L("Faktor arah Kd", "Directionality Kd"), opts: { auto: L("Otomatis (Tabel 26.6-1)", "Auto (Table 26.6-1)"), man: L("Isi sendiri", "Manual") }, help: L("Otomatis: gedung 0,85 · silinder bulat 1,0 · kotak 0,90 · rangka terbuka, rak pipa, papan 0,85.", "Auto: buildings 0.85 · round 1.0 · square 0.90 · open frames, pipe racks, signs 0.85.") },
+      { k: "kdm", type: "seg", lab: L("Faktor arah Kd", "Directionality Kd"), opts: { auto: L("Otomatis (Tabel 26.6-1)", "Auto (Table 26.6-1)"), man: L("Isi sendiri", "Manual") }, help: L("Otomatis: gedung 0,85; silinder bulat 1,0; kotak 0,90; rangka terbuka, rak pipa, papan 0,85.", "Auto: buildings 0.85, round 1.0, square 0.90, open frames, pipe racks, signs 0.85.") },
       { k: "Kd", lab: "Kd", u: "", lo: 0.5, hi: 1, show: (st) => st.kdm === "man" },
     ] },
   ]
@@ -171,7 +171,7 @@ const windKv = (w, extra = []) => ({ title: L("Angin dasar", "Basic wind"), rows
 export function run(s, ctx) {
   const c = compute(s, ctx), w = c.w, P0 = (m) => palette(m), checks = [], tables = [], steps = [], notes = [], drawings = [], kv = [], metrics = []
   let fg = 0
-  const cap = (t) => `${L("Gambar", "Figure")} ${++fg} — ${t}`
+  const cap = (t) => `${L("Gambar", "Figure")} ${++fg}: ${t}`
   const kdNote = s.kdm === "man" ? L(`Kd diisi manual = ${nf(s.Kd, 2)}.`, `Kd entered manually = ${nf(s.Kd, 2)}.`) : L("Kd otomatis dari Tabel 26.6-1: gedung SPGAU 0,85; cerobong/tangki bulat 1,0; persegi 0,90; papan pejal, rangka terbuka & rak pipa 0,85.", "Kd automatic from Table 26.6-1: building MWFRS 0.85; round chimneys/tanks 1.0; square 0.90; solid signs, open frames & pipe racks 0.85.")
   const ed = CODE.wind === "7-16" ? L("SNI 1727:2020 (ASCE 7-16): qz = 0,613·Kz·Kzt·Kd·Ke·V²", "SNI 1727:2020 (ASCE 7-16): qz = 0.613·Kz·Kzt·Kd·Ke·V²") : L("ASCE 7-22: qz = 0,613·Kz·Kzt·Ke·V², Kd dikalikan pada persamaan gaya/tekanan", "ASCE 7-22: qz = 0.613·Kz·Kzt·Ke·V², Kd applied in the force/pressure equation")
   notes.push(L(`Kecepatan V adalah kecepatan angin ultimit 3 detik (Gambar 26.5-1); gaya angin di sini = W untuk kombinasi LRFD 1,0W dan ASD 0,6W. ${ed}. Tabel di halaman ini menampilkan qz·Kd sehingga kedua edisi bisa dibandingkan langsung.`, `V is the ultimate 3-second gust speed (Figure 26.5-1); forces here are W for LRFD 1.0W and ASD 0.6W combinations. ${ed}. Tables on this page show qz·Kd so both editions compare directly.`), kdNote,
@@ -182,7 +182,7 @@ export function run(s, ctx) {
     const R = c.R, [dy, dx] = R.dirs
     zmax = R.He + R.rise
     const rigid = c.na >= 1
-    checks.push(chk(L("Gedung", "Building"), L("Gedung kaku: n1 perkiraan ≥ 1 Hz (G = 0,85 berlaku)", "Rigid building: approximate n1 ≥ 1 Hz (G = 0.85 valid)"), "§26.11.3", c.na, 1, "Hz", { mode: "ge", d: 2, note: rigid ? "" : L("Gedung fleksibel — hitung Gf §26.11.5.", "Flexible building — compute Gf per §26.11.5.") }))
+    checks.push(chk(L("Gedung", "Building"), L("Gedung kaku: n1 perkiraan ≥ 1 Hz (G = 0,85 berlaku)", "Rigid building: approximate n1 ≥ 1 Hz (G = 0.85 valid)"), "§26.11.3", c.na, 1, "Hz", { mode: "ge", d: 2, note: rigid ? "" : L("Gedung fleksibel: hitung Gf §26.11.5.", "Flexible building: compute Gf per §26.11.5.") }))
     const Wd = (s.wRoof || 0) * s.Bx * s.By
     ;[dy, dx].forEach((d) => checks.push(chk(`${L("Angin arah", "Wind direction")} ${d.id}`, L("Angkat atap bersih: U ≤ 0,9·D atap (0,9D + 1,0W)", "Net roof uplift: U ≤ 0.9·D roof (0.9D + 1.0W)"), "§2.3", d.U, 0.9 * Wd, "F", { d: 1, info: true, note: d.U > 0.9 * Wd ? L("Atap perlu ikatan/angkur ke struktur.", "Roof needs hold-downs to the structure.") : "" })))
     const gd = [dy, dx].reduce((a, b) => (b.Vd > a.Vd ? b : a))
@@ -194,7 +194,7 @@ export function run(s, ctx) {
     file = "Angin_Gedung"
     kv.push(windKv(w, [["G", R.G, "", 2], ["GCpi", `±${nf(R.gcpi, 2)}`]]), { title: L("Geometri", "Geometry"), rows: [["Bx", Ld(s.Bx), uM(), 2], ["By", Ld(s.By), uM(), 2], [L("Tinggi atap (eave)", "Eave height"), Ld(R.He), uM(), 2], [L("Naik atap", "Roof rise"), Ld(R.rise), uM(), 2], [L("h rata-rata atap", "Mean roof height h"), Ld(R.h), uM(), 2], [L("n1 perkiraan", "Approximate n1"), c.na, "Hz", 2]] })
     for (const d of [dy, dx]) {
-      tables.push({ title: `${L("Tekanan luar & bersih — angin arah", "External & net pressures — wind direction")} ${d.id} (${d.perp ? L("⟂ bubungan", "⟂ ridge") : L("∥ bubungan / datar", "∥ ridge / flat")}, L/B ${nf(d.LB, 2)}, h/L ${nf(d.hL, 2)})`,
+      tables.push({ title: `${L("Tekanan luar & bersih: angin arah", "External & net pressures: wind direction")} ${d.id} (${d.perp ? L("⟂ bubungan", "⟂ ridge") : L("∥ bubungan / datar", "∥ ridge / flat")}, L/B ${nf(d.LB, 2)}, h/L ${nf(d.hL, 2)})`,
         cols: [L("Permukaan", "Surface"), "Cp", `qh·G·Cp (${D.qU()})`, `p (+GCpi)`, `p (−GCpi)`, L("Luas (m²)", "Area (m²)")],
         rows: [
           [L("Dinding angin datang (di h)", "Windward wall (at h)"), 0.8, D.qV(R.qh * R.G * 0.8), D.qV(R.qh * R.G * 0.8 - R.qh * R.gcpi), D.qV(R.qh * R.G * 0.8 + R.qh * R.gcpi), d.B * R.He],
@@ -202,13 +202,13 @@ export function run(s, ctx) {
           [L("Dinding samping", "Side walls"), -0.7, D.qV(d.pSide), D.qV(d.pSide - R.qh * R.gcpi), D.qV(d.pSide + R.qh * R.gcpi), d.Lw * R.He],
           ...d.roof.map((r) => [r.nm === "ww" ? L("Atap sisi angin datang", "Windward roof") : r.nm === "lw" ? L("Atap sisi belakang", "Leeward roof") : `${L("Atap", "Roof")} ${nf(Ld(r.x0), 1)}–${nf(Ld(r.x1), 1)} ${uM()}`, r.Cp, D.qV(R.qh * R.G * r.Cp), D.qV(r.pPos), D.qV(r.pNeg), r.A]),
         ], dec: [null, 2, 3, 3, 3, 1], align: ["l", "r", "r", "r", "r", "r"], note: L("Tanda + = menekan permukaan, − = isap. p = qh·G·Cp − qh·(±GCpi); dinding angin datang memakai qz pada tiap elevasi (tabel gaya tingkat).", "+ = toward the surface, − = suction. p = qh·G·Cp − qh·(±GCpi); the windward wall uses qz at each height (storey force table).") })
-      tables.push({ title: `${L("Gaya tingkat SPGAU — angin arah", "MWFRS storey forces — wind direction")} ${d.id}`, cols: [L("Tingkat", "Level"), `z (${uM()})`, `${L("pita", "band")} (${uM()})`, `qz·Kd (${D.qU()})`, `${L("angin datang", "windward")} (${uName("F")})`, `${L("belakang", "leeward")} (${uName("F")})`, `F (${uName("F")})`],
+      tables.push({ title: `${L("Gaya tingkat SPGAU: angin arah", "MWFRS storey forces: wind direction")} ${d.id}`, cols: [L("Tingkat", "Level"), `z (${uM()})`, `${L("pita", "band")} (${uM()})`, `qz·Kd (${D.qU()})`, `${L("angin datang", "windward")} (${uName("F")})`, `${L("belakang", "leeward")} (${uName("F")})`, `F (${uName("F")})`],
         rows: [[L("Dasar (ke pondasi)", "Base (to foundation)"), 0, `0–${nf(Ld(R.zs[0] / 2), 2)}`, D.qV(qd(w, 0)), toDisp("F", d.ground.F - Math.abs(d.pLee) * d.B * R.zs[0] / 2), toDisp("F", Math.abs(d.pLee) * d.B * R.zs[0] / 2), toDisp("F", d.ground.F)],
           ...d.lev.map((l) => [`${L("Lantai", "Floor")} ${l.i + 1}${l.i === d.lev.length - 1 ? ` (${L("atap", "roof")})` : ""}`, Ld(l.z), `${nf(Ld(l.za), 2)}–${nf(Ld(l.zb), 2)}`, D.qV(l.qz), toDisp("F", l.Fw), toDisp("F", l.Fl), toDisp("F", l.F)]),
           ...(d.Fh ? [[L("Atap (komponen datar)", "Roof (horizontal component)"), Ld(R.He + R.rise / 2), "", "", "", "", toDisp("F", d.Fh)]] : []),
           { cells: [L("Total V", "Total V"), "", "", "", "", "", toDisp("F", d.V)], cls: "tot" }],
         dec: [null, 2, null, 3, 1, 1, 1], align: ["l", "r", "r", "r", "r", "r", "r"],
-        note: L(`Beban minimum §27.1.5 (0,77 kPa dinding + 0,38 kPa atap, proyeksi tegak): ${D.fF(d.Vmin)}${d.minGov ? " — MENENTUKAN" : ""}. Torsi kasus 2 Gambar 27.3-8: MT = 0,75·V·0,15·B = ${D.fM(d.MT)}.`, `Minimum load §27.1.5 (0.77 kPa walls + 0.38 kPa roof, vertical projection): ${D.fF(d.Vmin)}${d.minGov ? " — GOVERNS" : ""}. Torsion case 2 Figure 27.3-8: MT = 0.75·V·0.15·B = ${D.fM(d.MT)}.`) })
+        note: L(`Beban minimum §27.1.5 (0,77 kPa dinding + 0,38 kPa atap, proyeksi tegak): ${D.fF(d.Vmin)}${d.minGov ? ", MENENTUKAN" : ""}. Torsi kasus 2 Gambar 27.3-8: MT = 0,75·V·0,15·B = ${D.fM(d.MT)}.`, `Minimum load §27.1.5 (0.77 kPa walls + 0.38 kPa roof, vertical projection): ${D.fF(d.Vmin)}${d.minGov ? ", GOVERNS" : ""}. Torsion case 2 Figure 27.3-8: MT = 0.75·V·0.15·B = ${D.fM(d.MT)}.`) })
     }
     const l0 = dy.lev[dy.lev.length - 1]
     steps.push({ h: `${L("Tekanan velositas & tekanan dinding", "Velocity pressure & wall pressures")} (${L("arah", "direction")} Y)`, rows: [
@@ -221,7 +221,7 @@ export function run(s, ctx) {
       [L("Beban minimum", "Minimum load"), "0,77·B·He + 0,38·B·Δh_atap", `${nf(dy.B, 2)}·${nf(R.He, 2)} + …`, `${nf(dy.Vmin, 1)} kN`],
     ] })
     notes.push(L("SPGAU prosedur arah (Bab 27) untuk gedung kaku tertutup / tertutup sebagian. Cp atap Gambar 27.3-1 dengan interpolasi pada θ dan h/L; untuk θ < 10° atau angin sejajar bubungan dipakai zona jarak dari tepi angin datang (0–h/2, h/2–h, h–2h, > 2h). Reduksi luas Cp −1,3 tidak dipakai (konservatif).", "MWFRS directional procedure (Ch. 27) for rigid enclosed / partially enclosed buildings. Roof Cp from Figure 27.3-1, interpolated on θ and h/L; for θ < 10° or wind parallel to the ridge, zones by distance from the windward edge (0–h/2, h/2–h, h–2h, > 2h). The area reduction of Cp −1.3 is not used (conservative)."),
-      L("Komponen & kladding (Bab 30) — untuk penutup atap, gording, dan dinding — tidak termasuk di sini; desain gording/dinding ada di modul Gedung Control Room.", "Components & cladding (Ch. 30) — for roof sheeting, purlins and girts — are not included here; purlins/girts are designed in the Control Room Building module."))
+      L("Komponen & kladding (Bab 30), untuk penutup atap, gording, dan dinding, tidak termasuk di sini; desain gording/dinding ada di modul Gedung Control Room.", "Components & cladding (Ch. 30), for roof sheeting, purlins and girts, are not included here; purlins/girts are designed in the Control Room Building module."))
     drawings.push({ make: (m) => D.bldElev(R, s, dy, P0(m)), cap: cap(L("Tekanan angin arah Y (tegak lurus bubungan)", "Wind pressures, direction Y (normal to ridge)")) },
       { make: (m) => D.bldElev(R, s, dx, P0(m)), cap: cap(L("Tekanan angin arah X (sejajar bubungan)", "Wind pressures, direction X (parallel to ridge)")) })
     drawings.push({ make: (m) => D.qzChart(w, zmax, [{ z: R.h, lab: `h ${D.fL(R.h)}` }], P0(m)), cap: cap(L("Profil tekanan velositas qz·Kd", "Velocity pressure profile qz·Kd")) })
@@ -235,12 +235,12 @@ export function run(s, ctx) {
     if (R.n1 > 0) {
       checks.push(chk(L("Cerobong / bejana", "Stack / vessel"), L("Kaku bila n1 ≥ 1 Hz (selain itu Gf fleksibel)", "Rigid if n1 ≥ 1 Hz (otherwise flexible Gf)"), "§26.11.2", R.n1, 1, "Hz", { mode: "ge", d: 3, info: true, note: R.n1 < 1 ? `Gf = ${nf(gs.Gf, 3)}` : L("G = 0,85", "G = 0.85") }))
       const v = R.vort
-      checks.push(chk(L("Cerobong / bejana", "Stack / vessel"), L("Pusaran (vortex): Vcr = n1·D/St ≥ kecepatan rata-rata per jam di puncak", "Vortex: Vcr = n1·D/St ≥ mean hourly speed at top"), "ASME STS-1 / CICIND", v.Vcr, v.Vtop, "m/s", { mode: "ge", d: 1, info: true, note: v.Vcr < v.Vtop ? L("Vcr di dalam rentang angin — evaluasi getaran pusaran (strake/peredam).", "Vcr within the wind range — evaluate vortex-induced vibration (strakes/damper).") : "" }))
+      checks.push(chk(L("Cerobong / bejana", "Stack / vessel"), L("Pusaran (vortex): Vcr = n1·D/St ≥ kecepatan rata-rata per jam di puncak", "Vortex: Vcr = n1·D/St ≥ mean hourly speed at top"), "ASME STS-1 / CICIND", v.Vcr, v.Vtop, "m/s", { mode: "ge", d: 1, info: true, note: v.Vcr < v.Vtop ? L("Vcr di dalam rentang angin: evaluasi getaran pusaran (strake/peredam).", "Vcr within the wind range: evaluate vortex-induced vibration (strakes/damper).") : "" }))
     }
     govTxt = L("Dasar cerobong", "Stack base")
     metrics.push({ lab: L("Geser dasar V", "Base shear V"), val: toDisp("F", R.V), d: 1, unit: uName("F") }, { lab: L("Momen dasar M", "Base moment M"), val: toDisp("M", R.M), d: 1, unit: uName("M") },
       { lab: L("Faktor tiupan G", "Gust factor G"), val: R.G, d: 3 }, { lab: "n1", val: R.n1 > 0 ? R.n1 : "–", d: 3, unit: R.n1 > 0 ? "Hz" : "" },
-      { lab: L("Defleksi puncak", "Top deflection"), val: toDisp("mm", R.defl * 1000), d: 1, unit: uName("mm") }, { lab: "h/D · Cf", val: `${nf(R.hD, 1)} · ${nf(R.segs[0].Cf, 2)}` })
+      { lab: L("Defleksi puncak", "Top deflection"), val: toDisp("mm", R.defl * 1000), d: 1, unit: uName("mm") }, { lab: "h/D, Cf", val: `${nf(R.hD, 1)} · ${nf(R.segs[0].Cf, 2)}` })
     sub = `${L("Cerobong", "Stack")} ${nf(Ld(R.Ht), 1)} ${uM()} · D ${nf(Ld(R.Davg), 2)} · G ${nf(R.G, 3)} · V ${D.fF(R.V)} · M ${D.fM(R.M)}`
     file = "Angin_Cerobong"
     kv.push(windKv(w, [["G", R.G, "", 3], [L("Metode G", "G method"), s.gmS === "r" ? L("kaku 0,85", "rigid 0.85") : R.n1 < 1 ? L("fleksibel Gf §26.11.5", "flexible Gf §26.11.5") : L("kaku (n1 ≥ 1 Hz) → 0,85", "rigid (n1 ≥ 1 Hz) → 0.85")]]),
@@ -296,7 +296,7 @@ export function run(s, ctx) {
       ...(r0.tr > 0 ? [[L("Gaya baki kabel", "Cable tray force"), "q·G·2,0·h·S", `h = ${nf(r0.tr, 2)} m`, `${nf(r0.Ft, 2)} kN`]] : []),
       [L("Geser dasar per bent", "Base shear per bent"), "Σ F_tingkat + F_kolom", "", `${nf(R.V, 2)} kN`],
     ] })
-    notes.push(L("Rak pipa mengikuti PIP STC01015: pipa diwakili pipa terbesar ditambah 10 % lebar rak (efek pelindung pipa lain) dengan Cf 0,7; baki kabel Cf 2,0; profil baja Cf 1,8 tanpa pelindung. Gaya memanjang pada pipa (gesek, jangkar) tidak termasuk — desain dari tegangan pipa. Angin memanjang per bent: balok tingkat (tinggi × lebar rak) + dua kolom; dipikul bentang berpengaku.", "Pipe rack per PIP STC01015: pipes represented by the largest pipe plus 10 % of the rack width (shielding of other pipes) with Cf 0.7; cable trays Cf 2.0; steel shapes Cf 1.8 without shielding. Longitudinal pipe forces (friction, anchors) are not included — take them from pipe stress. Longitudinal wind per bent: tier beams (depth × rack width) + two columns; resisted by braced bays."))
+    notes.push(L("Rak pipa mengikuti PIP STC01015: pipa diwakili pipa terbesar ditambah 10 % lebar rak (efek pelindung pipa lain) dengan Cf 0,7; baki kabel Cf 2,0; profil baja Cf 1,8 tanpa pelindung. Gaya memanjang pada pipa (gesek, jangkar) tidak termasuk: desain dari tegangan pipa. Angin memanjang per bent: balok tingkat (tinggi × lebar rak) + dua kolom; dipikul bentang berpengaku.", "Pipe rack per PIP STC01015: pipes represented by the largest pipe plus 10 % of the rack width (shielding of other pipes) with Cf 0.7; cable trays Cf 2.0; steel shapes Cf 1.8 without shielding. Longitudinal pipe forces (friction, anchors) are not included: take them from pipe stress. Longitudinal wind per bent: tier beams (depth × rack width) + two columns; resisted by braced bays."))
     drawings.push({ make: (m) => D.rackBent(R, I, P0(m)), cap: cap(L("Gaya angin melintang per bent", "Transverse wind force per bent")) })
     drawings.push({ make: (m) => D.qzChart(w, zmax, R.rows.map((r) => ({ z: r.z, lab: r.id })), P0(m)), cap: cap(L("Profil tekanan velositas qz·Kd", "Velocity pressure profile qz·Kd")) })
     drawings.push(fig3d(() => D.rack3d(R, I), cap(L("Model 3D rak pipa dengan panah angin melintang", "3D pipe rack with transverse wind arrows")), { id: "an3d", tab: "3D" }))
@@ -323,7 +323,7 @@ export function run(s, ctx) {
       ["F", "Σ q(z)·G·Cf·B·Δz", `G 0,85, Af ${nf(g.Af, 2)} m²`, `${nf(g.FT, 2)} kN`],
       [L("M di tanah", "M at grade"), "F·z̄", `${nf(g.FT, 2)}·${nf(g.zc, 2)}`, `${nf(g.Mg, 2)} kN·m`],
     ] })
-    notes.push(L("Peralatan di tanah/pondasi diperlakukan sebagai struktur lain §29.4: F = qz·Kd·G·Cf·Af dengan qz pada titik berat luas (benda tinggi diintegrasi per pias 0,5 m) dan G = 0,85 (kaku). Peralatan di atap gedung memakai §29.4.1 (GCr) — tidak dicakup di sini.", "Equipment at grade/on foundations treated as other structures §29.4: F = qz·Kd·G·Cf·Af with qz at the area centroid (tall items integrated in 0.5 m strips) and G = 0.85 (rigid). Rooftop equipment uses §29.4.1 (GCr) — not covered here."))
+    notes.push(L("Peralatan di tanah/pondasi diperlakukan sebagai struktur lain §29.4: F = qz·Kd·G·Cf·Af dengan qz pada titik berat luas (benda tinggi diintegrasi per pias 0,5 m) dan G = 0,85 (kaku). Peralatan di atap gedung memakai §29.4.1 (GCr): tidak dicakup di sini.", "Equipment at grade/on foundations treated as other structures §29.4: F = qz·Kd·G·Cf·Af with qz at the area centroid (tall items integrated in 0.5 m strips) and G = 0.85 (rigid). Rooftop equipment uses §29.4.1 (GCr): not covered here."))
     drawings.push({ make: (m) => D.equipRow(rs, P0(m)), cap: cap(L("Gaya angin melintang tiap peralatan", "Transverse wind force on each item")) })
     drawings.push({ make: (m) => D.qzChart(w, zmax, [], P0(m)), cap: cap(L("Profil tekanan velositas qz·Kd (Kd silinder bulat)", "Velocity pressure profile qz·Kd (round Kd)")) })
     drawings.push(fig3d(() => D.equip3d(rs), cap(L("Model 3D peralatan dengan panah angin", "3D equipment with wind arrows")), { id: "an3d", tab: "3D" }))
@@ -354,7 +354,7 @@ export function run(s, ctx) {
   }
 
   tables.unshift(qzTable(w, zmax))
-  return { mto: mtoBag(), title: L("Perhitungan Beban Angin", "Wind Load Calculation"), file, sub: `${TYP()[c.t]} · ${sub}`, refs: codes, metrics, checks, kv, tables, notes, drawings, cases: {}, combos: [], steps, govTxt, wctx: w }
+  return { mto: mtoBag(), title: L("Perhitungan Beban Angin", "Wind Load Calculation"), file, sub: `${TYP()[c.t]}, ${sub}`, refs: codes, metrics, checks, kv, tables, notes, drawings, cases: {}, combos: [], steps, govTxt, wctx: w }
 }
 
 // akses untuk uji: faktor tiupan dengan masukan langsung

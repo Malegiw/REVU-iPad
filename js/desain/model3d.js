@@ -516,7 +516,7 @@ export function drain3d(res, I) {
   res.outlets.forEach((o) => place(o.i))
   const maxT = Math.max(...rows.map((r) => r.s.b + 2 * (r.s.m || 0) * r.s.H), 0.5)
   const sp = Math.max(5.5, maxT * 3), sy = Math.max(3.2, maxT * 2.2), X = (d) => d * sp, Y = (y) => -y * sy
-  const S = new Scene({ title: L(`Jaringan drainase ${rows.length} ruas — tata letak skematik, penampang & muka air rencana sebenarnya`, `Drainage network, ${rows.length} segments — schematic layout, true sections & design water levels`), view: { yaw: 28, pitch: 38 } })
+  const S = new Scene({ title: L(`Jaringan drainase ${rows.length} ruas: tata letak skematik, penampang & muka air rencana sebenarnya`, `Drainage network, ${rows.length} segments: schematic layout, true sections & design water levels`), view: { yaw: 28, pitch: 38 } })
   const xs = rows.map((r) => X(depth[r.i])), ys = rows.map((r) => Y(yOf[r.i]))
   const x0 = Math.min(...xs) - 2, x1 = Math.max(...xs) + sp + 2, y0 = Math.min(...ys) - 2, y1 = Math.max(...ys) + 2
   S.plane(x0, y0, x1, y1, 0, "grass", { g: "ground", cell: 4, ed: false, op: 0.5 })

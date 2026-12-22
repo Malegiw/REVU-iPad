@@ -504,7 +504,7 @@ export async function run({ check }) {
     truthy("runMod: rincian penurunan ditempel ke hasil modul (tabel, gambar, langkah akhir) untuk PDF/Excel/laporan", oR.settleCase && oR.tables.filter((t) => t.settle).length === 3 && oR.drawings.filter((d) => d.settle).length === 3 && oR.steps[oR.steps.length - 1].settle && /Langkah akhir|Final step/.test(oR.steps[oR.steps.length - 1].h))
     const secs = dui.pdfSections(oR, []), stepSecs = secs.filter((x) => x.table && x.table.cols.length === 4 && /^(Rumus|Formula)$/.test(x.table.cols[1]))
     truthy("PDF: semua langkah lembar hitung ikut (bukan hanya langkah pertama), diakhiri langkah penurunan", stepSecs.length === oR.steps.length && stepSecs.length > 1 && /Langkah akhir|Final step/.test(stepSecs[stepSecs.length - 1].note))
-    truthy("runMod: gambar penurunan diberi nomor lanjutan setelah gambar modul", oR.drawings.filter((d) => d.settle).every((d, i) => new RegExp(`${oR.drawings.filter((x) => !x.settle).length + i + 1} —`).test(d.cap)))
+    truthy("runMod: gambar penurunan diberi nomor lanjutan setelah gambar modul", oR.drawings.filter((d) => d.settle).every((d, i) => new RegExp(`${oR.drawings.filter((x) => !x.settle).length + i + 1}:`).test(d.cap)))
   }
 
   // ---- pedestal: luas sesuai bentuk, tulangan minimum ρmin·Ag (0,5 %), heksagon
@@ -1000,7 +1000,7 @@ export async function run({ check }) {
     const runJl = (o) => { const st = { ...mJl.defaults(), ...o }; mJl.form(st, () => {}); return mJl.run(st, mctx) }
     const oL = runJl({}), oK = runJl({ pv: "rigid" }), oV = runJl({ pv: "gravel", cf: 4 })
     truthy("modul jalan lentur bawaan: semua cek lolos (CBR 5 % = info), 4 gambar, tabel ESAL dulu", oL.checks.every((c) => c.ok || c.info) && oL.drawings.length === 4 && /ESAL/.test(oL.tables[0].title) && oL.mto.items.length >= 4)
-    truthy("modul jalan kaku bawaan: semua cek lolos, 5 gambar (denah sambungan), nomor gambar urut", oK.checks.every((c) => c.ok || c.info) && oK.drawings.length === 5 && oK.drawings.every((d, i) => new RegExp(`(Gambar|Figure) ${i + 1} `).test(d.cap)))
+    truthy("modul jalan kaku bawaan: semua cek lolos, 5 gambar (denah sambungan), nomor gambar urut", oK.checks.every((c) => c.ok || c.info) && oK.drawings.length === 5 && oK.drawings.every((d, i) => new RegExp(`(Gambar|Figure) ${i + 1}:`).test(d.cap)))
     truthy("modul jalan kerikil (kemiringan 4 %): semua cek lolos", oV.checks.every((c) => c.ok || c.info) && oV.drawings.length === 4)
     const oT = runJl({ manF: true, D1: 50, D2: 100, D3: 0 })
     truthy("modul jalan lentur manual tipis: cek SN gagal", oT.checks.some((c) => /SN/.test(c.item) && !c.ok))

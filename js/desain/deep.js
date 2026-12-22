@@ -29,7 +29,7 @@ export const pileDeff = (s) => (isHel(s) ? Math.max(...helM(s), s.pD / 1000) : s
 export const axMeth = (s) => (isHel(s) ? L("Tahanan helix individual (Perko / AC358)", "Individual helix bearing (Perko / AC358)") : AXIAL_METHOD()[s.pmeth])
 export function pileName(s, short) {
   if (s.pk === "bored") return short ? `${L("bor", "bored")} Ø${nf(s.pD, 0)}` : `${L("Bor beton", "Bored")} Ø${nf(s.pD, 0)} mm, fc' ${s.pfc} MPa, ${Math.round(s.pn)} D${s.pdb}`
-  if (isHel(s)) return short ? `helical Ø${nf(s.pD, 1)} · helix ${helM(s).map((v) => nf(v * 1000, 0)).join("/")}` : `Helical ${L("shaft", "shaft")} Ø${nf(s.pD, 1)} × ${nf(s.pt, 1)} mm, Fy ${s.pFy} MPa, helix ${helM(s).map((v) => nf(v * 1000, 0)).join(" / ")} mm`
+  if (isHel(s)) return short ? `helical Ø${nf(s.pD, 1)}, helix ${helM(s).map((v) => nf(v * 1000, 0)).join("/")}` : `Helical ${L("shaft", "shaft")} Ø${nf(s.pD, 1)} × ${nf(s.pt, 1)} mm, Fy ${s.pFy} MPa, helix ${helM(s).map((v) => nf(v * 1000, 0)).join(" / ")} mm`
   return short ? `${L("pipa", "pipe")} Ø${nf(s.pD, 0)}` : `${L("Pipa baja", "Steel pipe")} Ø${nf(s.pD, 1)} × ${nf(s.pt, 1)} mm, Fy ${s.pFy} MPa, ${s.popen ? L("ujung terbuka", "open end") : L("ujung tertutup", "closed end")}`
 }
 // ---------------------------------------------------------------- formulir penulangan: otomatis (hasil desain) atau manual (diameter & jarak per lapis);
@@ -40,12 +40,12 @@ export function rebarFields(o = {}) {
   const rows = o.rows || [["bx", L("Bawah arah X", "Bottom X")], ["by", L("Bawah arah Y", "Bottom Y")], ["tx", L("Atas arah X", "Top X")], ["ty", L("Atas arah Y", "Top Y")]]
   const on = (x) => !o.show || o.show(x), man = (x) => on(x) && x.rbMan === "man"
   return [
-    { k: "rbMan", type: "seg", lab: o.lab || L("Penulangan", "Reinforcement"), opts: { auto: L("Otomatis (hasil desain)", "Automatic (design result)"), man: L("Manual — isi diameter & jarak sendiri", "Manual — enter bar size & spacing") }, wide: true, show: on,
+    { k: "rbMan", type: "seg", lab: o.lab || L("Penulangan", "Reinforcement"), opts: { auto: L("Otomatis (hasil desain)", "Automatic (design result)"), man: L("Manual: isi diameter & jarak sendiri", "Manual: enter bar size & spacing") }, wide: true, show: on,
       help: L("Manual: isian awal = hasil otomatis terakhir; ubah yang perlu (mis. D19-450 → D19-200). Lentur, geser, As,min & jarak maks dicek ulang dengan tulangan ini.", "Manual: prefilled with the last automatic result; change what you need (e.g. D19-450 → D19-200). Flexure, shear, As,min & max spacing are rechecked with these bars."),
       on: (st, v) => { if (v === "man" && st.rbAuto) rows.forEach(([k]) => { const b = st.rbAuto[k]; if (b) { st[k + "D"] = b.db; st[k + "S"] = b.s } else if (k[0] === "t") st[k + "S"] = 0 }) } },
     ...rows.flatMap(([k, lab]) => [
-      { k: k + "D", type: "sel", lab: `${lab} — ${L("diameter", "bar size")}`, opts: RBB, show: man },
-      { k: k + "S", lab: `${lab} — ${L("jarak s", "spacing s")}${k[0] === "t" && !o.topReq ? L(" (0 = tanpa)", " (0 = none)") : ""}`, u: "mm", lo: k[0] === "t" && !o.topReq ? 0 : 50, hi: 600, show: man, struct: true },
+      { k: k + "D", type: "sel", lab: `${lab}: ${L("diameter", "bar size")}`, opts: RBB, show: man },
+      { k: k + "S", lab: `${lab}: ${L("jarak s", "spacing s")}${k[0] === "t" && !o.topReq ? L(" (0 = tanpa)", " (0 = none)") : ""}`, u: "mm", lo: k[0] === "t" && !o.topReq ? 0 : 50, hi: 600, show: man, struct: true },
     ]),
   ]
 }
@@ -66,7 +66,7 @@ export function soilBadge(s) {
 }
 // pilihan titik: titik acuan ★ (mengikuti acuan proyek) + semua titik bank
 export function ptOpts(P) {
-  const o = { "": L(`★ Titik acuan proyek — ${P.soil.name}`, `★ Project reference point — ${P.soil.name}`) }
+  const o = { "": L(`★ Titik acuan proyek: ${P.soil.name}`, `★ Project reference point: ${P.soil.name}`) }
   for (const so of P.soils) o[so.id] = ptLabel(so) + (so.id === P.soilRef ? " ★" : "")
   return o
 }
@@ -86,10 +86,10 @@ function projSoilCard(st) {
   const box = el("div", "pj-pilecard")
   try {
     const P = projLoad(), ms = modSoil(st, P), so = ms.so, ds = ms.kind === "ref" ? soilDS(P) : soilDSOf(so, P), sc = siteClass(ds)
-    const loc = [so.x != null ? `X ${nf(so.x, 1)}` : "", so.y != null ? `Y ${nf(so.y, 1)}` : "", so.elev != null ? `${L("elev.", "elev.")} ${nf(so.elev, 2)} m` : ""].filter(Boolean).join(" · ")
-    box.innerHTML = `<b>${ms.kind === "pt" ? L(`Titik ${esc(so.name)} dari tab Tanah`, `Point ${esc(so.name)} from the Soil tab`) : L(`Titik acuan proyek ★ ${esc(so.name)}`, `Project reference point ★ ${esc(so.name)}`)}</b><span>${ds.test === "cpt" ? "CPT" : "N-SPT"} · ${ds.layers.length} ${L("baris", "rows")} · ${nf(ds.depth, 1)} m · MAT ${nf(ds.gwt, 2)} m · ${L("kelas situs", "site class")} ${esc(sc.cls)}${ds.fill ? ` · ${L("timbunan", "fill")} ${nf(ds.fill.H, 1)} m` : ""}${loc ? " · " + esc(loc) : ""}</span>`
-      + (ms.lost ? `<span class="pj-warn">${L("Titik yang dipilih sudah dihapus dari tab Tanah — sekarang memakai titik acuan.", "The selected point was deleted from the Soil tab — the reference point is used now.")}</span>` : "")
-      + (so.tpl ? `<span class="pj-warn">${L("⚠︎ Titik ini masih berisi data contoh (belum diisi hasil penyelidikan).", "⚠︎ This point still holds sample data (no investigation results entered yet).")}</span>` : "")
+    const loc = [so.x != null ? `X ${nf(so.x, 1)}` : "", so.y != null ? `Y ${nf(so.y, 1)}` : "", so.elev != null ? `${L("elev.", "elev.")} ${nf(so.elev, 2)} m` : ""].filter(Boolean).join(", ")
+    box.innerHTML = `<b>${ms.kind === "pt" ? L(`Titik ${esc(so.name)} dari tab Tanah`, `Point ${esc(so.name)} from the Soil tab`) : L(`Titik acuan proyek ${esc(so.name)}`, `Project reference point ${esc(so.name)}`)}</b><span>${ds.test === "cpt" ? "CPT" : "N-SPT"}, ${ds.layers.length} ${L("baris", "rows")}, ${nf(ds.depth, 1)} m, MAT ${nf(ds.gwt, 2)} m, ${L("kelas situs", "site class")} ${esc(sc.cls)}${ds.fill ? `, ${L("timbunan", "fill")} ${nf(ds.fill.H, 1)} m` : ""}${loc ? ", " + esc(loc) : ""}</span>`
+      + (ms.lost ? `<span class="pj-warn">${L("Titik yang dipilih sudah dihapus dari tab Tanah: sekarang memakai titik acuan.", "The selected point was deleted from the Soil tab: the reference point is used now.")}</span>` : "")
+      + (so.tpl ? `<span class="pj-warn">${L("Titik ini masih berisi data contoh (belum diisi hasil penyelidikan).", "This point still holds sample data (no investigation results entered yet).")}</span>` : "")
       + `<a href="#/tanah">${L(`Ubah ${esc(so.name)} atau tambah titik di tab Tanah`, `Edit ${esc(so.name)} or add points in the Soil tab`)}</a><small class="hint">${L(`${P.soils.length} titik di bank data tanah proyek. Pilih <i>Isi di modul ini</i> bila data tanah hanya untuk modul ini.`, `${P.soils.length} point(s) in the project soil data bank. Choose <i>Enter in this module</i> for soil data used by this module only.`)}</small>`
     box.querySelector("a").onclick = () => openPt(so.id)
   } catch (e) { box.textContent = e.message }
@@ -100,7 +100,7 @@ function ownSoilBox(st, oc) {
   if (!(st.soilOwn && Array.isArray(st.soilOwn.layers))) st.soilOwn = soilCopy(null, st.soilPt)
   const box = el("div", "pj-ownsoil"), bar = el("div", "pj-row pj-soilbar"), info = el("span", "hint pj-soilinfo")
   const upd = () => {
-    try { const ds = soilDSOf(st.soilOwn, projLoad()), sc = siteClass(ds); info.textContent = `${ds.layers.length} ${L("baris", "rows")} · ${nf(ds.depth, 1)} m · MAT ${nf(ds.gwt, 2)} m · ${L("kelas situs", "site class")} ${sc.cls} (N̄ ${nf(sc.Nbar, 1)})` } catch (e) { info.textContent = "" }
+    try { const ds = soilDSOf(st.soilOwn, projLoad()), sc = siteClass(ds); info.textContent = `${ds.layers.length} ${L("baris", "rows")}, ${nf(ds.depth, 1)} m, MAT ${nf(ds.gwt, 2)} m, ${L("kelas situs", "site class")} ${sc.cls} (N̄ ${nf(sc.Nbar, 1)})` } catch (e) { info.textContent = "" }
   }
   const oc2 = (x) => { upd(); oc(x) }
   upd()
@@ -117,7 +117,7 @@ function ownSoilBox(st, oc) {
   mv.onclick = () => {
     const P = projLoad(), so = addSoil(P, { from: st.soilOwn, name: st.soilOwn.name || "BH", tpl: false, keepLoc: true })
     if (!so) { info.textContent = L("Bank data tanah penuh (maks. titik tercapai).", "The soil data bank is full (max. points reached)."); return }
-    if (!projSave(P)) { info.textContent = L("Penyimpanan iPad penuh — titik tidak tersimpan.", "iPad storage is full — the point was not saved."); return }
+    if (!projSave(P)) { info.textContent = L("Penyimpanan iPad penuh: titik tidak tersimpan.", "iPad storage is full: the point was not saved."); return }
     st.soilSrc = "project"; st.soilPt = so.id; oc(true)
   }
   bar.append(cp, mv, info)
@@ -132,7 +132,7 @@ export function fdSection(s, o = {}) {
   const own = (x) => isDeep(x) && x.pSrc === "own", pipe = (x) => own(x) && x.pk === "pipe", bor = (x) => own(x) && x.pk === "bored", hel = (x) => own(x) && isHel(x), stl = (x) => pipe(x) || hel(x)
   const grid = (x) => isDeep(x) && x.pLay === "grid", auto = (x) => isDeep(x) && x.pLay !== "grid"
   const projCard = { type: "custom", show: (x) => isDeep(x) && x.pSrc !== "own", render: (st) => projPileCard(st) }
-  return { id: "fdt", icon: isDeep(s) ? "📍" : "🧱", sketch: (st) => skFound(st, o), badge: isDeep(s) ? L("DALAM · TIANG", "DEEP · PILES") : L("DANGKAL", "SHALLOW"),
+  return { id: "fdt", icon: isDeep(s) ? "📍" : "🧱", sketch: (st) => skFound(st, o), badge: isDeep(s) ? L("DALAM, TIANG", "DEEP, PILES") : L("DANGKAL", "SHALLOW"),
     t: L("Tipe pondasi & alur desain", "Foundation type & design flow"),
     note: isDeep(s)
       ? L(`Alur: <b>kapasitas tiang tunggal</b> (tiang rencana tab Tanah) → <b>beban</b> → <b>jumlah tiang</b> n ≥ P/(Qa·Eg) dicek dengan momen → <b>ukuran pile cap</b> dari jarak s & tepi ce${o.tank ? " (tangki: susunan <b>radial</b> cincin konsentris)" : ""} → <b>tebal & tulangan</b> → pemeriksaan → penurunan.`, `Flow: <b>single pile capacity</b> (Soil tab design pile) → <b>loads</b> → <b>number of piles</b> n ≥ P/(Qa·Eg) checked with moments → <b>pile cap size</b> from spacing s & edge ce${o.tank ? " (tank: <b>radial</b> concentric rings)" : ""} → <b>depth & reinforcement</b> → checks → settlement.`)
@@ -154,7 +154,7 @@ export function fdSection(s, o = {}) {
       { k: "pKt", lab: L("Faktor torsi Kt", "Torque factor Kt"), u: "1/m", lo: 5, hi: 60, show: hel, help: L("Perko: Kt ≈ 1433/d^0,92 (d mm) → Ø89: 23, Ø114: 18, Ø141: 15 m⁻¹.", "Perko: Kt ≈ 1433/d^0.92 (d in mm) → Ø89: 23, Ø114: 18, Ø141: 15 m⁻¹.") },
       { k: "pTq", lab: L("Torsi instalasi akhir T (0 = abaikan)", "Final installation torque T (0 = ignore)"), u: "kN·m", lo: 0, hi: 500, show: hel, help: L("Qu ≤ Kt·T (korelasi torsi, dicek saat instalasi).", "Qu ≤ Kt·T (torque correlation, verified during installation).") },
       { k: "pPlate", lab: L("Kapasitas pelat helix pabrikan (0 = abaikan)", "Manufacturer helix plate capacity (0 = ignore)"), u: "F", lo: 0, hi: 5000, show: hel },
-      { k: "pBrk", lab: L("Pelat kepala (bracket) helical — sisi", "Helical head (bracket) plate — side"), u: "mm", lo: 100, hi: 600, show: hel, help: L("Pelat baja di ujung shaft yang tertanam di beton; menentukan keliling pons.", "Steel plate at the shaft top embedded in the concrete; sets the punching perimeter.") },
+      { k: "pBrk", lab: L("Pelat kepala (bracket) helical: sisi", "Helical head (bracket) plate: side"), u: "mm", lo: 100, hi: 600, show: hel, help: L("Pelat baja di ujung shaft yang tertanam di beton; menentukan keliling pons.", "Steel plate at the shaft top embedded in the concrete; sets the punching perimeter.") },
       { k: "pfc", lab: L("fc' tiang bor", "Bored pile fc'"), u: "MPa", lo: 20, hi: 50, show: bor },
       { k: "pn", lab: L("Jumlah tulangan memanjang", "Longitudinal bars"), u: "", lo: 6, hi: 40, show: bor },
       { k: "pdb", type: "sel", lab: L("Diameter tulangan", "Bar size"), opts: BAR, show: bor },
@@ -178,9 +178,9 @@ function projPileCard(st) {
   try {
     const P = projLoad(), ms = modSoil(st, P), ds = ms.kind === "ref" ? soilDS(P) : soilDSOf(ms.so, P), p = P.pile, own = ms.kind === "own"
     const I = effPile({ pSrc: "proj" }, { pile: p }), sp = singlePile(I, ds, p.z0)
-    box.innerHTML = `<b>${L("Tiang rencana dari tab Tanah", "Design pile from Soil tab")}</b><span>${p.kind === "bored" ? L("Bor beton", "Bored") : L("Pipa baja", "Steel pipe")} Ø${nf(p.D, 0)}${p.kind === "pipe" ? " × " + nf(p.t, 1) : ""} mm · L ${nf(p.L, 1)} m · ${AXIAL_METHOD()[p.method].split(" (")[0]}</span>`
+    box.innerHTML = `<b>${L("Tiang rencana dari tab Tanah", "Design pile from Soil tab")}</b><span>${p.kind === "bored" ? L("Bor beton", "Bored") : L("Pipa baja", "Steel pipe")} Ø${nf(p.D, 0)}${p.kind === "pipe" ? " × " + nf(p.t, 1) : ""} mm, L ${nf(p.L, 1)} m, ${AXIAL_METHOD()[p.method].split(" (")[0]}</span>`
       + `<span class="pj-kv"><i>Qa ${L("tekan", "comp.")}</i> ${F_(sp.Qad)} <i>${L("tarik", "tension")}</i> ${F_(sp.Qat)} <i>${L("lateral", "lateral")}</i> ${F_(sp.Ha, 1)}</span><a href="#/tanah">${L("Ubah di tab Tanah →", "Edit in Soil tab →")}</a>`
-      + `<small class="hint">${L(`Nilai di atas pada kepala tiang z0 = ${nf(p.z0, 2)} m, ${own ? "memakai data tanah modul ini" : `titik ${esc(ms.so.name)} (tab Tanah)`}. Modul ini menghitung ulang Qa pada dasar pondasinya sendiri — lihat langkah 1 di Alur perhitungan.`, `Values above at pile head z0 = ${nf(p.z0, 2)} m, ${own ? "using this module's soil data" : `point ${esc(ms.so.name)} (Soil tab)`}. This module recomputes Qa at its own foundation base — see step 1 of the Calculation flow.`)}</small>`
+      + `<small class="hint">${L(`Nilai di atas pada kepala tiang z0 = ${nf(p.z0, 2)} m, ${own ? "memakai data tanah modul ini" : `titik ${esc(ms.so.name)} (tab Tanah)`}. Modul ini menghitung ulang Qa pada dasar pondasinya sendiri: lihat langkah 1 di Alur perhitungan.`, `Values above at pile head z0 = ${nf(p.z0, 2)} m, ${own ? "using this module's soil data" : `point ${esc(ms.so.name)} (Soil tab)`}. This module recomputes Qa at its own foundation base: see step 1 of the Calculation flow.`)}</small>`
   } catch (e) { box.textContent = e.message }
   return box
 }
@@ -191,7 +191,7 @@ export function qaFor(s, ctx, B, Lf, Df) {
   return { qa: r.qa, src: "soil", r }
 }
 export function qaNote(q) {
-  return q.src === "soil" ? L(`qa = ${nf(toDisp("Q", q.qa), 1)} ${uName("Q")} dari data tanah — ${q.r.txt}, FS ${nf(q.r.FS, 1)} (${q.r.gov}).`, `qa = ${nf(toDisp("Q", q.qa), 1)} ${uName("Q")} from soil data — ${q.r.txt}, FS ${nf(q.r.FS, 1)} (${q.r.gov}).`)
+  return q.src === "soil" ? L(`qa = ${nf(toDisp("Q", q.qa), 1)} ${uName("Q")} dari data tanah: ${q.r.txt}, FS ${nf(q.r.FS, 1)} (${q.r.gov}).`, `qa = ${nf(toDisp("Q", q.qa), 1)} ${uName("Q")} from soil data: ${q.r.txt}, FS ${nf(q.r.FS, 1)} (${q.r.gov}).`)
     : L("qa diisi manual.", "qa entered manually.")
 }
 
@@ -444,7 +444,7 @@ export function groupStiffness(s, ctx, m, Q) {
 export function deepFooting(s, ctx, m, r, crit = {}) {
   const ds = ctx.soil, z0 = m.Df, pp = pileProps(s, ds, z0), D = pp.D, n = m.piles.length
   const g = { checks: [], warn: [] }
-  const gG = L("Tiang — geoteknik (ASD)", "Piles — geotechnical (ASD)"), gS = L("Tiang — struktur (LRFD)", "Piles — structural (LRFD)"), gC = L("Pile cap — pons tiang (LRFD)", "Pile cap — pile punching (LRFD)")
+  const gG = L("Tiang: geoteknik (ASD)", "Piles: geotechnical (ASD)"), gS = L("Tiang: struktur (LRFD)", "Piles: structural (LRFD)"), gC = L("Pile cap: pons tiang (LRFD)", "Pile cap: pile punching (LRFD)")
   const { nx, ny, Eg, Qac, Qat, lay, gw, pmF, uH, Tch, Rch, Lf, br, Hal, Pstr, ns } = lateral(s, ds, pp, m)
   // ASD
   const tf = crit.tempFac ?? 1
@@ -559,7 +559,7 @@ export function nsfCheck(ns, P, grp, note, checks) {
   const dem = conv ? Math.max(P, 0) + r.Qn : r.Qmax
   checks.push(chk(grp, conv ? L(`Struktur tiang: P + Qn ≤ Pa (gesekan negatif, NP ${nf(r.zn, 2)} m)`, `Pile structure: P + Qn ≤ Pa (negative skin friction, NP ${nf(r.zn, 2)} m)`)
     : L(`Struktur tiang di bidang netral: Qd + Qn ≤ Pa (NP ${nf(r.zn, 2)} m, Qd = ${nf(ns.qd, 2)}·P)`, `Pile structure at neutral plane: Qd + Qn ≤ Pa (NP ${nf(r.zn, 2)} m, Qd = ${nf(ns.qd, 2)}·P)`),
-    conv ? "Tomlinson / FHWA" : "Fellenius (2004) · AASHTO LRFD §3.11.8", dem, ns.Pstr, "F", { note, d: 1 }))
+    conv ? "Tomlinson / FHWA" : "Fellenius (2004), AASHTO LRFD §3.11.8", dem, ns.Pstr, "F", { note, d: 1 }))
   return { ...r, P, dem }
 }
 // ---------------------------------------------------------------- KOEFISIEN PEGAS TIANG TUNGGAL (model struktur SAP2000 / ETABS / STAAD)
@@ -603,14 +603,14 @@ export function deepTables(s, g) {
   t.push({ title: L("Kapasitas aksial tiang dari data tanah", "Pile axial capacity from soil data"), cols: [L("Komponen", "Component"), L("Nilai", "Value"), L("Satuan", "Unit")], rows: [
     [L("Metode", "Method"), axMeth(s), ""], [L("Kepala tiang (dasar cap) z0 / ujung", "Pile head (cap base) z0 / tip"), `${nf(ax.z0, 2)} / ${nf(ax.tip.z, 2)}`, "m"],
     [L("Gesek selimut Qs", "Shaft friction Qs"), toDisp("F", ax.Qso), uF], ...(ax.Qsi ? [[L("Gesek dalam Qs,in", "Inner friction Qs,in"), toDisp("F", ax.Qsi), uF]] : []),
-    ...(ax.helical ? ax.hel.map((h, i) => [`Helix ${i + 1} Ø${nf(h.Dh * 1000, 0)} @ z ${nf(ax.z0 + h.z, 2)} m — q ${nf(toDisp("Q", h.q), 0)} ${uQ} (${h.type === "clay" ? "9·cu" : "σ'v·Nq'"})${h.capped ? " · " + L("dibatasi pelat", "plate-capped") : ""}`, toDisp("F", h.Q), uF])
+    ...(ax.helical ? ax.hel.map((h, i) => [`Helix ${i + 1} Ø${nf(h.Dh * 1000, 0)} @ z ${nf(ax.z0 + h.z, 2)} m: q ${nf(toDisp("Q", h.q), 0)} ${uQ} (${h.type === "clay" ? "9·cu" : "σ'v·Nq'"})${h.capped ? ", " + L("dibatasi pelat", "plate-capped") : ""}`, toDisp("F", h.Q), uF])
       .concat(isFinite(ax.Qtq) ? [[L("Korelasi torsi Kt·T", "Torque correlation Kt·T"), toDisp("F", ax.Qtq), uF]] : [])
       : [[L("Tahanan ujung satuan q", "Unit end bearing q"), toDisp("Q", ax.q), uQ]]), [ax.helical ? L("Σ tahanan helix Qb", "Σ helix bearing Qb") : L("Tahanan ujung Qb", "End bearing Qb"), toDisp("F", ax.Qb), uF], [L("Qu tekan", "Qu compression"), toDisp("F", ax.Qc), uF],
     [L("Qu tarik (+ berat tiang)", "Qu tension (+ pile weight)"), toDisp("F", ax.Qt), uF], [L("Efisiensi kelompok Eg (Converse–Labarre)", "Group efficiency Eg (Converse–Labarre)"), g.Eg, "–"],
     [`Qa ${L("tekan", "comp.")} = Qu·Eg/${nf(s.pfsC, 1)}`, toDisp("F", g.Qac), uF], [`Qa ${L("tarik", "tension")} = Qu,t/${nf(s.pfsT, 1)}`, toDisp("F", g.Qat), uF],
     [`Ha = Hu/${nf(s.pfsL, 1)} (Broms ${L("jepit", "fixed")})`, toDisp("F", g.Hal), uF], [L("Defleksi kepala per 1 kN (Winkler jepit)", "Head deflection per 1 kN (fixed Winkler)"), g.uH.y0 * 1000, "mm"],
     [L("Titik jepit Lf (Davisson–Robinson)", "Fixity depth Lf (Davisson–Robinson)"), g.Lf, "m"],
-    ...(g.ns && g.nsfC ? [[L("Gesekan negatif — metode", "Negative skin friction — method"), g.ns.meth === "conv" ? L("konvensional (Qn = beban)", "conventional (Qn as load)") : L("terpadu Fellenius (NP)", "Fellenius unified (NP)"), ""],
+    ...(g.ns && g.nsfC ? [[L("Gesekan negatif: metode", "Negative skin friction: method"), g.ns.meth === "conv" ? L("konvensional (Qn = beban)", "conventional (Qn as load)") : L("terpadu Fellenius (NP)", "Fellenius unified (NP)"), ""],
       [L("Bidang netral NP (pada P maks)", "Neutral plane NP (at max P)"), g.nsfC.zn, "m"], [L("Gaya seret Qn", "Drag force Qn"), toDisp("F", g.nsfC.Qn), uF], [L("Gaya aksial maks di NP", "Max axial force at NP"), toDisp("F", g.nsfC.dem), uF],
       [L("Pa struktur tiang", "Pile structural Pa"), toDisp("F", g.Pstr), uF], [L("Penurunan downdrag kepala tiang", "Pile-head downdrag settlement"), g.nsfC.sHead * 1000, "mm"]] : [])], dec: [null, 3, null], align: ["l", "r", "l"] })
   t.push({ title: L("Reaksi tiang per kombinasi ASD (cap kaku)", "Pile reactions per ASD combination (rigid cap)"), cols: [L("Kode", "Code"), L("Rumus", "Formula"), `P ${L("total", "total")} (${uF})`, `P ${L("maks", "max")} (${uF})`, `P ${L("min", "min")} (${uF})`, `H/${L("tiang", "pile")} (${uF})`, "y (mm)", "Status"],
@@ -630,7 +630,7 @@ export function deepKv(s, g) {
 export function deepSteps(s, g) {
   const F = (v) => `${nf(toDisp("F", v), 1)} ${uName("F")}`, ax = g.ax
   const helRows = ax.helical ? [
-    ...ax.hel.map((h, i) => [`Helix ${i + 1} Ø${nf(h.Dh * 1000, 0)} mm`, h.type === "clay" ? "Qh = Ah·9·cu, Ah = π(Dh² − d²)/4" : "Qh = Ah·σ'v·Nq', Nq' = 1 + 0,56(12φ)^(φ/54)", `z ${nf(ax.z0 + h.z, 2)} m · Ah ${nf(h.Ah, 4)} m² · q ${nf(toDisp("Q", h.q), 0)} ${uName("Q")}`, F(h.Q)]),
+    ...ax.hel.map((h, i) => [`Helix ${i + 1} Ø${nf(h.Dh * 1000, 0)} mm`, h.type === "clay" ? "Qh = Ah·9·cu, Ah = π(Dh² − d²)/4" : "Qh = Ah·σ'v·Nq', Nq' = 1 + 0,56(12φ)^(φ/54)", `z ${nf(ax.z0 + h.z, 2)} m, Ah ${nf(h.Ah, 4)} m², q ${nf(toDisp("Q", h.q), 0)} ${uName("Q")}`, F(h.Q)]),
     ["Qu", L("Σ Qh (gesek shaft diabaikan)", "Σ Qh (shaft friction ignored)") + (isFinite(ax.Qtq) ? " ≤ Kt·T" : ""), isFinite(ax.Qtq) ? `Kt·T = ${F(ax.Qtq)}` : "", F(ax.Qc)]] : null
   const rows = [
     ...(helRows || [[L("Luas ujung Ag", "Tip area Ag"), "π·D²/4", `D = ${nf(g.D, 3)} m`, `${nf(ax.Ag, 4)} m²`],
@@ -652,7 +652,7 @@ export function deepSteps(s, g) {
     [L("Penurunan rakit (segera + konsolidasi)", "Raft settlement (immediate + consolidation)"), "Steinbrenner + Terzaghi", st.raft ? `si ${nf(st.raft.si * 1000, 1)} + sc ${nf(st.raft.sc * 1000, 1)} mm` : st.error || "", st.raft ? `${nf(st.raft.s_life * 1000, 1)} mm` : "–"],
     ...(st.dd ? [[L("Downdrag (timbunan / MAT)", "Downdrag (fill / groundwater)"), L("s_tanah sisa pada bidang netral", "remaining soil settlement at neutral plane"), `NP ${nf(st.dd.zn, 2)} m (${st.dd.how === "np" ? L("analisis terpadu", "unified analysis") : st.dd.how})`, `${nf(st.sdd * 1000, 1)} mm`]] : []),
     [L("Total kelompok", "Group total"), st.dd ? "se + s,rakit + s,downdrag" : "se + s,rakit", "", `${nf(st.total * 1000, 1)} mm`], [L("Pembanding Vesic", "Vesic comparison"), "sg = s1·√(Bg/D)", `s1 ${nf(st.s1 * 1000, 2)} mm`, `${nf(st.sgV * 1000, 1)} mm`]]
-  return [{ h: L("Pondasi dalam — kapasitas & reaksi tiang", "Deep foundation — pile capacity & reactions"), rows }, { h: L("Pondasi dalam — penurunan kelompok tiang", "Deep foundation — pile group settlement"), rows: srows }]
+  return [{ h: L("Pondasi dalam: kapasitas & reaksi tiang", "Deep foundation: pile capacity & reactions"), rows }, { h: L("Pondasi dalam: penurunan kelompok tiang", "Deep foundation: pile group settlement"), rows: srows }]
 }
 
 // ---------------------------------------------------------------- penurunan → blok hasil untuk modul (dangkal / dalam)
@@ -661,14 +661,14 @@ export function settleOf(kind, ctx, data, allowMm, label, mod) {
   const grp = L("Penurunan (langkah akhir, data tanah modul)", "Settlement (final step, module soil data)")
   if (kind === "deep") {
     const st = data.st, allow = allowMm > 0 ? allowMm : (o.allowDeep ?? 25)
-    const check = chk(grp, L(`Penurunan kelompok tiang (${nf(o.life ?? 20, 0)} th) ≤ izin`, `Pile group settlement (${nf(o.life ?? 20, 0)} yr) ≤ allowable`), L("SNI 8460:2017 §10 · rakit ekuivalen", "SNI 8460:2017 §10 · equivalent raft"), st.total * 1000, allow, "mm",
+    const check = chk(grp, L(`Penurunan kelompok tiang (${nf(o.life ?? 20, 0)} th) ≤ izin`, `Pile group settlement (${nf(o.life ?? 20, 0)} yr) ≤ allowable`), L("SNI 8460:2017 §10, rakit ekuivalen", "SNI 8460:2017 §10, equivalent raft"), st.total * 1000, allow, "mm",
       { d: 1, note: `se ${nf(st.se * 1000, 1)} + si ${nf(st.si * 1000, 1)} + sc ${nf(st.sc * 1000, 1)}${st.sdd ? ` + downdrag ${nf(st.sdd * 1000, 1)}` : ""} mm` })
     return { kind, label, mod, allow, life: o.life ?? 20, s: st.total * 1000, si: (st.se + st.si) * 1000, sc: st.sc * 1000, check, st, group: data.group }
   }
   const r = settleShallow(ctx.soil, data, o), allow = allowMm > 0 ? allowMm : (o.allow ?? 50)
   if (r.error) return { kind, label, mod, allow, life: o.life ?? 20, error: r.error, check: chk(grp, L("Penurunan pondasi", "Foundation settlement"), "SNI 8460:2017", 0, 1, "", { info: true, note: r.error }), foot: data }
   const x = r.res, sf = r.sf || 0
-  const check = chk(grp, L(`Penurunan total (${nf(o.life ?? 20, 0)} th) ≤ izin`, `Total settlement (${nf(o.life ?? 20, 0)} yr) ≤ allowable`), "SNI 8460:2017 §9 · Steinbrenner + Terzaghi", (x.s_life + sf) * 1000, allow, "mm",
+  const check = chk(grp, L(`Penurunan total (${nf(o.life ?? 20, 0)} th) ≤ izin`, `Total settlement (${nf(o.life ?? 20, 0)} yr) ≤ allowable`), "SNI 8460:2017 §9, Steinbrenner + Terzaghi", (x.s_life + sf) * 1000, allow, "mm",
     { d: 1, note: `si ${nf(x.si * 1000, 1)} + sc ${nf((x.s_life - x.si) * 1000, 1)}${sf ? ` + ${L("timbunan", "fill")} ${nf(sf * 1000, 1)}` : ""} mm` })
   return { kind, label, mod, allow, life: o.life ?? 20, s: (x.s_life + sf) * 1000, si: x.si * 1000, sc: (x.s_life - x.si) * 1000, sf: sf * 1000, check, res: x, foot: data, layers: r.soil ? r.soil.layers : [] }
 }
@@ -684,7 +684,7 @@ export function settleTable(sb) {
       [L("Konsolidasi sc (+ sekunder)", "Consolidation sc (+ secondary)"), `${nf(sb.sc, 1)} mm`], ...(sb.sf ? [[L("Sisa penurunan tanah akibat timbunan / MAT", "Remaining ground settlement from fill / groundwater"), `${nf(sb.sf, 1)} mm`]] : []),
       [L(`Total ${nf(sb.life, 0)} tahun`, `Total ${nf(sb.life, 0)} years`), `${nf(sb.s, 1)} mm`], ["t90", sb.res.t90 == null ? "–" : `${nf(sb.res.t90, 2)} ${L("tahun", "yr")}`], [L("Batas izin", "Allowable"), `${nf(sb.allow, 0)} mm`],
       ...(sb.res.si > 1e-6 ? [[L("Koefisien reaksi tanah ks = q_net/s (segera / jangka panjang)", "Subgrade modulus ks = q_net/s (immediate / long-term)"), `${nf(sb.res.q_net / sb.res.si, 0)} / ${nf(sb.res.q_net / Math.max(sb.res.s_life, 1e-6), 0)} kN/m³`]] : [])]
-  return { title: L("Penurunan pondasi — ringkasan", "Foundation settlement — summary"), cols: [L("Besaran", "Quantity"), L("Nilai", "Value")], rows, align: ["l", "r"],
+  return { title: L("Penurunan pondasi: ringkasan", "Foundation settlement: summary"), cols: [L("Besaran", "Quantity"), L("Nilai", "Value")], rows, align: ["l", "r"],
     note: L("Profil & parameter tanah dari data tanah modul; umur rencana, metode tegangan dan batas izin dari kriteria penurunan proyek (bagian Penurunan di halaman modul).", "Soil profile & parameters from the module soil data; design life, stress method and limits from the project settlement criteria (Settlement section on the module page).") }
 }
 
@@ -694,14 +694,14 @@ export function deepBundle(s, ctx, res, crit, mod, nm, sAllow) {
   const gs = res.map(({ m, r }) => deepFooting(s, ctx, m, r, crit))
   const lab = (i) => res[i].m.label
   const checks = []
-  gs.forEach((g, i) => g.checks.forEach((c) => checks.push(lab(i) ? { ...c, grp: `${c.grp} · ${lab(i)}` } : c)))
+  gs.forEach((g, i) => g.checks.forEach((c) => checks.push(lab(i) ? { ...c, grp: `${c.grp}, ${lab(i)}` } : c)))
   const g0 = gs.reduce((a, b) => (b.wC && (!a.wC || b.wC.a.pk.max > a.wC.a.pk.max) ? b : a), gs[0])
   const settle = settleOf("deep", ctx, { st: g0.st }, sAllow, nm, mod)
   settle.group = { D: g0.D, Lp: s.pL, n: g0.n, Bg: g0.Bg, Lg: g0.Lg, Q: g0.a1 ? g0.a1.R.P : 0, z0: res[0].m.Df, Qb: g0.ax.Qb, Qu: g0.ax.Qc, qb: g0.ax.q, Ap: g0.pp.ApSt, Ep: g0.pp.bored ? g0.pp.Ep : E_STEEL * 1000, driven: !g0.pp.bored }
   checks.push(settle.check)
-  const tables = gs.flatMap((g, i) => deepTables(s, g).map((t) => (lab(i) ? { ...t, title: `${t.title} · ${lab(i)}` } : t)))
+  const tables = gs.flatMap((g, i) => deepTables(s, g).map((t) => (lab(i) ? { ...t, title: `${t.title}, ${lab(i)}` } : t)))
   const stt = settleTable(settle); if (stt) tables.push(stt)
-  const drawings = res.map(({ m }, i) => ({ make: (md) => pilePlan(m, gs[i], palette(md), lab(i) ? `${L("Denah pile cap", "Pile cap plan")} · ${lab(i)}` : undefined), cap: `${L("Denah tiang & reaksi (ASD penentu)", "Pile layout & reactions (governing ASD)")}${lab(i) ? " · " + lab(i) : ""}`, maxH: 300 }))
+  const drawings = res.map(({ m }, i) => ({ make: (md) => pilePlan(m, gs[i], palette(md), lab(i) ? `${L("Denah pile cap", "Pile cap plan")}, ${lab(i)}` : undefined), cap: `${L("Denah tiang & reaksi (ASD penentu)", "Pile layout & reactions (governing ASD)")}${lab(i) ? ", " + lab(i) : ""}`, maxH: 300 }))
   drawings.push({ make: (md) => pileSection(res[0].m, s, g0, ctx.soil, palette(md)), cap: L("Potongan tiang & profil tanah", "Pile section & soil profile"), maxH: 300 })
   const uF = uName("F")
   const metrics = [
@@ -723,14 +723,14 @@ const chkSum = (checks) => { const real = checks.filter((c) => !c.info), bad = r
 // o: { sp1, I, P, M, cP, loadSub, n, layout, cap, rebar, checks, settle, auto, nAx }
 export function flowDeep(o) {
   const sp = o.sp1, I = o.I, cs = chkSum(o.checks)
-  const govN = o.gov ? ` · ${L("penentu", "governing")}: ${o.gov}` : ""
+  const govN = o.gov ? `, ${L("penentu", "governing")}: ${o.gov}` : ""
   return [
-    { ic: "pile", t: L("Kapasitas tiang tunggal", "Single pile capacity"), v: `Qa ${F_(sp.Qad)}`, f: sp.ns ? (sp.ns.meth === "conv" ? L("Qa = (Qu − Rs,atas NP)/FS − Qn ≤ Pa − Qn", "Qa = (Qu − Rs,above NP)/FS − Qn ≤ Pa − Qn") : L("Qa = min(Qu/FS; Pa), Qd + Qn ≤ Pa di NP", "Qa = min(Qu/FS; Pa), Qd + Qn ≤ Pa at NP")) : L("Qa = min(Qu/FS; Pa struktur)", "Qa = min(Qu/FS; structural Pa)"), sub: `${pileName(I, true)} · L ${nf(I.pL, 1)} m · ${axMeth(I).split(" (")[0]} · ${L("tarik", "tension")} ${F_(sp.Qat)} · ${L("lateral", "lateral")} ${F_(sp.Ha, 1)}${sp.ns ? ` · ${L("gesekan negatif", "neg. skin friction")}: NP ${nf(sp.ns.r.zn, 1)} m, Qn ${F_(sp.ns.r.Qn)}` : ""}${I.pSrc !== "own" ? " · " + L("tab Tanah", "Soil tab") : ""}` },
-    { ic: "loads", t: L("Beban struktur atas", "Superstructure loads"), v: `P ${F_(o.P)}`, f: L("P = Σ beban + berat cap & urugan (ASD terbesar)", "P = Σ loads + cap & backfill weight (max ASD)"), sub: `${o.loadSub || ""}${o.cP ? ` · ${o.cP}` : ""}${o.M ? ` · M ${nf(toDisp("M", o.M), 0)} ${uName("M")}` : ""}` },
+    { ic: "pile", t: L("Kapasitas tiang tunggal", "Single pile capacity"), v: `Qa ${F_(sp.Qad)}`, f: sp.ns ? (sp.ns.meth === "conv" ? L("Qa = (Qu − Rs,atas NP)/FS − Qn ≤ Pa − Qn", "Qa = (Qu − Rs,above NP)/FS − Qn ≤ Pa − Qn") : L("Qa = min(Qu/FS; Pa), Qd + Qn ≤ Pa di NP", "Qa = min(Qu/FS; Pa), Qd + Qn ≤ Pa at NP")) : L("Qa = min(Qu/FS; Pa struktur)", "Qa = min(Qu/FS; structural Pa)"), sub: `${pileName(I, true)}, L ${nf(I.pL, 1)} m, ${axMeth(I).split(" (")[0]}, ${L("tarik", "tension")} ${F_(sp.Qat)}, ${L("lateral", "lateral")} ${F_(sp.Ha, 1)}${sp.ns ? `, ${L("gesekan negatif", "neg. skin friction")}: NP ${nf(sp.ns.r.zn, 1)} m, Qn ${F_(sp.ns.r.Qn)}` : ""}${I.pSrc !== "own" ? ", " + L("tab Tanah", "Soil tab") : ""}` },
+    { ic: "loads", t: L("Beban struktur atas", "Superstructure loads"), v: `P ${F_(o.P)}`, f: L("P = Σ beban + berat cap & urugan (ASD terbesar)", "P = Σ loads + cap & backfill weight (max ASD)"), sub: `${o.loadSub || ""}${o.cP ? `, ${o.cP}` : ""}${o.M ? `, M ${nf(toDisp("M", o.M), 0)} ${uName("M")}` : ""}` },
     { ic: "group", t: L("Kebutuhan tiang", "Required piles"), v: `n = ${o.n}`, f: L("n ≥ P/(Qa·Eg), cek momen: Pi = P/n ± M·x/Σx²", "n ≥ P/(Qa·Eg), moment check: Pi = P/n ± M·x/Σx²"), sub: `P/Qa = ${nf(o.nAx, 2)} → ${o.layout}${o.auto ? govN : " (" + L("manual", "manual") + ")"}` },
     { ic: "found", t: o.capTitle || L("Ukuran pile cap", "Pile cap size"), v: o.cap, f: o.capF || L("B = (nx−1)s + 2ce ≥ denah peralatan; tebal dari geser & pons", "B = (nx−1)s + 2ce ≥ equipment footprint; depth from shear & punching"), sub: o.capSub || "" },
     { ic: "ruler", t: L("Penulangan", "Reinforcement"), v: o.rebar, f: L("As dari Mu (reaksi tiang), ≥ As min", "As from Mu (pile reactions), ≥ As min"), sub: o.rebarSub || "" },
-    { ic: "check", t: L("Pemeriksaan", "Checks"), v: cs.bad ? `${cs.bad} ${L("tidak OK", "not OK")}` : `${cs.n}/${cs.n} OK`, f: L("UR = demand/kapasitas ≤ 1", "UR = demand/capacity ≤ 1"), sub: cs.g ? `UR ${L("maks", "max")} ${nf(cs.g.ur, 3)} — ${cs.g.item}` : "", ok: !cs.bad },
+    { ic: "check", t: L("Pemeriksaan", "Checks"), v: cs.bad ? `${cs.bad} ${L("tidak OK", "not OK")}` : `${cs.n}/${cs.n} OK`, f: L("UR = demand/kapasitas ≤ 1", "UR = demand/capacity ≤ 1"), sub: cs.g ? `UR ${L("maks", "max")} ${nf(cs.g.ur, 3)}: ${cs.g.item}` : "", ok: !cs.bad },
     { ic: "settle", t: L("Penurunan", "Settlement"), v: o.settle && o.settle.s != null ? `${nf(o.settle.s, 1)} mm` : "–", f: L("se + si + sc ≤ s izin", "se + si + sc ≤ s allow"), sub: o.settle && o.settle.s != null ? `${L("izin", "allow.")} ${nf(o.settle.allow, 0)} mm` : "", ok: o.settle && o.settle.s != null ? o.settle.s <= o.settle.allow : undefined },
   ]
 }
@@ -738,11 +738,11 @@ export function flowDeep(o) {
 export function flowShallow(o) {
   const cs = chkSum(o.checks)
   return [
-    { ic: "soil", t: L("Daya dukung izin tanah", "Allowable soil bearing"), v: `qa ${Q_(o.q.qa)}`, f: o.q.src === "soil" ? o.q.r.txt : L("manual", "manual"), sub: o.q.src === "soil" ? `${L("data tanah", "soil data")} · FS ${nf(o.q.r.FS, 1)} · ${o.q.r.gov}` : L("diisi manual", "entered manually") },
-    { ic: "loads", t: L("Beban struktur atas", "Superstructure loads"), v: `P ${F_(o.P)}`, f: L("P = Σ beban + berat pondasi & urugan (ASD terbesar)", "P = Σ loads + foundation & backfill weight (max ASD)"), sub: `${o.loadSub || ""}${o.cP ? ` · ${o.cP}` : ""}${o.M ? ` · M ${nf(toDisp("M", o.M), 0)} ${uName("M")}` : ""}` },
-    { ic: "found", t: L("Ukuran telapak", "Footing size"), v: o.size, f: L("A ≥ P/qa, lalu cek eksentrisitas, kontak, guling, geser", "A ≥ P/qa, then eccentricity, contact, overturning, sliding"), sub: `A ${L("perlu", "req.")} ≈ ${nf(o.P / Math.max(o.q.qa, 1), 2)} m² · A ${L("pakai", "used")} ${nf(o.A, 2)} m²${o.sizeNote ? " · " + o.sizeNote : o.auto ? ` · ${L("otomatis", "automatic")}${o.gov ? ` · ${L("penentu", "governing")}: ${o.gov}` : ""}` : " · " + L("manual", "manual")}` },
+    { ic: "soil", t: L("Daya dukung izin tanah", "Allowable soil bearing"), v: `qa ${Q_(o.q.qa)}`, f: o.q.src === "soil" ? o.q.r.txt : L("manual", "manual"), sub: o.q.src === "soil" ? `${L("data tanah", "soil data")}, FS ${nf(o.q.r.FS, 1)}, ${o.q.r.gov}` : L("diisi manual", "entered manually") },
+    { ic: "loads", t: L("Beban struktur atas", "Superstructure loads"), v: `P ${F_(o.P)}`, f: L("P = Σ beban + berat pondasi & urugan (ASD terbesar)", "P = Σ loads + foundation & backfill weight (max ASD)"), sub: `${o.loadSub || ""}${o.cP ? `, ${o.cP}` : ""}${o.M ? `, M ${nf(toDisp("M", o.M), 0)} ${uName("M")}` : ""}` },
+    { ic: "found", t: L("Ukuran telapak", "Footing size"), v: o.size, f: L("A ≥ P/qa, lalu cek eksentrisitas, kontak, guling, geser", "A ≥ P/qa, then eccentricity, contact, overturning, sliding"), sub: `A ${L("perlu", "req.")} ≈ ${nf(o.P / Math.max(o.q.qa, 1), 2)} m², A ${L("pakai", "used")} ${nf(o.A, 2)} m²${o.sizeNote ? ", " + o.sizeNote : o.auto ? `, ${L("otomatis", "automatic")}${o.gov ? `, ${L("penentu", "governing")}: ${o.gov}` : ""}` : ", " + L("manual", "manual")}` },
     { ic: "ruler", t: L("Tebal & penulangan", "Depth & reinforcement"), v: o.rebar, f: L("tebal dari geser satu arah & pons; As dari Mu", "depth from one-way & punching shear; As from Mu"), sub: o.rebarSub || "" },
-    { ic: "check", t: L("Pemeriksaan", "Checks"), v: cs.bad ? `${cs.bad} ${L("tidak OK", "not OK")}` : `${cs.n}/${cs.n} OK`, f: L("UR = demand/kapasitas ≤ 1", "UR = demand/capacity ≤ 1"), sub: cs.g ? `UR ${L("maks", "max")} ${nf(cs.g.ur, 3)} — ${cs.g.item}` : "", ok: !cs.bad },
+    { ic: "check", t: L("Pemeriksaan", "Checks"), v: cs.bad ? `${cs.bad} ${L("tidak OK", "not OK")}` : `${cs.n}/${cs.n} OK`, f: L("UR = demand/kapasitas ≤ 1", "UR = demand/capacity ≤ 1"), sub: cs.g ? `UR ${L("maks", "max")} ${nf(cs.g.ur, 3)}: ${cs.g.item}` : "", ok: !cs.bad },
     { ic: "settle", t: L("Penurunan", "Settlement"), v: o.settle && o.settle.s != null ? `${nf(o.settle.s, 1)} mm` : "–", f: L("si + sc ≤ s izin", "si + sc ≤ s allow"), sub: o.settle && o.settle.s != null ? `${L("izin", "allow.")} ${nf(o.settle.allow, 0)} mm` : "", ok: o.settle && o.settle.s != null ? o.settle.s <= o.settle.allow : undefined },
   ]
 }
@@ -761,7 +761,7 @@ export function pilePlan(m, g, P, title) {
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
   const k = Math.min((W - 220) / (x1 - x0), (H - 120) / (y1 - y0)), cx = (W - 140) / 2 + 20, cy = H / 2 + 14
   const X = (x) => cx + x * k, Y = (y) => cy - y * k
-  T(s, 20, 30, title || L("Denah pile cap · reaksi tiang kombinasi ASD penentu", "Pile cap plan · pile reactions, governing ASD combination"), { c: P.ink, fs: 14, b: true })
+  T(s, 20, 30, title || L("Denah pile cap, reaksi tiang kombinasi ASD penentu", "Pile cap plan, pile reactions, governing ASD combination"), { c: P.ink, fs: 14, b: true })
   s.append(sv("polygon", { points: poly.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(" "), fill: P.concL, stroke: P.ink, "stroke-width": 2.5 }))
   // ringwall di atas tiang: lubang dalam (lantai di atas urugan pad)
   if (m.ring && m.ringIn > 0) s.append(sv("circle", { cx: X(0), cy: Y(0), r: m.ringIn * k, fill: P.sand, stroke: P.ink, "stroke-width": 2.5, opacity: 0.9 }))
@@ -784,7 +784,7 @@ export function pilePlan(m, g, P, title) {
   }
   const lx = W - 120
   ;[[P.ok, "≤ 0,85 Qa"], [P.acc, "0,85–1,0 Qa"], [P.bad, "> Qa"], [P.water, L("tarik", "tension")]].forEach(([c, t], i) => { s.append(sv("circle", { cx: lx, cy: 80 + i * 26, r: 8, fill: c })); T(s, lx + 14, 84 + i * 26, t, { c: P.ink, fs: 11 }) })
-  T(s, 20, H - 16, gv ? `${gv.c.id} · ${g.n} ${L("tiang", "piles")} · P ${L("maks", "max")} ${nf(toDisp("F", gv.pk.max), 0)} / Qa ${nf(toDisp("F", Qa), 0)} ${uName("F")}` : "", { c: P.mut, fs: 12 })
+  T(s, 20, H - 16, gv ? `${gv.c.id}, ${g.n} ${L("tiang", "piles")}, P ${L("maks", "max")} ${nf(toDisp("F", gv.pk.max), 0)} / Qa ${nf(toDisp("F", Qa), 0)} ${uName("F")}` : "", { c: P.mut, fs: 12 })
   return s
 }
 // potongan sederhana: telapak/cap + tiang + lapisan tanah
@@ -792,8 +792,8 @@ export function pileSection(m, s0, g, ds, P) {
   const W = 760, H = 460, s = root(W, H, P, L("Potongan pondasi tiang", "Pile foundation section"))
   const Bx = m.B, depth = m.Df + s0.pL + 2, kx = (W - 320) / Math.max(Bx, 1), ky = (H - 70) / depth, cx = (W - 120) / 2 + 30, top = 40
   const X = (x) => cx + x * kx, Y = (z) => top + z * ky
-  T(s, 20, 26, L("Potongan · tiang & profil tanah", "Section · piles & soil profile"), { c: P.ink, fs: 14, b: true })
-  for (const l of soilBlocks(ds)) { if (l.z0 > depth) break; const hh = (Math.min(l.z1, depth) - l.z0) * ky; Rect(s, 20, Y(l.z0), W - 40, hh, l.fill ? P.fillS || P.sand : l.coh ? P.clay : P.sand, null, { op: l.fill ? 0.8 : 0.45 }); if (hh >= 18) T(s, W - 26, Y(l.z0) + 16, `${l.fill ? L("Timbunan", "Fill") + " · " : ""}${l.n > 1 ? "≈ " : ""}${l.coh ? "cu " + nf(l.cu, 0) : "φ " + nf(l.phi, 0) + "°"} · N60 ${nf(l.N60, 0)}`, { c: P.ink, fs: 10.5, a: "end" }) }
+  T(s, 20, 26, L("Potongan, tiang & profil tanah", "Section, piles & soil profile"), { c: P.ink, fs: 14, b: true })
+  for (const l of soilBlocks(ds)) { if (l.z0 > depth) break; const hh = (Math.min(l.z1, depth) - l.z0) * ky; Rect(s, 20, Y(l.z0), W - 40, hh, l.fill ? P.fillS || P.sand : l.coh ? P.clay : P.sand, null, { op: l.fill ? 0.8 : 0.45 }); if (hh >= 18) T(s, W - 26, Y(l.z0) + 16, `${l.fill ? L("Timbunan", "Fill") + ", " : ""}${l.n > 1 ? "≈ " : ""}${l.coh ? "cu " + nf(l.cu, 0) : "φ " + nf(l.phi, 0) + "°"}, N60 ${nf(l.N60, 0)}`, { c: P.ink, fs: 10.5, a: "end" }) }
   if (ds.gwt < depth) { s.append(sv("line", { x1: 20, x2: W - 20, y1: Y(ds.gwt), y2: Y(ds.gwt), stroke: P.water, "stroke-width": 2, "stroke-dasharray": "8 5" })); T(s, 26, Y(ds.gwt) - 5, `▽ MAT ${nf(ds.gwt, 1)} m`, { c: P.water, fs: 11 }) }
   s.append(sv("line", { x1: 20, x2: W - 20, y1: Y(0), y2: Y(0), stroke: P.ink, "stroke-width": 2 }))
   // ringwall di atas tiang: dua potongan balok cincin, hanya tiang di dekat garis potong
@@ -817,7 +817,7 @@ export function pileSection(m, s0, g, ds, P) {
 
 // ---------------------------------------------------------------- sketsa parameter tipe pondasi
 export function skFound(st, o = {}) {
-  const P = palette("screen"), W = 620, H = 270, title = isDeep(st) ? L("Pondasi dalam — tiang di bawah pile cap", "Deep foundation — piles under pile cap") : L("Pondasi dangkal — telapak/mat", "Shallow foundation — footing/mat")
+  const P = palette("screen"), W = 620, H = 270, title = isDeep(st) ? L("Pondasi dalam: tiang di bawah pile cap", "Deep foundation: piles under pile cap") : L("Pondasi dangkal: telapak/mat", "Shallow foundation: footing/mat")
   const s = root(W, H, P, title)
   T(s, 14, 22, title, { c: P.ink, fs: 12.5, b: true }); T(s, W - 14, 22, L("sketsa tidak berskala", "not to scale"), { c: P.mut, fs: 10, a: "end" })
   const gy = 74, fx = 190, fw = 240, ft = 34, fy = gy + 30
@@ -843,12 +843,12 @@ export function skFound(st, o = {}) {
     dv(fx - 22, py, py + ph, `Lp = ${nf(st.pL, 1)} m`, true)
     const xl = x0 + 3 * sp
     s.append(sv("line", { x1: xl - pw / 2, x2: xl + pw / 2, y1: py + ph * 0.45, y2: py + ph * 0.45, stroke: P.ink, "stroke-width": 1.2 }))
-    T(s, xl + pw / 2 + 8, py + ph * 0.45 + 4, isHel(st) ? `helix ${helM(st).map((v) => nf(v * 1000, 0)).join("/")} mm` : `D = ${nf(st.pD, 0)} mm${st.pk === "pipe" ? ` · t ${nf(st.pt, 1)}` : ""}`, { c: P.acc, fs: 11.5, b: true })
-    T(s, 14, 44, `${st.pk === "bored" ? L("Tiang bor beton", "Bored concrete piles") : isHel(st) ? L("Tiang helical (ulir baja)", "Helical piles (steel screw)") : L("Tiang pipa baja", "Steel pipe piles")} · ${axMeth(st)} · ${L("data tab Tanah", "Soil tab data")}`, { c: P.mut, fs: 11 })
+    T(s, xl + pw / 2 + 8, py + ph * 0.45 + 4, isHel(st) ? `helix ${helM(st).map((v) => nf(v * 1000, 0)).join("/")} mm` : `D = ${nf(st.pD, 0)} mm${st.pk === "pipe" ? `, t ${nf(st.pt, 1)}` : ""}`, { c: P.acc, fs: 11.5, b: true })
+    T(s, 14, 44, `${st.pk === "bored" ? L("Tiang bor beton", "Bored concrete piles") : isHel(st) ? L("Tiang helical (ulir baja)", "Helical piles (steel screw)") : L("Tiang pipa baja", "Steel pipe piles")}, ${axMeth(st)}, ${L("data tab Tanah", "Soil tab data")}`, { c: P.mut, fs: 11 })
   } else {
     for (let i = 0; i <= 8; i++) { const x = fx + 8 + i * (fw - 16) / 8; s.append(sv("line", { x1: x, y1: fy + ft + 34, x2: x, y2: fy + ft + 8, stroke: P.arw, "stroke-width": 2 })); s.append(sv("polygon", { points: `${x},${fy + ft + 4} ${x - 4},${fy + ft + 12} ${x + 4},${fy + ft + 12}`, fill: P.arw })) }
     s.append(sv("line", { x1: fx, x2: fx + fw, y1: fy + ft + 34, y2: fy + ft + 34, stroke: P.arw, "stroke-width": 2 }))
-    T(s, fx + fw / 2, fy + ft + 56, st.qaSrc === "manual" ? `qa = ${nf(toDisp("Q", st.qa), 0)} ${uName("Q")} (manual)` : L("qa dari data tanah — memakai B, L, Df pondasi ini", "qa from soil data — using this footing's B, L, Df"), { c: P.acc, fs: 11.5, b: true, a: "middle" })
+    T(s, fx + fw / 2, fy + ft + 56, st.qaSrc === "manual" ? `qa = ${nf(toDisp("Q", st.qa), 0)} ${uName("Q")} (manual)` : L("qa dari data tanah: memakai B, L, Df pondasi ini", "qa from soil data: using this footing's B, L, Df"), { c: P.acc, fs: 11.5, b: true, a: "middle" })
     s.append(sv("line", { x1: fx, x2: fx + fw, y1: fy - 12, y2: fy - 12, stroke: P.mut })); T(s, fx + fw / 2 + 52, fy - 16, "B × L", { c: P.acc, fs: 11.5, b: true, a: "middle" })
     T(s, 14, 44, L("Tekanan kontak q ≤ qa (tanpa tarik), stabilitas guling/geser", "Contact pressure q ≤ qa (no tension), overturning/sliding stability"), { c: P.mut, fs: 11 })
   }

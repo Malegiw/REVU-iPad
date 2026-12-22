@@ -1,6 +1,6 @@
 // Interaksi mikro bersama untuk seluruh aplikasi (vanilla JS, tanpa React/motion). Diadaptasi dari pola beUI (Tabs: indikator meluncur
 // layoutId + pegas; Animated Badge: ikon & label bergulir, napas saat gagal; Number: digit bergulir), Arc (token semantik, fokus keyboard saja,
-// gerak menjelaskan sebab-akibat, cabang reduced-motion) dan bencho.dev (jelly, edge light). Gaya di css/fx.css.
+// gerak menjelaskan sebab-akibat, cabang reduced-motion) dan bencho.dev (jelly, edge light). Gaya di css/ymd.css.
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e }
 export const reduced = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches } catch (e) { return false } }
 

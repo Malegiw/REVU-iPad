@@ -3,21 +3,21 @@ import { L, nf, ndu, uName, toDisp } from "./core.js"
 import { sv } from "./ui.js"
 import { pedPoly } from "./footing.js"
 
+// latar, tinta, garis, dan warna ukuran tiap gaya di layar [terang, gelap]; bg = warna kartu (--card di css/ymd.css) supaya gambar menyatu dengan kartunya
+const SCREEN = {
+  stone: [{ bg: "#FCFCFC", ink: "#141412", mut: "#585856", line: "#C4C4C2", grid: "#E6E6E4", fill: "#FFFFFF", acc: "#8A5100" }, { bg: "#100F0E", ink: "#EFEEED", mut: "#A2A19F", line: "#3D3D3B", grid: "#232321", fill: "#1B1B19", acc: "#F5B75B" }],
+  coral: [{ bg: "#FCFDFD", ink: "#171E20", mut: "#545D5F", line: "#CBD0D1", grid: "#E4E8E8", fill: "#FFFFFF", acc: "#00616A" }, { bg: "#161A1B", ink: "#E8ECEC", mut: "#9EA6A7", line: "#3A4142", grid: "#262C2D", fill: "#1D2324", acc: "#83D4D7" }],
+  poppy: [{ bg: "#F7F7F5", ink: "#2A1F18", mut: "#63554D", line: "#CFC6BD", grid: "#E6E2DB", fill: "#FBFBFA", acc: "#8A3F12" }, { bg: "#1E1916", ink: "#EFEBE4", mut: "#AEA396", line: "#463E38", grid: "#2F2824", fill: "#28211D", acc: "#E8BF93" }],
+  onyx: [{ bg: "#FCFCFB", ink: "#161615", mut: "#585856", line: "#CFCFCE", grid: "#E8E8E6", fill: "#FFFFFF", acc: "#8A5100" }, { bg: "#151513", ink: "#F0F0EE", mut: "#A1A29F", line: "#3C3C3A", grid: "#272725", fill: "#1F1F1E", acc: "#F6DC2E" }],
+}
 export function palette(mode) {
   const dark = mode !== "print" && document.documentElement.dataset.theme === "dark"
-  // dark: true di palet gelap (dipakai pemanggil untuk memilih warna kontras). Latar layar terang mengikuti kertas lembar
-  // (tokens.css --color-paper); latar cetak/PDF tetap seperti sebelumnya.
+  // dark: true di palet gelap (dipakai pemanggil untuk memilih warna kontras). Warna dasar layar datang dari SCREEN;
+  // palet cetak/PDF tetap seperti sebelumnya.
   const P = dark
     ? { dark: true, bg: "#161311", ink: "#EFECE8", mut: "#A29E98", line: "#3D3935", conc: "#5B6570", concD: "#8A939C", concL: "#46505A", steel: "#9BC7D6", clay: "#6E5440", sand: "#857245", fillS: "#6B6656", water: "#5FB0E8", liq: "#2C6AA3", liqT: "#4E8FCC", acc: "#E3A857", ok: "#4cc27a", bad: "#ff8a7a", wind: "#7CC7E8", arw: "#F59E5B", grid: "#22303D", reb: "#ff9b8a", fill: "#1A2633", machine: "#6F8FAF", machine2: "#4D6A86" }
     : { dark: false, bg: mode === "print" ? "#FAF9F7" : "#FAF9F6", ink: "#211C17", mut: "#68625C", line: "#D4D0CB", conc: "#CFC9BE", concD: "#8F887D", concL: "#E4DFD6", steel: "#3F5A75", clay: "#C9A586", sand: "#E9D9AE", fillS: "#D3CBB8", water: "#3D8FD1", liq: "#5E9BD3", liqT: "#87B6E2", acc: "#D18A2E", ok: "#1a7f37", bad: "#b42318", wind: "#2F7FA8", arw: "#C2410C", grid: "#E7E3DB", reb: "#B42318", fill: "#FFFFFF", machine: "#4A6078", machine2: "#27323F" }
-  // gaya Raven & Poppy: latar, tinta, dan garis mengikuti kertas tema (cetak/PDF tetap palet biasa)
-  if (mode !== "print" && document.documentElement.dataset.scheme === "poppy")
-    Object.assign(P, dark ? { bg: "#0B0707", ink: "#F2F7FB", mut: "#9EABB6", line: "#34393F", grid: "#1A1D22", fill: "#151011" }
-      : { bg: "#E4F0F9", ink: "#0E0707", mut: "#4D5A66", line: "#B4CADB", grid: "#D2E4F1" })
-  // gaya Koral & Grafit: latar putih / grafit malam, garis dan kisi lila
-  if (mode !== "print" && document.documentElement.dataset.scheme === "coral")
-    Object.assign(P, dark ? { bg: "#141317", ink: "#F4F3F6", mut: "#A3A2AB", line: "#34333B", grid: "#1F1E26", fill: "#1D1C21" }
-      : { bg: "#FFFFFF", ink: "#28272D", mut: "#6B6A73", line: "#D6D6E4", grid: "#ECECF5" })
+  if (mode !== "print") Object.assign(P, SCREEN[document.documentElement.dataset.scheme || "stone"][dark ? 1 : 0])
   return P
 }
 const FONT = "Helvetica, Arial, sans-serif"

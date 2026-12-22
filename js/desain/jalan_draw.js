@@ -84,7 +84,7 @@ export function xsec(R, I, Lys, P, o = {}) {
     if (I.ws > 0.05) { dimH(-G.xs, -G.hc, `${L("bahu", "shoulder")} ${fLm(I.ws)}`); dimH(G.hc, G.xs, `${L("bahu", "shoulder")} ${fLm(I.ws)}`) }
     // keterangan lapis di kanan (garis penunjuk)
     // geser ke kiri bila teks terpanjang melewati tepi kanan gambar
-    const yl = Y(G.zb) + 26, txt = G.lay.map((l) => `${l.nm} — ${fT(l.t)}`), wTx = Math.max(...txt.map((t) => t.length)) * 5.8
+    const yl = Y(G.zb) + 26, txt = G.lay.map((l) => `${l.nm}: ${fT(l.t)}`), wTx = Math.max(...txt.map((t) => t.length)) * 5.8
     const xa = Math.max(X(0.15), Math.min(X(G.hc * 0.72), W - 24 - 52 - wTx)), xw = (xa - W / 2) / kx
     G.lay.forEach((l, i) => {
       const yy = yl + i * 18

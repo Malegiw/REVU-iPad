@@ -121,7 +121,7 @@ function netDraw(res, P) {
   const s = root(W, H, P, L("Skema jaringan saluran drainase", "Drainage channel network schematic"))
   const X = (d) => 50 + d * ((W - 130) / Math.max(nCol - 1, 1)), Y = (y) => 70 + y * ((H - 110) / Math.max(nRow - 1, 1))
   const qMax = Math.max(...rows.map((r) => r.Q), 1e-9)
-  T(s, 24, 34, L("Skema jaringan — tebal garis ∝ debit, merah = ruas tidak memenuhi", "Network schematic — line weight ∝ flow, red = failing segment"), { c: P.ink, fs: 13, b: true })
+  T(s, 24, 34, L("Skema jaringan: tebal garis ∝ debit, merah = ruas tidak memenuhi", "Network schematic: line weight ∝ flow, red = failing segment"), { c: P.ink, fs: 13, b: true })
   rows.forEach((r) => {
     const x1 = X(depth[r.i]), y1 = Y(yOf[r.i]), dn = rows.find((q) => String(q.s.id).trim() === String(r.s.to).trim())
     const x2 = dn ? X(depth[dn.i]) : X(depth[r.i] + 1), y2 = dn ? Y(yOf[dn.i]) : y1
@@ -160,7 +160,7 @@ function xsDraw(r, I, P) {
   const yd = r.hd, td = hb + sg.m * yd
   path(s, `M${X(-td - 0.05)},${Y(yd)} L${X(td + 0.05)},${Y(yd)}`, { stroke: P.acc, "stroke-width": 1.6, "stroke-dasharray": "7 5" })
   halo(s, X(top + t) + 10, Y(yd) + 4, `${L("rencana", "design")} y = H − W = ${nf(yd, 2)} m`, P, { c: P.acc, fs: 11.5, a: "start" })
-  T(s, X(-top - t), Y(sg.H) - 48, `${L("muka air", "water")} yn = ${nf(r.yn, 3)} m${r.yn > sg.H ? " — " + L("MELUAP", "OVERTOPS") : ""}`, { c: r.yn > yd ? P.bad : P.water, fs: 11.5, b: true })
+  T(s, X(-top - t), Y(sg.H) - 48, `${L("muka air", "water")} yn = ${nf(r.yn, 3)} m${r.yn > sg.H ? ", " + L("MELUAP", "OVERTOPS") : ""}`, { c: r.yn > yd ? P.bad : P.water, fs: 11.5, b: true })
   // ukuran
   dim(s, X(-hb), Y(0) + 34 + t * k, X(hb), Y(0) + 34 + t * k, `b = ${nf(sg.b, 2)} m`, P)
   dim(s, X(-top), Y(sg.H) - 22, X(top), Y(sg.H) - 22, `T = ${nf(sg.b + 2 * sg.m * sg.H, 2)} m`, P)
@@ -259,21 +259,21 @@ export function run(s, ctx) {
   ] }]
   const notes = [
     L("Debit rasional Q = 0,278·C·I·A (A dalam km²; luas tangkapan dimasukkan dalam m² lalu dibagi 10⁶). To Kirpich dengan panjang & beda tinggi lahan; Td = L saluran / (60·V) dengan V pada kedalaman normal (iterasi).", "Rational Q = 0.278·C·I·A (A in km²; catchment entered in m² then divided by 10⁶). Kirpich To from overland length & fall; Td = channel L / (60·V) with V at normal depth (iterated)."),
-    L("Intensitas Mononobe I = R24/24·(24/tc)^(2/3), tc dalam jam. R24 adalah hujan harian maksimum pada periode ulang rencana — tetapkan sesuai RTS / analisis frekuensi hujan.", "Mononobe intensity I = R24/24·(24/tc)^(2/3), tc in hours. R24 is the maximum daily rainfall at the design return period — set it per the RTS / rainfall frequency analysis."),
+    L("Intensitas Mononobe I = R24/24·(24/tc)^(2/3), tc dalam jam. R24 adalah hujan harian maksimum pada periode ulang rencana: tetapkan sesuai RTS / analisis frekuensi hujan.", "Mononobe intensity I = R24/24·(24/tc)^(2/3), tc in hours. R24 is the maximum daily rainfall at the design return period: set it per the RTS / rainfall frequency analysis."),
     L("Penampang trapesium: A = (b + m·y)·y, P = b + 2·y·√(1 + m²), T = b + 2·m·y; saluran persegi = m 0. Kapasitas Qo diambil pada y = H − W sehingga jagaan W selalu tersisa saat debit Q·FoS.", "Trapezoid: A = (b + m·y)·y, P = b + 2·y·√(1 + m²), T = b + 2·m·y; rectangular = m 0. Capacity Qo is taken at y = H − W so freeboard W remains at Q·FoS."),
-    L("Froude memakai kedalaman hidrolis D = A/T pada debit puncak. Kecepatan maksimum bawaan per bahan: beton 3,0 · pasangan batu 2,0 · CMP 2,5 · tanah 0,75 m/s — sesuaikan dengan RTS.", "Froude uses hydraulic depth D = A/T at peak flow. Default maximum velocity per lining: concrete 3.0 · rock 2.0 · CMP 2.5 · earth 0.75 m/s — adjust to the RTS."),
+    L("Froude memakai kedalaman hidrolis D = A/T pada debit puncak. Kecepatan maksimum bawaan per bahan: beton 3,0 · pasangan batu 2,0 · CMP 2,5 · tanah 0,75 m/s, sesuaikan dengan RTS.", "Froude uses hydraulic depth D = A/T at peak flow. Default maximum velocity per lining: concrete 3.0 · rock 2.0 · CMP 2.5 · earth 0.75 m/s, adjust to the RTS."),
     I.acc === "sum" ? L("Akumulasi cara lembar Excel menjumlahkan debit puncak ruas hulu; hasilnya konservatif karena puncak dari daerah berbeda dianggap datang bersamaan.", "The spreadsheet accumulation adds the upstream peak flows; conservative because peaks from different areas are assumed to coincide.")
-      : L("Akumulasi rasional: ΣC·A seluruh daerah hulu dengan tc terpanjang, ditambah cek luas parsial (waktu–luas linear) — debit hilir tidak lebih kecil dari puncak daerah hulu yang tc-nya pendek. Ruas tanpa tangkapan sendiri bisa sedikit lebih kecil dari ruas di hulunya karena tc bertambah.", "Rational accumulation: ΣC·A of the whole upstream area at the longest tc, plus a partial-area check (linear time–area) — the downstream flow is not less than the peak of a short-tc upstream area. A segment without its own catchment may be slightly lower than the one upstream because tc grows."),
+      : L("Akumulasi rasional: ΣC·A seluruh daerah hulu dengan tc terpanjang, ditambah cek luas parsial (waktu–luas linear), debit hilir tidak lebih kecil dari puncak daerah hulu yang tc-nya pendek. Ruas tanpa tangkapan sendiri bisa sedikit lebih kecil dari ruas di hulunya karena tc bertambah.", "Rational accumulation: ΣC·A of the whole upstream area at the longest tc, plus a partial-area check (linear time–area), the downstream flow is not less than the peak of a short-tc upstream area. A segment without its own catchment may be slightly lower than the one upstream because tc grows."),
     L("Elevasi dasar: hulu = El. atas − H, tidak lebih tinggi dari dasar hilir ruas yang masuk; hilir = hulu − L·S. Periksa terhadap muka tanah & elevasi muara pada gambar.", "Inverts: u/s = top elevation − H, never above the d/s invert of an incoming segment; d/s = u/s − L·S. Check against ground and outfall levels on the drawings."),
   ]
-  if (rows.some((r) => r.flatCa)) notes.push(L("Beberapa ruas punya beda tinggi lahan 0 — Kirpich memakai kemiringan minimum 0,0001.", "Some segments have zero overland fall — Kirpich uses a minimum slope of 0.0001."))
+  if (rows.some((r) => r.flatCa)) notes.push(L("Beberapa ruas punya beda tinggi lahan 0: Kirpich memakai kemiringan minimum 0,0001.", "Some segments have zero overland fall: Kirpich uses a minimum slope of 0.0001."))
   const P0 = (m) => palette(m)
   const drawings = [
-    { make: (m) => netDraw(res, P0(m)), cap: L("Gambar 1 — Skema jaringan saluran (debit & ukuran tiap ruas)", "Figure 1 — Channel network schematic (flow & size per segment)") },
-    { make: (m) => xsDraw(gov, I, P0(m)), cap: `${L("Gambar 2 — Potongan melintang ruas penentu", "Figure 2 — Cross-section of the governing segment")} ${sg.id} → ${sg.to}` },
-    { make: (m) => profDraw(res, P0(m)), cap: L("Gambar 3 — Profil memanjang jalur utama ke muara", "Figure 3 — Main line long section to the outlet") },
+    { make: (m) => netDraw(res, P0(m)), cap: L("Gambar 1: Skema jaringan saluran (debit & ukuran tiap ruas)", "Figure 1: Channel network schematic (flow & size per segment)") },
+    { make: (m) => xsDraw(gov, I, P0(m)), cap: `${L("Gambar 2: Potongan melintang ruas penentu", "Figure 2: Cross-section of the governing segment")} ${sg.id} → ${sg.to}` },
+    { make: (m) => profDraw(res, P0(m)), cap: L("Gambar 3: Profil memanjang jalur utama ke muara", "Figure 3: Main line long section to the outlet") },
   ]
-  drawings.push(fig3d(() => drain3d(res, I), `${L("Gambar", "Figure")} ${drawings.length + 1} — ${L("Model 3D jaringan saluran: penampang & muka air rencana (merah = tidak memenuhi)", "3D model of the channel network: sections & design water levels (red = failing)")}`, { id: "dr3d", tab: "3D" }))
+  drawings.push(fig3d(() => drain3d(res, I), `${L("Gambar", "Figure")} ${drawings.length + 1}: ${L("Model 3D jaringan saluran: penampang & muka air rencana (merah = tidak memenuhi)", "3D model of the channel network: sections & design water levels (red = failing)")}`, { id: "dr3d", tab: "3D" }))
   // MTO: galian & lapisan saluran (lantai + 2 dinding miring) per bahan
   const mto = mtoBag(), t = I.tl
   let Vc = 0, Vr = 0, Lcmp = 0, Vex = 0, Af = 0
@@ -288,7 +288,7 @@ export function run(s, ctx) {
   mto.add("misc", L("Pasangan batu saluran", "Channel rock lining"), `${L("tebal", "thickness")} ${nf(t, 2)} m`, Vr, "m³")
   mto.add("misc", L("Saluran CMP", "CMP channel"), "", Lcmp, "m")
   mto.notes.push(L("Volume lapisan = L·t·(b + 2·H·√(1 + m²)); tulangan, sambungan, dan sumuran/inlet tidak termasuk.", "Lining volume = L·t·(b + 2·H·√(1 + m²)); reinforcement, joints, manholes/inlets are excluded."))
-  return { mto, title: L("Perhitungan Drainase Permukaan", "Surface Drainage Calculation"), file: "Drainase", sub: `${rows.length} ${L("ruas", "segments")} · Q ${L("muara", "outlet")} ${nf(outMax.Q, 3)} m³/s · R24 ${nf(I.R24, 1)} mm · FoS ${nf(I.fos, 2)} · ${nBad ? `${nBad} ${L("ruas tidak OK", "segments not OK")}` : L("semua ruas OK", "all segments OK")}`,
+  return { mto, title: L("Perhitungan Drainase Permukaan", "Surface Drainage Calculation"), file: "Drainase", sub: `${rows.length} ${L("ruas", "segments")}, Q ${L("muara", "outlet")} ${nf(outMax.Q, 3)} m³/s, R24 ${nf(I.R24, 1)} mm, FoS ${nf(I.fos, 2)}, ${nBad ? `${nBad} ${L("ruas tidak OK", "segments not OK")}` : L("semua ruas OK", "all segments OK")}`,
     refs: codes, metrics, checks, kv, tables, notes, drawings, cases: {}, combos: [], steps, res, govTxt: `${L("Ruas", "Segment")} ${sg.id}` }
 }
 
@@ -328,7 +328,7 @@ export async function suggest(st) {
     const exc = (ss) => ss.reduce((a, x) => a + x.L * (x.b + x.m * x.H) * x.H, 0)
     opts.push({ title: keepM ? L("Perbesar ruas yang gagal (kemiringan dinding tetap)", "Enlarge failing segments (same side slope)") : L("Saluran persegi (U-ditch) untuk ruas yang gagal", "Rectangular U-ditch for failing segments"),
       rows: ch.slice(0, 8).map(([a, b]) => [`${a.id}`, `${nf(b.b, 2)}×${nf(b.H, 2)}${b.m ? ` m${nf(b.m, 1)}` : ""} → ${nf(a.b, 2)}×${nf(a.H, 2)}${a.m ? ` m${nf(a.m, 1)}` : ""}`]).concat(ch.length > 8 ? [[L("dan", "and"), `${ch.length - 8} ${L("ruas lain", "more segments")}`]] : []),
-      why: L(`${ch.length} ruas diubah. Ukuran dari daftar standar b & H (0,3–2,0 m), luas penampang terkecil yang memenuhi kapasitas, V maks., dan Froude. Kecepatan minimum tidak bisa diperbaiki dengan memperbesar saluran — naikkan kemiringan bila perlu.`, `${ch.length} segments changed. Sizes from standard b & H lists (0.3–2.0 m), smallest section meeting capacity, max V and Froude. Minimum velocity cannot be fixed by enlarging — increase the slope if needed.`),
+      why: L(`${ch.length} ruas diubah. Ukuran dari daftar standar b & H (0,3–2,0 m), luas penampang terkecil yang memenuhi kapasitas, V maks., dan Froude. Kecepatan minimum tidak bisa diperbaiki dengan memperbesar saluran: naikkan kemiringan bila perlu.`, `${ch.length} segments changed. Sizes from standard b & H lists (0.3–2.0 m), smallest section meeting capacity, max V and Froude. Minimum velocity cannot be fixed by enlarging: increase the slope if needed.`),
       ok: !bad.length, nBad: bad.length, urMax, costTxt: `${L("galian", "excavation")} ≈ ${nf(exc(segs), 1)} m³ (${L("semula", "was")} ${nf(exc(st.segs), 1)})`, changes: { segs }, best: false })
   }
   if (opts.length) { const b = opts.reduce((a, o) => (o.nBad < a.nBad ? o : a), opts[0]); b.best = true }

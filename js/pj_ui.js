@@ -32,6 +32,6 @@ export function card(id, icon, title, badge, body, open = true) {
 export const footer = () => el("p", "dz-foot", `© ${AUTHOR}. YMD-CAL ${L("adalah pembanding desain; ikuti Design Basis dan kode yang berlaku.", "is a design cross-check; follow the Design Basis and governing codes.")}`)
 export function nextBtn(href, label, sub) {
   const a = el("a", "pj-next dz-in"); a.href = href
-  a.append(el("span", null, label), el("small", null, sub || ""), el("b", null, "→"))
+  a.append(el("span", null, label), el("small", null, sub || ""), ico("chevR"))
   return a
 }

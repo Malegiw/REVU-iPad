@@ -61,7 +61,7 @@ export function bpPlan(I, col, G, r, a, P, o = {}) {
 // ================================================================= PELAT DASAR — tampak (potongan arah momen)
 export function bpElev(I, col, G, r, P) {
   const W = 760, H = 560, s = root(W, H, P, L("Tampak pelat dasar: tekanan tumpu & tarik angkur", "Base plate elevation: bearing & anchor tension"))
-  T(s, 20, 30, L("Tampak — tekanan tumpu & tarik angkur (kombinasi penentu)", "Elevation — bearing & anchor tension (governing combination)"), { c: P.ink, fs: 14, b: true })
+  T(s, 20, 30, L("Tampak: tekanan tumpu & tarik angkur (kombinasi penentu)", "Elevation: bearing & anchor tension (governing combination)"), { c: P.ink, fs: 14, b: true })
   const hv = Math.min(I.ha, I.hef + 200), tg = I.tg, tp = I.tp
   // susunan tegak: judul · panah beban (60–140) · potongan kolom 110 px · pelat & grout · pedestal sampai H − 64
   const k = Math.min((W - 340) / I.N2, (H - 64 - 262) / (hv + tg + tp)), cx = 150 + I.N2 * k / 2
@@ -122,7 +122,7 @@ export function weldDraw(I, lines, res, P, o = {}) {
   const top = o.small ? 20 : 120, bot = o.small ? 20 : 120
   const k = Math.min((W - (o.small ? 80 : 300)) / Math.max(x1 - x0, 50), (H - top - bot) / Math.max(y1 - y0, 50)), cx = (o.small ? W / 2 : 320) - (x0 + x1) / 2 * k, cy = top + (H - top - bot) / 2 + (y0 + y1) / 2 * k
   const X = (x) => cx + x * k, Y = (y) => cy - y * k
-  if (!o.small) T(s, 20, 30, L("Kelompok las sudut — metode elastis", "Fillet weld group — elastic method"), { c: P.ink, fs: 14, b: true })
+  if (!o.small) T(s, 20, 30, L("Kelompok las sudut: metode elastis", "Fillet weld group: elastic method"), { c: P.ink, fs: 14, b: true })
   // profil I (bila bentuk I) sebagai latar
   if (I.shape === "I") colShape(s, { kind: "I", d: I.cd, bf: I.cbf, tf: I.ctf, tw: I.ctw }, (x) => X(x), (y) => Y(y), k, P, { fill: P.concL, op: 0.6 })
   if (I.shape === "circ") s.append(sv("circle", { cx: X(0), cy: Y(0), r: I.wD / 2 * k, fill: P.concL, opacity: 0.6 }))
@@ -156,7 +156,7 @@ export function boltDraw(I, Ly, res, P, o = {}) {
   const top = o.small ? 20 : 130, bot = o.small ? 20 : 110
   const k = Math.min((W - (o.small ? 80 : 300)) / Math.max(Ly.Wp + Math.abs(I.ex), 60), (H - top - bot) / Math.max(Ly.Hp, 60)), cx = o.small ? W / 2 - I.ex * k / 2 : 280, cy = top + (H - top - bot) / 2
   const X = (x) => cx + x * k, Y = (y) => cy - y * k
-  if (!o.small) T(s, 20, 30, L("Kelompok baut — metode elastis (gaya per baut)", "Bolt group — elastic method (force per bolt)"), { c: P.ink, fs: 14, b: true })
+  if (!o.small) T(s, 20, 30, L("Kelompok baut: metode elastis (gaya per baut)", "Bolt group: elastic method (force per bolt)"), { c: P.ink, fs: 14, b: true })
   R(s, X(Ly.x0), Y(Ly.y1), Ly.Wp * k, Ly.Hp * k, P.fill || P.bg, P.ink, { sw: 2 })
   const dh = res ? res.dh : I.bd + 2
   // jalur geser blok (kolom kiri ke tepi kanan)

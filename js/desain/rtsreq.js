@@ -134,7 +134,7 @@ export function reqRows(modId, st, out, c, pins) {
       const tbl = f.type === "steel" ? STEEL : GRADES, rx = f.type === "steel" ? STEEL_RX : PIPE_RX, fyOf = (g) => g.Fy ?? g.fy
       const lim = limOf(f.pid, pin), g = tbl[st[f.key]], val = f.fy ? Number(st[f.fy]) : g ? fyOf(g) : null
       const key = gradeKey(tbl, rx, pin.txt, lim, fyOf)
-      add(f.pid, { ...base, val, valTxt: `${g ? g.nm : st[f.key]}${f.fy ? ` · Fy ${nf(val, 0)} MPa` : ""}`, lim, unit: "MPa",
+      add(f.pid, { ...base, val, valTxt: `${g ? g.nm : st[f.key]}${f.fy ? `, Fy ${nf(val, 0)} MPa` : ""}`, lim, unit: "MPa",
         apply: key || (f.fy && lim) ? (t) => { if (key) { t.st[f.key] = key; if (f.fy) t.st[f.fy] = fyOf(tbl[key]) } else t.st[f.fy] = lim } : null,
         toTxt: key ? tbl[key].nm : lim ? `Fy ${nf(lim, 0)} MPa` : "" })
       continue
@@ -201,10 +201,10 @@ export function applyTxt(r) {
 export const RTS_GRP = () => L("Persyaratan RTS", "RTS requirements")
 export function rtsChecks(rows) {
   return rows.map((r) => {
-    const item = `${r.plab} — ${r.lab}`, ref = r.src ? `RTS ${r.src}` : L("RTS (isi manual)", "RTS (entered manually)")
+    const item = `${r.plab}: ${r.lab}`, ref = r.src ? `RTS ${r.src}` : L("RTS (isi manual)", "RTS (entered manually)")
     let c
-    if (r.ok == null) c = chk(RTS_GRP(), item, ref, 0, 1, "", { info: true, note: `${L("desain", "design")} ${valTxt(r)} · RTS ${r.limTxt} — ${L("periksa manual", "check manually")}` })
-    else if (r.cmp === "spec") c = chk(RTS_GRP(), item, ref, r.ok, 1, "", { mode: "bool", note: `${L("desain", "design")} ${valTxt(r)} · RTS ${r.limTxt}` })
+    if (r.ok == null) c = chk(RTS_GRP(), item, ref, 0, 1, "", { info: true, note: `${L("desain", "design")} ${valTxt(r)}, RTS ${r.limTxt}: ${L("periksa manual", "check manually")}` })
+    else if (r.cmp === "spec") c = chk(RTS_GRP(), item, ref, r.ok, 1, "", { mode: "bool", note: `${L("desain", "design")} ${valTxt(r)}, RTS ${r.limTxt}` })
     else if (r.pid === "dslope") c = chk(RTS_GRP(), item, ref, r.val * 100, r.lim * 100, "%", { mode: "ge", d: 2 })
     else c = chk(RTS_GRP(), item, ref, r.val, r.lim, r.unit, { mode: r.cmp === "max" ? "le" : "ge", d: r.nd, note: r.valTxt ? `${L("desain", "design")} ${r.valTxt}` : "" })
     c.kind = "none"; c.rts = true
