@@ -1,6 +1,7 @@
 // Editor data tanah bersama: penyelidikan (N-SPT / CPT, MAT, Er, Nkt, Gs), lapisan / baris per kedalaman (bagi per interval, tempel dari
 // Excel, gabung, jenis dari Ic, urungkan) dan timbunan / penurunan MAT. Dipakai tab Tanah (data proyek) dan modul Desain yang memakai
 // data tanah sendiri ("Isi di modul ini"). Bekerja langsung pada objek data tanah `so`; changed(structural) dipanggil saat berubah.
+import { setLabel } from "./icons.js"
 import { L, nf, uName, uFac } from "./desain/core.js"
 import { el, field, isConv } from "./desain/ui.js"
 import { TYPES, typeName, MAX_ROWS, OVR, resampleSoil, mergeRows, classifyCpt, parseSoilPaste, FILL0 } from "./desain/soil.js"
@@ -45,14 +46,14 @@ export function layersTable(so, changed) {
     const depth = so.layers.reduce((s2, l) => s2 + (+l.h || 0), 0)
     // ---- bilah alat
     const bar = el("div", "pj-row pj-soilbar")
-    const btn = (txt, cls, on, dis) => { const x = el("button", cls || "dz-add ghost", txt); x.type = "button"; x.disabled = !!dis; x.onclick = on; return x }
+    const btn = (txt, cls, on, dis) => { const x = setLabel(el("button", cls || "dz-add ghost"), txt); x.type = "button"; x.disabled = !!dis; x.onclick = on; return x }
     const apply = (soil, msg) => { us.undo = { layers: so.layers.map((l) => ({ ...l })), msg }; so.layers = soil.layers; us.tool = ""; changed(true) }
     bar.append(btn(L("＋ Tambah baris", "＋ Add row"), "dz-add", () => { const last = so.layers[so.layers.length - 1]; so.layers.push({ ...last }); changed(true) }, n >= MAX_ROWS),
       btn(L("⇅ Bagi per interval…", "⇅ Split by interval…"), "dz-add ghost" + (us.tool === "int" ? " on" : ""), () => { us.tool = us.tool === "int" ? "" : "int"; draw() }),
       btn(L("📋 Tempel dari Excel…", "📋 Paste from Excel…"), "dz-add ghost" + (us.tool === "paste" ? " on" : ""), () => { us.tool = us.tool === "paste" ? "" : "paste"; draw() }),
       btn(L("⊟ Gabung baris yang sama", "⊟ Merge identical rows"), "dz-add ghost", () => { const m = mergeRows(so); if (m.layers.length < n) apply(m, L(`${n} → ${m.layers.length} baris`, `${n} → ${m.layers.length} rows`)) }, n < 2),
       ...(cpt ? [btn(L("◎ Jenis dari CPT (Ic)", "◎ Type from CPT (Ic)"), "dz-add ghost", () => { const r = classifyCpt(so); if (r.n) apply(r.soil, L(`jenis ${r.n} baris diubah dari Ic`, `${r.n} row types set from Ic`)); else { info.textContent = L("Tidak ada jenis yang berubah (perlu qc dan fs).", "No type changed (needs qc and fs).") } })] : []),
-      btn(showAdv ? L("Sembunyikan parameter lanjutan", "Hide advanced parameters") : L("Parameter lanjutan ▸", "Advanced parameters ▸"), "dz-add ghost", () => { showAdv = !showAdv; draw() }))
+      btn(showAdv ? L("Sembunyikan parameter lanjutan", "Hide advanced parameters") : L("Parameter lanjutan", "Advanced parameters"), "dz-add ghost", () => { showAdv = !showAdv; draw() }))
     if (us.undo) bar.append(btn(L(`↶ Urungkan (${us.undo.msg})`, `↶ Undo (${us.undo.msg})`), "dz-add ghost warn", () => { so.layers = us.undo.layers; us.undo = null; changed(true) }))
     const info = el("span", "hint pj-soilinfo", L(`${n} baris, kedalaman ${nf(depth, 2)} m, maks. ${MAX_ROWS} baris`, `${n} rows, depth ${nf(depth, 2)} m, max. ${MAX_ROWS} rows`))
     bar.append(info)
@@ -94,7 +95,7 @@ export function layersTable(so, changed) {
       if (cpt) tr.append(num("qc", "", 0.01, 100, "null", "", "≈"), num("fs", "", 0, 2000, "null", "", "≈"))
       else tr.append(num("N", "", 0, 200, "null", "", "≈"), num("qc", "", 0.01, 100, "null"))
       if (showAdv) adv.forEach(([k, , kind, lo, hi]) => tr.append(num(k, kind, lo, hi, "auto", "adv", L("auto", "auto"))))
-      const del = el("button", "dz-x", "✕"); del.type = "button"; del.title = L("Hapus baris", "Remove row"); del.disabled = so.layers.length <= 1
+      const del = setLabel(el("button", "dz-x"), "✕"); del.type = "button"; del.title = L("Hapus baris", "Remove row"); del.disabled = so.layers.length <= 1
       del.onclick = () => { so.layers.splice(i, 1); changed(true) }
       const td = el("td"); td.append(del); tr.append(td)
       tbody.append(tr)
@@ -167,7 +168,7 @@ export function fillInputs(f, changed) {
     field({ k: "tPre", lab: L("Jeda penimbunan → konstruksi tiang/pondasi", "Time from filling to pile/footing construction"), u: L("tahun", "years"), lo: 0, hi: 50, obj: f,
       help: L("0 = dibangun segera sesudah penimbunan. Masa tunggu / preloading mengurangi sisa penurunan yang menimbulkan gesekan negatif.", "0 = built right after filling. A waiting period / preloading reduces the remaining settlement that causes downdrag.") }, f, changed),
     field({ k: "dGwt", lab: L("Penurunan MAT di masa layan Δh", "Groundwater lowering during service Δh"), u: "m", lo: 0, hi: 30, obj: f, help: L("Dewatering / pengambilan air tanah. 0 = tidak ada.", "Dewatering / groundwater extraction. 0 = none.") }, f, changed),
-    field({ k: "meth", type: "seg", lab: L("Metode desain gesekan negatif", "Negative skin friction design method"), opts: { unified: L("Terpadu Fellenius (bidang netral): disarankan", "Fellenius unified (neutral plane): recommended"), conv: L("Konvensional (Qn sebagai beban)", "Conventional (Qn as a load)") }, obj: f, wide: true }, f, changed),
+    field({ k: "meth", type: "seg", lab: L("Metode desain gesekan negatif", "Negative skin friction design method"), opts: { unified: L("Terpadu Fellenius (bidang netral), disarankan", "Fellenius unified (neutral plane), recommended"), conv: L("Konvensional (Qn sebagai beban)", "Conventional (Qn as a load)") }, obj: f, wide: true }, f, changed),
     field({ k: "bC", lab: L("β gesek negatif lempung/lanau", "β negative friction, clay/silt"), u: "", lo: 0.05, hi: 1.5, obj: f, help: L("Fellenius: 0,15–0,35 (lempung lunak ±0,25)", "Fellenius: 0.15–0.35 (soft clay ≈0.25)") }, f, changed),
     field({ k: "bS", lab: L("β gesek negatif pasir/kerikil & timbunan granular", "β negative friction, sand/gravel & granular fill"), u: "", lo: 0.05, hi: 2, obj: f, help: L("Fellenius: 0,25–0,50", "Fellenius: 0.25–0.50") }, f, changed),
     field({ k: "qd", lab: L("Beban tetap pada tiang Qd / Qa", "Sustained pile load Qd / Qa"), u: "", lo: 0.2, hi: 1, obj: f, help: L("Beban mati + hidup tetap (tanpa angin/gempa). Menentukan letak bidang netral.", "Dead + sustained live (no wind/seismic). Sets the neutral plane.") }, f, changed))

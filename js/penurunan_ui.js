@@ -7,7 +7,7 @@ import { projLoad, projSave, soilDS, soilDSOf, modSoil, soilById, ptLabel } from
 import { settleShallow, settleGroup, pileAxial } from "./desain/soil.js"
 import { RIG, SHAPE, settleKpis, settleNote, settleDetail } from "./desain/settle_view.js"
 import { card } from "./pj_ui.js"
-import { ico, MOD_ICO } from "./icons.js"
+import { ico, MOD_ICO, setLabel } from "./icons.js"
 
 // ---------------------------------------------------------------- daftar kasus (modul Desain + manual)
 export async function collectCases(P, lng) {
@@ -122,7 +122,7 @@ export function mountManualSettle(box, ctx) {
           ...(c.shape === "persegi" ? [field({ k: "L", lab: "L", u: "m", lo: 0.3, hi: 200, obj: c }, c, changed)] : []),
           field({ k: "Df", lab: "Df", u: "m", lo: 0, hi: 10, obj: c }, c, changed), field({ k: "q", lab: L("q bruto (tetap)", "Gross q (sustained)"), u: "Q", lo: 1, hi: 2000, obj: c }, c, changed))
       }
-      const del = el("button", "dz-x", "✕"); del.type = "button"; del.title = L("Hapus kasus", "Remove case"); del.onclick = () => { o.manual.splice(i, 1); if (o.sel === "man:" + i) o.sel = ""; changed(true) }
+      const del = setLabel(el("button", "dz-x"), "✕"); del.type = "button"; del.title = L("Hapus kasus", "Remove case"); del.onclick = () => { o.manual.splice(i, 1); if (o.sel === "man:" + i) o.sel = ""; changed(true) }
       const w = el("div", "pj-manrow"); w.append(el("span", "pj-tag", c.kind === "deep" ? L("DALAM", "DEEP") : L("DANGKAL", "SHALLOW")), g, del)
       list.append(w)
     })

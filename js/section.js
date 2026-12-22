@@ -81,7 +81,7 @@ export function soilSection(ds, mods, W, T) {
   let x = X0
   mods.forEach((m, i) => {
     const g = m.geo, sw = slots[i] + free, cx = x + sw / 2, w = width(g) * k, yb = y(bottom(g))
-    const a = sv("a", { class: "sx-f" + (m.ok ? "" : " bad"), href: "#/desain/" + m.id })
+    const a = sv("a", { class: "sx-f" + (m.ok ? "" : " bad"), href: "#/desain/" + m.id + (m.ok ? "" : "/gagal") })
     const st = m.ok ? `UR ${m.gov && isFinite(m.gov.ur) ? fmt(m.gov.ur, 2) : "0"}` : `${m.nBad} ${L("tidak OK", "not OK")}`
     a.setAttribute("aria-label", `${m.title}: ${m.ok ? "OK" : st}`)
     const up = tight && i % 2, ly = up ? 18 : tight ? 54 : 24

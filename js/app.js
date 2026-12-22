@@ -103,7 +103,9 @@ function drawNav() {
   const nav = $("#nav"); nav.textContent = ""
   ROUTES.forEach((r) => { const a = el("a", current() === r ? "on" : "", S("n" + r[0].toUpperCase() + r.slice(1))); a.title = S(r); a.href = "#/" + (r === "home" ? "" : r); nav.append(a) })
   glide(nav, "nav")
-  const on = nav.querySelector(".on"); if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2     // ponsel: tab aktif selalu terlihat
+  const on = nav.querySelector(".on"), edge = () => { nav.dataset.edge = nav.scrollWidth - nav.clientWidth < 4 ? "" : (nav.scrollLeft > 4 ? "l" : "") + (nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4 ? "r" : "") }
+  if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2     // ponsel: tab aktif selalu terlihat
+  nav.onscroll = edge; edge()
   $("#btnLang").textContent = lang === "id" ? "ID" : "EN"
   $("#sub").textContent = S("sub")
   const ct = $(".cmd-trig"); if (ct) { ct.querySelector("span").textContent = S("cmd"); ct.setAttribute("aria-label", S("cmdAria")) }
@@ -178,7 +180,7 @@ function cmdItems(q) {
   DMODS.forEach(([id, ic, g, li, le, kw]) => out.push({ id: "d:" + id, group: S(g), label: lang === "en" ? le : li, icon: ico(ic), keys: `${li} ${le} ${kw} desain design`, run: () => go("#/desain/" + id) }))
   ;[["cari", "search", "Cari pasal", "Search clauses"], ["param", "list", "Parameter kunci", "Key parameters"], ["cek", "check", "Kepatuhan", "Compliance"], ["pustaka", "book", "Pustaka dokumen", "Document library"]]
     .forEach(([id, ic, li, le]) => out.push({ id: "r:" + id, group: S("gRts"), label: `Code Finding: ${lang === "en" ? le : li}`, icon: ico(ic), keys: "rts rokan technical standard code finding", run: () => go("#/rts/" + id) }))
-  ;[["auto", "tAuto"], ["light", "tLight"], ["dark", "tDark"]].forEach(([k, n]) => out.push({ id: "t:" + k, group: S("gAct"), label: `${S("aTheme")}: ${S(n)}`, hint: theme === k ? S("now") : "", icon: ico("spark"), keys: "theme tema mode", run: () => { theme = k; store.set("ymd.theme", theme); route() } }))
+  ;[["auto", "tAuto"], ["light", "tLight"], ["dark", "tDark"]].forEach(([k, n]) => out.push({ id: "t:" + k, group: S("gAct"), label: `${S("aTheme")}: ${S(n)}`, hint: theme === k ? S("now") : "", icon: ico("sun"), keys: "theme tema mode", run: () => { theme = k; store.set("ymd.theme", theme); route() } }))
   Object.keys(SKINS).forEach((k) => out.push({ id: "s:" + k, group: S("gAct"), label: `${S("aSkin")}: ${skinName(k)}`, hint: skin === k ? S("now") : "", icon: ico("edit"), keys: "skin gaya style warna color", run: () => { skin = k; store.set("ymd.skin", skin); route() } }))
   ;[["id", "Bahasa Indonesia"], ["en", "English"]].forEach(([k, n]) => out.push({ id: "l:" + k, group: S("gAct"), label: `${S("aLang")}: ${n}`, hint: lang === k ? S("now") : "", icon: ico("info"), keys: "language bahasa", run: () => { lang = k; store.set("ymd.lang", lang); route() } }))
   ;[[true, "on"], [false, "off"]].forEach(([v, n]) => out.push({ id: "snd:" + n, group: S("gAct"), label: `${S("aSound")}: ${S(n)}`, hint: soundOn() === v ? S("now") : "", icon: ico("speaker"), keys: "sound suara bunyi audio sfx", run: () => { setSound(v); toast(`${S("aSound")}: ${S(n)}`) } }))

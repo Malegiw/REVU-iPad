@@ -130,7 +130,7 @@ export function openPanel(o) {
     fin.onchange = () => {
       const f = fin.files && fin.files[0]; if (!f) return
       const rd = new FileReader()
-      rd.onload = () => { try { const e = importText(String(rd.result), f.name.replace(/\.json$/i, "")); draw(); say(L(`✓ Diimpor: “${e.name}”, ketuk Buka untuk memuatnya.`, `✓ Imported: “${e.name}”, tap Open to load it.`)) } catch (e) { say(quota(e) ? L("Penyimpanan iPad penuh.", "iPad storage is full.") : e.message, true) } }
+      rd.onload = () => { try { const e = importText(String(rd.result), f.name.replace(/\.json$/i, "")); draw(); say(L(`✓ Diimpor: “${e.name}”. Ketuk Buka untuk memuatnya.`, `✓ Imported: “${e.name}”. Tap Open to load it.`)) } catch (e) { say(quota(e) ? L("Penyimpanan iPad penuh.", "iPad storage is full.") : e.message, true) } }
       rd.onerror = () => say(L("File tidak dapat dibaca.", "The file could not be read."), true)
       rd.readAsText(f)
     }

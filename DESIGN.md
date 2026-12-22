@@ -44,6 +44,7 @@ Ids and storage stay as they were (`ymd.skin`, `data-scheme` on `<html>`; `stone
 
 ## Problems first
 - Beranda states what does not pass, and its main button leads to the calculator that fixes it. The register lists failing calculators first; passing ones follow.
+- Every link to a failing calculator uses `#/desain/<id>/gagal`: the page opens at its fix suggestions with only the failing checks listed. A tap on a red status strip does the same.
 - Check lists open the failing groups first and fold the passed ones (`checksView` in `js/desain/ui.js`). The status strip names the governing check, its combination type and UR.
 - Status always has an icon and a word, never colour alone.
 
@@ -59,8 +60,11 @@ Ids and storage stay as they were (`ymd.skin`, `data-scheme` on `<html>`; `stone
 - App emblem (`js/brand_cal.js`): an oil drop over a pile cap with three piles, in one tile colour. A tap makes the drop fall and the cap settle. The wordmark is plain type. Home-screen icons in `icons/` are unchanged.
 - Code Finding emblem (`js/brand.js`): code lines and a lens that finds one line.
 - Hairline figures (`js/figure.js`, `js/vendor/hairline.mjs`, MIT): the loupe at the head of Code Finding and the document tray in its empty library. Not on Beranda: the soil section is the figure there.
+- Isometric soil block (`js/figure_soil.js`, `js/vendor/hairline-kernel.mjs`, MIT) at the head of Tanah: the layers of the point being edited and the design pile, to depth scale. It redraws with the form; a touch names the layer.
 
 ## Layout by screen
+- Page heads (`hero()` in `js/pj_ui.js`): title, one sentence, then the sheet data as plain label and value pairs in one row. No box, no icon tile.
+- Code Finding: tabs first, then the search box right under the title. A query hides the summary and the figure so results follow at once.
 - iPad landscape (1180): Desain modules have a sidebar; forms run in two to four columns.
 - iPad portrait (820): the nav takes its own row; the register keeps its columns.
 - Phone (390): one column, technical drawings scroll sideways at a readable size, the nav scrolls to the active tab. The page itself never scrolls sideways.

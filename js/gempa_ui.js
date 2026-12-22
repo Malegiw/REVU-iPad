@@ -15,9 +15,9 @@ export function mountGempa(box, ctx) {
   box.textContent = ""
   const inBox = el("div"), resBox = el("div"), expBox = el("div", "dz-expbox dz-in")
   box.append(stepper("gempa", P), hero(L("Langkah 2, data proyek", "Step 2, project data"), L("Parameter Gempa", "Seismic Parameters"),
-    L("Isi Ss dan S1 dari peta gempa (SNI 1726:2019 / RSA Puskim). Kelas situs diambil otomatis dari N̄ data tanah atau dipilih manual. Hasil SDS, SD1 dan spektrum dipakai seluruh modul Desain (gempa peralatan, API 650 Annex E, kombinasi Ev).",
-      "Enter Ss and S1 from the hazard map (SNI 1726:2019 / Puskim RSA). Site class comes automatically from the soil N̄ or is chosen manually. SDS, SD1 and the spectrum feed every Design module (equipment seismic, API 650 Annex E, Ev combinations)."),
-    ["SNI 1726:2019", "ASCE 7-16", L("Spektrum desain", "Design spectrum"), "KDS / SDC"]), inBox, resBox, expBox, nextBtn("#/desain", L("Lanjut: desain pondasi", "Next: foundation design"), L("dangkal atau dalam, data tanah & gempa terpakai otomatis", "shallow or deep, soil & seismic data applied automatically")), footer())
+    L("Isi Ss dan S1 dari peta gempa. Kelas situs diambil dari data tanah atau dipilih manual; SDS, SD1, dan spektrumnya dipakai semua modul Desain.",
+      "Enter Ss and S1 from the hazard map. Site class comes from the soil data or is chosen manually; SDS, SD1 and the spectrum feed every Design module."),
+    [[L("Proyek", "Project"), P.info.name], [L("Peta", "Map"), "RSA Puskim"], [L("Kode acuan", "Codes"), "SNI 1726:2019, ASCE 7-16"], [L("Hasil", "Output"), L("Spektrum desain, KDS", "Design spectrum, SDC")]]), inBox, resBox, expBox, nextBtn("#/desain", L("Lanjut: desain pondasi", "Next: foundation design"), L("dangkal atau dalam, data tanah & gempa terpakai otomatis", "shallow or deep, soil & seismic data applied automatically")), footer())
   let timer = 0, last = null
   const changed = (structural) => { projSave(P); if (structural) drawInputs(); clearTimeout(timer); timer = setTimeout(drawResults, structural ? 0 : 140) }
   function drawInputs() {

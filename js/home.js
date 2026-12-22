@@ -70,7 +70,7 @@ export function mountHome(app, ctx) {
     const names = bad.slice(0, 3).map((m) => short(m).replace("Pondasi ", "").replace(" Foundation", "")), more = bad.length - names.length
     const list = names.length > 1 && !more ? `${names.slice(0, -1).join(", ")} ${L("dan", "and")} ${names[names.length - 1]}` : names.join(", ") + (more > 0 ? L(`, dan ${more} lagi`, `, and ${more} more`) : "")
     lede.textContent = bad.length ? L(`${bad.length} dari ${D.mods.length} kalkulator belum memenuhi: ${list}`, `${bad.length} of ${D.mods.length} calculators do not pass yet: ${list}`) : L(`Semua ${D.mods.length} kalkulator memenuhi`, `All ${D.mods.length} calculators pass`)
-    cta.append(bad.length ? link("hm-btn pri", L(`Perbaiki ${names[0]}`, `Fix ${names[0]}`), "#/desain/" + bad[0].id) : link("hm-btn pri", L("Buka laporan proyek", "Open the project report"), "#/laporan"), link("hm-btn", L("Isi data tanah", "Enter soil data"), "#/tanah"))
+    cta.append(bad.length ? link("hm-btn pri", L(`Perbaiki ${names[0]}`, `Fix ${names[0]}`), "#/desain/" + bad[0].id + "/gagal") : link("hm-btn pri", L("Buka laporan proyek", "Open the project report"), "#/laporan"), link("hm-btn", L("Isi data tanah", "Enter soil data"), "#/tanah"))
     // penampang
     const ds = pj.soilDS(P), fd = D.mods.filter((m) => m.geo && !m.error), q = (kPa) => `${core.nf(core.toDisp("Q", kPa), core.units.sys === "si" ? 0 : 1)} ${core.uName("Q")}`
     const T = { L, en, type: soil.typeName, par: (l) => (l.coh ? `cu ${q(l.cu)}` : `φ ${core.nf(l.phi, 0)}°`) }
@@ -130,7 +130,7 @@ function urCell(ur, label) {
 }
 function row(m, L) {
   const tr = el("tr", m.ok ? null : "bad")
-  tr.append(modCell("#/desain/" + m.id, MOD_ICO[m.id], m.title, String(m.error || m.sub || "").replace(/ · /g, ", ")))
+  tr.append(modCell("#/desain/" + m.id + (m.ok === false ? "/gagal" : ""), MOD_ICO[m.id], m.title, String(m.error || m.sub || "").replace(/ · /g, ", ")))
   if (m.error) { tr.append(stCell(false, L("Gagal dihitung", "Failed to compute"), "hm|" + m.id), el("td"), el("td")); return tr }
   tr.append(stCell(m.ok, m.ok ? "OK" : `${m.nBad} ${L("tidak OK", "not OK")}`, "hm|" + m.id),
     urCell(m.gov ? m.gov.ur : 0, m.gov ? (isFinite(m.gov.ur) ? m.gov.ur.toFixed(3) : "∞") : L("tidak ada", "none")),

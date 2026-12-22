@@ -70,6 +70,13 @@ const P = {
   target: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3"/>',
   paste: '<rect x="5" y="5" width="14" height="16" rx="1.5"/><path d="M9 5V3.5h6V5z"/><path d="M8.5 11h7M8.5 15h7"/>',
   reset: '<path d="M5 9.5h9a5 5 0 0 1 0 10H8"/><path d="M8.5 5.5 4.5 9.5l4 4"/>',
+  split: '<path d="M4 4.5h16M4 12h16M4 19.5h16" /><path d="M12 7v2.5M12 14.5V17"/>',
+  undo: '<path d="M8 5 4 9l4 4"/><path d="M4.5 9H14a5.5 5.5 0 0 1 0 11H9"/>',
+  history: '<path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M12 8v4.5l3 1.8"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+  answer: '<path d="M4 6h16M4 18h10"/><rect x="3.5" y="9.5" width="17" height="5" rx="1.5"/><path d="M6.5 12h8"/>',
+  sheet: '<path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14.5 3v4.5H19"/><path d="M9 11h7v6.5H9zM9 14.25h7M12.5 11v6.5"/>',
+  filepdf: '<path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14.5 3v4.5H19"/><path d="M9 11.5h7M9 14.5h7M9 17.5h4"/>',
   print: '<path d="M7 9.5v-6h10v6"/><path d="M7 16.5H3.5v-7h17v7H17"/><path d="M7 13.5h10v7H7z"/>',
 }
 // emoji lama → nama ikon
@@ -108,5 +115,6 @@ export function mark(node, txt) {
   })
   return node
 }
+export const setLabel = mark                                         // nama yang dipakai tombol berlabel simbol
 // ikon modul Desain (dipakai kartu, tab modul, dashboard)
 export const MOD_ICO = { tiang: "pile", tangki: "tank", vessel: "vessel", dinamis: "pump", trafo: "trafo", pole: "pole", pipesup: "pipesup", gedung: "building", rangka: "frame", sambungan: "bolt", angin: "wind", galian: "earth", jalan: "road", drainase: "drain" }

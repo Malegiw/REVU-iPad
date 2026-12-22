@@ -5,7 +5,7 @@ import { L, nf, uFac, uName, uDp, toDisp } from "./core.js"
 import { el, sv, parseIn, uLab } from "./ui.js"
 import { palette, root, T, R } from "./draw.js"
 import { parseSpans, gridN, gridL, bayLab, EQ_KIND, eqLayout, OP_KIND, OP0, openLayout, hasVoid, bpLayout } from "./gedung.js"
-import { icoHTML } from "../icons.js"
+import { icoHTML, setLabel } from "../icons.js"
 
 const up = (v, r) => Math.ceil(v / r - 1e-9) * r
 const cum = (a) => a.reduce((o, v) => (o.push(o[o.length - 1] + v), o), [0])
@@ -38,7 +38,7 @@ function selBox(opts, val, on) {
   return s
 }
 const td = (...c) => { const t = el("td"); t.append(...c); return t }
-const xBtn = (on, dis) => { const b = el("button", "dz-x", "✕"); b.type = "button"; b.disabled = !!dis; b.setAttribute("aria-label", L("Hapus baris", "Delete row")); b.onclick = on; return b }
+const xBtn = (on, dis) => { const b = setLabel(el("button", "dz-x"), "✕"); b.type = "button"; b.disabled = !!dis; b.setAttribute("aria-label", L("Hapus baris", "Delete row")); b.onclick = on; return b }
 
 // ================================================================ GRID
 const AXES = () => ({

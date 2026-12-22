@@ -77,6 +77,7 @@ export async function run({ check }) {
       stage.append(m)
       const segs = m.querySelectorAll(".ctx-seg"), chips = m.querySelectorAll(".ctx-chip"), num = m.querySelector(".ctx-num")
       truthy("meter: jenis kosong dilewati, urut terbesar dulu, angka = total", segs.length === 2 && chips[0].textContent === "C" && num.dataset.t === "1000 B" && /1 %/.test(m.querySelector(".ctx-of").textContent), `${segs.length} ${chips[0] && chips[0].textContent} ${num.dataset.t}`)
+      truthy("meter: sisa kuota digambar kosong sesuai porsinya (99 dari 100 bagian)", m.querySelector(".ctx-free") && m.querySelector(".ctx-free").style.flexGrow === "99000" && chips[0].querySelector("span").dataset.v === "800 B")
       m.set("a")
       truthy("meter: tunjuk jenis → angka jenis itu, bagian %, segmen lain surut", num.dataset.t === "200 B" && /A · 20 %/.test(m.querySelector(".ctx-of").textContent) && segs[0].hasAttribute("data-dim") && !segs[1].hasAttribute("data-dim") && chips[1].hasAttribute("data-on"))
       m.set(null)

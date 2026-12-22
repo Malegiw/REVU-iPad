@@ -1,6 +1,7 @@
 // Tab "Data Tanah": input penyelidikan tanah (N-SPT atau CPT/sondir) per lapis, korelasi parameter desain (cu, φ, E, e0, Cc, OCR, cv) yang bisa
 // ditimpa manual, grafik profil, kelas situs SNI 1726 (diteruskan ke tab Gempa), daya dukung pondasi dangkal (N-SPT / CPT / Vesic) dan
 // kapasitas aksial tiang (α/β, N-SPT, CPT). Semua tersimpan di data proyek dan dipakai tab Desain & Penurunan.
+import { soilFigure } from "./figure_soil.js"
 import { L, lang, nf, toDisp, uName, uFac } from "./desain/core.js"
 import { kpiFx } from "./fx.js"
 import { el, sv, field, exportBar, reveal, tableView, isConv, uLab } from "./desain/ui.js"
@@ -22,9 +23,12 @@ export function mountTanah(box, ctx) {
   box.textContent = ""
   const qBox = el("div"), bankWrap = el("div"), inBox = el("div"), resBox = el("div"), expBox = el("div", "dz-expbox dz-in")
   box.append(stepper("tanah", P), hero(L("Langkah 1, data proyek", "Step 1, project data"), L("Data Tanah", "Soil Data"),
-    L("Bank data tanah proyek: semua titik bor (N-SPT) dan sondir (CPT), mis. BH-1 … BH-10 dan S-1 … S-10. Isi tiap titik per lapis; parameter desain dikorelasikan otomatis dan bisa ditimpa. Modul Desain memilih titik yang dipakai untuk daya dukung, kapasitas tiang, kelas situs gempa, dan penurunan.",
-      "Project soil data bank: every borehole (SPT) and CPT point, e.g. BH-1 … BH-10 and S-1 … S-10. Fill each point per layer; design parameters are correlated automatically and can be overridden. Design modules pick the point used for bearing capacity, pile capacity, seismic site class and settlement."),
-    ["SNI 8460:2017", "SNI 1726:2019 Tabel 5", "N-SPT, CPT", "Meyerhof, Vesic, LCPC"]), qBox, bankWrap, inBox, resBox, expBox, nextBtn("#/gempa", L("Lanjut: parameter gempa", "Next: seismic parameters"), L("kelas situs dari titik acuan ★", "site class from reference point ★")), footer())
+    L("Semua titik bor dan sondir proyek. Isi tiap titik per lapis; parameter desainnya dihitung otomatis, bisa ditimpa, dan dipakai semua modul Desain.",
+      "Every borehole and CPT point of the project. Fill each point per layer; its design parameters are derived automatically, can be overridden, and feed every Design module."),
+    [[L("Proyek", "Project"), P.info.name], [L("Uji", "Tests"), "N-SPT, CPT"], [L("Kode acuan", "Codes"), "SNI 8460:2017, SNI 1726:2019"], [L("Metode", "Methods"), "Meyerhof, Vesic, LCPC"]]), qBox, bankWrap, inBox, resBox, expBox, nextBtn("#/gempa", L("Lanjut: parameter gempa", "Next: seismic parameters"), L("kelas situs dari titik acuan ★", "site class from reference point ★")), footer())
+  // figur garis (js/figure_soil.js): penampang titik yang sedang diisi + tiang rencana, kedalaman sesuai skala
+  const head = box.querySelector(".pj-hero"); head.classList.add("has-fig")
+  const drawFig = (so) => { try { const f = soilFigure(so, P.pile, { L, nf, typeName }), old = head.querySelector(".sf"); if (old) old.replaceWith(f); else head.append(f) } catch (e) { console.warn("figur tanah", e) } }
   let timer = 0, last = null, bankSig = ""
   const quota = (ok) => {
     qBox.textContent = ""
@@ -48,9 +52,9 @@ export function mountTanah(box, ctx) {
     inBox.textContent = ""
     const so = editSoil(P), g = invFields(so, changed)
     const sub = (t) => el("div", "dz-sub", t)
-    inBox.append(card("t-inv", "🔎", L(`Penyelidikan tanah: ${so.name}`, `Site investigation: ${so.name}`), `${so.test === "cpt" ? "CPT" : "N-SPT"}${so.id === P.soilRef ? ", ★ " + L("acuan", "reference") : ""}`,
-      [...(so.tpl ? [el("p", "dz-note pj-warn", L(`⚠︎ ${so.name} masih berisi data contoh (templat / salinan). Isi atau tempel hasil penyelidikan titik ini di tabel lapisan: tanda ⚠︎ hilang setelah lapisan diubah.`, `⚠︎ ${so.name} still holds sample data (template / copy). Enter or paste this point's investigation results in the layer table: the ⚠︎ mark clears once the layers are edited.`))] : []),
-        g, sub(L("Lokasi titik (opsional: untuk denah titik & laporan)", "Point location (optional: for the point plan & report)")), locFields(so, changed)]))
+    inBox.append(card("t-inv", "🔎", L(`Penyelidikan tanah ${so.name}`, `Site investigation ${so.name}`), `${so.test === "cpt" ? "CPT" : "N-SPT"}${so.id === P.soilRef ? ", ★ " + L("acuan", "reference") : ""}`,
+      [...(so.tpl ? [el("p", "dz-note pj-warn", L(`⚠︎ ${so.name} masih berisi data contoh (templat / salinan). Isi atau tempel hasil penyelidikan titik ini di tabel lapisan; tanda ⚠︎ hilang setelah lapisan diubah.`, `⚠︎ ${so.name} still holds sample data (template / copy). Enter or paste this point's investigation results in the layer table; the ⚠︎ mark clears once the layers are edited.`))] : []),
+        g, sub(L("Lokasi titik (opsional, untuk denah titik & laporan)", "Point location (optional, for the point plan & report)")), locFields(so, changed)]))
     const lay = (x) => { if (so.tpl) delete so.tpl; changed(x) }
     inBox.append(card("t-lay", "🧱", L(`Lapisan tanah ${so.name} / data per kedalaman (dari muka tanah ke bawah)`, `Soil layers ${so.name} / data by depth (from grade down)`), `${so.layers.length} ${L("baris", "rows")}, ${nf(so.layers.reduce((a, l) => a + (+l.h || 0), 0), 1)} m`, layersTable(so, lay)))
     if (!so.fill) so.fill = { ...FILL0 }
@@ -66,7 +70,7 @@ export function mountTanah(box, ctx) {
       if (plan) out.drawings.push({ make: (m) => planDraw(P, palette(m), so.id), cap: L("Denah titik penyelidikan", "Investigation point plan"), maxH: 360 })
       out.drawings.push({ make: (m) => overlayDraw(P, palette(m), so.id), cap: L("Perbandingan N60 (bor) dan qc (sondir) semua titik", "N60 (boreholes) and qc (CPT) of all points"), maxH: 340 })
     }
-    last = out
+    last = out; drawFig(so)
     resBox.textContent = ""
     // parameter turunan
     resBox.append(card("t-der", "🧮", L("Parameter desain turunan (otomatis / ✎ manual)", "Derived design parameters (auto / ✎ manual)"), null, [tableView(out.tables[1]), el("p", "dz-note", L("Korelasi: N60 = N·Er/60; N1(60) = N60·√(100/σ'v); lempung cu = 6·N60 (Stroud) atau (qc − σv)/Nkt, Eu = 300cu, e0 dari γsat & Gs, Cc = 0,30(e0 − 0,27) (Hough), OCR dari cu/σ'v = 0,22·OCR^0,8 (SHANSEP), Cα/Cc = 0,04 (NC); pasir φ = 27,1 + 0,3N1 − 0,00054N1² (Peck–Hanson–Thornburn) atau 17,6 + 11·log(qc1N) (Kulhawy–Mayne), E = 500(N60 + 15) kPa atau 2,5qc.", "Correlations: N60 = N·Er/60; N1(60) = N60·√(100/σ'v); clay cu = 6·N60 (Stroud) or (qc − σv)/Nkt, Eu = 300cu, e0 from γsat & Gs, Cc = 0.30(e0 − 0.27) (Hough), OCR from cu/σ'v = 0.22·OCR^0.8 (SHANSEP), Cα/Cc = 0.04 (NC); sand φ = 27.1 + 0.3N1 − 0.00054N1² (Peck–Hanson–Thornburn) or 17.6 + 11·log(qc1N) (Kulhawy–Mayne), E = 500(N60 + 15) kPa or 2.5qc."))]))

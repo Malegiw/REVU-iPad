@@ -6,7 +6,7 @@ import { buildXlsx, ST } from "./xlsx.js"
 import { reportPdf } from "./pdf.js"
 import { mtoTables } from "./mto.js"
 import { KSHORT, kindNote, comboTables, governBy, govLines, comboTxt } from "./kombinasi.js"
-import { ico, icoHTML, mark } from "../icons.js"
+import { ico, icoHTML, mark, setLabel } from "../icons.js"
 
 export const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) mark(e, txt); return e }
 const svgNS = "http://www.w3.org/2000/svg"
@@ -153,7 +153,7 @@ export function layersEditor(st, key, onChange) {
       sel.onchange = () => { ly.type = sel.value; draw(); onChange(false) }
       tdT.append(sel); tr.append(tdT)
       tr.append(num("g", "G", 12, 23), num("cu", "Q", 0, 1000, ly.type !== "clay"), num("phi", "°", 0, 45, ly.type !== "sand"), num("nh", "G", 0, 1e5, ly.type !== "sand"))
-      const del = el("button", "dz-x", "✕"); del.type = "button"; del.title = L("Hapus lapis", "Remove layer"); del.disabled = st[key].length <= 1
+      const del = setLabel(el("button", "dz-x"), "✕"); del.type = "button"; del.title = L("Hapus lapis", "Remove layer"); del.disabled = st[key].length <= 1
       del.onclick = () => { st[key].splice(i, 1); draw(); onChange(false) }
       const td = el("td"); td.append(del); tr.append(td)
       tb.append(tr)
@@ -191,7 +191,7 @@ export function loadsEditor(st, key, peds, onChange, opts = {}) {
         inp.oninput = () => { const v = parseNum(inp.value); inp.classList.toggle("bad", isNaN(v)); if (!isNaN(v)) { r[k] = v * uFac(kind); onChange(false) } }
         td.append(inp); tr.append(td)
       }
-      const del = el("button", "dz-x", "✕"); del.type = "button"; del.onclick = () => { st[key].splice(i, 1); draw(); onChange(false) }
+      const del = setLabel(el("button", "dz-x"), "✕"); del.type = "button"; del.onclick = () => { st[key].splice(i, 1); draw(); onChange(false) }
       const td = el("td"); td.append(del); tr.append(td)
       tb.append(tr)
     })
@@ -256,7 +256,7 @@ export function comboEditor(box, cmb, cases, out, onChange, opts = {}) {
     tb.append(tr)
   }
   tw.append(tb); box.append(tw)
-  const rs = el("button", "dz-add", L("↺ Kembalikan faktor bawaan", "↺ Reset default factors")); rs.type = "button"
+  const rs = setLabel(el("button", "dz-add"), L("↺ Kembalikan faktor bawaan", "↺ Reset default factors")); rs.type = "button"
   rs.onclick = () => { cmb.en = {}; cmb.fx = {}; onChange(true) }
   box.append(rs)
 }
@@ -425,7 +425,7 @@ export function exportBar(box, getOut, S) {
   const h = el("div", "dz-exp-h"); h.append(el("b", null, L("Ekspor laporan hitungan", "Export calculation report")), el("span", "hint", L("Excel (.xlsx) dan PDF dengan hak cipta & cap waktu.", "Excel (.xlsx) and PDF with copyright & timestamp.")))
   const g = el("div", "dz-exp")
   const bx = el("button", "dz-btn xl"), bp = el("button", "dz-btn pdf"), bpr = el("button", "dz-btn ghost")
-  bx.innerHTML = `<span class="ic">▦</span><span><b>Excel</b><small>.xlsx</small></span>`; bp.innerHTML = `<span class="ic">⎙</span><span><b>PDF</b><small>${L("lembar hitungan", "calc sheet")}</small></span>`
+  bx.innerHTML = `<span class="ic">${icoHTML("sheet")}</span><span><b>Excel</b><small>.xlsx</small></span>`; bp.innerHTML = `<span class="ic">${icoHTML("filepdf")}</span><span><b>PDF</b><small>${L("lembar hitungan", "calc sheet")}</small></span>`
   bpr.innerHTML = `<span class="ic">${icoHTML("print")}</span><span><b>${L("Cetak", "Print")}</b><small>${L("dari peramban", "from browser")}</small></span>`
   ;[bx, bp, bpr].forEach((b) => { b.type = "button" })
   const busy = (b, on) => { b.disabled = on; b.classList.toggle("busy", on) }
