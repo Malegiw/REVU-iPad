@@ -18,9 +18,9 @@ export function mountLaporan(box, ctx) {
   box.textContent = ""
   const infoBox = el("div"), stBox = el("div"), optBox = el("div"), expBox = el("div", "dz-expbox dz-in")
   box.append(stepper("laporan", P), hero(L("Langkah 4 · keluaran", "Step 4 · output"), L("Laporan Proyek", "Project Report"),
-    L("Satu laporan PDF/Excel untuk seluruh proyek: data tanah, parameter gempa, ringkasan & lembar perhitungan setiap pondasi (dangkal/dalam), dan penurunan — dengan hak cipta dan cap waktu.",
-      "One PDF/Excel report for the whole project: soil data, seismic parameters, summary & calculation sheets of every foundation (shallow/deep), and settlement — with copyright and timestamp."),
-    ["PDF", "Excel (.xlsx)", `© ${AUTHOR}`]), infoBox, stBox, optBox, expBox, footer())
+    L("Satu laporan untuk seluruh proyek, dari data tanah sampai penurunan, lengkap dengan lembar perhitungan tiap pondasi.",
+      "One report for the whole project, from soil data to settlement, with the calculation sheets of every foundation."),
+    [[L("Format", "Format"), "PDF, Excel"], [L("Cap waktu", "Timestamp"), L("saat ekspor", "at export")], [L("Hak cipta", "Copyright"), `© ${AUTHOR}`, true]]), infoBox, stBox, optBox, expBox, footer())
   // ---- data proyek
   const g = el("div", "dz-grid"), sv = () => projSave(P)
   ;[["name", L("Nama proyek", "Project name")], ["client", L("Klien", "Client")], ["loc", L("Lokasi", "Location")], ["doc", L("No. dokumen", "Document no.")], ["rev", "Rev."], ["eng", L("Dihitung oleh", "Prepared by")], ["chk", L("Diperiksa oleh", "Checked by")]]
@@ -39,7 +39,7 @@ export function mountLaporan(box, ctx) {
   function drawStatus() {
     state.textContent = ""
     const { soil, seis, mods, settle } = built
-    const row = (n, ic, t, sub, ok, href) => { const a = el("a", "pj-frow dz-in " + (ok === true ? "ok" : ok === false ? "bad" : "")); a.href = href; const icw = el("span", "pj-ic"); icw.append(ico(ic)); a.append(el("span", "pj-n", n), icw); const x = el("span", "pj-tx"); x.append(el("b", null, t), el("small", null, sub)); a.append(x, el("span", "pj-st", ok === true ? "✓" : ok === false ? "!" : "•")); return a }
+    const row = (n, ic, t, sub, ok, href) => { const a = el("a", "pj-frow dz-in " + (ok === true ? "ok" : ok === false ? "bad" : "")); a.href = href; const icw = el("span", "pj-ic"); icw.append(ico(ic)); a.append(el("span", "pj-n", n), icw); const x = el("span", "pj-tx"); x.append(el("b", null, t), el("small", null, sub)); a.append(x, (() => { const st = el("span", "pj-st"); if (ok == null) st.textContent = "–"; else st.append(ico(ok ? "tick" : "warn")); return st })()); return a }
     const sc = soil.sc
     const tpl = P.soils.filter((x) => x.tpl && soil.used.has(x.id))
     state.append(row("1", "🧱", L("Data tanah", "Soil data"), `${P.soils.length > 1 ? `${P.soils.length} ${L("titik", "points")} (${soil.used.size} ${L("dipakai", "used")}) · ★ ` : ""}${P.soil.name} · ${P.soil.test === "cpt" ? "CPT" : "N-SPT"} · ${soil.ds.layers.length} ${L("lapis", "layers")} · ${L("kelas situs", "site class")} ${sc.cls} · qa: ${QA_METHOD()[P.bear.method]}${tpl.length ? ` · ⚠︎ ${L("data contoh", "sample data")}: ${tpl.map((x) => x.name).join(", ")}` : ""}`, !tpl.length, "#/tanah"))
@@ -47,7 +47,13 @@ export function mountLaporan(box, ctx) {
     const okN = mods.filter((m) => m.out && m.out.checks.every((c) => c.ok || c.info)).length
     const sb = settle.results.filter((x) => !x.r.error), bad = sb.filter((x) => x.r.s > x.r.allow).length
     const worst = sb.reduce((a, b) => (!a || b.r.s / b.r.allow > a.r.s / a.r.allow ? b : a), null)
-    state.append(row("3", "🏗️", L("Desain pondasi & penurunan", "Foundation design & settlement"), `${okN}/${mods.length} ${L("memenuhi", "passing")} · ${mods.map((m) => `${short(m.m.title())}: ${m.out ? (m.out.fdType === "deep" ? L("tiang", "piles") : m.out.fdType ? L("dangkal", "shallow") : L("saluran", "channels")) : "–"}`).join(" · ")}${worst ? ` · ${L("penurunan terbesar", "largest settlement")} ${nf(worst.r.s, 1)} mm (${worst.c.title.split(" (")[0]})` : ""}`, okN === mods.length && !bad, "#/desain"))
+    state.append(row("3", "🏗️", L("Desain pondasi & penurunan", "Foundation design & settlement"), `${okN}/${mods.length} ${L("kalkulator memenuhi", "calculators passing")}${worst ? `. ${L("Penurunan paling dekat ke batas", "Settlement closest to its limit")}: ${nf(worst.r.s, 1)} mm (${worst.c.title.split(" (")[0]})` : ""}`, okN === mods.length && !bad, "#/desain"))
+    // kalkulator yang gagal: satu baris masing-masing, langsung ke pemeriksaannya
+    mods.filter((m) => !m.out || m.out.checks.some((c) => !c.ok && !c.info)).forEach((m) => {
+      const n = m.out ? m.out.checks.filter((c) => !c.ok && !c.info).length : 0
+      const a = row("", MOD_ICO[m.m.id], short(m.m.title()), n ? `${n} ${L("pemeriksaan tidak OK", "checks not OK")}` : L("Gagal dihitung", "Failed to compute"), false, "#/desain/" + m.m.id + "/gagal")
+      a.classList.add("sub"); state.append(a)
+    })
   }
   function drawOpts() {
     optBox.textContent = ""

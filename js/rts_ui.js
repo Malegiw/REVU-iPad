@@ -59,7 +59,7 @@ function docLine(doc, cls = "rt-docl") {
   if (SCOPE === "all") { const c = catChip(catId(doc)); if (c) d.append(c) }
   if (docTitle(doc)) d.append(el("span", "rt-docl-t", docTitle(doc)))
   if (doc.rev) d.append(el("small", null, "Rev." + doc.rev))
-  d.title = `${doc.docNo}${doc.rev ? " Rev." + doc.rev : ""} — ${docTitle(doc)}`
+  d.title = `${doc.docNo}${doc.rev ? " Rev." + doc.rev : ""}, ${docTitle(doc)}`
   return d
 }
 const btn = (cls, label, icon) => { const b = el("button", cls); b.type = "button"; if (icon) b.append(ico(icon)); if (label != null) b.append(el("span", null, label)); return b }
@@ -101,18 +101,15 @@ export function mountRts(box, ctx) {
   // ---------------------------------------------------------------- kerangka: bento ringkasan + tab + panel
   const bento = el("section", "rt-bento")
   const heroT = el("div", "rt-hero")
-  heroT.innerHTML = `<div class="rt-hero-bg" aria-hidden="true"><i></i><i></i></div>`
   const hx = el("div", "rt-hero-tx")
-  const meta = el("div", "rt-hero-meta")
-  const m1 = el("span"); m1.append(ico("lock"), el("span", null, L("Hanya di perangkat ini, offline", "This device only, offline")))
-  meta.append(m1, el("span", null, "PDF, DOCX, XLSX"), el("span", null, L("Sinonim ID ↔ EN", "ID ↔ EN synonyms")))
+  const qSlot = el("div", "rt-qslot")                                 // kotak cari (diisi drawSearch): selalu tepat di bawah judul
   // merek Code Finding (js/brand.js, sama dengan app YMD-RTS): lambang & tulisan interaktif di kepala tab; ketuk = pindai lagi
   const cf = el("div", "brand cf-hero"); cf.setAttribute("role", "img")
   const cfT = el("span", "bt"); cfT.append(el("b"), el("small", null, L("Pembaca Rokan Technical Standard", "Rokan Technical Standard reader")))
   cf.append(el("span", "logo"), cfT); mountBrand(cf)
-  hx.append(cf, el("h1", null, L("Cari persyaratan code", "Find code requirements")),
-    el("p", null, L("Temukan persyaratan dari code yang berlaku, lengkap dengan dokumen, pasal, dan halamannya. Tanya dalam bahasa Indonesia atau Inggris.",
-      "Find the requirements of the governing codes, with the document, clause and page. Ask in Indonesian or English.")), meta)
+  hx.append(cf, el("h1", null, L("Cari persyaratan code", "Find code requirements")), qSlot,
+    el("p", null, L("Tanya dalam bahasa Indonesia atau Inggris. Jawabannya menunjuk dokumen, pasal, dan halaman; semuanya dibaca di perangkat ini, tanpa internet.",
+      "Ask in Indonesian or English. Answers point to the document, clause and page; everything is read on this device, offline.")))
   // figur Hairline (js/figure.js): kaca pembesar di atas lembar bergaris, menjawab jari/pointer
   heroT.classList.add("has-fig"); heroT.append(hx, figure("loupe"))
   const tiles = {}
@@ -128,7 +125,7 @@ export function mountRts(box, ctx) {
   bento.append(heroT,
     mkTile("docs", "book", L("Dokumen", "Documents"), () => setTab("pustaka", true)),
     mkTile("pins", "pin", L("Parameter ditetapkan", "Pinned parameters"), () => { S.pf = "pinned"; saveSt(S); drawParams(); setTab("param", true) }),
-    mkTile("sugg", "spark", L("Saran otomatis", "Auto suggestions"), () => { S.pf = "sugg"; saveSt(S); drawParams(); setTab("param", true) }),
+    mkTile("sugg", "bulb", L("Saran otomatis", "Auto suggestions"), () => { S.pf = "sugg"; saveSt(S); drawParams(); setTab("param", true) }),
     mkTile("cmp", "check", L("Kepatuhan Desain", "Design compliance"), () => setTab("cek", true)))
   // cincin kemajuan pada ubin parameter
   const ring = sv("svg", { class: "rt-ring", viewBox: "0 0 36 36", "aria-hidden": "true" })
@@ -160,7 +157,9 @@ export function mountRts(box, ctx) {
   panels.param.append(paramBox); panels.cek.append(cmpBox)
   const expBox = el("div", "dz-expbox rt-exp")
   const scopeBox = el("div", "rt-scope"); scopeBox.hidden = true
-  box.append(bento, tabWrap, scopeBox, ...Object.values(panels), footer())
+  const srH = el("h1", "visually-hidden", "Code Finding")
+  // tab di paling atas (tidak bergeser saat pindah tab); kepala cari hanya di tab Cari
+  box.append(tabWrap, srH, bento, scopeBox, ...Object.values(panels), footer())
 
   // seret berkas dari Files/Finder ke mana saja di halaman → kotak impor menyala
   let dragN = 0
@@ -178,13 +177,13 @@ export function mountRts(box, ctx) {
     if (user && id !== tab) jelly(ind)
     tab = id; S.tab = id; saveSt(S)
     for (const t of TABS) { const on = t.id === id; tabBtn[t.id].classList.toggle("on", on); tabBtn[t.id].setAttribute("aria-selected", on); tabBtn[t.id].tabIndex = on ? 0 : -1; panels[t.id].hidden = !on }
+    bento.hidden = id !== "cari"; srH.hidden = id === "cari"
     moveInd()
     placeExp()
     syncScope()
     try { history.replaceState(null, "", `#/rts/${id}`) } catch (e) { /* abaikan */ }
     if (user) {
-      const top = tabWrap.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hh")) || 64) - 8
-      if (scrollY > top) scrollTo({ top, behavior: reduced() ? "auto" : "smooth" })
+      if (scrollY > 0) scrollTo({ top: 0, behavior: "auto" })
       reveal(panels[id])
     }
   }
@@ -443,7 +442,8 @@ export function mountRts(box, ctx) {
     return c
   }
   const openDocs = new Set()
-  const kbg = (n) => (n >= 1073741824 ? `${nf(n / 1073741824, 1)} GB` : kb(n))
+  const loc = (v, d) => v.toLocaleString(L("id-ID", "en-GB"), { minimumFractionDigits: d, maximumFractionDigits: d })
+    const kbg = (n) => (n >= 1073741824 ? `${loc(n / 1073741824, 1)} GB` : n >= 1048576 ? `${loc(n / 1048576, 1)} MB` : `${loc(n / 1024, 0)} kB`)
   async function drawMeter(slot, all) {
     const pz = async () => { try { return navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null } catch (e) { return null } }
     const [u, fi, kept] = await Promise.all([store.usage(), store.fileInfo().catch(() => new Map()), pz()])
@@ -712,7 +712,9 @@ export function mountRts(box, ctx) {
   function drawSearch() {
     searchBox.textContent = ""
     const docs = DOCS || []
-    if (!docs.length) { resBox = qInput = facetBox = null; searchBox.append(emptyState()); return }
+    qSlot.textContent = ""
+    box.classList.toggle("rt-nodocs", !docs.length)
+    if (!docs.length) { box.classList.remove("rt-hasq"); resBox = qInput = facetBox = null; searchBox.append(emptyState()); return }
     const wrap = el("div", "rt-search")
     const row = el("div", "rt-q")
     const icS = el("span", "rt-q-ic"); icS.append(ico("search"))
@@ -724,7 +726,7 @@ export function mountRts(box, ctx) {
     row.append(icS, qInput, clearB, kbd)
     facetBox = el("div", "rt-facets"); facetBox.setAttribute("role", "group"); facetBox.setAttribute("aria-label", L("Saring dokumen", "Filter documents"))
     resBox = el("div", "rt-res"); resBox.setAttribute("aria-live", "polite")
-    wrap.append(row, facetBox, resBox)
+    qSlot.append(row); wrap.append(facetBox, resBox)
     qInput.oninput = () => { clearB.hidden = !qInput.value; clearTimeout(qTimer); qTimer = setTimeout(() => run(false), 220) }
     qInput.onkeydown = (e) => {
       if (e.key === "Enter") { clearTimeout(qTimer); run(true); qInput.blur() }
@@ -745,12 +747,12 @@ export function mountRts(box, ctx) {
   function facets(counts, total) {
     facetBox.textContent = ""
     const docs = scopeDocs()
-    if (docs.length < 2 && !S.doc) { facetBox.hidden = true; return }
+    if ((docs.length < 2 || !counts) && !S.doc) { facetBox.hidden = true; return }          // tanpa kueri: pilihan dokumen belum berguna
     facetBox.hidden = false
     const chip = (id, label, n) => {
       const b = btn("rt-facet" + (S.doc === id ? " on" : ""), label)
       b.setAttribute("aria-pressed", S.doc === id)
-      const d = id && docs.find((x) => x.id === id); if (d) b.title = `${d.docNo} — ${docTitle(d)}`
+      const d = id && docs.find((x) => x.id === id); if (d) b.title = `${d.docNo}, ${docTitle(d)}`
       if (n != null) b.append(el("i", null, String(n)))
       b.onclick = () => { S.doc = S.doc === id && id ? "" : id; saveSt(S); shown = PAGE; run(false); jelly(facetBox.querySelector(".rt-facet.on")) }
       facetBox.append(b)
@@ -764,6 +766,7 @@ export function mountRts(box, ctx) {
     const q = qInput.value.trim()
     if (clearB) clearB.hidden = !qInput.value
     S.q = q
+    box.classList.toggle("rt-hasq", !!q)                              // ada kueri: ringkasan & figur mundur, hasil langsung di bawah kotak cari
     if (commit && q) { S.recent = [q, ...S.recent.filter((x) => x !== q)].slice(0, 8) }
     saveSt(S)
     resBox.textContent = ""
@@ -779,12 +782,13 @@ export function mountRts(box, ctx) {
     const nDoc = new Set(rs.map((r) => r.doc.id)).size
     const head = el("div", "rt-res-h")
     const ht = el("div")
-    ht.append(el("b", null, rs.length ? `${rs.length}${rs.length === 50 ? "+" : ""} ${L("pasal relevan", "relevant clauses")} · ${nDoc} ${L("dokumen", nDoc === 1 ? "document" : "documents")}` : L("Tidak ada yang cocok", "No match")), el("small", null, `${scoped() ? scopeLabel() + " · " : ""}${groups.map((g) => g.raw).join(" · ")} · ${nf(ms, 0)} ms`))
+    ht.append(el("b", null, rs.length ? `${rs.length}${rs.length === 50 ? "+" : ""} ${L("pasal relevan di", "relevant clauses in")} ${nDoc} ${L("dokumen", nDoc === 1 ? "document" : "documents")}` : L("Tidak ada yang cocok", "No match")), el("small", null, `${L("Kata yang dicocokkan", "Matched words")}: ${groups.map((g) => g.raw).join(", ")}${scoped() ? ` (${scopeLabel()})` : ""}`))
+    ht.title = `${nf(ms, 0)} ms`
     const view = el("div", "rt-view"); view.setAttribute("role", "group"); view.setAttribute("aria-label", L("Tampilan hasil", "Result view"))
     ;[["rel", L("Relevansi", "Relevance")], ["doc", L("Per dokumen", "By document")]].forEach(([k, lab]) => { const b = btn("rt-viewb" + ((S.view || "rel") === k ? " on" : ""), lab); b.setAttribute("aria-pressed", (S.view || "rel") === k); b.onclick = () => { S.view = k; saveSt(S); run(false); jelly(resBox.querySelector(".rt-viewb.on")) }; view.append(b) })
     head.append(ht, view)
     resBox.append(head)
-    if (rs.length) { const leg = el("div", "rt-legend"); leg.append(el("mark", "rt-hl", L("kata dicari", "query word")), el("mark", "rt-val", L("nilai · ketuk untuk menetapkan", "value · tap to pin"))); resBox.append(leg) }
+    if (rs.length) { const leg = el("div", "rt-legend"); leg.append(el("mark", "rt-hl", L("kata dicari", "query word")), el("mark", "rt-val", L("nilai, ketuk untuk menetapkan", "value, tap to pin"))); resBox.append(leg) }
     if (!rs.length) {
       const e = el("div", "rt-none-box")
       e.append(el("b", null, L("Belum ketemu", "Nothing found")), el("p", null, S.doc ? L("Pencarian dibatasi pada satu dokumen. Coba “Semua dokumen”, atau kata lain yang lebih umum (mis. “beton” saja).", "Search is limited to one document. Try “All documents”, or a broader word (e.g. just “concrete”).") : L("Coba kata lain atau lebih umum (mis. “beton” saja). Kata Indonesia & Inggris dicocokkan bersama.", "Try other or broader words (e.g. just “concrete”). Indonesian & English words are matched together.")))
@@ -794,12 +798,12 @@ export function mountRts(box, ctx) {
     const top = rs.find((r) => r.values && r.values.length && r.hit === r.of) || null
     if (top) {
       const ans = el("div", "rt-ans rt-nav fx-edge"); ans.tabIndex = 0; ans.setAttribute("role", "button")
-      const k = el("span", "rt-ans-k"); k.append(ico("spark"), el("span", null, L("Jawaban cepat", "Quick answer")))
+      const k = el("span", "rt-ans-k"); k.append(ico("answer"), el("span", null, L("Jawaban cepat", "Quick answer")))
       const cp = btn("rt-copy", L("Salin", "Copy"), "copy"); cp.title = L("Salin jawaban + referensi dokumen", "Copy answer + document reference")
       cp.onclick = (e) => { e.stopPropagation(); copyTo(cp, `${top.best}\n— ${refOf(top.doc, top.sec)}${docTitle(top.doc) ? " (" + docTitle(top.doc) + ")" : ""}`) }
       k.append(cp)
       const src = el("div", "rt-ans-src")
-      src.append(el("small", null, L("Sumber", "Source")), docLine(top.doc), el("small", null, `${top.sec.no ? "§" + top.sec.no + " " : ""}${top.sec.title || ""} · ${L("hal.", "p.")} ${top.sec.page} · ${L("verifikasi di dokumen sumber", "verify in the source document")}`))
+      src.append(el("small", null, L("Sumber", "Source")), docLine(top.doc), el("small", null, `${top.sec.no ? "§" + top.sec.no + " " : ""}${top.sec.title || ""}, ${L("hal.", "p.")} ${top.sec.page}. ${L("Verifikasi di dokumen sumber", "Verify in the source document")}`))
       ans.append(k, marked(top.best, groups, { cls: "rt-ans-tx", onVal: (v) => quickPin(v, top.doc, top.sec) }), src)
       ans.onclick = () => openSection(top.doc, top.sec, groups)
       resBox.append(ans)
@@ -861,7 +865,7 @@ export function mountRts(box, ctx) {
     const h2 = el("div", "rt-group-h"); h2.append(el("span", null, L("Pencarian terakhir", "Recent searches")))
     if (S.recent.length) { const cl = btn("rt-link", L("hapus", "clear")); cl.onclick = () => { S.recent = []; saveSt(S); run(false) }; h2.append(cl) }
     c2.append(h2)
-    if (S.recent.length) S.recent.slice(0, 6).forEach((q) => { const b = btn("rt-row"); b.append(ico("chart"), el("span", null, q), ico("chevR")); b.onclick = () => go(q); c2.append(b) })
+    if (S.recent.length) S.recent.slice(0, 6).forEach((q) => { const b = btn("rt-row"); b.append(ico("history"), el("span", null, q), ico("chevR")); b.onclick = () => go(q); c2.append(b) })
     else c2.append(el("p", "rt-group-e", L("Belum ada. Pencarian yang Anda kirim (Enter) muncul di sini.", "None yet. Searches you submit (Enter) appear here.")))
     const tip = el("div", "rt-tipbox")
     tip.append(ico("info"), el("span", null, L("Kata Indonesia & Inggris dicocokkan bersama: beton = concrete, selimut = cover, lantai kerja = lean concrete, baut angkur = anchor bolt, pemadatan = compaction.", "Indonesian & English words are matched together: beton = concrete, selimut = cover, lantai kerja = lean concrete, baut angkur = anchor bolt, pemadatan = compaction.")))
@@ -924,14 +928,14 @@ export function mountRts(box, ctx) {
     if (!PF().some(([k]) => k === S.pf)) S.pf = "all"
     const head = el("div", "rt-ph")
     head.append(el("h2", null, L("Parameter kunci desain", "Key design parameters")), el("small", null, `${cnt.pinned}/${PARAMS.length} ${L("ditetapkan", "pinned")}`))
-    // progress ticks: satu garis per parameter (hijau = ditetapkan, garis aksen = ada saran); ketuk garis untuk membuka parameternya
-    const prog = el("div", "rt-ticks")
+    // kemajuan: satu bilah bertumpuk (ditetapkan, ada saran, tidak ditemukan); jumlahnya tertulis di saringan di bawahnya
+    const prog = el("div", "rt-pbar")
     prog.setAttribute("role", "progressbar"); prog.setAttribute("aria-valuemin", 0); prog.setAttribute("aria-valuemax", PARAMS.length); prog.setAttribute("aria-valuenow", cnt.pinned); prog.setAttribute("aria-label", L("Parameter ditetapkan", "Pinned parameters"))
-    PARAMS.forEach((p, i) => { const tk = el("button", "rt-tick s-" + st[p.id]); tk.type = "button"; tk.tabIndex = -1; tk.style.setProperty("--i", i); tk.title = `${L(...p.lab)}${S.pins[p.id] ? " = " + S.pins[p.id].txt : ""}`; tk.onclick = () => openParam(p); prog.append(tk) })
+    for (const k of ["pinned", "sugg", "none"]) if (cnt[k]) { const s = el("i", "s-" + k); s.style.flexGrow = cnt[k]; prog.append(s) }
     const seg = el("div", "rt-seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", L("Saring parameter", "Filter parameters"))
     PF().forEach(([k, lab]) => { const b = btn("rt-segb" + (S.pf === k ? " on" : ""), lab); b.append(el("i", null, String(cnt[k]))); b.setAttribute("aria-pressed", S.pf === k); b.onclick = () => { S.pf = k; saveSt(S); drawParams(); jelly(paramBox.querySelector(".rt-segb.on")) }; seg.append(b) })
     paramBox.append(head, prog, seg, el("p", "dz-note", docs.length
-      ? L("Ketuk baris untuk melihat kandidat & pasal sumbernya, atau ketuk nilai saran untuk langsung menetapkannya. Nilai saran adalah kandidat — selalu baca pasalnya.", "Tap a row to see candidates & their source clause, or tap a suggested value to pin it right away. Suggestions are candidates — always read the clause.")
+      ? L("Ketuk baris untuk melihat kandidat & pasal sumbernya, atau ketuk nilai saran untuk langsung menetapkannya. Nilai saran hanya kandidat, jadi selalu baca pasalnya.", "Tap a row to see candidates & their source clause, or tap a suggested value to pin it right away. Suggestions are only candidates, so always read the clause.")
       : L("Impor dokumen RTS di tab Pustaka agar nilai dicari otomatis. Nilai juga bisa diisi manual.", "Import RTS documents in the Library tab for automatic suggestions. Values can also be typed in.")))
     if (scoped()) paramBox.append(el("p", "rt-scopenote", L(`Kandidat dicari hanya di dokumen ${scopeLabel()}. Pilih “Semua” pada Disiplin / Jenis untuk mencari di semuanya.`, `Candidates are searched only in ${scopeLabel()} documents. Choose “All” in Discipline / Type to search everything.`)))
     let any = false
@@ -948,14 +952,14 @@ export function mountRts(box, ctx) {
         const r = el("div", "rt-prow s-" + st[p.id]); r.tabIndex = 0; r.setAttribute("role", "button")
         const dot = el("span", "rt-dot"); dot.title = st[p.id] === "pinned" ? L("ditetapkan", "pinned") : st[p.id] === "sugg" ? L("ada saran", "suggested") : L("tidak ditemukan", "not found")
         const tx = el("span", "rt-ptx")
-        tx.append(el("b", null, L(...p.lab)), el("small", null, pinv ? pinv.src : c0 ? refOf(c0.doc, c0.sec) : docs.length ? L("Tidak ditemukan otomatis — isi manual atau cari", "Not found automatically — type it or search") : L("Belum ada dokumen", "No documents yet")))
+        tx.append(el("b", null, L(...p.lab)), el("small", null, pinv ? pinv.src : c0 ? refOf(c0.doc, c0.sec) : docs.length ? L("Tidak ditemukan otomatis, isi manual atau cari", "Not found automatically, type it or search") : L("Belum ada dokumen", "No documents yet")))
         const val = el("span", "rt-pval")
         if (pinv) val.append(el("span", "rt-pinv", pinv.txt))
         else if (c0 && c0.vals[0]) {
-          const sg = btn("rt-sugg", c0.vals[0].grade || c0.vals[0].txt, "spark"); sg.title = L("Ketuk untuk menetapkan saran ini", "Tap to pin this suggestion")
+          const sg = btn("rt-sugg", c0.vals[0].grade || c0.vals[0].txt, "pin"); sg.title = L("Ketuk untuk menetapkan saran ini", "Tap to pin this suggestion")
           sg.onclick = (e) => { e.stopPropagation(); pin(p, c0.vals[0], c0.doc, c0.sec) }
           val.append(sg)
-        } else val.append(el("span", "rt-dash", "—"))
+        } else val.append(el("span", "rt-dash", "–"))
         const chev = el("span", "rt-chev"); chev.append(ico("chevR"))
         r.append(dot, tx, val, chev)
         r.onclick = () => openParam(p)
@@ -1003,7 +1007,7 @@ export function mountRts(box, ctx) {
     const bs = btn("rt-btn", L("Cari di RTS", "Search RTS"), "search")
     bs.onclick = () => { killSheet(); if (!qInput) return setTab("cari", true); qInput.value = p.q; shown = PAGE; run(true); setTab("cari", true) }
     acts.append(bs)
-    pan.append(el("p", "rt-tip", L("Ketuk nilai bergaris pada kandidat untuk menetapkannya. Kandidat bisa saja nilai untuk elemen lain — baca pasal sumbernya.", "Tap an underlined value in a candidate to pin it. A candidate may refer to another element — read its source clause.")), b, acts)
+    pan.append(el("p", "rt-tip", L("Ketuk nilai bergaris pada kandidat untuk menetapkannya. Kandidat bisa saja nilai untuk elemen lain, jadi baca pasal sumbernya.", "Tap an underlined value in a candidate to pin it. A candidate may refer to another element, so read its source clause.")), b, acts)
   }
 
   // ---------------------------------------------------------------- cek kepatuhan Desain
@@ -1095,7 +1099,7 @@ export function mountRts(box, ctx) {
     set("docs", docs.length, docs.length ? `${dsplit}\n${csplit}` : L("ketuk untuk impor", "tap to import"))
     tiles.docs.t.title = docs.length ? `${nSec} ${L("pasal terindeks", "clauses indexed")}` : ""
     set("pins", nPin, `${L("dari", "of")} ${PARAMS.length} ${L("parameter", "parameters")}`)
-    ring.lastChild.setAttribute("stroke-dasharray", `${(nPin / PARAMS.length) * 100} 100`); ring.lastChild.style.opacity = nPin ? 1 : 0
+    ring.lastChild.setAttribute("stroke-dasharray", `${(nPin / PARAMS.length) * 100} 100`); ring.style.display = nPin ? "" : "none"
     set("sugg", nSug, docs.length ? `${L("parameter punya kandidat nilai", "parameters with candidate values")}${scoped() ? " · " + scopeLabel() : ""}` : L("impor dokumen dulu", "import documents first"))
     const nb = cmpRows.filter((r) => r.ok === false).length
     const T = tiles.cmp

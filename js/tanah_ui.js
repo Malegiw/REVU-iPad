@@ -22,13 +22,13 @@ export function mountTanah(box, ctx) {
   box.textContent = ""
   const qBox = el("div"), bankWrap = el("div"), inBox = el("div"), resBox = el("div"), expBox = el("div", "dz-expbox dz-in")
   box.append(stepper("tanah", P), hero(L("Langkah 1 · data proyek", "Step 1 · project data"), L("Data Tanah", "Soil Data"),
-    L("Bank data tanah proyek: semua titik bor (N-SPT) dan sondir (CPT) — mis. BH-1 … BH-10 dan S-1 … S-10. Isi tiap titik per lapis; parameter desain dikorelasikan otomatis dan bisa ditimpa. Modul Desain memilih titik yang dipakai untuk daya dukung, kapasitas tiang, kelas situs gempa, dan penurunan.",
-      "Project soil data bank: every borehole (SPT) and CPT point — e.g. BH-1 … BH-10 and S-1 … S-10. Fill each point per layer; design parameters are correlated automatically and can be overridden. Design modules pick the point used for bearing capacity, pile capacity, seismic site class and settlement."),
-    ["SNI 8460:2017", "SNI 1726:2019 Tabel 5", "N-SPT · CPT", "Meyerhof · Vesic · LCPC"]), qBox, bankWrap, inBox, resBox, expBox, nextBtn("#/gempa", L("Lanjut: parameter gempa", "Next: seismic parameters"), L("kelas situs dari titik acuan ★", "site class from reference point ★")), footer())
+    L("Semua titik bor dan sondir proyek. Isi tiap titik per lapis; parameter desainnya dihitung otomatis, bisa ditimpa, dan dipakai semua modul Desain.",
+      "Every borehole and CPT point of the project. Fill each point per layer; its design parameters are derived automatically, can be overridden, and feed every Design module."),
+    [[L("Proyek", "Project"), P.info.name], [L("Uji", "Tests"), "N-SPT, CPT"], [L("Kode acuan", "Codes"), "SNI 8460:2017, SNI 1726:2019"], [L("Metode", "Methods"), "Meyerhof, Vesic, LCPC"]]), qBox, bankWrap, inBox, resBox, expBox, nextBtn("#/gempa", L("Lanjut: parameter gempa", "Next: seismic parameters"), L("kelas situs dari titik acuan ★", "site class from reference point ★")), footer())
   let timer = 0, last = null, bankSig = ""
   const quota = (ok) => {
     qBox.textContent = ""
-    if (!ok) qBox.append(el("p", "warn dz-in", L("⚠︎ Penyimpanan iPad penuh — perubahan terakhir belum tersimpan. Hapus titik atau simpanan perhitungan yang tidak dipakai (tombol Simpan di Desain), atau unduh file simpanan sebagai cadangan.", "⚠︎ iPad storage is full — the latest change was not saved. Delete unused points or saved calculations (Save button in Design), or download a save file as a backup.")))
+    if (!ok) qBox.append(el("p", "warn dz-in", L("⚠︎ Penyimpanan iPad penuh: perubahan terakhir belum tersimpan. Hapus titik atau simpanan perhitungan yang tidak dipakai (tombol Simpan di Desain), atau unduh file simpanan sebagai cadangan.", "⚠︎ iPad storage is full: the latest change was not saved. Delete unused points or saved calculations (Save button in Design), or download a save file as a backup.")))
   }
   const changed = (structural) => { quota(projSave(P)); if (structural) drawInputs(); clearTimeout(timer); timer = setTimeout(drawResults, structural ? 0 : 160) }
   const pick = (id) => { if (P.soilEdit === id) return; P.soilEdit = id; projSave(P); drawInputs(); drawResults() }
@@ -40,7 +40,7 @@ export function mountTanah(box, ctx) {
     bankSig = sig
     const nb = P.soils.filter((x) => x.test !== "cpt").length, nc = P.soils.length - nb, m = bulkMsg()
     bankWrap.textContent = ""
-    bankWrap.append(card("t-bank", "soil", L("Titik penyelidikan proyek — bank data tanah", "Project investigation points — soil data bank"), `${P.soils.length} ${L("titik", "points")} · ${nb} ${L("bor", "BH")} · ${nc} ${L("sondir", "CPT")} · ★ ${P.soil.name}`,
+    bankWrap.append(card("t-bank", "soil", L("Titik penyelidikan proyek: bank data tanah", "Project investigation points: soil data bank"), `${P.soils.length} ${L("titik", "points")} · ${nb} ${L("bor", "BH")} · ${nc} ${L("sondir", "CPT")} · ★ ${P.soil.name}`,
       [bankBody(P, so, { pick, changed }), ...(m ? [el("p", "dz-note pj-ok", m)] : [])]))
   }
   function drawInputs() {
@@ -48,9 +48,9 @@ export function mountTanah(box, ctx) {
     inBox.textContent = ""
     const so = editSoil(P), g = invFields(so, changed)
     const sub = (t) => el("div", "dz-sub", t)
-    inBox.append(card("t-inv", "🔎", L(`Penyelidikan tanah — ${so.name}`, `Site investigation — ${so.name}`), `${so.test === "cpt" ? "CPT" : "N-SPT"}${so.id === P.soilRef ? " · ★ " + L("acuan", "reference") : ""}`,
-      [...(so.tpl ? [el("p", "dz-note pj-warn", L(`⚠︎ ${so.name} masih berisi data contoh (templat / salinan). Isi atau tempel hasil penyelidikan titik ini di tabel lapisan — tanda ⚠︎ hilang setelah lapisan diubah.`, `⚠︎ ${so.name} still holds sample data (template / copy). Enter or paste this point's investigation results in the layer table — the ⚠︎ mark clears once the layers are edited.`))] : []),
-        g, sub(L("Lokasi titik (opsional — untuk denah titik & laporan)", "Point location (optional — for the point plan & report)")), locFields(so, changed)]))
+    inBox.append(card("t-inv", "🔎", L(`Penyelidikan tanah ${so.name}`, `Site investigation ${so.name}`), `${so.test === "cpt" ? "CPT" : "N-SPT"}${so.id === P.soilRef ? " · ★ " + L("acuan", "reference") : ""}`,
+      [...(so.tpl ? [el("p", "dz-note pj-warn", L(`⚠︎ ${so.name} masih berisi data contoh (templat / salinan). Isi atau tempel hasil penyelidikan titik ini di tabel lapisan; tanda ⚠︎ hilang setelah lapisan diubah.`, `⚠︎ ${so.name} still holds sample data (template / copy). Enter or paste this point's investigation results in the layer table; the ⚠︎ mark clears once the layers are edited.`))] : []),
+        g, sub(L("Lokasi titik (opsional, untuk denah titik & laporan)", "Point location (optional, for the point plan & report)")), locFields(so, changed)]))
     const lay = (x) => { if (so.tpl) delete so.tpl; changed(x) }
     inBox.append(card("t-lay", "🧱", L(`Lapisan tanah ${so.name} / data per kedalaman (dari muka tanah ke bawah)`, `Soil layers ${so.name} / data by depth (from grade down)`), `${so.layers.length} ${L("baris", "rows")} · ${nf(so.layers.reduce((a, l) => a + (+l.h || 0), 0), 1)} m`, layersTable(so, lay)))
     if (!so.fill) so.fill = { ...FILL0 }
@@ -113,7 +113,7 @@ export function mountTanah(box, ctx) {
       .forEach(([lab, v, hi], i2) => { const c = el("div", "pj-kpi dz-in" + (hi ? " hi" : "")); c.style.setProperty("--i", i2); c.append(el("span", null, lab), el("b", null, `${nf(toDisp("F", v), lab.includes("Ha") ? 1 : 0)} ${uName("F")}`)); k.append(c) })
     kpiFx(k, "pile")
     const pf = el("figure", "dz-fig pj-fig"); pf.append(out.drawings[2].make("screen"))
-    resBox.append(card("t-pile", "📍", L("Tiang rencana — kapasitas tiang tunggal (acuan desain)", "Design pile — single pile capacity (design reference)"), `Qa ${nf(toDisp("F", sp.Qad), 0)} ${uName("F")}`, [
+    resBox.append(card("t-pile", "📍", L("Tiang rencana: kapasitas tiang tunggal (acuan desain)", "Design pile: single pile capacity (design reference)"), `Qa ${nf(toDisp("F", sp.Qad), 0)} ${uName("F")}`, [
       el("p", "dz-note", L("Alur pondasi dalam: kapasitas tiang tunggal di sini → modul Desain menghitung beban, jumlah tiang n ≥ P/(Qa·Eg), ukuran & tebal pile cap, lalu tulangan. Semua modul dengan pondasi dalam memakai tiang rencana ini (kecuali diatur sendiri di modul).", "Deep foundation flow: single pile capacity here → Design modules compute loads, number of piles n ≥ P/(Qa·Eg), pile cap size & depth, then reinforcement. Every module with deep foundations uses this design pile (unless overridden in the module).")),
       pg, k, stepsTable(out.steps[1]), tableView(out.tables[3]), pf,
       el("p", "dz-note", L("Qa desain = min(Qu/FS; Pa struktur). Ha = min(Hu Broms kepala jepit/FS; H pada defleksi izin). Efisiensi kelompok Eg dan p-multiplier diterapkan di modul sesuai susunan tiang.", "Design Qa = min(Qu/FS; structural Pa). Ha = min(fixed-head Broms Hu/FS; H at allowable deflection). Group efficiency Eg and p-multipliers are applied in the modules for the actual layout."))]))

@@ -19,7 +19,7 @@ import * as angin from "./desain/m_angin.js"
 import * as galian from "./desain/m_galian.js"
 import * as jalan from "./desain/m_jalan.js"
 import { projLoad, projSave, soilDS, soilDSOf, seisSite, stepper, modSoil } from "./project.js"
-import { ico, icoHTML, MOD_ICO } from "./icons.js"
+import { ico, icoHTML, MOD_ICO, setLabel } from "./icons.js"
 import { QA_METHOD } from "./desain/soil.js"
 import { saveButton } from "./simpan.js"
 import { W0, WLAB, mtoTables, mtoKey } from "./desain/mto.js"
@@ -153,7 +153,7 @@ export function mountDesain(root, ctx, sub) {
   const mod = MODS.find((m) => m.id === sub)
   root.textContent = ""
   if (!mod) hub(root, S)
-  else { root.append(stepper("desain", PJ)); page(root, S, mod) }
+  else { root.append(stepper("desain", PJ)); page(root, S, mod, location.hash.split("/")[3] === "gagal") }
   reveal(root)
 }
 
@@ -194,13 +194,13 @@ function projectCard(S, onChange) {
   gC.append(field({ k: "wind", type: "seg", lab: L("Kode angin & kombinasi beban", "Wind & load combination code"), opts: { "7-22": L("ASCE 7-22 (terbaru)", "ASCE 7-22 (latest)"), "7-16": "SNI 1727:2020 / ASCE 7-16" }, obj: cd, wide: true }, cd, ocC),
     field({ k: "aci", type: "seg", lab: L("Kode beton", "Concrete code"), opts: { "19": L("ACI 318-19 (terbaru)", "ACI 318-19 (latest)"), "14": "SNI 2847:2019 / ACI 318-14" }, obj: cd, wide: true }, cd, ocC))
   d.append(el("div", "dz-sub", L("Edisi kode desain", "Design code edition")), gC,
-    el("p", "dz-note", L("Baja: AISC 360-22 (rumus pipa bulat sama dengan SNI 1729:2020). Gempa: SNI 1726:2019 (tab Gempa). ACI 318-19 memakai faktor ukuran λs dan ρw pada geser satu arah telapak — kapasitas geser telapak tebal bisa jauh lebih kecil dibanding ACI 318-14.", "Steel: AISC 360-22 (round HSS equations same as SNI 1729:2020). Seismic: SNI 1726:2019 (Seismic tab). ACI 318-19 applies the size factor λs and ρw to one-way shear of footings — thick footings can have much lower shear capacity than under ACI 318-14.")))
-  d.append(el("div", "dz-sub", L(`Angin — ${windCode()}`, `Wind — ${windCode()}`)), g2)
-  const link = (href, ic, b, t) => { const a = el("a", "pj-link"); a.href = href; { const w = el("span", "pj-link-ic"); w.append(ico(ic)); a.append(w) } const x = el("span"); x.append(el("b", null, b), el("small", null, t)); a.append(x, el("span", "pj-go", "→")); return a }
+    el("p", "dz-note", L("Baja: AISC 360-22 (rumus pipa bulat sama dengan SNI 1729:2020). Gempa: SNI 1726:2019 (tab Gempa). ACI 318-19 memakai faktor ukuran λs dan ρw pada geser satu arah telapak, jadi kapasitas geser telapak tebal bisa jauh lebih kecil dibanding ACI 318-14.", "Steel: AISC 360-22 (round HSS equations same as SNI 1729:2020). Seismic: SNI 1726:2019 (Seismic tab). ACI 318-19 applies the size factor λs and ρw to one-way shear of footings, so thick footings can have much lower shear capacity than under ACI 318-14.")))
+  d.append(el("div", "dz-sub", L(`Angin: ${windCode()}`, `Wind: ${windCode()}`)), g2)
+  const link = (href, ic, b, t) => { const a = el("a", "pj-link"); a.href = href; { const w = el("span", "pj-link-ic"); w.append(ico(ic)); a.append(w) } const x = el("span"); x.append(el("b", null, b), el("small", null, t)); a.append(x, (() => { const g = el("span", "pj-go"); g.append(ico("chevR")); return g })()); return a }
   const ds = soilDS(PJ), lk = el("div", "pj-links")
-  lk.append(link("#/gempa", "seismic", L("Gempa — tab Gempa (SNI 1726:2019)", "Seismic — Seismic tab (SNI 1726:2019)"), `Ss ${nf(ss.Ss, 3)} · S1 ${nf(ss.S1, 3)} · ${L("kelas", "class")} ${ss.cls}${ss.auto ? " (" + L("otomatis", "auto") + ")" : ""} · SDS ${nf(sp.SDS, 3)} · SD1 ${nf(sp.SD1, 3)} · KDS ${ss.SDC}`),
-    link("#/tanah", "soil", L("Tanah — tab Tanah (bank data tanah)", "Soil — Soil tab (soil data bank)"), `${PJ.soils.length > 1 ? `${PJ.soils.length} ${L("titik", "points")} · ★ ` : ""}${PJ.soil.name} · ${PJ.soil.test === "cpt" ? "CPT" : "N-SPT"} · ${ds.layers.length} ${L("lapis", "layers")} · MAT ${nf(ds.gwt, 1)} m · qa: ${QA_METHOD()[PJ.bear.method]}`))
-  d.append(el("div", "dz-sub", L("Gempa & tanah (dari tab Gempa / Tanah — ubah di sana)", "Seismic & soil (from the Seismic / Soil tabs — edit there)")), lk)
+  lk.append(link("#/gempa", "seismic", L("Gempa: tab Gempa (SNI 1726:2019)", "Seismic: Seismic tab (SNI 1726:2019)"), `Ss ${nf(ss.Ss, 3)} · S1 ${nf(ss.S1, 3)} · ${L("kelas", "class")} ${ss.cls}${ss.auto ? " (" + L("otomatis", "auto") + ")" : ""} · SDS ${nf(sp.SDS, 3)} · SD1 ${nf(sp.SD1, 3)} · KDS ${ss.SDC}`),
+    link("#/tanah", "soil", L("Tanah: tab Tanah (bank data tanah)", "Soil: Soil tab (soil data bank)"), `${PJ.soils.length > 1 ? `${PJ.soils.length} ${L("titik", "points")} · ★ ` : ""}${PJ.soil.name} · ${PJ.soil.test === "cpt" ? "CPT" : "N-SPT"} · ${ds.layers.length} ${L("lapis", "layers")} · MAT ${nf(ds.gwt, 1)} m · qa: ${QA_METHOD()[PJ.bear.method]}`))
+  d.append(el("div", "dz-sub", L("Gempa & tanah (dari tab Gempa / Tanah, ubah di sana)", "Seismic & soil (from the Seismic / Soil tabs, edit there)")), lk)
   return d
 }
 
@@ -209,19 +209,20 @@ function hub(root, S) {
   const hero = el("section", "dz-hero dz-in")
   const h = el("div", "dz-hero-tx")
   h.append(el("h1", null, L("Desain pondasi fasilitas migas", "Oil & gas facility foundation design")),
-    el("p", null, L(`${MODS.length} kalkulator untuk pondasi peralatan, power pole, pipe support, gedung control room, analisis rangka baja, sambungan baja, beban angin, galian & timbunan, jalan & perkerasan, dan drainase permukaan. Pondasi bisa dangkal (telapak/mat) atau dalam (tiang pipa/bor/helical); daya dukung dari tab Tanah, gempa dari tab Gempa, penurunan di langkah terakhir tiap modul. Hasil diekspor ke Excel dan PDF, offline di iPad.`,
-      `${MODS.length} calculators for equipment foundations, power poles, pipe supports, the control room building, steel frame analysis, steel connections, wind loads, cut & fill earthwork, roads & pavements and surface drainage. Foundations can be shallow (footing/mat) or deep (pipe/bored/helical piles); capacity comes from the Soil tab, seismic from the Seismic tab, settlement is the final step of each module. Results export to Excel and PDF, offline on the iPad.`)))
-  const chips = el("div", "dz-chips")
-  ;[windCode(), aciCode(), "AISC 360-22", "SNI 1726:2019", "SNI 8460:2017", "API 650", "API RP 2GEO", "ACI 351.3R", "AISC DG1", "AISC DAM", "PIP", "Manning", "Excel & PDF"].forEach((c) => chips.append(el("span", "dz-chip", String(c).replace(/ · /g, ", "))))
-  h.append(chips)
-  hero.append(h)
+    el("p", null, L("Pilih kalkulator. Data tanah dan gempa terpakai otomatis; pondasi bisa dangkal atau dalam, diakhiri penurunan, lalu diekspor ke Excel dan PDF.",
+      "Pick a calculator. Soil and seismic data are applied automatically; foundations can be shallow or deep, end with settlement, and export to Excel and PDF.")))
+  const cells = el("dl", "pj-cells")
+  ;[[L("Proyek", "Project"), PJ.info.name], [L("Kalkulator", "Calculators"), String(MODS.length)], [L("Kode acuan", "Codes"), `${windCode()}, ${aciCode()}, AISC 360-22, SNI 1726:2019, SNI 8460:2017`.replace(/ · /g, ", "), true],
+    [L("Acuan lain", "Other references"), "API 650, API RP 2GEO, ACI 351.3R, AISC DG1, PIP", true]]
+    .forEach(([k, v, w]) => { const c = el("div", "hm-cell" + (w ? " wide" : "")); c.append(el("dt", null, k), el("dd", null, v || "–")); cells.append(c) })
+  hero.classList.add("pj-hero"); hero.append(h, cells)
   const bar = el("div", "dz-hub-bar"); bar.append(saveBtn(S, null), unitsToggle(S, () => { root.textContent = ""; hub(root, S); reveal(root) }))
   const grid = el("div", "dz-hub")
   MODS.forEach((m, i) => {
     const a = el("a", "dz-card dz-in"); a.href = "#/desain/" + m.id; a.style.setProperty("--i", i)
     const ic = el("div", "dz-card-ic"); ic.append(ico(MOD_ICO[m.id]))
     a.append(ic, el("b", null, m.title()), el("span", "dz-card-tx", m.blurb()))
-    const cc = el("div", "dz-card-codes"); edLabel(m.codes).split(" · ").slice(0, 4).forEach((c) => cc.append(el("span", null, c)))
+    const cc = el("small", "dz-card-codes", edLabel(m.codes).split(" · ").slice(0, 4).join(", "))
     a.append(cc, el("span", "dz-go", L("Buka kalkulator", "Open calculator")))
     grid.append(a)
   })
@@ -271,7 +272,7 @@ function mtoCard(out, S, onW) {
     .filter(([, v]) => v > 1e-9).forEach(([a, v, u, d]) => { const m = el("div", "dz-sm"); m.append(el("span", null, a), el("b", null, `${nf(v, d)} ${u}`)); if (u === "kg" && v >= 1000) m.append(el("small", "hint", `≈ ${nf(v / 1000, 2)} ton`)); g.append(m) })
   box.append(g)
   const ws = el("details", "dz-tdet"); ws.open = mtoWOpen; ws.addEventListener("toggle", () => { mtoWOpen = ws.open })
-  ws.append(el("summary", null, L("Faktor susut / cadangan (%) — berlaku untuk semua modul", "Waste / contingency factors (%) — applies to all modules")))
+  ws.append(el("summary", null, L("Faktor susut / cadangan (%), berlaku untuk semua modul", "Waste / contingency factors (%), applies to all modules")))
   const gw = el("div", "dz-grid")
   Object.entries(WLAB()).forEach(([kk, lab]) => gw.append(field({ k: kk, lab, u: "%", lo: 0, hi: 50, struct: true, obj: S.mto }, S.mto, (x) => onW(x))))
   ws.append(gw); box.append(ws)
@@ -307,7 +308,7 @@ function sideNav(mod, lay) {
 }
 
 // ---------------------------------------------------------------- halaman modul
-function page(root, S, mod) {
+function page(root, S, mod, toFails) {
   const st = S.m[mod.id], cmb = S.cmb[mod.id]
   // kepala
   const head = el("div", "dz-head dz-in")
@@ -318,7 +319,9 @@ function page(root, S, mod) {
   const ttl = el("div", "dz-ttl"); { const w = el("span", "dz-ttl-ic"); w.append(ico(MOD_ICO[mod.id])); ttl.append(w) } const tt = el("div"); const codesEl = el("p", "dz-codes", edLabel(mod.codes)); tt.append(el("h1", null, mod.title()), codesEl); ttl.append(tt)
   head.append(crumbs, ttl)
   const status = el("a", "dz-status"); status.href = "#"
-  status.onclick = (e) => { e.preventDefault(); resBox.scrollIntoView({ behavior: "smooth", block: "start" }) }
+  status.onclick = (e) => { e.preventDefault(); if (status.classList.contains("bad") && last) goFails("smooth"); else resBox.scrollIntoView({ behavior: "smooth", block: "start" }) }
+  // ada yang gagal: saran perbaikan bila modulnya punya, bila tidak daftar pemeriksaan yang disaring ke yang gagal
+  const goFails = (behavior) => { onlyBad = true; kindF = "all"; renderResults(last); reveal(root); const n = resBox.querySelector(".dz-sug") || resBox.querySelector(".dz-chkhead"); if (n) n.scrollIntoView({ behavior, block: "start" }) }
   const nav = el("div", "dz-jump")
   const tools = el("div", "dz-tools")
   const projBox = el("div"), formBox = el("div", "dz-form"), cmbWrap = el("details", "dz-sec dz-in"), resBox = el("div", "dz-res"), expBox = el("div", "dz-expbox dz-in")
@@ -356,7 +359,7 @@ function page(root, S, mod) {
     try { out = runMod(mod, st, ctx()); codesEl.textContent = edLabel(mod.codes) } catch (e) {
       console.error(e)
       resBox.textContent = ""; resBox.append(el("div", "err", L("Perhitungan gagal: ", "Calculation failed: ") + e.message))
-      status.className = "dz-status bad"; status.textContent = "⚠︎ " + e.message
+      status.className = "dz-status bad"; setLabel(status, "⚠︎ " + e.message)
       return
     }
     last = out
@@ -371,11 +374,18 @@ function page(root, S, mod) {
   // saran perbaikan (modul dengan mod.suggest): penyebab tiap pemeriksaan gagal + opsi inputan yang dicari otomatis, bisa langsung diterapkan
   function suggestCard(out) {
     const bad = out.checks.filter((c) => !c.ok && !c.info), box = el("section", "dz-settle dz-sug dz-in")
-    const h = el("div", "dz-settle-h"); { const w = el("span", "dz-settle-ic"); w.append(ico("check")); h.append(w) }
-    const tx = el("div"); tx.append(el("b", null, L(`Saran perbaikan — ${bad.length} pemeriksaan tidak memenuhi`, `Fix suggestions — ${bad.length} checks not satisfied`)), el("span", "hint", L(" · penyebab & inputan yang disarankan", " · causes & suggested inputs")))
+    const h = el("div", "dz-settle-h"); { const w = el("span", "dz-settle-ic"); w.append(ico("bulb")); h.append(w) }
+    const tx = el("div"); tx.append(el("b", null, L(`Saran perbaikan: ${bad.length} pemeriksaan tidak memenuhi`, `Fix suggestions: ${bad.length} checks not satisfied`)), el("span", "hint", L(" Penyebab dan masukan yang disarankan", " Causes and suggested inputs")))
     h.append(tx); box.append(h)
     const ul = el("ul", "dz-sug-why")
-    bad.forEach((c) => { const li = el("li"); li.append(el("b", null, `${c.item} — UR ${fmtCheck(c).urTxt}`)); const w = (mod.why || whyOf)(c); if (w) li.append(el("span", null, w)); ul.append(li) })
+    // pemeriksaan yang sama pada banyak elemen (mis. 16 ruas saluran) ditulis sekali: jumlahnya dan UR terbesar beserta letaknya
+    const same = new Map(); bad.forEach((c) => { if (!same.has(c.item)) same.set(c.item, []); same.get(c.item).push(c) })
+    const top = (a) => a.reduce((x, y) => (y.ur > x.ur ? y : x))
+    ;[...same.values()].sort((a, b) => top(b).ur - top(a).ur).forEach((a) => {
+      const c = top(a), li = el("li"), many = a.length > 1 && new Set(a.map((x) => x.grp)).size > 1
+      li.append(el("b", null, a.length > 1 ? `${c.item}: ${a.length} ${L("tidak OK, UR terbesar", "not OK, highest UR")} ${fmtCheck(c).urTxt}${many ? ` (${c.grp})` : ""}` : `${c.item}: UR ${fmtCheck(c).urTxt}`))
+      const w = (mod.why || whyOf)(c); if (w) li.append(el("span", null, w)); ul.append(li)
+    })
     box.append(ul)
     if (!sugRes) {
       const b = el("button", "dz-btn dz-sug-go"); b.type = "button"
@@ -391,13 +401,13 @@ function page(root, S, mod) {
       return box
     }
     const list = el("div", "dz-sug-list")
-    if (!sugRes.options.length) list.append(el("p", "dz-note", L("Tidak ditemukan opsi otomatis — lihat penyebab di atas.", "No automatic option found — see the causes above.")))
+    if (!sugRes.options.length) list.append(el("p", "dz-note", L("Tidak ditemukan opsi otomatis; lihat penyebab di atas.", "No automatic option found; see the causes above.")))
     sugRes.options.forEach((o) => {
       const c = el("div", "dz-sugopt" + (o.ok ? " ok" : " part") + (o.best ? " best" : ""))
-      const l = el("div", "dz-sugl"), t = el("div", "dz-sugt"); t.append(el("b", null, o.title)); if (o.best) t.append(el("span", "dz-pill ok", L("★ disarankan", "★ suggested"))); l.append(t)
+      const l = el("div", "dz-sugl"), t = el("div", "dz-sugt"); t.append(el("b", null, o.title)); if (o.best) t.append(setLabel(el("span", "dz-pill ok"), L("★ disarankan", "★ suggested"))); l.append(t)
       const rl = el("div", "dz-sugch"); o.rows.forEach(([a, v]) => { const r = el("div"); r.append(el("span", null, a), el("b", null, v)); rl.append(r) }); l.append(rl, el("small", "dz-gk-d", o.why))
       const r = el("div", "dz-sugr")
-      r.append(el("span", "dz-pill " + (o.ok ? "ok" : "bad"), o.ok ? L("✓ semua OK", "✓ all OK") : L(`✕ masih ${o.nBad} gagal`, `✕ ${o.nBad} still fail`)), el("small", null, `UR ${L("maks", "max")} ${nf(o.urMax, 3)}`), el("small", null, o.costTxt || `${L("baja", "steel")} ≈ ${nf(o.kg, 0)} kg${Math.abs(o.dKg) >= 0.5 ? ` (${o.dKg > 0 ? "+" : ""}${nf(o.dKg, 0)})` : ""}`))
+      r.append(setLabel(el("span", "dz-pill " + (o.ok ? "ok" : "bad")), o.ok ? L("✓ semua OK", "✓ all OK") : L(`✕ masih ${o.nBad} gagal`, `✕ ${o.nBad} still fail`)), el("small", null, `UR ${L("maks", "max")} ${nf(o.urMax, 3)}`), el("small", null, o.costTxt || `${L("baja", "steel")} ≈ ${nf(o.kg, 0)} kg${Math.abs(o.dKg) >= 0.5 ? ` (${o.dKg > 0 ? "+" : ""}${nf(o.dKg, 0)})` : ""}`))
       const ap = el("button", "dz-btn" + (o.ok ? "" : " ghost"), o.ok ? L("Terapkan", "Apply") : L("Coba", "Try")); ap.type = "button"
       ap.onclick = () => { Object.assign(st, o.changes); saveState(S); sugRes = null; drawForm(); compute(true); status.scrollIntoView({ behavior: "smooth", block: "start" }) }
       r.append(ap); c.append(l, r); list.append(c)
@@ -412,7 +422,7 @@ function page(root, S, mod) {
     const rows = out.rts || [], box = el("section", "dz-settle dz-rts dz-in")
     const h = el("div", "dz-settle-h"); { const w = el("span", "dz-settle-ic"); w.append(ico("book")); h.append(w) }
     const nBad = rows.filter((r) => r.ok === false).length, nMan = rows.filter((r) => r.ok == null).length
-    const tx = el("div"); tx.append(el("b", null, L(`Persyaratan RTS — ${rows.length} dicek, ${nBad} tidak sesuai`, `RTS requirements — ${rows.length} checked, ${nBad} not met`)), el("span", "hint", L(" · nilai dari tab RTS → Parameter", " · values from the RTS tab → Parameters")))
+    const tx = el("div"); tx.append(el("b", null, L(`Persyaratan RTS: ${rows.length} dicek, ${nBad} tidak sesuai`, `RTS requirements: ${rows.length} checked, ${nBad} not met`)), el("span", "hint", L(" · nilai dari tab RTS → Parameter", " · values from the RTS tab → Parameters")))
     h.append(tx); box.append(h)
     if (!rows.length) { box.append(el("p", "dz-note", L("Tidak ada parameter RTS yang ditetapkan yang berlaku untuk modul ini.", "No pinned RTS parameter applies to this module."))); return box }
     if (nBad) box.classList.add("bad")
@@ -423,12 +433,12 @@ function page(root, S, mod) {
     rows.forEach((r) => {
       const tr = el("tr", r.ok === false ? "bad" : null)
       const src = el("td", "r"); src.append(el("b", null, rtsLim(r))); if (r.src) src.append(el("small", "dz-rts-src", r.src))
-      const stc = el("td"); stc.append(el("span", "dz-pill " + (r.ok === true ? "ok" : r.ok === false ? "bad" : ""), r.ok === true ? L("✓ sesuai", "✓ met") : r.ok === false ? L("✕ tidak sesuai", "✕ not met") : L("periksa manual", "check manually")))
+      const stc = el("td"); stc.append(setLabel(el("span", "dz-pill " + (r.ok === true ? "ok" : r.ok === false ? "bad" : "")), r.ok === true ? L("✓ sesuai", "✓ met") : r.ok === false ? L("✕ tidak sesuai", "✕ not met") : L("periksa manual", "check manually")))
       tr.append(el("td", null, r.plab), el("td", null, r.lab + (r.tgt === "proj" || r.tgt === "site" ? " ¹" : "")), el("td", "r", rtsVal(r)), src, stc)
       bd.append(tr)
     })
     tb.append(bd); tw.append(tb); box.append(tw)
-    if (rows.some((r) => r.tgt === "proj" || r.tgt === "site")) box.append(el("p", "dz-note", L("¹ data proyek (kartu Desain / tab Tanah / kriteria penurunan) — berlaku untuk semua modul.", "¹ project data (Design card / Soil tab / settlement criteria) — applies to all modules.")))
+    if (rows.some((r) => r.tgt === "proj" || r.tgt === "site")) box.append(el("p", "dz-note", L("¹ data proyek (kartu Desain / tab Tanah / kriteria penurunan), berlaku untuk semua modul.", "¹ project data (Design card / Soil tab / settlement criteria), applies to all modules.")))
     if (nMan) box.append(el("p", "dz-note", L("\"Periksa manual\": teks RTS tidak bisa dibandingkan otomatis (bukan angka, mutu tak dikenal) atau kriterianya khusus (mis. penurunan tangki API 653) — baca klausul sumbernya.", "\"Check manually\": the RTS text cannot be compared automatically (not a number, unknown grade) or the criterion is special (e.g. API 653 tank settlement) — read the source clause.")))
     const fix = rows.filter((r) => r.ok === false && r.apply)
     if (rtsUndo) {
@@ -451,7 +461,7 @@ function page(root, S, mod) {
         const n = resBox.querySelector(".dz-rts"); if (n) n.scrollIntoView({ behavior: "smooth", block: "start" })
       }
       box.append(b)
-    } else if (nBad) box.append(el("p", "dz-note", L("Nilai yang tidak sesuai di atas tidak bisa diterapkan otomatis — ubah masukan atau desainnya secara manual.", "The unmet values above cannot be applied automatically — change the input or the design manually.")))
+    } else if (nBad) box.append(el("p", "dz-note", L("Nilai yang tidak sesuai di atas tidak bisa diterapkan otomatis; ubah masukan atau desainnya secara manual.", "The unmet values above cannot be applied automatically; change the input or the design manually.")))
     return box
   }
   // PENURUNAN — langkah terakhir perhitungan modul: status vs izin, kriteria proyek (berlaku semua modul), angka utama, kurva, tabel & langkah
@@ -472,7 +482,7 @@ function page(root, S, mod) {
       requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.transform = `scaleX(${Math.min(ur, 1.2) / 1.2})` }))
     }
     const cd = el("details", "dz-tdet"); cd.open = setCritOpen; cd.addEventListener("toggle", () => { setCritOpen = cd.open })
-    const cs = el("summary", null, L("Kriteria penurunan — umur rencana, batas izin, metode (berlaku untuk semua modul)", "Settlement criteria — design life, limits, method (apply to all modules)")); cs.append(el("span", "dz-badge", `${nf(o.life, 0)} ${L("th", "yr")} · ${nf(o.allow, 0)} / ${nf(o.allowDeep, 0)} mm`)); cd.append(cs)
+    const cs = el("summary", null, L("Kriteria penurunan: umur rencana, batas izin, metode (berlaku untuk semua modul)", "Settlement criteria: design life, limits, method (apply to all modules)")); cs.append(el("span", "dz-badge", `${nf(o.life, 0)} ${L("th", "yr")} · ${nf(o.allow, 0)} / ${nf(o.allowDeep, 0)} mm`)); cd.append(cs)
     const g2 = el("div", "dz-grid"); g2.append(...critFields(o, (x) => { projSave(PJ); if (x) { clearTimeout(timer); timer = setTimeout(() => compute(false), 60) } })); cd.append(g2, el("p", "dz-note", CRIT_NOTE()))
     if (st.sAllow > 0) cd.append(el("p", "dz-note", L(`Modul ini memakai batas khusus ${nf(st.sAllow, 0)} mm (isian "Batas penurunan izin" di formulir modul).`, `This module uses its own limit of ${nf(st.sAllow, 0)} mm (the "Allowable settlement" field in the module form).`)))
     sec.append(cd)
@@ -494,7 +504,7 @@ function page(root, S, mod) {
     resBox.append(el("h2", "dz-h2", L("Hasil desain", "Design results")))
     if (out.flow && out.flow.length) resBox.append(flowView(out.flow))
     if (out.rts) resBox.append(rtsCard(out))
-    else if (!hasPins(loadPins())) { const p = el("p", "dz-note dz-rts-hint"); const a = el("a", null, L("tab RTS → Parameter", "RTS tab → Parameters")); a.href = "#/rts"; p.append(L("Persyaratan RTS belum ditetapkan — tetapkan nilainya di ", "No RTS requirements pinned yet — pin values in the "), a, L(" agar masukan modul ini dicek terhadap RTS.", " to check this module's inputs against the RTS.")); resBox.append(p) }
+    else if (!hasPins(loadPins())) { const p = el("p", "dz-note dz-rts-hint"); const a = el("a", null, L("tab RTS → Parameter", "RTS tab → Parameters")); a.href = "#/rts"; p.append(L("Persyaratan RTS belum ditetapkan; tetapkan nilainya di ", "No RTS requirements pinned yet; pin values in the "), a, L(" agar masukan modul ini dicek terhadap RTS.", " to check this module's inputs against the RTS.")); resBox.append(p) }
     if (mod.suggest && out.checks.some((c) => !c.ok && !c.info)) resBox.append(suggestCard(out))
     if (out.checks.length && out.combos && out.combos.length) resBox.append(govCard(out, (k) => { kindF = k; renderResults(out); reveal(root); const n = resBox.querySelector(".dz-chkhead"); if (n) n.scrollIntoView({ behavior: "smooth", block: "start" }) }))
     // gambar + metrik
@@ -537,7 +547,7 @@ function page(root, S, mod) {
     // rincian kombinasi: ringkasan kriteria penentu + tabel kombinasi tak terfaktor & terfaktor
     if (out.cmbTables && out.cmbTables.length) {
       const cd = el("details", "dz-steps dz-in dz-cmbres"); cd.open = cmbOpen; cd.addEventListener("toggle", () => { cmbOpen = cd.open })
-      const cs = el("summary"); const icC = el("span", "dz-ico"); icC.append(ico("calc")); cs.append(icC, el("span", null, L("Rincian kombinasi beban — tak terfaktor (ASD) & terfaktor (LRFD)", "Load combination breakdown — unfactored (ASD) & factored (LRFD)")), el("span", "dz-badge", `${out.combos.length}`))
+      const cs = el("summary"); const icC = el("span", "dz-ico"); icC.append(ico("calc")); cs.append(icC, el("span", null, L("Rincian kombinasi beban: tak terfaktor (ASD) & terfaktor (LRFD)", "Load combination breakdown: unfactored (ASD) & factored (LRFD)")), el("span", "dz-badge", `${out.combos.length}`))
       cd.append(cs)
       out.cmbTables.forEach((t, i) => { const d = el("details", "dz-tdet"); d.open = i === 0; const sm = el("summary", null, t.title); sm.append(el("span", "dz-badge", `${t.rows.length}`)); d.append(sm, tableView({ ...t, title: "" })); cd.append(d) })
       resBox.append(cd)
@@ -579,4 +589,8 @@ function page(root, S, mod) {
     exportBar(expBox, () => last, { ...S, project: PJ.info })
   }
   drawForm(); compute(true)
+  if (toFails) {
+    try { history.replaceState(null, "", "#/desain/" + mod.id) } catch (e) { /* abaikan */ }
+    if (last && status.classList.contains("bad")) requestAnimationFrame(() => goFails("auto"))
+  }
 }

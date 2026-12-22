@@ -18,7 +18,14 @@
 @media (max-width: 54rem) { .pj-tx small { display: none; } }
 @media (max-width: 40rem) { .pj-steps { overflow-x: auto; grid-auto-columns: minmax(96px, 1fr); } .pj-tx b { font-size: var(--text-xs); } }
 
-.pj-hero { margin-top: 0; }
+/* kepala halaman = blok judul: judul & satu kalimat di kiri, sel data di kanan */
+.dz-hero.pj-hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); padding: 0; margin: 0 0 var(--space-md); border-color: var(--color-rule-strong); overflow: clip; }
+.pj-hero .dz-hero-tx { justify-content: center; gap: var(--space-2xs); padding: var(--space-md) var(--space-lg); border-right: var(--rule-hair) solid var(--color-rule); }
+.pj-hero h1 { font-size: var(--text-3xl); line-height: 1.2; }
+.pj-hero p { font-size: var(--text-sm); line-height: 1.5; }
+.pj-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; align-content: stretch; }
+.pj-cells .hm-cell:nth-last-child(2):not(.wide):nth-child(odd) { border-bottom: 0; }
+@media (max-width: 54rem) { .dz-hero.pj-hero { grid-template-columns: 1fr; } .pj-hero .dz-hero-tx { padding: var(--space-md); border-right: 0; border-bottom: var(--rule-hair) solid var(--color-rule); } }
 .pj-next { display: flex; align-items: center; gap: var(--space-sm); margin: var(--space-md) 0 var(--space-2xs); padding: var(--space-sm) var(--space-md); text-decoration: none; color: var(--color-cta-ink); background: var(--color-cta); min-height: 56px; }
 .pj-next:hover { background: var(--color-cta-2); }
 .pj-next span { font-weight: 600; } .pj-next small { opacity: 0.85; flex: 1; } .pj-next b { font-size: var(--text-lg); }
@@ -165,3 +172,7 @@ table.dz-res tr.hi td { background: var(--color-select); font-weight: 600; }
 .sb-bulk { margin: var(--space-2xs) 0 var(--space-sm); padding: var(--space-sm); border: var(--rule-hair) solid var(--color-rule); background: var(--color-paper-2); display: flex; flex-direction: column; gap: var(--space-xs); border-radius: var(--radius-box); }
 .sb-bulk .dz-note.bad { color: var(--color-bad); }
 @media (max-width: 40rem) { .sb-list { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } }
+/* status alur proyek: baris kalkulator yang gagal menjorok di bawah langkah Desain */
+.pj-frow.sub .pj-n { visibility: hidden; }
+.pj-frow .pj-st .ico { width: 16px; height: 16px; }
+.pj-frow .pj-tx small { display: block; }

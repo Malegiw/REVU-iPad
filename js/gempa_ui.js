@@ -15,17 +15,17 @@ export function mountGempa(box, ctx) {
   box.textContent = ""
   const inBox = el("div"), resBox = el("div"), expBox = el("div", "dz-expbox dz-in")
   box.append(stepper("gempa", P), hero(L("Langkah 2 · data proyek", "Step 2 · project data"), L("Parameter Gempa", "Seismic Parameters"),
-    L("Isi Ss dan S1 dari peta gempa (SNI 1726:2019 / RSA Puskim). Kelas situs diambil otomatis dari N̄ data tanah atau dipilih manual. Hasil SDS, SD1 dan spektrum dipakai seluruh modul Desain (gempa peralatan, API 650 Annex E, kombinasi Ev).",
-      "Enter Ss and S1 from the hazard map (SNI 1726:2019 / Puskim RSA). Site class comes automatically from the soil N̄ or is chosen manually. SDS, SD1 and the spectrum feed every Design module (equipment seismic, API 650 Annex E, Ev combinations)."),
-    ["SNI 1726:2019", "ASCE 7-16", L("Spektrum desain", "Design spectrum"), "KDS / SDC"]), inBox, resBox, expBox, nextBtn("#/desain", L("Lanjut: desain pondasi", "Next: foundation design"), L("dangkal atau dalam, data tanah & gempa terpakai otomatis", "shallow or deep, soil & seismic data applied automatically")), footer())
+    L("Isi Ss dan S1 dari peta gempa. Kelas situs diambil dari data tanah atau dipilih manual; SDS, SD1, dan spektrumnya dipakai semua modul Desain.",
+      "Enter Ss and S1 from the hazard map. Site class comes from the soil data or is chosen manually; SDS, SD1 and the spectrum feed every Design module."),
+    [[L("Proyek", "Project"), P.info.name], [L("Peta", "Map"), "RSA Puskim"], [L("Kode acuan", "Codes"), "SNI 1726:2019, ASCE 7-16"], [L("Hasil", "Output"), L("Spektrum desain, KDS", "Design spectrum, SDC")]]), inBox, resBox, expBox, nextBtn("#/desain", L("Lanjut: desain pondasi", "Next: foundation design"), L("dangkal atau dalam, data tanah & gempa terpakai otomatis", "shallow or deep, soil & seismic data applied automatically")), footer())
   let timer = 0, last = null
   const changed = (structural) => { projSave(P); if (structural) drawInputs(); clearTimeout(timer); timer = setTimeout(drawResults, structural ? 0 : 140) }
   function drawInputs() {
     inBox.textContent = ""
     const g = el("div", "dz-grid")
-    g.append(field({ k: "Ss", lab: L("Ss — percepatan batuan dasar perioda pendek (g)", "Ss — short-period bedrock acceleration (g)"), u: "", lo: 0, hi: 3, obj: se, help: L("Peta MCER SNI 1726:2019 Gambar 15 / rsa.ciptakarya.pu.go.id.", "SNI 1726:2019 MCER map Fig. 15 / rsa.ciptakarya.pu.go.id.") }, se, changed),
-      field({ k: "S1", lab: L("S1 — percepatan batuan dasar perioda 1 detik (g)", "S1 — 1-second bedrock acceleration (g)"), u: "", lo: 0, hi: 1.5, obj: se }, se, changed),
-      field({ k: "TL", lab: L("TL — perioda transisi panjang", "TL — long-period transition"), u: "s", lo: 2, hi: 20, obj: se, help: L("SNI 1726:2019 Gambar 20 (umumnya 6–20 s).", "SNI 1726:2019 Fig. 20 (typically 6–20 s).") }, se, changed),
+    g.append(field({ k: "Ss", lab: L("Ss: percepatan batuan dasar perioda pendek (g)", "Ss: short-period bedrock acceleration (g)"), u: "", lo: 0, hi: 3, obj: se, help: L("Peta MCER SNI 1726:2019 Gambar 15 / rsa.ciptakarya.pu.go.id.", "SNI 1726:2019 MCER map Fig. 15 / rsa.ciptakarya.pu.go.id.") }, se, changed),
+      field({ k: "S1", lab: L("S1: percepatan batuan dasar perioda 1 detik (g)", "S1: 1-second bedrock acceleration (g)"), u: "", lo: 0, hi: 1.5, obj: se }, se, changed),
+      field({ k: "TL", lab: L("TL: perioda transisi panjang", "TL: long-period transition"), u: "s", lo: 2, hi: 20, obj: se, help: L("SNI 1726:2019 Gambar 20 (umumnya 6–20 s).", "SNI 1726:2019 Fig. 20 (typically 6–20 s).") }, se, changed),
       field({ k: "risk", type: "seg", lab: L("Kategori risiko (SNI 1726 Tabel 3)", "Risk category (SNI 1726 Table 3)"), opts: { I: "I", II: "II", III: "III", IV: "IV" }, obj: se, help: L("Fasilitas migas berbahaya/beracun umumnya III–IV.", "Hazardous O&G facilities are typically III–IV.") }, se, changed),
       field({ k: "clsMode", type: "seg", lab: L("Kelas situs", "Site class"), opts: { auto: L("Otomatis dari tab Tanah", "Auto from Soil tab"), manual: L("Manual", "Manual") }, obj: se, wide: true }, se, changed))
     if (se.clsMode === "manual") g.append(field({ k: "cls", type: "seg", lab: L("Kelas situs manual", "Manual site class"), opts: Object.fromEntries(SITES.map((x) => [x, x])), obj: se }, se, changed))

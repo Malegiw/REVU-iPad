@@ -112,11 +112,11 @@ export function openPanel(o) {
     const doSave = () => {
       const nm = inp.value.trim() || o.defName()
       const ex = saveList().find((q) => q.name.toLowerCase() === nm.toLowerCase())
-      if (ex && (!cur || ex.id !== cur.id) && armed !== nm.toLowerCase()) { armed = nm.toLowerCase(); sb.lastChild.textContent = L("Timpa?", "Overwrite?"); say(L(`“${ex.name}” sudah ada — ketuk lagi untuk menimpa, atau ganti nama.`, `“${ex.name}” already exists — tap again to overwrite, or change the name.`)); return }
+      if (ex && (!cur || ex.id !== cur.id) && armed !== nm.toLowerCase()) { armed = nm.toLowerCase(); sb.lastChild.textContent = L("Timpa?", "Overwrite?"); say(L(`“${ex.name}” sudah ada; ketuk lagi untuk menimpa, atau ganti nama.`, `“${ex.name}” already exists; tap again to overwrite, or change the name.`)); return }
       try {
         const e = saveNow(nm, o.mod, o.snap())
         draw(); say(L(`✓ Tersimpan: “${e.name}” · ${when(e.ts)}`, `✓ Saved: “${e.name}” · ${when(e.ts)}`))
-      } catch (e) { say(quota(e) ? L("Penyimpanan iPad penuh — hapus simpanan lama atau unduh file lalu hapus.", "iPad storage is full — delete old saves or download them as files and delete.") : L("Gagal menyimpan: ", "Save failed: ") + e.message, true) }
+      } catch (e) { say(quota(e) ? L("Penyimpanan iPad penuh; hapus simpanan lama atau unduh file lalu hapus.", "iPad storage is full; delete old saves or download them as files and delete.") : L("Gagal menyimpan: ", "Save failed: ") + e.message, true) }
     }
     inp.addEventListener("input", () => { armed = ""; sb.lastChild.textContent = L("Simpan", "Save") })
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); doSave() } })
@@ -130,7 +130,7 @@ export function openPanel(o) {
     fin.onchange = () => {
       const f = fin.files && fin.files[0]; if (!f) return
       const rd = new FileReader()
-      rd.onload = () => { try { const e = importText(String(rd.result), f.name.replace(/\.json$/i, "")); draw(); say(L(`✓ Diimpor: “${e.name}” — ketuk Buka untuk memuatnya.`, `✓ Imported: “${e.name}” — tap Open to load it.`)) } catch (e) { say(quota(e) ? L("Penyimpanan iPad penuh.", "iPad storage is full.") : e.message, true) } }
+      rd.onload = () => { try { const e = importText(String(rd.result), f.name.replace(/\.json$/i, "")); draw(); say(L(`✓ Diimpor: “${e.name}”. Ketuk Buka untuk memuatnya.`, `✓ Imported: “${e.name}”. Tap Open to load it.`)) } catch (e) { say(quota(e) ? L("Penyimpanan iPad penuh.", "iPad storage is full.") : e.message, true) } }
       rd.onerror = () => say(L("File tidak dapat dibaca.", "The file could not be read."), true)
       rd.readAsText(f)
     }

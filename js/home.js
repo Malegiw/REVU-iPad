@@ -1,6 +1,9 @@
 import { ico, MOD_ICO } from "./icons.js"
 import { badge } from "./fx.js"
-import { figure } from "./figure.js"
+import { soilFigure } from "./figure_soil.js"
+import { projLoad } from "./project.js"
+import { typeName } from "./desain/soil.js"
+import { lang } from "./desain/core.js"
 // Beranda YMD-CAL: blok judul (seperti title block gambar kerja), alur proyek, register status semua kalkulator (dihitung dari masukan tersimpan), dan Alur Produksi Migas.
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e }
 const nf = (x, d = 1) => (x == null || !isFinite(x) ? "–" : Number(x).toFixed(d))
@@ -15,17 +18,19 @@ export function mountHome(app, ctx) {
   const h1 = el("h1", "wm wm-xl", "YMD-CAL"); h1.id = "hm-title"
   main.append(h1, el("p", "hm-lede", L("Kalkulator desain pondasi dan sipil migas yang berjalan penuh di iPad tanpa internet.", "Oil & gas foundation and civil design calculator that runs entirely on the iPad, offline.")))
   const cta = el("div", "hm-cta")
-  cta.append(link("hm-btn pri", L("Mulai dari data tanah", "Start with soil data"), "#/tanah"), link("hm-btn", L("Desain", "Design"), "#/desain"),
-    link("hm-btn", L("Alur produksi migas", "Oil & gas flow"), "#/alur"), link("hm-btn", L("Code Finding · cari RTS", "Code Finding · search RTS"), "#/rts", "Rokan Technical Standard"))
+  cta.append(link("hm-btn pri", L("Mulai dari data tanah", "Start with soil data"), "#/tanah"), link("hm-btn", L("Buka desain", "Open design"), "#/desain"))
   main.append(cta)
-  // figur Hairline (js/figure.js): 81 tiang di atas pelat yang naik di sekitar jari, seperti kelompok tiang di tanah
-  main.classList.add("has-fig"); main.append(figure("terrain"))
+  // figur (js/figure_soil.js): penampang tanah titik acuan proyek + tiang rencana, kedalaman sesuai skala
+  lang.cur = ctx.lang
+  try { const P = projLoad(); main.append(soilFigure(P.soil, P.pile, { L, nf, typeName })); main.classList.add("has-fig") } catch (e) { console.warn("figur tanah", e) }
   const cells = el("dl", "hm-tb-cells")
   const cell = (k, v, cls) => { const d = el("div", "hm-cell" + (cls ? " " + cls : "")); d.append(el("dt", null, k), el("dd", null, v)); cells.append(d); return d }
   const CELLS = [["project", L("Proyek", "Project")], ["doc", L("Dokumen", "Document")], ["codes", L("Kode acuan", "Codes"), "wide"], ["site", L("Kelas situs", "Site class")], ["sds", "SDS"], ["wind", L("Angin", "Wind")], ["units", L("Satuan", "Units")]]
   const C = {}; CELLS.forEach(([k, lab, cls]) => { C[k] = cell(lab, "–", cls).lastChild })
   tb.append(main, cells)
-  app.append(tb)
+  // yang perlu diperbaiki tampil lebih dulu, tepat di bawah blok judul (diisi setelah semua modul dihitung)
+  const fix = el("section", "hm-fix"); fix.hidden = true; fix.setAttribute("aria-label", L("Perbaiki dulu", "Fix these first"))
+  app.append(tb, fix)
 
   // ---- alur proyek (garis ukur bertitik per langkah)
   const wf = el("section", "hm-sec"); wf.setAttribute("aria-label", L("Alur proyek", "Project workflow"))
@@ -91,6 +96,20 @@ export function mountHome(app, ctx) {
     stats.append(stat(L("Kalkulator memenuhi", "Calculators passing"), `${okMods} / ${D.mods.length}`, okMods === D.mods.length ? L("semua pemeriksaan OK", "all checks OK") : `${D.mods.length - okMods} ${L("perlu diperbaiki", "need fixing")}`, okMods === D.mods.length ? "ok" : "bad"),
       stat(L("Pemeriksaan OK", "Checks OK"), `${nChk - nBad} / ${nChk}`, nBad ? `${nBad} ${L("tidak OK", "not OK")}` : L("tanpa kegagalan", "no failures"), nBad ? "bad" : "ok"),
       stat(L("Penurunan terbesar", "Largest settlement"), sMax ? `${nf(sMax.settle.s, 1)} mm` : "–", sMax ? `${sMax.title.split(" (")[0]}, ${L("izin", "limit")} ${nf(sMax.settle.allow, 0)} mm` : L("belum ada hasil", "no results yet"), sMax && sMax.settle.s > sMax.settle.allow ? "bad" : "ok"))
+    // yang perlu diperbaiki lebih dulu: pemeriksaan penentunya, dan tautan langsung ke daftar pemeriksaan yang gagal
+    const bad = D.mods.filter((m) => m.error || m.ok === false)
+    fix.hidden = !bad.length
+    if (bad.length) {
+      const ul = el("ul")
+      bad.sort((a, b) => (b.gov ? b.gov.ur : 99) - (a.gov ? a.gov.ur : 99)).forEach((m) => {
+        const li = el("li"), a = el("a", "hm-fix-a"); a.href = "#/desain/" + m.id + "/gagal"
+        const ic = el("span", "hm-ic"); ic.append(ico(MOD_ICO[m.id]))
+        const tx = el("span", "hm-mod-tx"); tx.append(el("b", null, m.title), el("small", null, m.error || (m.gov ? m.gov.item : "")))
+        a.append(ic, tx, el("span", "hm-fix-n", m.error ? L("Gagal dihitung", "Failed to compute") : `${m.nBad} ${L("tidak OK", "not OK")}`), el("span", "hm-fix-ur", m.gov ? `UR ${isFinite(m.gov.ur) ? m.gov.ur.toFixed(3) : "∞"}` : ""), ico("chevR"))
+        li.append(a); ul.append(li)
+      })
+      fix.append(el("h3", null, L("Perbaiki dulu", "Fix these first")), ul)
+    }
     tbody.textContent = ""
     D.mods.forEach((m) => tbody.append(row(m, L)))
     // baris penurunan (semua pondasi dari modul Desain)
@@ -122,7 +141,7 @@ function urCell(ur, label) {
 }
 function row(m, L) {
   const tr = el("tr" , m.ok === false ? "bad" : null)
-  const t0 = el("td", "hm-mod"); t0.append(modLink("#/desain/" + m.id, MOD_ICO[m.id], m.title, String(m.error || m.sub || "").replace(/ · /g, ", "))); tr.append(t0)
+  const t0 = el("td", "hm-mod"); t0.append(modLink("#/desain/" + m.id + (m.ok === false ? "/gagal" : ""), MOD_ICO[m.id], m.title, String(m.error || m.sub || "").replace(/ · /g, ", "))); tr.append(t0)
   if (m.error) { const td = el("td"); td.colSpan = 5; td.append(el("span", "hm-pill bad", L("Gagal dihitung", "Failed to compute"))); tr.append(td); return tr }
   tr.append(el("td", "hm-fd", m.fdType === "deep" ? L("Dalam, tiang", "Deep, piles") : m.fdType ? L("Dangkal", "Shallow") : "–"))
   tr.append(stCell(m.ok, m.ok ? "OK" : `${m.nBad} ${L("tidak OK", "not OK")}`, "hm|" + m.id))
