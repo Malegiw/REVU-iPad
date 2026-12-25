@@ -89,8 +89,8 @@ export function form(s) {
         { k: "a2", lab: L("Sumbu 2", "Axle 2"), t: "s", opts: AX() }, { k: "p2", lab: L("Beban 2", "Load 2"), u: "F", lo: 0, hi: 600 },
         { k: "a3", lab: L("Sumbu 3", "Axle 3"), t: "s", opts: AX() }, { k: "p3", lab: L("Beban 3", "Load 3"), u: "F", lo: 0, hi: 600 }], oc,
       { max: 20, cls: "dz-veh", add: (rows) => ({ id: `${L("Kendaraan", "Vehicle")} ${rows.length + 1}`, adt: 10, a1: "STRT", p1: t2k(4), a2: "STRG", p2: t2k(8), a3: "", p3: 0 }),
-        note: L("STRT sumbu tunggal roda tunggal, STRG sumbu tunggal roda ganda, STdRG tandem roda ganda, STrRG tridem roda ganda. Beban per kelompok sumbu (kendaraan bermuatan). Angka ekivalen = (P / P standar)⁴ dengan P standar STRT 5,40 t · STRG 8,16 t · STdRG 13,76 t · STrRG 18,45 t (Bina Marga). Masukkan beban berlebih (overload) bila ada — pengaruhnya pangkat empat.",
-          "STRT single axle single tyre, STRG single axle dual tyre, STdRG tandem dual tyre, STrRG tridem dual tyre. Load per axle group (laden vehicle). Equivalence = (P / P standard)⁴ with standard STRT 5.40 t · STRG 8.16 t · STdRG 13.76 t · STrRG 18.45 t (Bina Marga). Enter overloads where they occur — the effect is to the fourth power.") }) },
+        note: L("STRT sumbu tunggal roda tunggal, STRG sumbu tunggal roda ganda, STdRG tandem roda ganda, STrRG tridem roda ganda. Beban per kelompok sumbu (kendaraan bermuatan). Angka ekivalen = (P / P standar)⁴ dengan P standar STRT 5,40 t · STRG 8,16 t · STdRG 13,76 t · STrRG 18,45 t (Bina Marga). Masukkan beban berlebih (overload) bila ada: pengaruhnya pangkat empat.",
+          "STRT single axle single tyre, STRG single axle dual tyre, STdRG tandem dual tyre, STrRG tridem dual tyre. Load per axle group (laden vehicle). Equivalence = (P / P standard)⁴ with standard STRT 5.40 t · STRG 8.16 t · STdRG 13.76 t · STrRG 18.45 t (Bina Marga). Enter overloads where they occur: the effect is to the fourth power.") }) },
     ] },
     { id: "sg", icon: "soil", t: L("Tanah dasar", "Subgrade"), fields: [
       { k: "cbr", lab: L("CBR tanah dasar rencana", "Design subgrade CBR"), u: "%", lo: 1, hi: 100, help: L("CBR rendaman (soaked) 4 hari dari uji laboratorium/DCP, nilai mewakili segmen.", "4-day soaked CBR from laboratory/DCP tests, representative of the segment.") },
@@ -99,7 +99,7 @@ export function form(s) {
       { k: "k", lab: "k", u: "MPa/m", lo: 10, hi: 300, show: () => s.pv === "rigid" && s.kMode === "man" },
     ] },
   ]
-  if (s.pv === "flex") secs.push({ id: "flex", icon: "found", t: L("Perkerasan lentur — AASHTO 1993", "Flexible pavement — AASHTO 1993"), fields: [
+  if (s.pv === "flex") secs.push({ id: "flex", icon: "found", t: L("Perkerasan lentur: AASHTO 1993", "Flexible pavement: AASHTO 1993"), fields: [
     { k: "a1", lab: L("Koefisien lapis aspal a1", "Asphalt layer coefficient a1"), u: "", lo: 0.2, hi: 0.5 },
     { k: "a2", lab: L("Koefisien pondasi atas a2", "Base coefficient a2"), u: "", lo: 0.05, hi: 0.3, help: L("Agregat kelas A (CBR ≥ 90 %) ≈ 0,14.", "Class A aggregate (CBR ≥ 90 %) ≈ 0.14.") },
     { k: "a3", lab: L("Koefisien pondasi bawah a3", "Subbase coefficient a3"), u: "", lo: 0.05, hi: 0.2, help: L("Agregat kelas B (CBR ≥ 60 %) ≈ 0,12; sirtu ≈ 0,11.", "Class B aggregate (CBR ≥ 60 %) ≈ 0.12; pit-run ≈ 0.11.") },
@@ -113,7 +113,7 @@ export function form(s) {
     { k: "D2", lab: L("Tebal pondasi atas D2", "Base D2"), u: "mm", lo: 0, hi: 800, show: () => !!s.manF },
     { k: "D3", lab: L("Tebal pondasi bawah D3", "Subbase D3"), u: "mm", lo: 0, hi: 1000, show: () => !!s.manF },
   ] })
-  if (s.pv === "rigid") secs.push({ id: "rigid", icon: "found", t: L("Perkerasan kaku — AASHTO 1993", "Rigid pavement — AASHTO 1993"), fields: [
+  if (s.pv === "rigid") secs.push({ id: "rigid", icon: "found", t: L("Perkerasan kaku: AASHTO 1993", "Rigid pavement: AASHTO 1993"), fields: [
     { k: "fc", lab: "fc'", u: "MPa", lo: 20, hi: 50 },
     { k: "Sc", lab: L("Kuat lentur beton Sc (MR)", "Concrete flexural strength Sc (MR)"), u: "MPa", lo: 3, hi: 7, help: L("Umumnya 4,0–5,0 MPa pada 28 hari.", "Usually 4.0–5.0 MPa at 28 days.") },
     { k: "J", lab: L("Koefisien transfer beban J", "Load transfer coefficient J"), u: "", lo: 2.2, hi: 4.4, help: L("Dowel + bahu aspal 3,2; dowel + bahu beton terikat 2,5–3,1; tanpa dowel 3,8–4,4.", "Dowels + asphalt shoulder 3.2; dowels + tied concrete shoulder 2.5–3.1; no dowels 3.8–4.4.") },
@@ -126,7 +126,7 @@ export function form(s) {
     { k: "manR", type: "chk", lab: L("Tebal pelat diisi manual (cek)", "Enter slab thickness manually (check)") },
     { k: "Dslab", lab: L("Tebal pelat D", "Slab thickness D"), u: "mm", lo: 120, hi: 450, show: () => !!s.manR },
   ] })
-  if (s.pv === "gravel") secs.push({ id: "gravel", icon: "found", t: L("Jalan kerikil — metode CBR", "Gravel road — CBR method"), fields: [
+  if (s.pv === "gravel") secs.push({ id: "gravel", icon: "found", t: L("Jalan kerikil: metode CBR", "Gravel road: CBR method"), fields: [
     { k: "Pw", lab: L("Beban roda rencana (roda ganda)", "Design wheel load (dual set)"), u: "F", lo: 10, hi: 200, help: L("Setengah sumbu standar 80 kN = 40 kN.", "Half the 80 kN standard axle = 40 kN.") },
     { k: "pt", lab: L("Tekanan ban", "Tyre pressure"), u: "kPa", lo: 300, hi: 1000 },
     { k: "cbrSb", lab: L("CBR timbunan pilihan di bawah lapis aus", "CBR of selected fill under wearing course"), u: "%", lo: 5, hi: 80 },
@@ -142,7 +142,7 @@ export function run(s) {
   const c = compute(s), { Tr, R, I, Lys } = c, P0 = (m) => palette(m)
   const checks = [], tables = [], steps = [], notes = [], drawings = [], kv = [], metrics = []
   let fg = 0
-  const cap = (t) => `${L("Gambar", "Figure")} ${++fg} — ${t}`
+  const cap = (t) => `${L("Gambar", "Figure")} ${++fg}: ${t}`
   const wc = I.lanes * I.wl, wt = wc + 2 * I.ws, Lr = s.Lr, fT = D.fT
   const g = L("Perkerasan", "Pavement")
 
@@ -157,8 +157,8 @@ export function run(s) {
     checks.push(chk(g, L("SN terpasang ≥ SN perlu di atas tanah dasar", "Provided SN ≥ required SN over subgrade"), "AASHTO 1993 §3.1", R.SNp, R.SN3, "", { mode: "ge", d: 2 }))
     checks.push(chk(g, L("SN aspal ≥ SN1 perlu di atas pondasi atas", "Asphalt SN ≥ required SN1 over base"), "AASHTO 1993 §3.1.5", R.sn1, R.SN1, "", { mode: "ge", d: 2 }))
     checks.push(chk(g, L("SN aspal + pondasi atas ≥ SN2 perlu di atas pondasi bawah", "Asphalt + base SN ≥ required SN2 over subbase"), "AASHTO 1993 §3.1.5", R.sn1 + R.sn2, R.SN2, "", { mode: "ge", d: 2 }))
-    checks.push(chk(g, L("Tebal aspal ≥ minimum menurut W18", "Asphalt thickness ≥ minimum for W18"), L("AASHTO 1993 §3.1.5 — tebal minimum", "AASHTO 1993 §3.1.5 minimum thickness"), R.D1, R.mn.ac, "mm", { mode: "ge", d: 0 }))
-    checks.push(chk(g, L("Tebal pondasi atas ≥ minimum menurut W18", "Base thickness ≥ minimum for W18"), L("AASHTO 1993 §3.1.5 — tebal minimum", "AASHTO 1993 §3.1.5 minimum thickness"), R.D2, R.mn.base, "mm", { mode: "ge", d: 0 }))
+    checks.push(chk(g, L("Tebal aspal ≥ minimum menurut W18", "Asphalt thickness ≥ minimum for W18"), L("AASHTO 1993 §3.1.5: tebal minimum", "AASHTO 1993 §3.1.5 minimum thickness"), R.D1, R.mn.ac, "mm", { mode: "ge", d: 0 }))
+    checks.push(chk(g, L("Tebal pondasi atas ≥ minimum menurut W18", "Base thickness ≥ minimum for W18"), L("AASHTO 1993 §3.1.5: tebal minimum", "AASHTO 1993 §3.1.5 minimum thickness"), R.D2, R.mn.base, "mm", { mode: "ge", d: 0 }))
     metrics.push({ lab: "W18", val: Tr.W18 / 1e6, d: 3, unit: "×10⁶ ESAL" }, { lab: L("SN perlu", "SN required"), val: R.SN3, d: 2 }, { lab: L("SN terpasang", "SN provided"), val: R.SNp, d: 2 },
       { lab: L("Aspal", "Asphalt"), val: Lmm(R.D1), d: 0, unit: uMM() }, { lab: L("Pondasi atas", "Base"), val: Lmm(R.D2), d: 0, unit: uMM() }, { lab: L("Pondasi bawah", "Subbase"), val: Lmm(R.D3), d: 0, unit: uMM() })
     sub = `${L("Lentur", "Flexible")} · W18 ${nf(Tr.W18 / 1e6, 2)}×10⁶ · SN ${nf(R.SN3, 2)} · AC ${fT(R.D1)} + ${fT(R.D2)} + ${fT(R.D3)}`
@@ -225,8 +225,8 @@ export function run(s) {
     [L("Faktor pertumbuhan", "Growth factor"), "((1 + i)ⁿ − 1) / i", `((1 + ${nf(s.i / 100, 3)})^${s.n} − 1) / ${nf(s.i / 100, 3)}`, nf(Tr.Rg, 2)],
     ["W18", "ESAL/hari·365·DD·DL·R", `${nf(Tr.day, 1)}·365·${nf(s.DD, 2)}·${nf(s.DL, 2)}·${nf(Tr.Rg, 2)}`, nf(Tr.W18, 0)],
   ] })
-  notes.unshift(L("Perkerasan dirancang dengan AASHTO Guide for Design of Pavement Structures 1993 (dasar Manual Desain Perkerasan Jalan Bina Marga 2017). Angka ekivalen sumbu memakai pangkat 4 terhadap beban sumbu standar Bina Marga. Untuk jalan akses migas, kendaraan berat jarang (rig, crane) sering menentukan — masukkan beban sumbu sebenarnya dari data mobilisasi.",
-    "Pavements are designed with the AASHTO Guide for Design of Pavement Structures 1993 (the basis of the Bina Marga 2017 pavement manual). Axle equivalence uses the fourth power of the Bina Marga standard axle loads. On oil & gas access roads, infrequent heavy vehicles (rigs, cranes) often govern — enter the actual axle loads from the mobilisation data."),
+  notes.unshift(L("Perkerasan dirancang dengan AASHTO Guide for Design of Pavement Structures 1993 (dasar Manual Desain Perkerasan Jalan Bina Marga 2017). Angka ekivalen sumbu memakai pangkat 4 terhadap beban sumbu standar Bina Marga. Untuk jalan akses migas, kendaraan berat jarang (rig, crane) sering menentukan: masukkan beban sumbu sebenarnya dari data mobilisasi.",
+    "Pavements are designed with the AASHTO Guide for Design of Pavement Structures 1993 (the basis of the Bina Marga 2017 pavement manual). Axle equivalence uses the fourth power of the Bina Marga standard axle loads. On oil & gas access roads, infrequent heavy vehicles (rigs, cranes) often govern: enter the actual axle loads from the mobilisation data."),
   L(`Material: lapis pondasi agregat kelas A/B sesuai Spesifikasi Umum Bina Marga 2018 Divisi 5; beton aspal AC-WC/AC-BC Divisi 6; perkerasan beton semen Divisi 5. Tanah dasar dipadatkan ≥ ${nf(s.comp ?? 100, 0)} % kepadatan kering maksimum (SNI 1742:2008) pada 300 mm teratas.`, `Materials: class A/B aggregate base per Bina Marga 2018 General Specification Division 5; AC-WC/AC-BC asphalt Division 6; cement concrete pavement Division 5. Subgrade compacted to ≥ ${nf(s.comp ?? 100, 0)} % of maximum dry density (SNI 1742:2008) in the top 300 mm.`))
 
   // gambar
@@ -254,7 +254,7 @@ export function run(s) {
     mto.add("misc", L("Penutup sambungan (sealant)", "Joint sealant"), L("melintang + memanjang", "transverse + longitudinal"), nJ * wc + (I.lanes - 1) * Lr, "m")
   }
 
-  return { mto, title: L("Perhitungan Jalan & Perkerasan", "Road & Pavement Calculation"), file, sub: `${PV()[s.pv]} · ${sub}`, refs: codes, metrics, checks, kv, tables, notes, drawings, cases: {}, combos: [], steps, govTxt: L("Lajur rencana", "Design lane") }
+  return { mto, title: L("Perhitungan Jalan & Perkerasan", "Road & Pavement Calculation"), file, sub: `${PV()[s.pv]}, ${sub}`, refs: codes, metrics, checks, kv, tables, notes, drawings, cases: {}, combos: [], steps, govTxt: L("Lajur rencana", "Design lane") }
 }
 const Lmm = (v) => toDisp("mm", v), uMM = () => uName("mm"), Lm = (v) => toDisp("m", v), uM = () => uName("m")
 // akses uji

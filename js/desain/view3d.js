@@ -405,7 +405,7 @@ export function viewer3d(sc0, o = {}) {
   VS.set(id, st)
   const wrap = el("div", "v3d"), bar = el("div", "v3d-bar"), stage = el("div", "v3d-stage"), cv = el("canvas", "v3d-cv")
   cv.tabIndex = 0; cv.setAttribute("role", "img")
-  const hint = el("p", "v3d-hint", L("Seret untuk memutar · cubit atau roda untuk zoom · dua jari untuk menggeser · ketuk dua kali untuk kembali", "Drag to orbit · pinch or wheel to zoom · two fingers to pan · double-tap to reset"))
+  const hint = el("p", "v3d-hint", L("Seret untuk memutar, cubit atau roda untuk zoom, dua jari untuk menggeser, ketuk dua kali untuk kembali", "Drag to orbit, pinch or wheel to zoom, two fingers to pan · double-tap to reset"))
   let W = W0, H = H0, fz = null, raf = 0, anim = 0
   const refit = (v) => { fz = fit(sc, v || { yaw: st.yaw, pitch: st.pitch }, W, H, st.mode); st.fitV = { W, H } }
   const draw = () => {

@@ -22,19 +22,19 @@ const REF_STAB = () => L("kriteria masukan · SNI 8460:2017", "input criteria ·
 export function wallChecks(R, o = {}) {
   const pre = o.pre || "", out = [], B = R.G.B, uQ = uName("Q")
   for (const c of R.cases) {
-    const g = `${pre}${L("Stabilitas", "Stability")} (ASD) — ${c.lab}`
+    const g = `${pre}${L("Stabilitas", "Stability")} (ASD): ${c.lab}`
     out.push(chk(g, L("Guling: FS = ΣMr / ΣMo", "Overturning: FS = ΣMr / ΣMo"), REF_STAB(), c.fsOT, c.fsOTr, "", { mode: "ge" }))
     out.push(chk(g, L("Geser: FS = (μ·N + ca·B' + Pp) / ΣH", "Sliding: FS = (μ·N + ca·B' + Pp) / ΣH"), REF_STAB(), c.fsSL, c.fsSLr, "", { mode: "ge" }))
     out.push(chk(g, L(`Eksentrisitas |e| ≤ B/${c.eDiv}`, `Eccentricity |e| ≤ B/${c.eDiv}`), REF_STAB(), c.pr.over ? Infinity : Math.abs(c.e), B / c.eDiv, "m", { d: 3, note: c.pr.over ? L("resultan di luar dasar", "resultant outside the base") : "" }))
     out.push(chk(g, L("Daya dukung q maks ≤ qa", "Bearing q max ≤ qa") + (c.fqa !== 1 ? ` × ${nf(c.fqa, 2)}` : ""), L("qa dari data tanah / manual", "qa from soil data / manual"), toDisp("Q", c.qmax), toDisp("Q", c.qa), uQ, { d: 1 }))
   }
-  if (R.K.E && R.K.E.lim) out.push(chk(`${pre}${L("Gempa", "Seismic")}`, L("Mononobe–Okabe: φ − β − ψ ≥ 0", "Mononobe–Okabe: φ − β − ψ ≥ 0"), "AASHTO A11.3.1", false, true, "", { mode: "bool", note: L("timbunan miring tidak stabil pada kh ini — pakai analisis baji / GLE", "the sloping backfill is unstable at this kh — use a wedge / GLE analysis") }))
+  if (R.K.E && R.K.E.lim) out.push(chk(`${pre}${L("Gempa", "Seismic")}`, L("Mononobe–Okabe: φ − β − ψ ≥ 0", "Mononobe–Okabe: φ − β − ψ ≥ 0"), "AASHTO A11.3.1", false, true, "", { mode: "bool", note: L("timbunan miring tidak stabil pada kh ini; pakai analisis baji / GLE", "the sloping backfill is unstable at this kh; use a wedge / GLE analysis") }))
   const st = R.st
   if (st) {
     const uM = uName("Mm"), uW = uName("W")
     for (const [k, nm] of [["stem", L("Batang dinding", "Stem")], ["heel", L("Tumit", "Heel")], ["toe", L("Kaki", "Toe")]]) {
       const x = st[k], g = `${pre}${nm} (LRFD)`, face = k === "stem" ? L("muka tanah", "soil face") : x.face === "top" ? L("atas", "top") : L("bawah", "bottom")
-      out.push(chk(g, `${L("Lentur", "Flexure")} Mu ≤ φMn — ${x.bars.txt} ${face}`, "ACI 318 §7.5, §22.3", toDisp("Mm", x.Mu), toDisp("Mm", x.phiMn), uM, { d: 1, note: x.gov + (st.Sd > 1 ? ` · Sd ${nf(st.Sd, 2)}` : "") + (x.over ? L(" · resultan terfaktor di luar dasar → 1,6 × tekanan layan", " · factored resultant outside base → 1.6 × service pressure") : "") }))
+      out.push(chk(g, `${L("Lentur", "Flexure")} Mu ≤ φMn: ${x.bars.txt} ${face}`, "ACI 318 §7.5, §22.3", toDisp("Mm", x.Mu), toDisp("Mm", x.phiMn), uM, { d: 1, note: x.gov + (st.Sd > 1 ? ` · Sd ${nf(st.Sd, 2)}` : "") + (x.over ? L(" · resultan terfaktor di luar dasar → 1,6 × tekanan layan", " · factored resultant outside base → 1.6 × service pressure") : "") }))
       out.push(chk(g, L("Geser Vu ≤ φVc (tanpa tulangan geser)", "Shear Vu ≤ φVc (no shear reinforcement)"), "ACI 318 §22.5", toDisp("W", x.Vu), toDisp("W", x.phiVc), uW, { d: 1, note: x.govV + (k === "toe" ? L(" · di d dari muka batang", " · at d from the stem face") : "") + (x.shAs ? L(" · As ditambah agar ρw cukup untuk geser", " · As increased so ρw suffices for shear") : "") }))
       out.push(chk(g, L("As pakai ≥ As min = 0,0018·b·h", "As provided ≥ As min = 0.0018·b·h"), "ACI 318 §7.6.1, §24.4", x.bars.As, x.Amin, "mm²/m", { mode: "ge", d: 0 }))
       out.push(chk(g, L("Jarak tulangan s ≤ min(3h; 450 mm)", "Bar spacing s ≤ min(3h; 450 mm)"), "ACI 318 §7.7.2.3", x.bars.s, x.smax, "mm", { d: 0 }))
@@ -47,7 +47,7 @@ export function wallChecks(R, o = {}) {
   if (sc) {
     const m = R.I.mas, cr = R.I.crit, uQ2 = uName("Q")
     const add = (s, seis) => {
-      const g = `${pre}${L("Penampang dinding gravitasi", "Gravity wall section")} (ASD) — ${seis ? L("gempa", "seismic") : L("statis", "static")}`, lv = `y = ${nf(s.y, 2)} m`
+      const g = `${pre}${L("Penampang dinding gravitasi", "Gravity wall section")} (ASD): ${seis ? L("gempa", "seismic") : L("statis", "static")}`, lv = `y = ${nf(s.y, 2)} m`
       out.push(chk(g, `${L("Tekan", "Compression")} σ maks ≤ fa · ${lv}`, L("mutu pasangan / beton massa", "masonry / mass concrete grade"), toDisp("Q", s.smax), toDisp("Q", m.fa * 1000), uQ2, { d: 1 }))
       if (s.y > 0) {
         out.push(chk(g, `${L("Tanpa tarik", "No tension")} |e| ≤ w/${seis ? cr.eE : 6} · ${lv}`, L("resultan di sepertiga tengah", "resultant in the middle third"), Math.abs(s.e), s.w / (seis ? cr.eE : 6), "m", { d: 3 }))
@@ -113,7 +113,7 @@ export function wallSteps(R) {
     E.Pqe > 0 ? [L("Beban merata saat gempa", "Seismic-case surcharge"), "fq·q·H'·(1 − kv)·KAE", `${nf(E.fqE, 2)} × ${Q(r.q)} × ${nf(E.Hp, 2)} × ${nf(1 - E.kv, 3)} × ${nf(E.KE, 4)}`, Wl(E.Pqe, 2)] : null,
   ]))
   for (const c of R.cases) {
-    out.push(sec(`${L("Stabilitas", "Stability")} — ${c.lab}`, [
+    out.push(sec(`${L("Stabilitas", "Stability")}: ${c.lab}`, [
       [L("Gaya vertikal", "Vertical force"), "N = ΣV", "", Wl(c.N)],
       [L("Momen penahan / guling terhadap ujung kaki", "Resisting / overturning moment about toe"), "ΣMr ; ΣMo", "", `${Mm(c.Mr)} / ${Mm(c.Mo)}`],
       [L("FS guling", "FS overturning"), "ΣMr / ΣMo", `${nf(toDisp("Mm", c.Mr), 1)} / ${nf(toDisp("Mm", c.Mo), 1)}`, `${nf(c.fsOT, 2)} ${c.okOT ? "≥" : "<"} ${nf(c.fsOTr, 2)}`],
@@ -128,9 +128,9 @@ export function wallSteps(R) {
     const rc = I.rc
     out.push(sec(L("Desain penampang (LRFD)", "Section design (LRFD)"), ["stem", "heel", "toe"].flatMap((k) => {
       const x = st[k]
-      return [[`${x.nm} — Mu`, L("selubung kombinasi LRFD", "LRFD combination envelope") + (st.Sd > 1 ? " × Sd" : ""), x.gov, Mm(x.Mu)],
-        [`${x.nm} — As`, "Mu = φ·As·fy·(d − a/2), a = As·fy/(0,85·fc'·b) ; As ≥ 0,0018·b·h", `d ${nf(x.d, 0)} mm, fc' ${nf(rc.fc, 0)}, fy ${nf(rc.fy, 0)} MPa`, `${nf(Math.max(x.AsReq || 0, x.Amin), 0)} mm²/m → ${x.bars.txt} (${nf(x.bars.As, 0)})`],
-        [`${x.nm} — ${L("geser", "shear")}`, "φVc = 0,75·vc·b·d", x.govV, `${Wl(x.phiVc)} ${x.Vu <= x.phiVc ? "≥" : "<"} Vu ${Wl(x.Vu)}`]]
+      return [[`${x.nm}: Mu`, L("selubung kombinasi LRFD", "LRFD combination envelope") + (st.Sd > 1 ? " × Sd" : ""), x.gov, Mm(x.Mu)],
+        [`${x.nm}: As`, "Mu = φ·As·fy·(d − a/2), a = As·fy/(0,85·fc'·b) ; As ≥ 0,0018·b·h", `d ${nf(x.d, 0)} mm, fc' ${nf(rc.fc, 0)}, fy ${nf(rc.fy, 0)} MPa`, `${nf(Math.max(x.AsReq || 0, x.Amin), 0)} mm²/m → ${x.bars.txt} (${nf(x.bars.As, 0)})`],
+        [`${x.nm}: ${L("geser", "shear")}`, "φVc = 0,75·vc·b·d", x.govV, `${Wl(x.phiVc)} ${x.Vu <= x.phiVc ? "≥" : "<"} Vu ${Wl(x.Vu)}`]]
     }).concat([[L("Tulangan horizontal batang", "Stem horizontal bars"), "As,h = 0,0020·b·t̄ (dua muka)", `t̄ ${nf(st.tAvg * 1000, 0)} mm`, `${nf(st.Ah, 0)} mm²/m ${L("tiap muka", "each face")} → ${st.hor.txt}`],
       [L("Tulangan pembagi telapak", "Base distribution bars"), "As = 0,0018·b·h (dua muka)", `h ${nf(G.tb * 1000, 0)} mm`, `${nf(st.Ab, 0)} mm²/m ${L("tiap muka", "each face")} → ${st.dist.txt}`],
       [L("Penyaluran kait", "Hook development"), "ldh (ACI 318 §25.4.3)", `db ${st.stem.bars.db} mm`, `${nf(st.ldh, 0)} ≤ ${nf(st.ldhAvail, 0)} mm`]])))
@@ -209,7 +209,7 @@ export function wallSecDraw(R, P, o = {}) {
     s.append(sv("polygon", { points: [[X(0), yb], ...xsN.map((x) => [X(x), yb + pr0.at(x) * kq]), [X(B), yb]].map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" "), fill: P.acc, opacity: 0.35, stroke: P.arw, "stroke-width": 1.2 }))
     T(s, X(0) - 4, yb + pr0.at(0) * kq + 4, Q(pr0.at(0), 1), { c: P.arw, fs: 11, a: "end" })
     T(s, X(B) + 4, yb + Math.max(pr0.at(B) * kq, 8), Q(pr0.at(B), 1), { c: P.arw, fs: 11 })
-    T(s, X(B) + 4, yb + Math.max(pr0.at(B) * kq, 8) + 16, `${L("tekanan dasar", "base pressure")} — ${c0.lab}`, { c: P.mut, fs: 10.5 })
+    T(s, X(B) + 4, yb + Math.max(pr0.at(B) * kq, 8) + 16, `${L("tekanan dasar", "base pressure")}: ${c0.lab}`, { c: P.mut, fs: 10.5 })
   }
   // ukuran
   const yd = Y(yLo) + 92
@@ -271,12 +271,12 @@ export function wallRebarDraw(R, P, o = {}) {
   }
   // label
   const lx = X(xMax) + 10, labs = [
-    [P.reb, `${st.stem.bars.txt} — ${L("utama batang, muka tanah, kait 90° ke telapak", "stem main bars, soil face, 90° hook into base")}`],
-    [P.reb, `${st.hor.txt} — ${L("horizontal, dua muka", "horizontal, both faces")}`],
-    [P.reb, `${st.hor.txt} — ${L("vertikal muka depan (minimum)", "front face vertical (minimum)")}`],
-    [P.reb, `${st.heel.bars.txt} — ${L("telapak atas (tumit)", "base top (heel)")}`],
-    [P.reb, `${st.toe.bars.txt} — ${L("telapak bawah (kaki)", "base bottom (toe)")}`],
-    [P.reb, `${st.dist.txt} — ${L("pembagi telapak, dua muka", "base distribution, both faces")}`],
+    [P.reb, `${st.stem.bars.txt}: ${L("utama batang, muka tanah, kait 90° ke telapak", "stem main bars, soil face, 90° hook into base")}`],
+    [P.reb, `${st.hor.txt}: ${L("horizontal, dua muka", "horizontal, both faces")}`],
+    [P.reb, `${st.hor.txt}: ${L("vertikal muka depan (minimum)", "front face vertical (minimum)")}`],
+    [P.reb, `${st.heel.bars.txt}: ${L("telapak atas (tumit)", "base top (heel)")}`],
+    [P.reb, `${st.toe.bars.txt}: ${L("telapak bawah (kaki)", "base bottom (toe)")}`],
+    [P.reb, `${st.dist.txt}: ${L("pembagi telapak, dua muka", "base distribution, both faces")}`],
     [P.mut, L(`Selimut: batang ${rc.cover} mm, telapak ${rc.coverB} mm`, `Cover: stem ${rc.cover} mm, base ${rc.coverB} mm`)],
     [P.mut, `ldh ${nf(st.ldh, 0)} mm ≤ ${nf(st.ldhAvail, 0)} mm`],
     ...(R.liq ? [] : [[P.water, L("Lubang sulingan Ø75 PVC", "Ø75 PVC weep holes")], [P.water, L("Filter kerikil 300 mm berbalut geotekstil", "300 mm gravel filter wrapped in geotextile")], [P.water, L("Pipa drainase berlubang Ø100 di kaki filter", "Ø100 perforated drain pipe at the filter toe")]]),
@@ -329,7 +329,7 @@ function extrude(S, p, Lv, zOf, m, o = {}) {
 export function wall3d(R, o = {}) {
   const G = R.G, B = G.B, cant = R.cant, liq = R.liq, r = R.I.ret, Lv = o.Lv || Math.min(Math.max(2.5 * G.H, 4), 8), zOf = (y) => y - G.Df
   const all = ["wall", "soil", "lab"]
-  const S = new Scene({ title: o.title || L(`Dinding ${cant ? "kantilever" : "gravitasi"} H ${nf(G.H, 2)} m · B ${nf(B, 2)} m — penggalan ${nf(Lv, 1)} m`, `${cant ? "Cantilever" : "Gravity"} wall H ${nf(G.H, 2)} m · B ${nf(B, 2)} m — ${nf(Lv, 1)} m segment`),
+  const S = new Scene({ title: o.title || L(`Dinding ${cant ? "kantilever" : "gravitasi"} H ${nf(G.H, 2)} m · B ${nf(B, 2)} m, penggalan ${nf(Lv, 1)} m`, `${cant ? "Cantilever" : "Gravity"} wall H ${nf(G.H, 2)} m · B ${nf(B, 2)} m, ${nf(Lv, 1)} m segment`),
     view: { yaw: 38, pitch: 22 }, modes: [{ id: "all", lab: L("Dengan timbunan", "With backfill"), show: all }, { id: "wall", lab: L("Dinding saja", "Wall only"), show: ["wall", "lab"] }] })
   const xMin = -Math.max(1.5, 0.4 * G.H), xMax = B + Math.max(2, 0.6 * G.H)
   S.veil = [xMin, 0, xMax, Lv, "soil", 0.25]

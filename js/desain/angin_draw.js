@@ -27,7 +27,7 @@ export function qzChart(w, zmax, marks, P) {
   const pts = (ex) => Array.from({ length: n + 1 }, (_, i) => { const z = zt * i / n; return [qV(qd({ ...w, exp: ex }, z)), toDisp("m", z)] })
   const others = ["B", "C", "D"].filter((e) => e !== w.exp).map((e) => ({ pts: pts(e), c: P.mut, w: 1.4, dash: "6 5", name: `${L("Eksposur", "Exposure")} ${e}` }))
   return lineChart(P, {
-    title: `${L("Profil tekanan velositas", "Velocity pressure profile")} qz·Kd — V ${nf(w.V, 1)} m/s, ${L("eksposur", "exposure")} ${w.exp}, Kzt ${nf(w.Kzt ?? 1, 2)}, Kd ${nf(w.Kd, 2)}`,
+    title: `${L("Profil tekanan velositas", "Velocity pressure profile")} qz·Kd: V ${nf(w.V, 1)} m/s, ${L("eksposur", "exposure")} ${w.exp}, Kzt ${nf(w.Kzt ?? 1, 2)}, Kd ${nf(w.Kd, 2)}`,
     xLab: `qz·Kd (${qU()})`, yLab: `z (${uName("m")})`, xMin: 0, yMin: 0, W: 960, H: 460,
     series: [...others, { pts: pts(w.exp), c: P.wind, w: 3, name: `${L("Eksposur", "Exposure")} ${w.exp} (${L("dipakai", "used")})` }],
     hlines: marks.map((m) => ({ y: toDisp("m", m.z), label: m.lab, c: m.c || P.acc })),
@@ -40,7 +40,7 @@ export function bldElev(R, I, d, P, o = {}) {
   const gab = d.perp && R.th >= 10, top = R.He + (d.perp ? R.rise : 0), Lw = d.Lw
   const k = Math.min(380 / Lw, (H - 190) / Math.max(top, R.He + R.rise, 1)), x0 = 300, yG = H - 70
   const X = (x) => x0 + x * k, Y = (z) => yG - z * k
-  T(s, 20, 30, `${L("Angin arah", "Wind direction")} ${d.id} — ${d.perp ? L("tegak lurus bubungan", "normal to ridge") : L("sejajar bubungan / atap datar", "parallel to ridge / flat roof")} · B = ${fL(d.B)} · L = ${fL(Lw)}`, { c: P.ink, fs: 13, b: true })
+  T(s, 20, 30, `${L("Angin arah", "Wind direction")} ${d.id}: ${d.perp ? L("tegak lurus bubungan", "normal to ridge") : L("sejajar bubungan / atap datar", "parallel to ridge / flat roof")} · B = ${fL(d.B)} · L = ${fL(Lw)}`, { c: P.ink, fs: 13, b: true })
   ln(s, 30, yG, W - 30, yG, P.ink, 1.4)
   // garis bangunan
   const out = gab ? [[X(0), Y(0)], [X(0), Y(R.He)], [X(Lw / 2), Y(R.He + R.rise)], [X(Lw), Y(R.He)], [X(Lw), Y(0)]] : [[X(0), Y(0)], [X(0), Y(R.He)], [X(Lw), Y(R.He)], [X(Lw), Y(0)]]
@@ -92,7 +92,7 @@ export function stackElev(R, I, P, o = {}) {
   const W = 960, H = 620, s = root(W, H, P, L("Beban angin cerobong / bejana tegak", "Wind on stack / vertical vessel"))
   const yG = H - 60, k = (H - 130) / Math.max(R.hTot, 1), Y = (zr) => yG - (I.z0 + zr) * k
   const Dmax = Math.max(...R.segs.map((g) => g.De)), ex = Math.min(8, Math.max(1, 34 / (Dmax * k))), cx = o.sk ? 470 : 250
-  T(s, 20, 30, `${L("Cerobong / bejana tegak", "Stack / vertical vessel")} — ${L("tinggi", "height")} ${fL(R.Ht)} · h/D ${nf(R.hD, 1)} · G ${nf(R.G, 3)}${ex > 1.05 ? ` · ${L("lebar digambar", "width drawn")} ×${nf(ex, 1)}` : ""}`, { c: P.ink, fs: 13, b: true })
+  T(s, 20, 30, `${L("Cerobong / bejana tegak", "Stack / vertical vessel")}: ${L("tinggi", "height")} ${fL(R.Ht)} · h/D ${nf(R.hD, 1)} · G ${nf(R.G, 3)}${ex > 1.05 ? ` · ${L("lebar digambar", "width drawn")} ×${nf(ex, 1)}` : ""}`, { c: P.ink, fs: 13, b: true })
   ln(s, 20, yG, o.sk ? W - 20 : 430, yG, P.ink, 1.4)
   // pondasi / pedestal
   const wP = Dmax * k * ex + 30
@@ -138,7 +138,7 @@ export function rackBent(R, I, P, o = {}) {
   const W = 960, H = 540, s = root(W, H, P, L("Beban angin rak pipa per bent", "Pipe rack wind per bent"))
   const yG = H - 64, top = Math.max(R.htop + 1, 3), k = Math.min(300 / I.W, (H - 150) / top), cx = 470
   const X = (x) => cx + (x - I.W / 2) * k, Y = (z) => yG - z * k
-  T(s, 20, 30, `${L("Bent rak pipa", "Pipe rack bent")} — ${L("lebar", "width")} ${fL(I.W)} · ${L("jarak bent", "bent spacing")} ${fL(I.S)} · ${L("angin melintang", "transverse wind")}`, { c: P.ink, fs: 13, b: true })
+  T(s, 20, 30, `${L("Bent rak pipa", "Pipe rack bent")}: ${L("lebar", "width")} ${fL(I.W)} · ${L("jarak bent", "bent spacing")} ${fL(I.S)} · ${L("angin melintang", "transverse wind")}`, { c: P.ink, fs: 13, b: true })
   ln(s, 30, yG, W - 30, yG, P.ink, 1.4)
   const cw = Math.max(I.bc * k, 6)
   ;[0, I.W].forEach((x) => { rect(s, X(x) - cw / 2, Y(R.htop), cw, R.htop * k, { fill: P.steel, stroke: P.ink, "stroke-width": 1 }); rect(s, X(x) - cw, yG, cw * 2, 14, { fill: P.conc, stroke: P.ink, "stroke-width": 1 }) })
@@ -170,7 +170,7 @@ export function equipRow(rows, P, o = {}) {
   const yG = H - 70, wOf = (r) => (r.sh === "ch" ? r.L : r.B), hOf = (r) => r.z0 + (r.sh === "ch" ? r.B : r.H)
   const gap = 2, tw = rows.reduce((a, r) => a + wOf(r), 0) + gap * (rows.length + 1), th = Math.max(...rows.map(hOf), 1)
   const k = Math.min((W - 80) / tw, (H - 170) / th), Y = (z) => yG - z * k
-  T(s, 20, 30, L("Peralatan — tampak muka yang terkena angin (angin dari kiri)", "Equipment — faces struck by wind (wind from the left)"), { c: P.ink, fs: 13, b: true })
+  T(s, 20, 30, L("Peralatan: tampak muka yang terkena angin (angin dari kiri)", "Equipment: faces struck by wind (wind from the left)"), { c: P.ink, fs: 13, b: true })
   ln(s, 20, yG, W - 20, yG, P.ink, 1.4)
   let x = 40 + gap * k
   const Fm = Math.max(...rows.map((r) => r.FT || 0), 1e-6)
@@ -195,7 +195,7 @@ export function equipRow(rows, P, o = {}) {
 export function signElev(R, I, P, o = {}) {
   const W = 960, H = 460, s = root(W, H, P, L("Beban angin papan reklame / dinding", "Wind on sign / wall"))
   const yG = H - 60, k = Math.min(520 / I.B, (H - 140) / I.h), x0 = 60, Y = (z) => yG - z * k
-  T(s, 20, 30, `${L("Papan / dinding pejal", "Solid sign / wall")} — B ${fL(I.B)} · s ${fL(I.s)} · h ${fL(I.h)}`, { c: P.ink, fs: 13, b: true })
+  T(s, 20, 30, `${L("Papan / dinding pejal", "Solid sign / wall")}: B ${fL(I.B)} · s ${fL(I.s)} · h ${fL(I.h)}`, { c: P.ink, fs: 13, b: true })
   ln(s, 20, yG, W - 20, yG, P.ink, 1.4)
   // tampak depan
   rect(s, x0, Y(I.h), I.B * k, I.s * k, { fill: R.kind === "open" ? "none" : P.concL, stroke: P.ink, "stroke-width": 1.8 })
@@ -229,7 +229,7 @@ function arrow3(S, a, b, r = 0.12) {
 const scene = (t) => new Scene({ title: t, modes: MODES(), view: { yaw: -38, pitch: 22 } })
 
 export function bld3d(R, I) {
-  const S = scene(L("Gedung — angin tegak lurus bubungan", "Building — wind normal to ridge")), Lx = I.By, Ly = I.Bx, He = R.He, rise = R.rise
+  const S = scene(L("Gedung: angin tegak lurus bubungan", "Building: wind normal to ridge")), Lx = I.By, Ly = I.Bx, He = R.He, rise = R.rise
   S.box(-0.3, -0.3, -0.3, Lx + 0.3, Ly + 0.3, 0, "conc", { g: "f" })
   S.prism([[0, 0], [Lx, 0], [Lx, Ly], [0, Ly]], 0, He, "wall", { g: "s", top: rise <= 0.01, topM: "roof" })
   if (rise > 0.01) {

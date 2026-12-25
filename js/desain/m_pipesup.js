@@ -41,7 +41,7 @@ export function defaults() {
 }
 const BAR = { 13: "D13", 16: "D16", 19: "D19", 22: "D22", 25: "D25" }
 const gradeOpts = () => ({ ...Object.fromEntries(Object.entries(GRADES).map(([k, g]) => [k, `${g.nm} (Fy ${g.fy})`])), custom: L("Lainnya (isi Fy)", "Other (enter Fy)") })
-const secOpts = (pipeOnly) => Object.fromEntries(ps.SEC_KEYS.filter((k) => !pipeOnly || !ps.HSEC[k]).map((k) => [k, k === "pipeC" ? L("Pipa — isi D & t", "Pipe — enter D & t") : ps.secOf(k).nm]))
+const secOpts = (pipeOnly) => Object.fromEntries(ps.SEC_KEYS.filter((k) => !pipeOnly || !ps.HSEC[k]).map((k) => [k, k === "pipeC" ? L("Pipa: isi D & t", "Pipe: enter D & t") : ps.secOf(k).nm]))
 
 // ---------------------------------------------------------------- jumlah & susunan pipa
 const r01 = (v) => Math.round(v * 100) / 100
@@ -106,14 +106,14 @@ export function form(s) {
   s.nP = s.pipes.length
   const fdSec = fdSection(s, { autoShallow: true })
   return [
-    { id: "geo", sketch: skSupport, icon: "🏗️", t: L("Tipe support & geometri", "Support type & geometry"), badge: `${s.kind === "goalpost" ? "GOAL POST" : "STANCHION"} · H ${nf(s.H, 2)} m`, fields: [
+    { id: "geo", sketch: skSupport, icon: "🏗️", t: L("Tipe support & geometri", "Support type & geometry"), badge: `${s.kind === "goalpost" ? "GOAL POST" : "STANCHION"}, H ${nf(s.H, 2)} m`, fields: [
       { k: "kind", type: "seg", lab: L("Tipe pipe support", "Pipe support type"), opts: { stanchion: L("Stanchion (1 kolom)", "Stanchion (1 column)"), goalpost: L("Goal post (2 kolom + balok)", "Goal post (2 columns + beam)") }, wide: true,
         on: (st, v) => {
           if (v === "stanchion") { Object.assign(st, { R: 1.25, base: "fixed", jDet: "top" }); if (st.head === "none") st.pipes = st.pipes.slice(0, 1); else { if (!(st.aR > 0)) st.aR = 0.4; if (st.head !== "L" && !(st.aL > 0)) st.aL = 0.4 } }
           else Object.assign(st, { R: 3.5, jDet: "side" })
           arrangePipes(st)
         } },
-      { k: "head", type: "seg", lab: L("Kepala stanchion (balok di atas kolom)", "Stanchion head (beam on the column)"), opts: { T: L("Kepala T — balok 2 sisi", "T-head — beam both sides"), L: L("Kepala L — balok 1 sisi", "L-head — beam one side"), none: L("Tanpa balok — pipa di atas kolom", "No beam — pipe on column top") }, wide: true, show: stan,
+      { k: "head", type: "seg", lab: L("Kepala stanchion (balok di atas kolom)", "Stanchion head (beam on the column)"), opts: { T: L("Kepala T: balok 2 sisi", "T-head: beam both sides"), L: L("Kepala L: balok 1 sisi", "L-head: beam one side"), none: L("Tanpa balok: pipa di atas kolom", "No beam: pipe on column top") }, wide: true, show: stan,
         on: (st, v) => { if (v === "T") { if (!(st.aL > 0)) st.aL = 0.4; if (!(st.aR > 0)) st.aR = 0.4 } else if (v === "L") { if (!(st.aR > 0)) st.aR = 0.5 } else st.pipes = st.pipes.slice(0, 1); arrangePipes(st) } },
       { k: "fdn", type: "seg", lab: L("Sistem pondasi", "Foundation system"), opts: { footing: L("Kolom baja di atas pedestal + telapak / pile cap", "Steel column on pedestal + footing / pile cap"), pile: L("Tiang pipa langsung jadi kolom", "Pipe pile continues as the column") }, wide: true,
         on: (st, v) => { if (v === "pile" && ps.HSEC[st.colSec]) st.colSec = "P8S" } },
@@ -149,7 +149,7 @@ export function form(s) {
     ] },
     { id: "weld", sketch: skWeld, icon: "🔥", t: L("Las sambungan balok–kolom & base plate", "Beam–column & base plate welds"), show: (x) => hasB(x) || ftg(x), badge: hasB(s) ? (s.wType === "cjp" ? "CJP" : `${L("LAS SUDUT", "FILLET")} ${nf(s.wS, 0)} mm`) : `BASE ${nf(s.wSb, 0)} mm`,
       note: L("Gaya las dari analisis rangka per kombinasi LRFD di sambungan: aksial, geser, momen bidang rangka, plus geser & momen arah pipa (gesek/angkur/gempa) dan torsi kolom stanchion. Kelompok las dihitung dengan metode elastis (AISC Manual Bag. 8).", "Weld forces from the frame analysis per LRFD combination at the joint: axial, shear, in-plane moment, plus shear & moment along the pipes (friction/anchor/seismic) and stanchion column torsion. Weld groups by the elastic method (AISC Manual Part 8)."), fields: [
-      { k: "jDet", type: "seg", lab: L("Detail sambungan balok–kolom", "Beam–column joint detail"), opts: { top: L("Balok di atas kolom — ujung kolom dilas ke sayap bawah balok", "Beam on top of column — column end welded to beam bottom flange"), side: L("Ujung balok dilas keliling ke muka kolom", "Beam end welded all round to the column face") }, wide: true, show: (x) => hasB(x) && !(goal(x) && x.conn === "pinned"),
+      { k: "jDet", type: "seg", lab: L("Detail sambungan balok–kolom", "Beam–column joint detail"), opts: { top: L("Balok di atas kolom: ujung kolom dilas ke sayap bawah balok", "Beam on top of column: column end welded to beam bottom flange"), side: L("Ujung balok dilas keliling ke muka kolom", "Beam end welded all round to the column face") }, wide: true, show: (x) => hasB(x) && !(goal(x) && x.conn === "pinned"),
         help: L("Goal post 2 tingkat: balok bawah selalu dilas ke muka kolom. Sambungan sendi: balok di atas kolom.", "2-tier goal post: the lower beam is always welded to the column face. Pinned connection: beam on top of the column.") },
       { k: "wType", type: "seg", lab: L("Jenis las balok–kolom", "Beam–column weld type"), opts: { fillet: L("Las sudut keliling", "All-round fillet"), cjp: L("Tumpul penetrasi penuh CJP", "Complete-penetration CJP") }, wide: true, show: hasB },
       { k: "wS", lab: L("Ukuran las sudut balok–kolom w", "Beam–column fillet size w"), u: "mm", lo: 3, hi: 25, show: (x) => hasB(x) && x.wType !== "cjp" },
@@ -304,7 +304,7 @@ export function run(s0, ctx) {
     { lab: L("Beban pipa operasi (D + Do)", "Operating pipe load (D + Do)"), val: toDisp("F", wP), d: 2, unit: uF },
     { lab: L("UR kolom (H1-1)", "Column UR (H1-1)"), val: A.wC ? A.wC.ur : 0, d: 3, sub: A.wC ? A.wC.c.id : "" },
     ...(A.wB ? [{ lab: L("UR balok", "Beam UR"), val: A.wB.ur, d: 3, sub: A.wB.c.id }] : []),
-    ...(A.wW ? [{ lab: L("UR las sambungan", "Weld UR"), val: A.wW.w.r.ur, d: 3, sub: `${wName(A.wW)} · ${A.wW.w.c.id}` }] : []),
+    ...(A.wW ? [{ lab: L("UR las sambungan", "Weld UR"), val: A.wW.w.r.ur, d: 3, sub: `${wName(A.wW)}, ${A.wW.w.c.id}` }] : []),
     { lab: L("Drift puncak X / Y", "Top drift X / Y"), val: `${nf(A.dmax.dx, 1)} / ${nf(A.dmax.dy, 1)} mm` },
     { lab: L("Gesek pipa total μ·W", "Total pipe friction μ·W"), val: toDisp("F", Ff), d: 2, unit: uF },
     ...(pileT ? [{ lab: L("Qa tekan kaki tiang", "Leg Qa compression"), val: toDisp("F", A.Qac), d: 0, unit: uF }, { lab: L("Titik jepit Lf", "Fixity depth Lf"), val: pile.Lf, d: 2, unit: "m" }, { lab: L("Defleksi muka tanah", "Ground-line deflection"), val: A.wY ? A.wY.y : 0, d: 1, unit: "mm" }]
@@ -324,7 +324,7 @@ export function run(s0, ctx) {
         [L("Pedestal", "Pedestal"), `${nf(s.pbx, 2)} × ${nf(s.pby, 2)} × ${nf(s.hp, 2)} m · ${I.nBars} D${I.dbP}${pb ? " (" + L("otomatis", "auto") + ")" : ""}`], [deep ? L("Pile cap", "Pile cap") : L("Telapak", "Footing"), `${nf(I.B, 2)} × ${nf(I.Lf, 2)} × ${nf(I.t, 2)} m · Df ${nf(I.Df, 2)} m${FD.res.length > 1 ? " ×2" : ""}`], ...(deep ? [] : [["qa", toDisp("Q", I.qa), uQ, 1], [L("Sumber qa", "qa source"), qaNote(qs)]])] }, ...(deep ? [DB.kv] : [])]),
   ]
   // ---- tabel
-  const KL = { D: L("D — berat pipa, isolasi & struktur", "D — pipe, insulation & structure weight"), Do: L("Do — isi operasi", "Do — operating contents"), Dt: L("Dt — air uji hidro", "Dt — hydrotest water"), T: L("T — gesek pipa / angkur / guide", "T — pipe friction / anchor / guide"), Wx: "Wx", Wy: "Wy", Ex: "Ex", Ey: "Ey", L: "L" }
+  const KL = { D: L("D: berat pipa, isolasi & struktur", "D: pipe, insulation & structure weight"), Do: L("Do: isi operasi", "Do: operating contents"), Dt: L("Dt: air uji hidro", "Dt: hydrotest water"), T: L("T: gesek pipa / angkur / guide", "T: pipe friction / anchor / guide"), Wx: "Wx", Wy: "Wy", Ex: "Ex", Ey: "Ey", L: "L" }
   const tables = [
     { title: L("Beban pipa per tumpuan", "Pipe loads per support"), cols: [L("Pipa", "Pipe"), "x (m)", "z (m)", `${L("pipa+isolasi", "pipe+insul.")} (${uF})`, `${L("isi", "contents")} (${uF})`, `${L("air uji", "test water")} (${uF})`, `μW + Fy (${uF})`, `${L("angin", "wind")} (${uF})`],
       rows: sl.pls.map((p, i) => [`${i + 1}: Ø${nf(pipes[i].OD, 1)}`, p.x, p.z, toDisp("F", p.PD), toDisp("F", p.PDo), toDisp("F", p.PDt), toDisp("F", p.Ff), toDisp("F", p.Fw)]), dec: [null, 2, 2, 2, 2, 2, 2, 3], align: ["l", "r", "r", "r", "r", "r", "r", "r"],
@@ -333,11 +333,11 @@ export function run(s0, ctx) {
     { title: L("Kasus beban dasar di dasar kolom", "Basic load cases at column base"), cols: [L("Kasus", "Case"), ...(nC > 1 ? [L("Kolom", "Column")] : []), `P (${uF})`, `Vx (${uF})`, `Vy (${uF})`, `Mx (${uM})`, `My (${uM})`],
       rows: Object.entries(cases).filter(([, v]) => v.slice(0, 5 * nC).some((x) => Math.abs(x) > 1e-9)).flatMap(([k, v]) => Array.from({ length: nC }, (_, ci) => [KL[k] || k, ...(nC > 1 ? [ci + 1] : []), ...[0, 1, 2].map((j) => toDisp("F", v[5 * ci + j])), toDisp("M", v[5 * ci + 3]), toDisp("M", v[5 * ci + 4])])),
       dec: [null, ...(nC > 1 ? [0] : []), 2, 2, 2, 2, 2], align: ["l", ...(nC > 1 ? ["r"] : []), "r", "r", "r", "r", "r"], note: L("Gaya ke pondasi di dasar kolom (puncak pedestal / muka tanah): P tekan +, Mx = momen dari gaya arah Y, My = dari gaya arah X.", "Forces to the foundation at the column base (pedestal top / grade): P compression +, Mx = moment from Y forces, My = from X forces.") },
-    { title: L("Kolom — gaya LRFD & UR per kombinasi", "Column — LRFD forces & UR per combination"), cols: [L("Kode", "Code"), ...(nC > 1 ? [L("Kolom", "Column")] : []), `Pu (${uF})`, `Mu ${L("bidang", "in-plane")} (${uM})`, `Mu ${L("luar bidang", "out-of-plane")} (${uM})`, `Vu (${uF})`, ...(A.wT ? [`Tu (${uM})`] : []), "B1x / B1y", "UR"],
+    { title: L("Kolom: gaya LRFD & UR per kombinasi", "Column: LRFD forces & UR per combination"), cols: [L("Kode", "Code"), ...(nC > 1 ? [L("Kolom", "Column")] : []), `Pu (${uF})`, `Mu ${L("bidang", "in-plane")} (${uM})`, `Mu ${L("luar bidang", "out-of-plane")} (${uM})`, `Vu (${uF})`, ...(A.wT ? [`Tu (${uM})`] : []), "B1x / B1y", "UR"],
       rows: A.colRows.map((r) => ({ cells: [r.c.id, ...(nC > 1 ? [r.ci + 1] : []), toDisp("F", r.Pc > 0 ? r.Pc : -r.Pt), toDisp("M", r.M), toDisp("M", r.Mout), toDisp("F", Math.hypot(r.V, r.Vout)), ...(A.wT ? [toDisp("M", r.Tu)] : []), `${nf(r.B1x, 3)} / ${nf(r.B1y, 3)}`, r.ur], cls: r.ur > 1 ? "bad" : "" })),
       dec: [null, ...(nC > 1 ? [0] : []), 2, 2, 2, 2, ...(A.wT ? [2] : []), null, 3], align: ["l", ...(nC > 1 ? ["r"] : []), "r", "r", "r", "r", ...(A.wT ? ["r"] : []), "r", "r"] },
   ]
-  if (A.beamRows.length) tables.push({ title: L("Balok — gaya LRFD & UR per kombinasi", "Beam — LRFD forces & UR per combination"), cols: [L("Kode", "Code"), ...(M.beams.length > 1 ? [L("Tingkat", "Tier")] : []), `Mu ${L("kuat", "strong")} (${uM})`, `Mu ${L("lemah", "weak")} (${uM})`, `Vu (${uF})`, `Pu (${uF})`, "UR"],
+  if (A.beamRows.length) tables.push({ title: L("Balok: gaya LRFD & UR per kombinasi", "Beam: LRFD forces & UR per combination"), cols: [L("Kode", "Code"), ...(M.beams.length > 1 ? [L("Tingkat", "Tier")] : []), `Mu ${L("kuat", "strong")} (${uM})`, `Mu ${L("lemah", "weak")} (${uM})`, `Vu (${uF})`, `Pu (${uF})`, "UR"],
     rows: A.beamRows.map((r) => ({ cells: [r.c.id, ...(M.beams.length > 1 ? [r.tier] : []), toDisp("M", r.M), toDisp("M", r.My), toDisp("F", r.V), toDisp("F", r.Pc > 0 ? r.Pc : -r.Pt), r.ur], cls: r.ur > 1 ? "bad" : "" })), dec: [null, ...(M.beams.length > 1 ? [0] : []), 2, 2, 2, 2, 3], align: ["l", ...(M.beams.length > 1 ? ["r"] : []), "r", "r", "r", "r", "r"] })
   const cC = A.capC, cB = A.capB
   tables.push({ title: L("Kapasitas batang (AISC 360-16, LRFD)", "Member capacities (AISC 360-16, LRFD)"), cols: [L("Besaran", "Quantity"), L("Kolom", "Column"), L("Balok", "Beam")], rows: [
@@ -345,14 +345,14 @@ export function run(s0, ctx) {
     ["φVn", F(cC.phiVx), cB ? F(cB.phiVx) : "–"], ["K " + L("bidang / luar", "in / out"), `${nf(A.Kin, 2)} / ${nf(A.Kout, 2)} · L ${nf(A.Hc, 2)} m`, "–"], ["Pe x / y", `${F(cC.Pex, 0)} / ${F(cC.Pey, 0)}`, "–"],
     ...(cC.kind === "I" ? [["LTB", `${cC.mode} (Lp ${nf(cC.Lp / 1000, 2)} · Lr ${nf(cC.Lr / 1000, 2)} m)`, cB && cB.kind === "I" ? `${cB.mode} (Lp ${nf(cB.Lp / 1000, 2)} · Lr ${nf(cB.Lr / 1000, 2)} m)` : "–"]] : []),
   ], align: ["l", "r", "r"] })
-  if (A.weldGroups.length) tables.push({ title: L("Las sambungan — gaya LRFD penentu & tegangan las", "Welded connections — governing LRFD forces & weld stress"),
+  if (A.weldGroups.length) tables.push({ title: L("Las sambungan: gaya LRFD penentu & tegangan las", "Welded connections: governing LRFD forces & weld stress"),
     cols: [L("Sambungan", "Joint"), L("Kode", "Code"), `N (${uF})`, `Vs (${uF})`, `Vw (${uF})`, `Ms (${uM})`, `Mw (${uM})`, `T (${uM})`, L("Tegangan", "Stress"), L("Kapasitas", "Capacity"), "UR"],
     rows: A.weldGroups.map((it) => { const f = it.w.f, r = it.w.r, cj = it.opt.type === "cjp", web = !cj && !it.Wg.ring && r.urWeb >= r.ur - 1e-12 && r.urWeb > (r.fr / r.cap)
       return { cells: [`${wName(it)}${M.cols.length > 1 ? " · K" + (it.ci + 1) : ""}`, it.w.c.id, toDisp("F", Math.abs(f.N)), toDisp("F", Math.abs(f.Vs)), toDisp("F", Math.abs(f.Vw)), toDisp("M", Math.abs(f.Ms)), toDisp("M", Math.abs(f.Mw)), toDisp("M", Math.abs(f.T || 0)),
         cj ? `${nf(r.fn, 1)} / ${nf(r.fv, 1)} MPa` : web ? `${nf(r.fweb, 1)} N/mm (${L("badan", "web")})` : `${nf(r.fr, 1)} N/mm`, cj ? `${nf(r.cn, 0)} / ${nf(r.cv, 0)} MPa` : `${nf(web ? r.capW : r.cap, 0)} N/mm`, r.ur], cls: r.ur > 1 ? "bad" : "" } }),
     dec: [null, null, 2, 2, 2, 2, 2, 2, null, null, 3], align: ["l", "l", "r", "r", "r", "r", "r", "r", "r", "r", "r"],
     note: L("Ms/Vs = momen/geser sejajar badan (sumbu kuat), Mw/Vw = sumbu lemah, T = torsi. Las sudut: gaya per panjang (N/mm) di titik kritis kelompok las; kapasitas φ0,75·0,6FEXX·0,707·w,ef dengan w,ef dibatasi pecah geser logam dasar Fu·t/(2·0,707FEXX). CJP: tegangan normal / geser logam dasar ≤ 0,9Fy / 0,6Fy.", "Ms/Vs = moment/shear parallel to the web (strong axis), Mw/Vw = weak axis, T = torsion. Fillet: force per length (N/mm) at the critical point of the weld group; capacity φ0.75·0.6FEXX·0.707·w,eff with w,eff limited by base-metal shear rupture Fu·t/(2·0.707FEXX). CJP: base-metal normal / shear stress ≤ 0.9Fy / 0.6Fy.") })
-  if (pileT && A.pileRows) tables.push({ title: L("Kaki tiang — kombinasi ASD", "Pile legs — ASD combinations"), cols: [L("Kode", "Code"), ...(nC > 1 ? [L("Kaki", "Leg")] : []), `P (${uF})`, `H (${uF})`, `M (${uM})`, "e (m)", `Ha (${uF})`, "y (mm)", "θ (°)"],
+  if (pileT && A.pileRows) tables.push({ title: L("Kaki tiang: kombinasi ASD", "Pile legs: ASD combinations"), cols: [L("Kode", "Code"), ...(nC > 1 ? [L("Kaki", "Leg")] : []), `P (${uF})`, `H (${uF})`, `M (${uM})`, "e (m)", `Ha (${uF})`, "y (mm)", "θ (°)"],
     rows: A.pileRows.map((r) => [r.c.id, ...(nC > 1 ? [r.ci + 1] : []), toDisp("F", r.P), toDisp("F", r.H), toDisp("M", r.M), r.e >= 199 ? "∞" : r.e, toDisp("F", r.Ha * r.fac), r.y, r.th]), dec: [null, ...(nC > 1 ? [0] : []), 2, 2, 2, 2, 2, 1, 3], align: ["l", ...(nC > 1 ? ["r"] : []), "r", "r", "r", "r", "r", "r", "r"] })
   if (!pileT) {
     if (A.bpW) { const b = A.bpW.b; tables.push({ title: L("Base plate & baut angkur (penentu)", "Base plate & anchor bolts (governing)"), cols: [L("Besaran", "Quantity"), L("Nilai", "Value"), L("Keterangan", "Note")], rows: [
@@ -360,7 +360,7 @@ export function run(s0, ctx) {
       ["φNsa / φNpn / φVsa", `${F(b.ac.phiNsa, 1)} / ${F(b.ac.phiNpn, 1)} / ${F(b.ac.phiVsa, 1)}`, "ACI 318 §17.6, 17.7"], [L("Tumpu fp / batas", "Bearing fp / limit"), `${nf(b.fp, 2)} / ${nf(b.fpMax, 2)} MPa`, "P/A + 6M/(BN²)"],
       [L("Kantilever m / n", "Cantilever m / n"), `${nf(b.m, 0)} / ${nf(b.n, 0)} mm`, "DG1"], [L("Tebal perlu (tumpu / tarik)", "Required t (bearing / tension)"), `${nf(b.tb, 1)} / ${nf(b.tt, 1)} mm`, `${L("pasang", "provided")} ${nf(s.bpT, 0)} mm`]], align: ["l", "r", "l"] }) }
     FD.res.forEach(({ m, r }) => {
-      if (!deep) tables.push({ title: `${L("Kombinasi ASD — tekanan & stabilitas", "ASD combinations — pressure & stability")}${m.label ? " · " + m.label : ""}`, cols: [L("Kode", "Code"), L("Rumus", "Formula"), `P (${uF})`, "ex (m)", "ey (m)", `q ${L("maks", "max")} (${uQ})`, L("Kontak", "Contact"), "FS OT", "FS SL", "Status"],
+      if (!deep) tables.push({ title: `${L("Kombinasi ASD: tekanan & stabilitas", "ASD combinations: pressure & stability")}${m.label ? " · " + m.label : ""}`, cols: [L("Kode", "Code"), L("Rumus", "Formula"), `P (${uF})`, "ex (m)", "ey (m)", `q ${L("maks", "max")} (${uQ})`, L("Kontak", "Contact"), "FS OT", "FS SL", "Status"],
         rows: r.asd.map((a) => ({ cells: [a.c.id, a.c.formula, toDisp("F", a.R.P), a.pr.ex, a.pr.ey, isFinite(a.pr.qmax) ? toDisp("Q", a.pr.qmax) : "∞", `${nf(a.pr.contact * 100, 0)}%`, a.fsOT, a.fsSL, a.ok ? "OK" : "NOT OK"], cls: a.ok ? "" : "bad" })), dec: [null, null, 1, 3, 3, 1, null, 2, 2, null], align: ["l", "l", "r", "r", "r", "r", "r", "r", "r", "l"] })
       tables.push({ title: `${deep ? L("Desain pile cap (LRFD)", "Pile cap design (LRFD)") : L("Desain telapak (LRFD)", "Footing design (LRFD)")}${m.label ? " · " + m.label : ""}`, cols: [L("Arah", "Direction"), `Mu+ (${uName("Mm")})`, `Mu− (${uName("Mm")})`, L("Bawah", "Bottom"), L("Atas", "Top"), `Vu (${uName("W")})`, `φVc (${uName("W")})`],
         rows: ["x", "y"].map((ax) => { const q = r.reinf[ax]; return [ax.toUpperCase(), toDisp("Mm", q.Mpos), toDisp("Mm", q.Mneg), q.bot.txt, q.top ? q.top.txt : "–", toDisp("W", q.Vu), toDisp("W", q.phiVc)] }), dec: [null, 1, 1, null, null, 1, 1], align: ["l", "r", "r", "l", "l", "r", "r"] })
@@ -373,25 +373,25 @@ export function run(s0, ctx) {
   const draw = { M, G, lay, gov: govM, govY, sl, pile: pileT ? { ...pile, res: A } : null, models: pileT ? [] : FD.res.map(({ m }) => m), welds: A.welds.items }
   const outD = { draw }
   const drawings = [
-    { make: (md) => supportElev({ ...s, ...(pileT ? {} : { B: I.B, t: I.t, Df: I.Df }), pipes }, outD, palette(md)), cap: L("Gambar 1 — Elevasi pipe support, pipa, diagram momen LRFD penentu, dan pondasi", "Figure 1 — Pipe support elevation, pipes, governing LRFD moment diagram and foundation") },
-    { make: (md) => supportSide(s, outD, palette(md)), cap: L("Gambar 2 — Tampak samping arah pipa (gesek, angin & gempa arah Y)", "Figure 2 — Side view along the pipes (friction, wind & seismic in Y)"), maxH: 300 },
+    { make: (md) => supportElev({ ...s, ...(pileT ? {} : { B: I.B, t: I.t, Df: I.Df }), pipes }, outD, palette(md)), cap: L("Gambar 1: Elevasi pipe support, pipa, diagram momen LRFD penentu, dan pondasi", "Figure 1: Pipe support elevation, pipes, governing LRFD moment diagram and foundation") },
+    { make: (md) => supportSide(s, outD, palette(md)), cap: L("Gambar 2: Tampak samping arah pipa (gesek, angin & gempa arah Y)", "Figure 2: Side view along the pipes (friction, wind & seismic in Y)"), maxH: 300 },
   ]
-  if (pileT) drawings.push({ make: (md) => legProfile(outD, palette(md)), cap: L("Gambar 3 — Profil defleksi & momen kaki tiang di bawah tanah", "Figure 3 — Pile-leg deflection & moment below grade") })
-  else if (deep) DB.drawings.forEach((d, i) => drawings.push({ ...d, cap: `${L("Gambar", "Figure")} ${i + 3} — ${d.cap}` }))
-  else FD.res.forEach(({ m, r }, i) => drawings.push({ make: (md) => footingPlan(r, m, palette(md), `${L("Denah tekanan tanah", "Soil pressure plan")}${m.label ? " · " + m.label : ""}`), cap: `${L("Gambar", "Figure")} ${i + 3} — ${L("Denah telapak, pedestal & tekanan (ASD penentu)", "Footing plan, pedestals & pressure (governing ASD)")}`, maxH: 300 }))
+  if (pileT) drawings.push({ make: (md) => legProfile(outD, palette(md)), cap: L("Gambar 3: Profil defleksi & momen kaki tiang di bawah tanah", "Figure 3: Pile-leg deflection & moment below grade") })
+  else if (deep) DB.drawings.forEach((d, i) => drawings.push({ ...d, cap: `${L("Gambar", "Figure")} ${i + 3}: ${d.cap}` }))
+  else FD.res.forEach(({ m, r }, i) => drawings.push({ make: (md) => footingPlan(r, m, palette(md), `${L("Denah tekanan tanah", "Soil pressure plan")}${m.label ? " · " + m.label : ""}`), cap: `${L("Gambar", "Figure")} ${i + 3}: ${L("Denah telapak, pedestal & tekanan (ASD penentu)", "Footing plan, pedestals & pressure (governing ASD)")}`, maxH: 300 }))
   // ---- alur perhitungan
   const okG = (re) => { const c = checks.filter((x) => re.test(x.grp) && !x.info); return c.length ? c.every((x) => x.ok) : null }
   const loadSub = `${L("pipa", "pipes")} ${nf(toDisp("F", wP), 1)} ${uF} · μW ${nf(toDisp("F", Ff), 2)} · Cs ${nf(sl.cs, 3)}`
   let flow = [
     { ic: "loads", t: L("Beban pipa", "Pipe loads"), v: F(wP), f: "W = (ws + wi + wo)·L", sub: loadSub },
     { ic: "calc", t: L("Analisis rangka 2D", "2D frame analysis"), v: `${M.elems.length} ${L("elemen", "elements")}`, f: L("kekakuan langsung + kantilever arah Y", "direct stiffness + Y cantilever"), sub: `${combos.length} ${L("kombinasi", "combinations")}` },
-    { ic: "bolt", t: L("Kolom & balok AISC", "Columns & beams AISC"), v: `UR ${nf(Math.max(A.wC ? A.wC.ur : 0, A.wB ? A.wB.ur : 0), 2)}`, f: "H1-1 · F2 LTB · G2", sub: `${colSec.nm}${A.wB ? " · " + beamSec.nm : ""}`, ok: okG(/Batang|members/) },
-    ...(A.wW ? [{ ic: "bolt", t: L("Las sambungan", "Welded joints"), v: `UR ${nf(A.wW.w.r.ur, 2)}`, f: L("AISC J2 · metode elastis", "AISC J2 · elastic method"), sub: `${wName(A.wW)} · ${A.wW.opt.type === "cjp" ? "CJP" : "w " + nf(A.wW.opt.w, 0) + " mm"}`, ok: okG(/^Las|^Welded/) }] : []),
-    { ic: "ruler", t: L("Lendutan & drift", "Deflection & drift"), v: `${nf(Math.max(A.dmax.dx, A.dmax.dy), 1)} mm`, f: `H/${nf(s.limD, 0)} · S/${nf(s.limB, 0)}`, sub: `X ${nf(A.dmax.dx, 1)} · Y ${nf(A.dmax.dy, 1)} mm`, ok: okG(/Lendutan|Deflection/) },
+    { ic: "bolt", t: L("Kolom & balok AISC", "Columns & beams AISC"), v: `UR ${nf(Math.max(A.wC ? A.wC.ur : 0, A.wB ? A.wB.ur : 0), 2)}`, f: "H1-1 · F2 LTB · G2", sub: `${colSec.nm}${A.wB ? ", " + beamSec.nm : ""}`, ok: okG(/Batang|members/) },
+    ...(A.wW ? [{ ic: "bolt", t: L("Las sambungan", "Welded joints"), v: `UR ${nf(A.wW.w.r.ur, 2)}`, f: L("AISC J2 · metode elastis", "AISC J2 · elastic method"), sub: `${wName(A.wW)}, ${A.wW.opt.type === "cjp" ? "CJP" : "w " + nf(A.wW.opt.w, 0) + " mm"}`, ok: okG(/^Las|^Welded/) }] : []),
+    { ic: "ruler", t: L("Lendutan & drift", "Deflection & drift"), v: `${nf(Math.max(A.dmax.dx, A.dmax.dy), 1)} mm`, f: `H/${nf(s.limD, 0)} · S/${nf(s.limB, 0)}`, sub: `X ${nf(A.dmax.dx, 1)}, Y ${nf(A.dmax.dy, 1)} mm`, ok: okG(/Lendutan|Deflection/) },
   ]
-  if (pileT) flow.push({ ic: "pile", t: L("Kaki tiang tertanam", "Embedded pile legs"), v: A.wY ? `y ${nf(A.wY.y, 1)} mm` : "–", f: "Qa = Qu/FS ; Ha = Hu/FS ; y, θ", sub: `Lf ${nf(pile.Lf, 2)} m · Qa ${F(A.Qac, 0)}`, ok: okG(/Kaki tiang|pile legs/) })
+  if (pileT) flow.push({ ic: "pile", t: L("Kaki tiang tertanam", "Embedded pile legs"), v: A.wY ? `y ${nf(A.wY.y, 1)} mm` : "–", f: "Qa = Qu/FS ; Ha = Hu/FS ; y, θ", sub: `Lf ${nf(pile.Lf, 2)} m, Qa ${F(A.Qac, 0)}`, ok: okG(/Kaki tiang|pile legs/) })
   else {
-    flow.push({ ic: "bolt", t: L("Base plate & angkur", "Base plate & anchors"), v: A.bpW ? `${nf(A.bpW.b.tReq, 1)} mm` : "–", f: "DG1 · ACI 318 Bab 17", sub: A.bpW ? `${I.nb} × M${s.bd} · ζ ${nf(A.bpW.b.ac.inter, 2)}` : "", ok: okG(/Base plate/) })
+    flow.push({ ic: "bolt", t: L("Base plate & angkur", "Base plate & anchors"), v: A.bpW ? `${nf(A.bpW.b.tReq, 1)} mm` : "–", f: "DG1 · ACI 318 Bab 17", sub: A.bpW ? `${I.nb} × M${s.bd}, ζ ${nf(A.bpW.b.ac.inter, 2)}` : "", ok: okG(/Base plate/) })
     const ml = maxLoad(FD.res.flatMap((x) => x.r.asd)), r0 = FD.res[0].r
     const fl = deep ? flowDeep({ sp1: auto ? auto[0].sp1 : singlePile(I, ctx.soil, I.Df), I, P: ml.P, M: ml.M, cP: ml.cP, loadSub, n: DB.gs.reduce((a, g) => a + g.n, 0), nAx: auto ? Math.max(...auto.map((a) => a.nAx)) : ml.P / singlePile(I, ctx.soil, I.Df).Qad,
         layout: auto ? auto.map((a) => `${a.nx} × ${a.ny}`).join(" + ") + ` ${L("tiang", "piles")}` : `${DB.g0.nx} × ${DB.g0.ny} grid`, auto: !!auto, gov: auto ? auto[0].gov : "", cap: `${nf(I.B, 2)} × ${nf(I.Lf, 2)} × ${nf(I.t, 2)} m${FD.res.length > 1 ? " ×2" : ""}`, capSub: `s = ${nf(I.psx, 2)} m · ce = ${nf(I.pce, 2)} m`,
@@ -400,14 +400,14 @@ export function run(s0, ctx) {
     flow = [...flow, ...fl.slice(0, 1), ...fl.slice(2)]
   }
   // ---- catatan
-  drawings.push(fig3d(() => pipesup3d(s, draw), `${L("Gambar", "Figure")} ${drawings.length + 1} — ${L("Model 3D pipe support, pipa & pondasi/kaki tiang", "3D model of the pipe support, pipes & foundation/pile legs")}`, { id: "ps3d", tab: "3D" }))
+  drawings.push(fig3d(() => pipesup3d(s, draw), `${L("Gambar", "Figure")} ${drawings.length + 1}: ${L("Model 3D pipe support, pipa & pondasi/kaki tiang", "3D model of the pipe support, pipes & foundation/pile legs")}`, { id: "ps3d", tab: "3D" }))
   const notes = [
     L("Beban pipa per tumpuan = berat per meter × span L. Gesek μ·(D + Do) bekerja sepanjang pipa (arah Y) dan tidak digabung dengan angin/gempa; gaya angkur/guide diisi per pipa (kasus T). Uji hidro: D + air uji (kombinasi A10/U8/U9).", "Pipe load per support = weight per metre × span L. Friction μ·(D + Do) acts along the pipe (Y) and is not combined with wind/seismic; anchor/guide forces are entered per pipe (case T). Hydrotest: D + test water (combinations A10/U8/U9)."),
-    L("Angin ASCE 7: pipa Cf ≈ 0,7 pada diameter termasuk isolasi; profil baja Cf ≈ 2,0 (PIP STC01015) — semua pipa terkena angin penuh (tanpa pelindung). Gempa: Cs·W pada setiap massa (pipa operasi + struktur), Ev otomatis pada kombinasi.", "ASCE 7 wind: pipes Cf ≈ 0.7 on the diameter incl. insulation; steel shapes Cf ≈ 2.0 (PIP STC01015) — every pipe takes full wind (no shielding). Seismic: Cs·W at each mass (operating pipes + structure), Ev automatic in the combinations."),
+    L("Angin ASCE 7: pipa Cf ≈ 0,7 pada diameter termasuk isolasi; profil baja Cf ≈ 2,0 (PIP STC01015): semua pipa terkena angin penuh (tanpa pelindung). Gempa: Cs·W pada setiap massa (pipa operasi + struktur), Ev otomatis pada kombinasi.", "ASCE 7 wind: pipes Cf ≈ 0.7 on the diameter incl. insulation; steel shapes Cf ≈ 2.0 (PIP STC01015): every pipe takes full wind (no shielding). Seismic: Cs·W at each mass (operating pipes + structure), Ev automatic in the combinations."),
     L("Rangka 2D elemen hingga di bidang X–Z (beban terpusat di nodal); arah Y sebagai kantilever dari dasar jepit (beban dibagi ke kolom dengan aturan tuas). AISC 360-16: tekan E3, lentur F2 (LTB, Cb = 1), F3/F6, geser G2/G6, H1-1 dengan B1 = 1/(1 − Pu/Pe) (Cm = 1); pipa: F8, G5, H3 untuk torsi.", "2D finite-element frame in the X–Z plane (point loads at nodes); the Y direction as a cantilever from a fixed base (loads shared to the columns by the lever rule). AISC 360-16: compression E3, flexure F2 (LTB, Cb = 1), F3/F6, shear G2/G6, H1-1 with B1 = 1/(1 − Pu/Pe) (Cm = 1); pipes: F8, G5, H3 for torsion."),
     pileT ? L("Kaki tiang: model rangka dijepit pada kedalaman Lf (Davisson–Robinson); gaya di muka tanah dipakai untuk Broms (e = M/H), Winkler (y, θ, momen di bawah tanah) dan kapasitas aksial tiang.", "Pile legs: the frame is fixed at depth Lf (Davisson–Robinson); ground-line forces are used for Broms (e = M/H), Winkler (y, θ, below-grade moment) and the pile axial capacity.")
       : L("Base plate: AISC DG1 (tumpu beton dengan √(A2/A1) ≤ 2, kantilever m/n, tarik baut); baut: tarik = momen/jarak baris + gaya aksial, ACI 318 Bab 17 (baja, cabut, geser dengan grout, interaksi 5/3). Breakout beton dianggap dipikul tulangan angkur pedestal.", "Base plate: AISC DG1 (concrete bearing with √(A2/A1) ≤ 2, cantilever m/n, bolt tension); bolts: tension = moment/row spacing + axial force, ACI 318 Ch. 17 (steel, pull-out, shear with grout, 5/3 interaction). Concrete breakout taken by pedestal anchor reinforcement."),
-    L("Las (AISC 360-16 §J2): kelompok las di ujung batang yang dipotong — detail balok di atas kolom memakai keliling kolom (momen arah pipa = Vy × tinggi balok, torsi stanchion = ΣFy·x), detail ujung balok memakai keliling balok (atau badan saja untuk sambungan sendi). Metode elastis dengan tegangan resultan tanpa kenaikan arah (konservatif); ukuran minimum Tabel J2.4; batas logam dasar J4.2. Las CJP harus diuji UT/RT sesuai AWS D1.1.", "Welds (AISC 360-16 §J2): weld group at the end of the member cut at the joint — the beam-on-column detail uses the column perimeter (moment along the pipes = Vy × beam depth, stanchion torsion = ΣFy·x), the beam-end detail uses the beam perimeter (web only for pinned joints). Elastic method with resultant stress and no directional increase (conservative); minimum size per Table J2.4; base metal per J4.2. CJP welds to be UT/RT tested per AWS D1.1."),
+    L("Las (AISC 360-16 §J2): kelompok las di ujung batang yang dipotong, detail balok di atas kolom memakai keliling kolom (momen arah pipa = Vy × tinggi balok, torsi stanchion = ΣFy·x), detail ujung balok memakai keliling balok (atau badan saja untuk sambungan sendi). Metode elastis dengan tegangan resultan tanpa kenaikan arah (konservatif); ukuran minimum Tabel J2.4; batas logam dasar J4.2. Las CJP harus diuji UT/RT sesuai AWS D1.1.", "Welds (AISC 360-16 §J2): weld group at the end of the member cut at the joint, the beam-on-column detail uses the column perimeter (moment along the pipes = Vy × beam depth, stanchion torsion = ΣFy·x), the beam-end detail uses the beam perimeter (web only for pinned joints). Elastic method with resultant stress and no directional increase (conservative); minimum size per Table J2.4; base metal per J4.2. CJP welds to be UT/RT tested per AWS D1.1."),
     L("Batas: tanpa torsi profil terbuka, sambungan baut, cap plate/stiffener & stabilitas pelat, efek pelindung angin antar pipa, dan getaran. Verifikasi dengan stress analysis pipa (gaya angkur/guide) dan gambar standar proyek.", "Limits: no open-section torsion, bolted connections, cap plate/stiffeners & plate stability, wind shielding between pipes, or vibration. Verify with the pipe stress analysis (anchor/guide forces) and the project standard drawings."),
     ...(pileT ? [] : [deep ? L("Pondasi dalam: telapak menjadi pile cap kaku; kapasitas tiang dari data tanah.", "Deep foundation: the footing acts as a rigid pile cap; pile capacity from the soil data.") : qaNote(qs)]),
     ...warn, ...A.warn,
@@ -418,7 +418,7 @@ export function run(s0, ctx) {
     const kgM = (sec) => ps.props(sec, 0).w * 1000 / 9.80665, per = (sec) => (sec.kind === "pipe" ? Math.PI * sec.D : 2 * sec.d + 4 * sec.bf - 2 * sec.tw) / 1000
     if (pileT) steelMember(mto, L("Kolom + kaki tiang pipa (menerus)", "Column + pipe-pile leg (continuous)"), colSec.nm, kgM(colSec), s.H + s.lgL, nC, 0)
     else steelMember(mto, L("Kolom", "Column"), colSec.nm, kgM(colSec), s.H, nC, per(colSec))
-    if (pileT) mto.add("misc", `${L("Luas cat / coating", "Paint / coating area")} — ${L("kolom di atas tanah", "columns above grade")}`, L("keliling × panjang", "perimeter × length"), per(colSec) * s.H * nC, "m²")
+    if (pileT) mto.add("misc", `${L("Luas cat / coating", "Paint / coating area")}: ${L("kolom di atas tanah", "columns above grade")}`, L("keliling × panjang", "perimeter × length"), per(colSec) * s.H * nC, "m²")
     M.beams.forEach((b) => steelMember(mto, `${L("Balok", "Beam")}${M.beams.length > 1 ? " " + L("tingkat", "tier") + " " + b.tier : ""}`, beamSec.nm, kgM(beamSec), b.x1 - b.x0, 1, per(beamSec)))
     if (!pileT) mto.add("steel", L("Base plate", "Base plates"), `${nf(s.bpX, 0)} × ${nf(s.bpY, 0)} × ${nf(s.bpT, 0)} mm × ${nC}`, plateKg(s.bpX, s.bpY, s.bpT) * nC, "kg", { n: nC })
     const wg = new Map()
@@ -428,8 +428,8 @@ export function run(s0, ctx) {
     mto.notes.push(MTO_NOTE(), L("Pipe support: cap plate, stiffener, clamp/U-bolt pipa, shoe dan guide tidak termasuk. Berat profil dari penampang nominal (tanpa korosi).", "Pipe support: cap plates, stiffeners, pipe clamps/U-bolts, shoes and guides are excluded. Section weights from nominal sections (no corrosion)."))
   }
   const steps = supportSteps(s, sl, A, M, G, pileT ? pile : null, { colSec, beamSec, pipes, colIn: colP.kind === "pipe" || G.colAxis !== "y" })
-  return { mto, nSup: nC, rbAuto: pileT ? null : rbOf(FD.res[0].r.reinf), cmbNote: L("Gaya = beban kombinasi di dasar kolom (puncak pedestal / muka tanah); ΣP & ΣV semua kolom, momen maks satu kolom; P tekan +.", "Forces = combined loads at the column base (pedestal top / grade); ΣP & ΣV over columns, max moment of one column; P compression +."), file: "Pipe_Support_" + (goal ? "GoalPost" : "Stanchion"), title: `${L("Desain Pipe Support", "Pipe Support Design")} — ${goal ? "Goal Post" : "Stanchion"}`,
-    sub: `H ${nf(s.H, 2)} m${goal ? ` · S ${nf(s.S, 2)} m · ${tiers} ${L("tingkat", "tier(s)")}` : ""} · ${colSec.nm}${M.beams.length ? " / " + beamSec.nm : ""} · ${pipes.length} ${L("pipa", "pipe(s)")} · ${pileT ? L("kaki tiang pipa", "pipe-pile legs") : deep ? L("pile cap", "pile cap") : L("telapak", "footing")}`,
+  return { mto, nSup: nC, rbAuto: pileT ? null : rbOf(FD.res[0].r.reinf), cmbNote: L("Gaya = beban kombinasi di dasar kolom (puncak pedestal / muka tanah); ΣP & ΣV semua kolom, momen maks satu kolom; P tekan +.", "Forces = combined loads at the column base (pedestal top / grade); ΣP & ΣV over columns, max moment of one column; P compression +."), file: "Pipe_Support_" + (goal ? "GoalPost" : "Stanchion"), title: `${L("Desain Pipe Support", "Pipe Support Design")}: ${goal ? "Goal Post" : "Stanchion"}`,
+    sub: `H ${nf(s.H, 2)} m${goal ? `, S ${nf(s.S, 2)} m, ${tiers} ${L("tingkat", "tier(s)")}` : ""}, ${colSec.nm}${M.beams.length ? " / " + beamSec.nm : ""}, ${pipes.length} ${L("pipa", "pipe(s)")}, ${pileT ? L("kaki tiang pipa", "pipe-pile legs") : deep ? L("pile cap", "pile cap") : L("telapak", "footing")}`,
     refs: codes, metrics, checks, kv, tables, notes, drawings, cases, combos, R: A, settle, fdType: pileT || deep ? "deep" : "shallow", flow,
     steps: [flowStep(flow), ...(!pileT && !deep && qs && qs.r ? [{ h: L("Daya dukung izin dari data tanah", "Allowable bearing from soil data"), rows: qs.r.rows }] : []), ...steps, ...(deep && DB ? DB.steps : [])] }
 }
@@ -444,7 +444,7 @@ function supportSteps(s, sl, A, M, G, pile, o) {
   }))
   sec(L("Gempa", "Seismic"), [["Cs", s.method === "rigid" ? "0,3·SDS·Ie" : "Cs = SDS/(R/Ie) ≥ Cs,min", `R ${nf(s.R, 2)} · Ie ${nf(s.Ie, 2)}`, nf(sl.cs, 4)], [L("Gaya gempa total", "Total seismic force"), "V = Cs·ΣW", F(sl.Wtot), F(sl.cs * sl.Wtot, 2)]])
   const c = A.wC
-  if (c) sec(L(`Kolom ${o.colSec.nm} — ${c.c.id}`, `Column ${o.colSec.nm} — ${c.c.id}`), [
+  if (c) sec(L(`Kolom ${o.colSec.nm}: ${c.c.id}`, `Column ${o.colSec.nm}: ${c.c.id}`), [
     [L("Gaya desain", "Design forces"), "Pu ; Mu,bidang ; Mu,luar ; Vu", "", `${F(c.Pc > 0 ? c.Pc : -c.Pt)} ; ${Mo(c.M)} ; ${Mo(c.Mout)} ; ${F(Math.hypot(c.V, c.Vout), 2)}`],
     [L("Panjang tekuk", "Buckling length"), "K·L (bidang / luar bidang)", `L = ${m_(A.Hc)}`, `${nf(A.Kin, 2)} / ${nf(A.Kout, 2)}`],
     [L("Kapasitas", "Capacity"), "φPn (E3) ; φMn,x (F2/F3) ; φMn,y (F6)", A.capC.kind === "I" ? A.capC.mode : "F8", `${F(A.capC.phiPn)} ; ${Mo(A.capC.phiMnx)} ; ${Mo(A.capC.phiMny)}`],
@@ -452,14 +452,14 @@ function supportSteps(s, sl, A, M, G, pile, o) {
     ["H1-1", "Pr/Pc ≥ 0,2: Pr/Pc + 8/9·ΣMr/Mc ; < 0,2: Pr/2Pc + ΣMr/Mc", "", nf(c.ur, 3)],
   ])
   const b = A.wB
-  if (b) sec(L(`Balok ${o.beamSec.nm} — ${b.c.id}`, `Beam ${o.beamSec.nm} — ${b.c.id}`), [
+  if (b) sec(L(`Balok ${o.beamSec.nm}: ${b.c.id}`, `Beam ${o.beamSec.nm}: ${b.c.id}`), [
     [L("Gaya desain", "Design forces"), "Mu,kuat ; Mu,lemah ; Vu", "", `${Mo(b.M)} ; ${Mo(b.My)} ; ${F(b.V, 2)}`],
     [L("Kapasitas", "Capacity"), "φMn,x (F2 LTB) ; φMn,y ; φVn", A.capB.kind === "I" ? A.capB.mode : "F8", `${Mo(A.capB.phiMnx)} ; ${Mo(A.capB.phiMny)} ; ${F(A.capB.phiVx)}`],
     ["H1-1", "Mu,x/φMn,x + Mu,y/φMn,y (+ aksial)", "", nf(b.ur, 3)],
   ])
   for (const it of A.weldGroups) {
     const W = it.Wg, r = it.w.r, f = it.w.f, cj = it.opt.type === "cjp", nm = it.kind === "bp" ? L("Las kolom–base plate", "Column–base plate weld") : `${L("Las balok–kolom", "Beam–column weld")}${M.beams.length > 1 ? " T" + it.tier : ""}${it.side ? (it.side < 0 ? L(" kiri", " left") : L(" kanan", " right")) : ""}`
-    sec(`${nm} — ${A.DET[it.det]}`, [
+    sec(`${nm}: ${A.DET[it.det]}`, [
       [L("Kelompok las", "Weld group"), W.ring ? "Lw = 2πR ; Ix = πR³ ; Ip = 2πR³" : "Lw = Σl ; Ix = Σl(yc² + ly²/12) ; Iy = Σl(xc² + lx²/12) ; Ip = Ix + Iy", `${it.sec.nm}${W.mode === "web" ? " · " + L("badan saja", "web only") : ""}`, `Lw ${nf(W.Lw, 0)} mm · Ix ${nf(W.Ix / 1e6, 3)} · Iy ${nf(W.Iy / 1e6, 3)} · Ip ${nf(W.Ip / 1e6, 3)} ×10⁶ mm³`],
       [L("Gaya desain", "Design forces"), "N ; Vs ; Vw ; Ms ; Mw ; T", it.w.c.id, `${F(Math.abs(f.N), 2)} ; ${F(Math.abs(f.Vs), 2)} ; ${F(Math.abs(f.Vw), 2)} ; ${Mo(Math.abs(f.Ms))} ; ${Mo(Math.abs(f.Mw))} ; ${Mo(Math.abs(f.T || 0))}`],
       ...(it.det === "top" ? [[L("Momen arah pipa di las", "Moment along pipes at the weld"), "Mx = Vy · d balok", `d ${nf(A.welds.dB, 0)} mm`, Mo(Math.abs(it.kind === "bc" ? (o.colIn ? f.Mw : f.Ms) : 0))]] : []),

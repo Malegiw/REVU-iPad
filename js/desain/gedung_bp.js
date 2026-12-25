@@ -44,14 +44,14 @@ export function bpVoidLayer(s, o, P, X, Y, k, opt = {}) {
 export function bpTables(o) {
   if (!o.bpDes || (!o.bpDes.length && !o.voDes.length)) return []
   const out = [], eqN = (n) => (o.EQ.find((e) => e.n === n) || {}).nm || "—"
-  if (o.bpDes.length) out.push({ title: L(`Balok dudukan panel BP ${o.BP.b}×${o.BP.h} — desain (LRFD, tumpuan sederhana di balok induk)`, `Panel support beams BP ${o.BP.b}×${o.BP.h} — design (LRFD, simply supported on main beams)`),
+  if (o.bpDes.length) out.push({ title: L(`Balok dudukan panel BP ${o.BP.b}×${o.BP.h}: desain (LRFD, tumpuan sederhana di balok induk)`, `Panel support beams BP ${o.BP.b}×${o.BP.h}: design (LRFD, simply supported on main beams)`),
     cols: [L("Balok", "Beam"), L("Letak", "Location"), "ℓ (m)", L("Panel", "Panels"), "ΣD / ΣL (kN)", "Mu / φMn", "Vu / φVn", L("Tulangan", "Bars"), "Δ LT / ℓ/480 (mm)", L("Reaksi layan D / L (kN) → balok induk", "Service reaction D / L (kN) → main beam")],
     rows: o.bpDes.map((r) => [r.id, r.q.at, nf(r.L, 2), r.q.eq.map(eqN).join(", ") || "—", `${nf(r.PDt, 1)} / ${nf(r.PLt, 1)}`, `${nf(r.Mu, 1)} / ${nf(r.phiMnB, 1)}`, `${nf(r.Vu, 1)} / ${nf(r.phiVn, 1)}`,
       `${r.bot.n}D${r.bot.db} ${L("bwh", "bot")} · ${r.top.n}D${r.top.db} ${L("ats", "top")} · D${r.st.ds}-${r.st.s}`, `${nf(r.defl.dLT, 1)} / ${nf(r.defl.limLT, 1)}`, `${nf(r.R.D[0], 1)} / ${nf(r.R.L[0], 1)} → ${r.sup[0]}; ${nf(r.R.D[1], 1)} / ${nf(r.R.L[1], 1)} → ${r.sup[1]}`]),
     align: ["l", "l", "r", "l", "r", "r", "r", "l", "r", "l"],
     note: L(`ΣD = pelat (sel 0,1 m ke tumpuan terdekat, tanpa luas void) + ½ berat panel di atasnya + berat sendiri ${nf(o.wtBP, 2)} kN/m; ΣL = beban hidup ${nf(o.load.qFL, 2)} kPa pada luas tributari (pola per panel lantai). Mu, Vu dari 1,4D atau 1,2D + 1,6L; tulangan atas untuk momen jepit sebagian Mu/3 (monolit). Reaksi BP masuk ke balok induk sebagai beban titik di simpulnya, lalu ikut analisis rangka.`,
       `ΣD = slab (0.1 m cells to the nearest support, void area excluded) + ½ of the panel weight above + self-weight ${nf(o.wtBP, 2)} kN/m; ΣL = ${nf(o.load.qFL, 2)} kPa live load on the tributary area (pattern per floor bay). Mu, Vu from 1.4D or 1.2D + 1.6L; top bars for partial fixity Mu/3 (monolithic). BP reactions go into the main beams as point loads at their nodes and into the frame analysis.`) })
-  if (o.voDes.length) out.push({ title: L("Void kabel di bawah panel — ukuran & tulangan tepi bukaan", "Cable voids under panels — sizes & opening edge bars"),
+  if (o.voDes.length) out.push({ title: L("Void kabel di bawah panel: ukuran & tulangan tepi bukaan", "Cable voids under panels: sizes & opening edge bars"),
     cols: [L("Panel", "Panel"), L("Panel lantai", "Floor bay"), L("Void bersih (mm)", "Clear void (mm)"), L("Dudukan panel", "Panel seats"), L("Tulangan ujung void (×2)", "Void end bars (×2)"), L("Tulangan sisi tanpa BP", "Side bars without BP"), L("Diagonal sudut", "Corner diagonals")],
     rows: o.voDes.map((x) => { const e = o.EQ.find((q) => q.n === x.v.n) || {}; return [x.v.nm, bayLab(x.v.i, x.v.j), `${nf(x.v.w * 1000, 0)} × ${nf(x.v.len * 1000, 0)}`,
       (e.sup || []).map((sp) => (sp.kind === "bp" ? sp.ln.id : L("balok induk", "main beam"))).join(" + "), `${x.nEnd}D${x.db} · ℓ ${nf(x.Lend, 2)} m`, x.free ? `${x.free} × ${x.nSide}D${x.db} · ℓ ${nf(x.Lside, 2)} m` : L("— (dibingkai BP)", "— (framed by BP)"), `4 × 2D13 · ℓ 1,2 m`] }),
@@ -65,8 +65,8 @@ export function bpTables(o) {
 export function bpSteps(o) {
   if (!o.bpDes || !o.bpDes.length) return []
   const r = o.bpDes.reduce((a, b) => (b.Mu / b.phiMnB > a.Mu / a.phiMnB ? b : a)), q = r.q, eqN = q.eq.map((n) => (o.EQ.find((e) => e.n === n) || {}).nm).filter(Boolean).join(", ")
-  return [{ h: L(`Balok dudukan panel ${r.id} (penentu) — ${q.at}`, `Panel support beam ${r.id} (governing) — ${q.at}`), rows: [
-    [L("Bentang & tumpuan", "Span & supports"), L("tumpuan sederhana di balok induk", "simply supported on main beams"), `${r.sup[0]} — ${r.sup[1]}`, `ℓ = ${nf(r.L, 2)} m`],
+  return [{ h: L(`Balok dudukan panel ${r.id} (penentu): ${q.at}`, `Panel support beam ${r.id} (governing): ${q.at}`), rows: [
+    [L("Bentang & tumpuan", "Span & supports"), L("tumpuan sederhana di balok induk", "simply supported on main beams"), `${r.sup[0]}: ${r.sup[1]}`, `ℓ = ${nf(r.L, 2)} m`],
     [L("Beban mati", "Dead load"), L("pelat tributari + ½ panel + berat sendiri", "tributary slab + ½ panel + self-weight"), `${nf(r.PDt - r.PEt - r.wsw * r.L, 1)} + ${nf(r.PEt, 1)} (${eqN || "—"}) + ${nf(r.wsw, 2)} × ${nf(r.L, 2)}`, `ΣD = ${nf(r.PDt, 1)} kN`],
     [L("Beban hidup", "Live load"), "qL · A trib", `${nf(o.load.qFL, 2)} × ${nf(r.PLt / Math.max(o.load.qFL, 1e-9), 2)} m²`, `ΣL = ${nf(r.PLt, 1)} kN`],
     [L("Momen terfaktor", "Factored moment"), "Mu = maks(1,4MD; 1,2MD + 1,6ML)", `MD ${nf(r.MDm, 1)} · ML ${nf(r.MLm, 1)} kN·m`, `${nf(r.Mu, 1)} kN·m (${r.gov})`],
@@ -111,7 +111,7 @@ export function bpDetail(o, s, P) {
   const ed = dx ? [e.y0, e.y1] : [e.x0, e.x1], vl = dx ? [v.y0, v.y1] : [v.x0, v.x1], ll = dx ? [v.x0, v.x1] : [v.y0, v.y1], pl = dx ? [e.x0, e.x1] : [e.y0, e.y1]
   const Wd = 980, Hd = 770, s0 = root(Wd, Hd, P, L("Detail void kabel & balok dudukan panel", "Cable void & panel support beam detail"))
   const c = eqCol(e.k, P), rc = P.reb, bpR = o.bpDes.find((r) => sup.some((sp) => sp.kind === "bp" && sp.ln.id === r.id)) || o.bpDes[0]
-  T(s0, 20, 30, L(`Detail void kabel & balok dudukan panel — potongan melintang & denah (${e.nm}, ${bayLab(e.i, e.j)})`, `Cable void & panel support beam detail — cross-section & plan (${e.nm}, ${bayLab(e.i, e.j)})`), { c: P.ink, fs: 14, b: true })
+  T(s0, 20, 30, L(`Detail void kabel & balok dudukan panel: potongan melintang & denah (${e.nm}, ${bayLab(e.i, e.j)})`, `Cable void & panel support beam detail: cross-section & plan (${e.nm}, ${bayLab(e.i, e.j)})`), { c: P.ink, fs: 14, b: true })
   // ---------------- potongan (u = arah tegak lurus BP, z = 0 di muka atas pelat)
   const webs = sup.map((sp) => (sp.kind === "bp" ? { c: sp.c, w: bw, h: bh, bp: true } : { c: sp.c, w: mbw, h: mbh, bp: false }))
   const umin = Math.min(webs[0].c - webs[0].w / 2 - 0.55, vl[0] - 0.9), umax = Math.max(webs[1].c + webs[1].w / 2 + 0.55, vl[1] + 0.9)
@@ -188,7 +188,7 @@ export function bpDetail(o, s, P) {
     wBP.length ? [wBP[0].c, -bh * 0.7, wBP[0].c < uc ? -38 : 38, 26] : null)
   addK(L(`Pelat t ${o.tS} mm · bawah X ${o.SX.pos.b.txt} / Y ${o.SY.pos.b.txt} · kait 90° di tepi void`, `Slab t ${o.tS} mm · bottom X ${o.SX.pos.b.txt} / Y ${o.SY.pos.b.txt} · 90° hooks at void edge`), [umin + 0.3, -ts / 2, 0, -44])
   addK(L(`Void kabel bersih ${nf(v.w * 1000, 0)} × ${nf(v.len * 1000, 0)} mm (tertutup tapak panel)`, `Clear cable void ${nf(v.w * 1000, 0)} × ${nf(v.len * 1000, 0)} mm (covered by the panel footprint)`), [uc + (vl[1] - vl[0]) * 0.3, -ts / 2, 46, -16])
-  addK(L("Rangka dasar panel (kanal) + angkur ke BP / balok — gaya gempa Fp (SNI 1726 Bab 13) dari vendor", "Panel base frame (channel) + anchors into BP / beam — seismic Fp (SNI 1726 Ch. 13) per vendor"), [ed[1] - 0.02, hB / 2, 44, -46])
+  addK(L("Rangka dasar panel (kanal) + angkur ke BP / balok: gaya gempa Fp (SNI 1726 Bab 13) dari vendor", "Panel base frame (channel) + anchors into BP / beam: seismic Fp (SNI 1726 Ch. 13) per vendor"), [ed[1] - 0.02, hB / 2, 44, -46])
   addK(L(`Siku ${ANG} galvanis bingkai tepi void + angkur`, `Galvanised ${ANG} void edge frame + anchors`), [vl[0], -0.02, -48, -22])
   addK(L("Firestop: board tahan api + sealant intumesen di sekeliling kabel (setelah kabel ditarik)", "Firestop: fire board + intumescent sealant around cables (after cable pulling)"), [uc - (vl[1] - vl[0]) * 0.3, -ts + 0.02, -44, 24])
   addK(L("Rak kabel (ladder tray) digantung batang ulir dari pelat; kabel naik lewat void ke panel", "Cable ladder tray hung on threaded rods from the slab; cables rise through the void into the panel"), [tu1 - 0.05, zTray + 0.05, 30, 14])

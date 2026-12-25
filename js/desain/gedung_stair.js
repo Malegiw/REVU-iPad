@@ -90,19 +90,19 @@ export function stairDesign(o, s, A, qa) {
   const kgOf = (db, L) => barA(db) * 1e-6 * L * 7850
   const nIn = (len, sp) => Math.ceil(len / (sp / 1000) - 1e-9) + 1, Ls = Math.hypot(Gg, hF)
   const parts = []
-  parts.push([L("Pelat tangga — utama bawah", "Waist — main bottom"), W.db, nIn(w - 0.08, W.s), Ls + 0.3 + 0.3])
-  parts.push([L("Pelat tangga — atas di ujung (0,3ℓ)", "Waist — top at ends (0.3ℓ)"), W.db, 2 * nIn(w - 0.08, W.s * 2), 0.3 * lWi + 0.4])
-  parts.push([L("Pelat tangga — pembagi", "Waist — distribution"), 10, nIn(Ls, W.sD) + n, w - 0.08])
-  parts.push([L("Bordes — utama bawah", "Landing — main bottom"), Lnd.db, nIn(w - 0.08, Lnd.s), Ld + 0.25])
-  parts.push([L("Bordes — atas & stek ke balok tepi", "Landing — top & dowels to edge beam"), 10, nIn(w - 0.08, 200), 0.3 * Ld + 0.45])
-  parts.push([L("Bordes — pembagi", "Landing — distribution"), 10, 2 * nIn(Ld, Lnd.sD), w - 0.08])
-  parts.push([L("Balok bordes — memanjang", "Landing beam — longitudinal"), 13, B.nb + 2, w + 0.5])
-  parts.push([L("Balok bordes — sengkang", "Landing beam — stirrups"), 10, nIn(w - 0.1, B.ss), 2 * (B.b + B.h) / 1000 - 0.24 + 0.2])
-  parts.push([L("Kolom bordes — memanjang (2 kolom)", "Landing columns — longitudinal (2 no.)"), 13, 8, hc + 0.6])
-  parts.push([L("Kolom bordes — sengkang", "Landing columns — ties"), 10, 2 * nIn(hc, 150), 4 * (CLW - 0.08) + 0.2])
-  parts.push([L("Pondasi kolom — anyaman 2 arah", "Column footings — 2-way mesh"), 13, 2 * 2 * nIn(Bf - 0.15, 150), Bf - 0.1 + 0.3])
+  parts.push([L("Pelat tangga: utama bawah", "Waist: main bottom"), W.db, nIn(w - 0.08, W.s), Ls + 0.3 + 0.3])
+  parts.push([L("Pelat tangga: atas di ujung (0,3ℓ)", "Waist: top at ends (0.3ℓ)"), W.db, 2 * nIn(w - 0.08, W.s * 2), 0.3 * lWi + 0.4])
+  parts.push([L("Pelat tangga: pembagi", "Waist: distribution"), 10, nIn(Ls, W.sD) + n, w - 0.08])
+  parts.push([L("Bordes: utama bawah", "Landing: main bottom"), Lnd.db, nIn(w - 0.08, Lnd.s), Ld + 0.25])
+  parts.push([L("Bordes: atas & stek ke balok tepi", "Landing: top & dowels to edge beam"), 10, nIn(w - 0.08, 200), 0.3 * Ld + 0.45])
+  parts.push([L("Bordes: pembagi", "Landing: distribution"), 10, 2 * nIn(Ld, Lnd.sD), w - 0.08])
+  parts.push([L("Balok bordes: memanjang", "Landing beam: longitudinal"), 13, B.nb + 2, w + 0.5])
+  parts.push([L("Balok bordes: sengkang", "Landing beam: stirrups"), 10, nIn(w - 0.1, B.ss), 2 * (B.b + B.h) / 1000 - 0.24 + 0.2])
+  parts.push([L("Kolom bordes: memanjang (2 kolom)", "Landing columns: longitudinal (2 no.)"), 13, 8, hc + 0.6])
+  parts.push([L("Kolom bordes: sengkang", "Landing columns: ties"), 10, 2 * nIn(hc, 150), 4 * (CLW - 0.08) + 0.2])
+  parts.push([L("Pondasi kolom: anyaman 2 arah", "Column footings: 2-way mesh"), 13, 2 * 2 * nIn(Bf - 0.15, 150), Bf - 0.1 + 0.3])
   parts.push([L("Balok dasar tangga", "Stair base beam"), 13, 4, w + 0.3])
-  parts.push([L("Balok dasar tangga — sengkang", "Stair base beam — stirrups"), 10, nIn(w - 0.1, 200), 2 * (Bs + hb0) - 0.24 + 0.2])
+  parts.push([L("Balok dasar tangga: sengkang", "Stair base beam: stirrups"), 10, nIn(w - 0.1, 200), 2 * (Bs + hb0) - 0.24 + 0.2])
   const bars = parts.map(([nm, db, nn, Lb]) => ({ nm, db, n: nn, L: Lb, kg: nn * kgOf(db, Lb) }))
   const kg = bars.reduce((a, b) => a + b.kg, 0)
   // ---- volume & bekisting per tangga
@@ -114,7 +114,7 @@ export function stairDesign(o, s, A, qa) {
 // pemeriksaan geometri (berlaku untuk tiap tangga) + struktur (tipe penentu)
 export function stairChecks(o, s, A, D) {
   if (!A.stairs.length) return []
-  const gG = L("Tangga & bordes — geometri", "Stairs & landings — geometry"), gS = L("Tangga & bordes — struktur", "Stairs & landings — structure"), out = [], hF = o.geo.hF
+  const gG = L("Tangga & bordes: geometri", "Stairs & landings: geometry"), gS = L("Tangga & bordes: struktur", "Stairs & landings: structure"), out = [], hF = o.geo.hF
   const x = A.stairs.reduce((a, b) => (b.R > a.R ? b : a), A.stairs[0]), xw = A.stairs.reduce((a, b) => (b.w < a.w ? b : a), A.stairs[0]), xl = A.stairs.reduce((a, b) => (b.Ld < a.Ld ? b : a), A.stairs[0])
   out.push(chk(gG, L(`Tinggi anak tangga (optrede) ${x.n} × ${nf(x.R * 1000, 0)} mm ≤ 178 mm`, `Riser height ${x.n} × ${nf(x.R * 1000, 0)} mm ≤ 178 mm`), "IBC 1011.5.2", x.R * 1000, 178, "mm", { d: 0 }))
   out.push(chk(gG, L("Lebar injakan (antrede) ≥ 279 mm", "Tread depth ≥ 279 mm"), "IBC 1011.5.2", x.T * 1000, 279, "mm", { mode: "ge", d: 0 }))
@@ -176,7 +176,7 @@ export function stairDetail(o, s, A, D, P) {
   const Wd = 980, Hd = 720, s0 = root(Wd, Hd, P, L("Detail tangga & bordes", "Stair & landing detail")), G = o.geo, hF = G.hF
   const x = D.x0, tw = A.tw, side = x.side, eb = side === "S" || side === "N" ? o.B2 : o.B1, bb = eb.b / 1000, bh = eb.h / 1000, ts = (+s.ts || 150) / 1000
   const W = D.W, Ln = D.Lnd, B = D.B, n = D.n, Rr = D.R, Tr = D.T, Gg = D.G, ca = Math.cos(D.al), tW = W.t / 1000, tL = Ln.t / 1000
-  T(s0, 20, 30, L(`Detail tangga & bordes — potongan memanjang & denah (pintu ${x.q.k === "d2" ? "P1" : "P2"}, tipe penentu)`, `Stair & landing detail — longitudinal section & plan (door ${x.q.k === "d2" ? "P1" : "P2"}, governing type)`), { c: P.ink, fs: 14, b: true })
+  T(s0, 20, 30, L(`Detail tangga & bordes: potongan memanjang & denah (pintu ${x.q.k === "d2" ? "P1" : "P2"}, tipe penentu)`, `Stair & landing detail: longitudinal section & plan (door ${x.q.k === "d2" ? "P1" : "P2"}, governing type)`), { c: P.ink, fs: 14, b: true })
   // ---------------- potongan
   const u0 = tw / 2, u1 = u0 + D.Ld, uE = u1 + Gg, umin = -1.1, umax = uE + 0.9, zmin = -D.ft.Dfs - 0.15, zmax = hF + 1.45
   const k = Math.min(600 / (umax - umin), 420 / (zmax - zmin)), ox = 40 - umin * k, oy = 70 + zmax * k

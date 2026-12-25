@@ -63,9 +63,9 @@ export function govLines(out) {
   const G = governBy(out.checks || [], out.combos || []), K = KIND(), lines = []
   for (const k of ["ASD", "LRFD"]) {
     const x = G[k]; if (!x.g) continue
-    lines.push(`${K[k]}: ${x.g.item} — UR ${isFinite(x.g.ur) ? nf(x.g.ur, 3) : "∞"}${comboTxt(x.g, out.combos) ? " · " + L("kombinasi", "combination") + " " + comboTxt(x.g, out.combos) : ""} · ${x.n - x.bad}/${x.n} OK`)
+    lines.push(`${K[k]}: ${x.g.item}, UR ${isFinite(x.g.ur) ? nf(x.g.ur, 3) : "∞"}${comboTxt(x.g, out.combos) ? " · " + L("kombinasi", "combination") + " " + comboTxt(x.g, out.combos) : ""} · ${x.n - x.bad}/${x.n} OK`)
   }
-  if (G.none.g) lines.push(`${K.none}: ${G.none.g.item} — UR ${isFinite(G.none.g.ur) ? nf(G.none.g.ur, 3) : "∞"} · ${G.none.n - G.none.bad}/${G.none.n} OK`)
+  if (G.none.g) lines.push(`${K.none}: ${G.none.g.item}, UR ${isFinite(G.none.g.ur) ? nf(G.none.g.ur, 3) : "∞"} · ${G.none.n - G.none.bad}/${G.none.n} OK`)
   return lines
 }
 // tampilan gaya per kombinasi: out.cmbView { cols, units, f(vec) } atau out.nSup tumpuan × [P, Vx, Vy, Mx, My]
@@ -83,7 +83,7 @@ export function comboTables(out) {
   const G = governBy(checks, combos), K = KIND(), D = KDESC(), view = forceView(out), tabs = []
   tabs.push({ cmb: true, title: L("Ringkasan kriteria penentu (tak terfaktor vs terfaktor)", "Governing criteria summary (unfactored vs factored)"),
     cols: [L("Jenis kriteria", "Criteria type"), L("Pemeriksaan OK", "Checks OK"), L("Menentukan", "Governing"), "UR", L("Kombinasi", "Combination"), L("Rumus kombinasi", "Combination formula")],
-    rows: ["ASD", "LRFD", "none"].filter((k) => G[k].n).map((k) => { const x = G[k]; return { cells: [`${K[k]} — ${D[k]}`, `${x.n - x.bad}/${x.n}`, x.g ? x.g.item : "–", x.g ? x.g.ur : "–", x.g ? (x.g.combo || (x.g.env ? L("selubung", "envelope") : "–")) : "–", x.cb ? `${x.cb.name}: ${x.cb.formula}` : "–"], cls: x.bad ? "bad" : "" } }),
+    rows: ["ASD", "LRFD", "none"].filter((k) => G[k].n).map((k) => { const x = G[k]; return { cells: [`${K[k]}: ${D[k]}`, `${x.n - x.bad}/${x.n}`, x.g ? x.g.item : "–", x.g ? x.g.ur : "–", x.g ? (x.g.combo || (x.g.env ? L("selubung", "envelope") : "–")) : "–", x.cb ? `${x.cb.name}: ${x.cb.formula}` : "–"], cls: x.bad ? "bad" : "" } }),
     dec: [null, null, null, 3, null, null], align: ["l", "r", "l", "r", "l", "l"],
     note: L("ASD (tak terfaktor) dipakai untuk kriteria geoteknik & layan; LRFD (terfaktor) untuk kekuatan struktur. UR = demand/kapasitas (untuk syarat minimum: syarat/nilai).", "ASD (unfactored) is used for geotechnical & service criteria; LRFD (factored) for structural strength. UR = demand/capacity (for minimum rules: required/provided).") })
   for (const kind of ["ASD", "LRFD"]) {
@@ -95,7 +95,7 @@ export function comboTables(out) {
       return { cells: [c.id + (isG ? " ★" : ""), c.name, c.formula, c.fD, ...f, gov.length || "–", w ? w.ur : "–", w ? w.item : "–"], cls: isG ? "gov" : w && w.ur > 1 ? "bad" : "" }
     })
     const fc = view ? view.cols.map((h, j) => `${h} (${uName(view.units[j])})`) : []
-    tabs.push({ cmb: true, kind, title: kind === "ASD" ? L("Kombinasi TAK TERFAKTOR (ASD / layan) — gaya & pemeriksaan yang ditentukan", "UNFACTORED combinations (ASD / service) — forces & checks governed") : L("Kombinasi TERFAKTOR (LRFD / kuat) — gaya & pemeriksaan yang ditentukan", "FACTORED combinations (LRFD / strength) — forces & checks governed"),
+    tabs.push({ cmb: true, kind, title: kind === "ASD" ? L("Kombinasi TAK TERFAKTOR (ASD / layan): gaya & pemeriksaan yang ditentukan", "UNFACTORED combinations (ASD / service): forces & checks governed") : L("Kombinasi TERFAKTOR (LRFD / kuat): gaya & pemeriksaan yang ditentukan", "FACTORED combinations (LRFD / strength): forces & checks governed"),
       cols: [L("Kode", "Code"), L("Kombinasi", "Combination"), L("Rumus", "Formula"), L("Faktor D (+Ev)", "D factor (+Ev)"), ...fc, L("Pemeriksaan ditentukan", "Checks governed"), L("UR maks", "Max UR"), L("Pemeriksaan kritis", "Critical check")],
       rows, dec: [null, null, null, 3, ...fc.map(() => 2), 0, 3, null], align: ["l", "l", "l", "r", ...fc.map(() => "r"), "r", "r", "l"],
       note: `${L("★ = kombinasi penentu kriteria", "★ = governing combination for")} ${kind === "ASD" ? L("tak terfaktor", "unfactored criteria") : L("terfaktor", "factored criteria")}${g ? ` (${g.item}, UR ${nf(g.ur, 3)})` : ""}. ${view ? (out.cmbNote || L("Gaya = beban kombinasi di dasar kolom/pedestal/kepala tiang (tanpa berat pondasi & urugan); P tekan +; momen maks dari tumpuan terbesar.", "Forces = combined loads at the column/pedestal/pile-head base (excluding foundation & backfill weight); P compression +; max moment over supports.")) : ""} ${L("Kombinasi tanpa pemeriksaan yang ditentukan tetap dihitung, tetapi tidak menentukan.", "Combinations governing no check are still analysed but do not govern.")}` })

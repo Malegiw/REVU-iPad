@@ -44,7 +44,7 @@ export function settleDetail(r, ds, o, ttl = "", soilLab = "") {
     drawings.push({ make: (m) => { const Pp = palette(m); return lineChart(Pp, { title: L("Tegangan di bawah pusat pondasi", "Stress below foundation centre"), xLab: uQ, yLab: L("kedalaman di bawah dasar (m)", "depth below base (m)"), yDown: true, legendRight: true,
       series: [{ name: "Δσ", c: Pp.bad, w: 3, pts: x.stress.map(([z, d]) => [toDisp("Q", d), z]) }, { name: "σ'v0", c: Pp.steel, dash: "6 4", pts: x.stress.map(([z, , s0]) => [toDisp("Q", s0), z]) }, { name: "0,1σ'v0", c: Pp.mut, dash: "2 4", w: 1.6, pts: x.stress.map(([z, , s0]) => [toDisp("Q", 0.1 * s0), z]) }] }) }, cap: L("Distribusi Δσ dan σ'v0 di bawah pusat (kedalaman pengaruh: Δσ ≈ 0,1σ'v0)", "Δσ and σ'v0 below the centre (influence depth: Δσ ≈ 0.1σ'v0)"), maxH: 300 })
   }
-  if (ds) drawings.push({ make: (m) => sectionDraw(ds, ttl, r, palette(m)), cap: `${L("Potongan pondasi & profil tanah", "Foundation section & soil profile")} — ${ds.name || "–"}${soilLab ? ` (${soilLab})` : ""}`, maxH: 300 })
+  if (ds) drawings.push({ make: (m) => sectionDraw(ds, ttl, r, palette(m)), cap: `${L("Potongan pondasi & profil tanah", "Foundation section & soil profile")}: ${ds.name || "–"}${soilLab ? ` (${soilLab})` : ""}`, maxH: 300 })
   if (r.kind === "deep") steps.push({ h: L("Penurunan kelompok tiang", "Pile group settlement"), rows: [
     [L("Beban per tiang", "Load per pile"), "Q/n", `${nf(r.g.Q, 1)} / ${r.g.n}`, `${nf(r.st.Qpile, 1)} kN`],
     [L("Bagian ujung / selimut", "Tip / shaft share"), "Qp = Q·Qb/Qu ; Qs = Q − Qp", `Qb/Qu = ${nf(r.st.ratioB, 3)}`, `${nf(r.st.Qp, 1)} / ${nf(r.st.Qs, 1)} kN`],
@@ -74,7 +74,7 @@ export function sectionDraw(ds, ttl, r, P) {
   const deep = r.kind === "deep", B = deep ? r.g.Bg : r.foot.B, Df = deep ? r.g.z0 : r.foot.Df
   const zr = deep ? (r.st.zr + Math.max(r.st.Br, 2) * 1.5) : Df + Math.max(B, 1) * 2.5, depth = Math.min(Math.max(zr, deep ? r.g.z0 + r.g.Lp + 3 : 6), ds.depth + 5)
   const top = 50, ky = (H - top - 26) / depth, kx = deep ? (W - 380) / Math.max(r.st.Br, B * 1.3, 1) : Math.min((W - 300) / Math.max(B * 1.6, 1), ky * 2), cx = 330, Y = (z) => top + z * ky, X = (x) => cx + x * kx
-  T(s, 16, 28, `${ttl ? ttl.split(" (")[0] + " — " : ""}${deep ? L("kelompok tiang & rakit ekuivalen", "pile group & equivalent raft") : L("pondasi dangkal", "shallow foundation")}`, { c: P.ink, fs: 14, b: true })
+  T(s, 16, 28, `${ttl ? ttl.split(" (")[0] + ", " : ""}${deep ? L("kelompok tiang & rakit ekuivalen", "pile group & equivalent raft") : L("pondasi dangkal", "shallow foundation")}`, { c: P.ink, fs: 14, b: true })
   for (const l of soilBlocks(ds)) { if (l.z0 > depth) break; const hh = (Math.min(l.z1, depth) - l.z0) * ky; Rect(s, 16, Y(l.z0), W - 32, hh, l.fill ? P.fillS : l.coh ? P.clay : P.sand, null, { op: l.fill ? 0.8 : 0.45 }); if (hh >= 18) T(s, W - 22, Y(l.z0) + 15, `${l.fill ? L("Timbunan", "Fill") + " · " : ""}${typeName(l.type)}${l.n > 1 ? " (" + L("rata-rata", "avg.") + ")" : ""} · ${l.coh ? "cu " + nf(l.cu, 0) + " · Cc " + nf(l.Cc, 2) : "φ " + nf(l.phi, 0) + "°"} · E ${nf(l.E / 1000, 1)} MPa`, { c: P.ink, fs: 10.5, a: "end" }) }
   if (ds.gwt < depth) { s.append(sv2("line", { x1: 16, x2: W - 16, y1: Y(ds.gwt), y2: Y(ds.gwt), stroke: P.water, "stroke-width": 2, "stroke-dasharray": "8 5" })); T(s, 22, Y(ds.gwt) - 5, `▽ MAT ${nf(ds.gwt, 1)} m`, { c: P.water, fs: 11 }) }
   s.append(sv2("line", { x1: 16, x2: W - 16, y1: Y(0), y2: Y(0), stroke: P.ink, "stroke-width": 2 }))

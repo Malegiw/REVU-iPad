@@ -42,8 +42,8 @@ const xBtn = (on, dis) => { const b = setLabel(el("button", "dz-x"), "✕"); b.t
 
 // ================================================================ GRID
 const AXES = () => ({
-  sx: { lab: L("Arah X — memanjang (searah bubungan)", "X direction — longitudinal (along the ridge)"), nm: gridN },
-  sy: { lab: L("Arah Y — melintang (bentang rafter)", "Y direction — transverse (rafter span)"), nm: gridL },
+  sx: { lab: L("Arah X: memanjang (searah bubungan)", "X direction: longitudinal (along the ridge)"), nm: gridN },
+  sy: { lab: L("Arah Y: melintang (bentang rafter)", "Y direction: transverse (rafter span)"), nm: gridL },
 })
 const PRESETS = [["8 × 6", "4; 4", "6"], ["12 × 8", "4; 4; 4", "4; 4"], ["12,5 × 10", "4; 4; 4,5", "5; 5"], ["16 × 10", "4; 4; 4; 4", "5; 5"], ["20 × 12", "5; 5; 5; 5", "6; 6"]]
 export function gridEditor(st, onChange) {
@@ -51,7 +51,7 @@ export function gridEditor(st, onChange) {
   for (const [ax, A] of Object.entries(AXES())) {
     const sp = parseSpans(st[ax]); if (!sp.length) sp.push(4)
     const wrap = el("div", "gd-ax"), hd = el("div", "gd-axh"), info = el("span", "gd-sum")
-    const upd = () => { info.textContent = L(`as ${A.nm(0)} → ${A.nm(sp.length)} · ${sp.length} bentang · total ${fv(sum(sp), "m")} ${u}`, `lines ${A.nm(0)} → ${A.nm(sp.length)} · ${sp.length} spans · total ${fv(sum(sp), "m")} ${u}`) }
+    const upd = () => { info.textContent = L(`as ${A.nm(0)} → ${A.nm(sp.length)}, ${sp.length} bentang, total ${fv(sum(sp), "m")} ${u}`, `lines ${A.nm(0)} → ${A.nm(sp.length)}, ${sp.length} spans, total ${fv(sum(sp), "m")} ${u}`) }
     upd(); hd.append(el("b", null, A.lab), info); wrap.append(hd)
     const row = el("div", "gd-row")
     sp.forEach((v, i) => {
@@ -59,7 +59,7 @@ export function gridEditor(st, onChange) {
       const c = el("label", "gd-span")
       const obj = { v }, inp = numBox(obj, "v", "m", 1, 15, () => { sp[i] = obj.v; st[ax] = spansTxt(sp); upd(); onChange(false) })
       inp.setAttribute("aria-label", L(`Bentang ${A.nm(i)}–${A.nm(i + 1)}`, `Span ${A.nm(i)}–${A.nm(i + 1)}`))
-      inp.title = L('Boleh diketik dengan satuan: 4,5 m · 15 ft · 14\'-9"', 'May be typed with units: 4.5 m · 15 ft · 14\'-9"')
+      inp.title = L('Boleh diketik dengan satuan: 4,5 m; 15 ft; 14\'-9"', 'May be typed with units: 4.5 m; 15 ft; 14\'-9"')
       inp.dataset.ax = ax; inp.dataset.i = String(i)
       const sk = (f) => { const d = inp.closest("details"), w = d && d.querySelector(".gd-sk"); if (w && w.__focus) w.__focus(f) }
       inp.addEventListener("focus", () => sk({ ax, i }))
@@ -79,7 +79,7 @@ export function gridEditor(st, onChange) {
   const pre = el("div", "gd-pre"); pre.append(el("span", "lb", L("Contoh cepat (m):", "Quick presets (m):")))
   PRESETS.forEach(([t, a, b]) => {
     const on = parseSpans(st.sx).join() === parseSpans(a).join() && parseSpans(st.sy).join() === parseSpans(b).join()
-    const c = el("button", "gd-chip" + (on ? " on" : ""), `${t} · ${parseSpans(a).length}×${parseSpans(b).length}`); c.type = "button"
+    const c = el("button", "gd-chip" + (on ? " on" : ""), `${t}, ${parseSpans(a).length}×${parseSpans(b).length}`); c.type = "button"
     c.onclick = () => { st.sx = spansTxt(parseSpans(a)); st.sy = spansTxt(parseSpans(b)); onChange(true) }
     pre.append(c)
   })
@@ -135,17 +135,17 @@ let PRE = null    // ukuran awal terakhir yang diterapkan (untuk tombol "Batalka
 export function memberEditor(st, onChange) {
   const box = el("div", "gd-mem"), wrap = el("div", "dz-tbl-wrap"), tb = el("table", "dz-edit gd-memt"), hd = el("tr")
   const G = geomOf(st), nCol = (G.nx + 1) * (G.ny + 1)
-  ;[L("Kode", "Mark"), L("Elemen · letak", "Member · location"), `b (${uLab("mm")})`, `h (${uLab("mm")})`, L("Tulangan memanjang (awal)", "Longitudinal bars (start)"), L("Sengkang (awal)", "Ties (start)")].forEach((h) => hd.append(el("th", null, h)))
+  ;[L("Kode", "Mark"), L("Elemen, letak", "Member, location"), `b (${uLab("mm")})`, `h (${uLab("mm")})`, L("Tulangan memanjang (awal)", "Longitudinal bars (start)"), L("Sengkang (awal)", "Ties (start)")].forEach((h) => hd.append(el("th", null, h)))
   tb.append(hd)
   const num = (k, lo, hi) => td(numBox(st, k, "mm", lo, hi, () => onChange(false)))
   const sel = (k, opts) => td(selBox(opts, st[k], (v) => { st[k] = Number(v); onChange(false) }))
   const mark = (t, cls) => { const c = el("td"); c.append(el("span", "gd-mark " + cls, t)); return c }
   const desc = (a, b) => { const c = el("td", "gd-desc"); c.append(el("b", null, a), el("small", null, b)); return c }
   const nb = el("td", "gd-nb"); { const i = numBox(st, "nbC", "", 4, 40, () => onChange(false), null, 0); i.classList.add("gd-n"); nb.append(i, el("span", null, "×"), selBox(BARS, st.dbC, (v) => { st.dbC = Number(v); onChange(false) })) }
-  const r1 = el("tr"); r1.append(mark("K1", "k"), desc(L("Kolom", "Column"), L(`${nCol} titik as · b ∥ X, h ∥ Y`, `${nCol} grid points · b ∥ X, h ∥ Y`)), num("cB", 200, 1200), num("cH", 200, 1200), nb, sel("dsC", TIES)); tb.append(r1)
+  const r1 = el("tr"); r1.append(mark("K1", "k"), desc(L("Kolom", "Column"), L(`${nCol} titik as, b ∥ X, h ∥ Y`, `${nCol} grid points, b ∥ X, h ∥ Y`)), num("cB", 200, 1200), num("cH", 200, 1200), nb, sel("dsC", TIES)); tb.append(r1)
   const beams = [
-    ["B1", "b", L("Balok lantai arah Y", "Floor beam, Y direction"), L(`di as ${gridN(0)}–${gridN(G.nx)} · bentang ${G.sy.map((v) => fv(v, "m")).join(" / ")} ${uName("m")}`, `on lines ${gridN(0)}–${gridN(G.nx)} · spans ${G.sy.map((v) => fv(v, "m")).join(" / ")} ${uName("m")}`), "b1b", "b1h"],
-    ["B2", "b", L("Balok lantai arah X", "Floor beam, X direction"), L(`di as ${gridL(0)}–${gridL(G.ny)} · bentang ${G.sx.map((v) => fv(v, "m")).join(" / ")} ${uName("m")}`, `on lines ${gridL(0)}–${gridL(G.ny)} · spans ${G.sx.map((v) => fv(v, "m")).join(" / ")} ${uName("m")}`), "b2b", "b2h"],
+    ["B1", "b", L("Balok lantai arah Y", "Floor beam, Y direction"), L(`di as ${gridN(0)}–${gridN(G.nx)}, bentang ${G.sy.map((v) => fv(v, "m")).join(" / ")} ${uName("m")}`, `on lines ${gridN(0)}–${gridN(G.nx)}, spans ${G.sy.map((v) => fv(v, "m")).join(" / ")} ${uName("m")}`), "b1b", "b1h"],
+    ["B2", "b", L("Balok lantai arah X", "Floor beam, X direction"), L(`di as ${gridL(0)}–${gridL(G.ny)}, bentang ${G.sx.map((v) => fv(v, "m")).join(" / ")} ${uName("m")}`, `on lines ${gridL(0)}–${gridL(G.ny)}, spans ${G.sx.map((v) => fv(v, "m")).join(" / ")} ${uName("m")}`), "b2b", "b2h"],
     ["RB", "r", L("Balok ring (tritisan)", "Ring beam (eave)"), L(`keliling + as dalam, +${fv(st.hE, "m")} ${uName("m")}`, `perimeter + interior lines, +${fv(st.hE, "m")} ${uName("m")}`), "rbb", "rbh"],
     ["TB", "t", L("Sloof", "Tie beam"), L(`antar kolom, puncak −${fv(st.dTB, "m")} ${uName("m")}`, `between columns, top −${fv(st.dTB, "m")} ${uName("m")}`), "tbb", "tbh"],
   ]
@@ -155,8 +155,8 @@ export function memberEditor(st, onChange) {
     tb.append(r)
   })
   const nBP = st.cvOn === false ? 0 : bpLayout(eqLayout(st.eq, G.sx, G.sy, G.X, G.Y, G.B1, G.B2, []), { ...G, BP: { b: st.bpb || 300 } }, []).lines.length
-  if (nBP) { const r = el("tr"); r.append(mark("BP", "p"), desc(L("Balok dudukan panel (balok anak)", "Panel support beam (secondary)"), L(`${nBP} balok di bawah sisi panel ber-void · tumpuan sederhana di B1/B2`, `${nBP} beams under the edges of panels with voids · simply supported on B1/B2`)), num("bpb", 150, 500), num("bph", 250, 1000), td(el("span", "dz-zz", L("otomatis", "auto"))), td(el("span", "dz-zz", L("otomatis", "auto")))); tb.append(r) }
-  const rs = el("tr"); rs.append(mark("S1", "s"), desc(L("Pelat lantai dua arah", "Two-way floor slab"), L(`${G.nx * G.ny} panel · ${fv(G.Lx, "m")} × ${fv(G.Ly, "m")} ${uName("m")}`, `${G.nx * G.ny} panels · ${fv(G.Lx, "m")} × ${fv(G.Ly, "m")} ${uName("m")}`)), td(el("span", "dz-zz", "—")), num("ts", 100, 300), sel("dbS", { 10: "D10", 13: "D13", 16: "D16" }), td(el("span", "dz-zz", "—")))
+  if (nBP) { const r = el("tr"); r.append(mark("BP", "p"), desc(L("Balok dudukan panel (balok anak)", "Panel support beam (secondary)"), L(`${nBP} balok di bawah sisi panel ber-void, tumpuan sederhana di B1/B2`, `${nBP} beams under the edges of panels with voids, simply supported on B1/B2`)), num("bpb", 150, 500), num("bph", 250, 1000), td(el("span", "dz-zz", L("otomatis", "auto"))), td(el("span", "dz-zz", L("otomatis", "auto")))); tb.append(r) }
+  const rs = el("tr"); rs.append(mark("S1", "s"), desc(L("Pelat lantai dua arah", "Two-way floor slab"), L(`${G.nx * G.ny} panel, ${fv(G.Lx, "m")} × ${fv(G.Ly, "m")} ${uName("m")}`, `${G.nx * G.ny} panels, ${fv(G.Lx, "m")} × ${fv(G.Ly, "m")} ${uName("m")}`)), td(el("span", "dz-zz", "—")), num("ts", 100, 300), sel("dbS", { 10: "D10", 13: "D13", 16: "D16" }), td(el("span", "dz-zz", "—")))
   tb.append(rs)
   wrap.append(nameCells(tb, L("Hapus", "Remove"))); box.append(wrap)
   // ukuran awal otomatis
@@ -219,7 +219,7 @@ export function eqEditor(st, onChange) {
       if (st.cvOn !== false) { const c = el("td", "gd-vd"), cb = el("input"); cb.type = "checkbox"; cb.checked = hasVoid(e); cb.title = L("Kabel masuk dari bawah: pelat dibuka di bawah panel, panel duduk di balok dudukan BP", "Bottom cable entry: slab opened under the panel, panel sits on BP support beams"); cb.onchange = () => { e.vd = cb.checked; onChange(true) }; c.append(cb); tr.append(c) }
       tr.append(td(numBox(e, "kg", "", 10, 50000, () => { refresh(); onChange(false) }, null, 0)))
       if (!(e.kW >= 0)) e.kW = (EQ0[e.k] || EQ0.oth).kW
-      const hk = numBox(e, "kW", "", 0, 100, () => onChange(false), null, 2); hk.title = L("Panas yang dilepas ke ruangan (data vendor) — untuk beban AC", "Heat released into the room (vendor data) — for the AC load"); tr.append(td(hk))
+      const hk = numBox(e, "kW", "", 0, 100, () => onChange(false), null, 2); hk.title = L("Panas yang dilepas ke ruangan (data vendor): untuk beban AC", "Heat released into the room (vendor data): for the AC load"); tr.append(td(hk))
       tr.append(td(numBox(e, "L", "m", 0.2, 15, () => { refresh(); onChange(false) })), td(numBox(e, "D", "m", 0.2, 15, () => { refresh(); onChange(false) })))
       tr.append(td(selBox(bays, `${Math.min(bi, G.nx - 1)},${Math.min(bj, G.ny - 1)}`, (v) => { e.bay = v; onChange(true) })))
       { const c = td(selBox({ x: L("sejajar X", "along X"), y: L("sejajar Y", "along Y") }, e.rot || "x", (v) => { e.rot = v; onChange(true) })); c.classList.add("gd-rot"); tr.append(c) }
@@ -239,7 +239,7 @@ export function eqEditor(st, onChange) {
 }
 
 // ================================================================ BUKAAN DINDING
-export const wallOpts = (nx, ny) => ({ S: L(`As ${gridL(0)} — depan`, `Line ${gridL(0)} — front`), N: L(`As ${gridL(ny)} — belakang`, `Line ${gridL(ny)} — rear`), W: L(`As ${gridN(0)} — samping kiri`, `Line ${gridN(0)} — left side`), E: L(`As ${gridN(nx)} — samping kanan`, `Line ${gridN(nx)} — right side`) })
+export const wallOpts = (nx, ny) => ({ S: L(`As ${gridL(0)}: depan`, `Line ${gridL(0)}: front`), N: L(`As ${gridL(ny)}: belakang`, `Line ${gridL(ny)}: rear`), W: L(`As ${gridN(0)}: samping kiri`, `Line ${gridN(0)}: left side`), E: L(`As ${gridN(nx)}: samping kanan`, `Line ${gridN(nx)}: right side`) })
 const wallBays = (side, G) => { const ns = side === "S" || side === "N", n = ns ? G.nx : G.ny, nm = ns ? gridN : gridL; return Object.fromEntries(Array.from({ length: n }, (_, b) => [String(b), `${nm(b)}–${nm(b + 1)}`])) }
 export function openEditor(st, onChange) {
   if (!Array.isArray(st.open)) st.open = []

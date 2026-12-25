@@ -55,7 +55,7 @@ export function archTables(o, s, A) {
     rows: [...grp.values()].map(({ q, n, at }) => [MARK[q.k] || q.k, MARK_NM()[q.k] || q.nm, `${nf(q.w, 2)} × ${nf(q.h, 2)}`, nf(q.sill, 2), n, at.join("; "), nf(n * q.w * q.h, 2)]) })
   if (o.EQ.length) {
     const K = EQ_KIND()
-    out.unshift({ eq: true, title: L("Peralatan di lantai — tapak, beban & penyaluran ke balok", "Floor equipment — footprint, load & transfer to beams"), cols: [L("Peralatan", "Equipment"), L("Berat", "Weight"), L("Panel lantai", "Floor bay"), L("Tapak a × b (m)", "Footprint a × b (m)"), `q ${L("tapak", "footprint")} (${uName("Q")})`, L("Ke balok (beban mati D)", "To beams (dead load D)"), `ΔM ${L("pelat", "slab")} + / − (kN·m/m)`],
+    out.unshift({ eq: true, title: L("Peralatan di lantai: tapak, beban & penyaluran ke balok", "Floor equipment: footprint, load & transfer to beams"), cols: [L("Peralatan", "Equipment"), L("Berat", "Weight"), L("Panel lantai", "Floor bay"), L("Tapak a × b (m)", "Footprint a × b (m)"), `q ${L("tapak", "footprint")} (${uName("Q")})`, L("Ke balok (beban mati D)", "To beams (dead load D)"), `ΔM ${L("pelat", "slab")} + / − (kN·m/m)`],
       rows: o.EQ.map((e) => [`${e.nm}${e.nm !== K[e.k] ? ` (${K[e.k] || e.k})` : ""}`, `${nf(e.kg, 0)} kg = ${nf(toDisp("F", e.W), 2)} ${uF}`, `${gridN(e.i)}–${gridN(e.i + 1)} / ${gridL(e.j)}–${gridL(e.j + 1)}`, `${nf(e.a, 2)} × ${nf(e.b, 2)}`, nf(toDisp("Q", e.q), 2),
         Object.values(e.edge || {}).sort((a, b) => b.P - a.P).map((g) => `${g.beam}: ${nf(toDisp("F", g.P), 2)}`).join("; "),
         e.slab ? `${nf(Math.max(e.slab.mxP, e.slab.myP), 2)} / ${nf(Math.min(e.slab.mxN, e.slab.myN), 2)}` : e.vo ? L(`void ${nf(e.vo.w * 1000, 0)} × ${nf(e.vo.len * 1000, 0)} · di BP`, `void ${nf(e.vo.w * 1000, 0)} × ${nf(e.vo.len * 1000, 0)} · on BP`) : "—"]) })
@@ -101,7 +101,7 @@ export function archPlan(o, s, A, P) {
   const xmin = -mg(ext.W), xmax = o.Lx + mg(ext.E), ymin = -mg(ext.S), ymax = o.Ly + mg(ext.N)
   const k = Math.min((W - 200) / (xmax - xmin), (H - 220) / (ymax - ymin)), x0 = 110 + (W - 200 - (xmax - xmin) * k) / 2 - xmin * k, yb = H - 120 - (H - 220 - (ymax - ymin) * k) / 2 + ymin * k
   const X = (x) => x0 + x * k, Y = (y) => yb - y * k
-  T(s0, 20, 30, L(`Denah arsitektur lantai +${nf(G.hF, 2)} m — dinding, pintu, jendela, tangga & tata letak peralatan`, `Architectural floor plan +${nf(G.hF, 2)} m — walls, doors, windows, stairs & equipment layout`), { c: P.ink, fs: 14, b: true })
+  T(s0, 20, 30, L(`Denah arsitektur lantai +${nf(G.hF, 2)} m: dinding, pintu, jendela, tangga & tata letak peralatan`, `Architectural floor plan +${nf(G.hF, 2)} m: walls, doors, windows, stairs & equipment layout`), { c: P.ink, fs: 14, b: true })
   // tritisan atap (garis putus)
   path(s0, `M${X(-0.15)} ${Y(-G.ov)} H${X(o.Lx + 0.15)} V${Y(o.Ly + G.ov)} H${X(-0.15)} Z`, { stroke: P.mut, "stroke-width": 0.9, "stroke-dasharray": "6 4" })
   T(s0, X(o.Lx + 0.15) - 4, Y(o.Ly + G.ov) + 13, L("garis tritisan atap", "roof eave line"), { c: P.mut, fs: 9, a: "end" })
@@ -192,19 +192,19 @@ export function archPlan(o, s, A, P) {
   const yl = H - 34
   T(s0, 20, yl, L(`Dinding AAC ${nf(s.tW, 0)} mm + plester 2 sisi · P1/P2 pintu (membuka ke luar), J1 jendela, LV1 louver · tangga ${A.stairs.length ? `${A.stairs[0].n} optrede ≤ 175 mm, antrede 280 mm, bordes 1,5 m` : "—"}`,
     `${nf(s.tW, 0)} mm AAC walls + plaster both faces · P1/P2 doors (open outward), J1 windows, LV1 louvers · stairs ${A.stairs.length ? `${A.stairs[0].n} risers ≤ 175 mm, 280 mm treads, 1.5 m landing` : "—"}`), { c: P.mut, fs: 10 })
-  T(s0, 20, yl + 16, L("Ruang bebas depan panel ≥ 1,0–1,5 m (operasi & penarikan breaker) — periksa terhadap NFPA 70 / PUIL; jalur masuk panel lewat P1.", "Clear working space in front of panels ≥ 1.0–1.5 m (operation & breaker withdrawal) — check against NFPA 70 / PUIL; panels enter through P1."), { c: P.mut, fs: 10 })
+  T(s0, 20, yl + 16, L("Ruang bebas depan panel ≥ 1,0–1,5 m (operasi & penarikan breaker): periksa terhadap NFPA 70 / PUIL; jalur masuk panel lewat P1.", "Clear working space in front of panels ≥ 1.0–1.5 m (operation & breaker withdrawal): check against NFPA 70 / PUIL; panels enter through P1."), { c: P.mut, fs: 10 })
   return s0
 }
 
 // ---------------------------------------------------------------- tampak 4 sisi (komposit 2 × 2)
 export function archElev(o, s, A, P) {
   const W = 980, H = 760, s0 = root(W, H, P, L("Tampak gedung", "Building elevations")), G = o.geo, tn = Math.tan(G.th * Math.PI / 180)
-  T(s0, 20, 30, L("Tampak 4 sisi — dinding, bukaan, tangga, atap (elevasi dari muka tanah)", "Elevations, 4 sides — walls, openings, stairs, roof (levels from grade)"), { c: P.ink, fs: 14, b: true })
+  T(s0, 20, 30, L("Tampak 4 sisi: dinding, bukaan, tangga, atap (elevasi dari muka tanah)", "Elevations, 4 sides: walls, openings, stairs, roof (levels from grade)"), { c: P.ink, fs: 14, b: true })
   const V = [
-    { side: "S", t: L(`Tampak depan — as ${gridL(0)}`, `Front — line ${gridL(0)}`), Lv: o.Lx, u: (x, y) => x, gable: false, nm: (i) => gridN(i), ticks: o.X },
-    { side: "N", t: L(`Tampak belakang — as ${gridL(o.ny)}`, `Rear — line ${gridL(o.ny)}`), Lv: o.Lx, u: (x, y) => o.Lx - x, gable: false, nm: (i) => gridN(o.nx - i), ticks: o.X.map((x) => o.Lx - x).reverse() },
-    { side: "W", t: L(`Tampak samping kiri — as ${gridN(0)}`, `Left side — line ${gridN(0)}`), Lv: o.Ly, u: (x, y) => o.Ly - y, gable: true, nm: (j) => gridL(o.ny - j), ticks: o.Y.map((y) => o.Ly - y).reverse() },
-    { side: "E", t: L(`Tampak samping kanan — as ${gridN(o.nx)}`, `Right side — line ${gridN(o.nx)}`), Lv: o.Ly, u: (x, y) => y, gable: true, nm: (j) => gridL(j), ticks: o.Y },
+    { side: "S", t: L(`Tampak depan: as ${gridL(0)}`, `Front: line ${gridL(0)}`), Lv: o.Lx, u: (x, y) => x, gable: false, nm: (i) => gridN(i), ticks: o.X },
+    { side: "N", t: L(`Tampak belakang: as ${gridL(o.ny)}`, `Rear: line ${gridL(o.ny)}`), Lv: o.Lx, u: (x, y) => o.Lx - x, gable: false, nm: (i) => gridN(o.nx - i), ticks: o.X.map((x) => o.Lx - x).reverse() },
+    { side: "W", t: L(`Tampak samping kiri: as ${gridN(0)}`, `Left side: line ${gridN(0)}`), Lv: o.Ly, u: (x, y) => o.Ly - y, gable: true, nm: (j) => gridL(o.ny - j), ticks: o.Y.map((y) => o.Ly - y).reverse() },
+    { side: "E", t: L(`Tampak samping kanan: as ${gridN(o.nx)}`, `Right side: line ${gridN(o.nx)}`), Lv: o.Ly, u: (x, y) => y, gable: true, nm: (j) => gridL(j), ticks: o.Y },
   ]
   const tw = A.tw, adj = { S: ["W", "E"], N: ["E", "W"], W: ["N", "S"], E: ["S", "N"] }
   const ext = (v) => { let lo = 0, hi = 0; A.stairs.filter((x) => adj[v.side].includes(x.side)).forEach((x) => { const [ox, oy] = sideOut[x.side], far = tw / 2 + x.Ld + x.G, c = x.side === "S" ? 0 : x.side === "N" ? o.Ly : x.side === "W" ? 0 : o.Lx; const p = x.side === "S" || x.side === "N" ? v.u(x.t, c + oy * far) : v.u(c + ox * far, x.t); lo = Math.min(lo, p); hi = Math.max(hi, p - v.Lv) }); return [lo, hi] }
@@ -315,6 +315,6 @@ export function eqLoadPlan(o, P) {
   T(s0, 20, yl, L("Tiap sel tapak peralatan (± 0,1 m) dialirkan ke tepi panel terdekat (garis leleh 45°), dijumlah per balok sebagai beban garis D; balok → kolom → telapak F1.", "Each footprint cell (± 0.1 m) goes to the nearest panel edge (45° yield lines), summed per beam as a D line load; beams → columns → footing F1."), { c: P.mut, fs: 10.5 })
   T(s0, 20, yl + 17, L("Pelat panel: momen tambahan dari beban tapak (beda hingga; + = rata-rata tepi aktual & sendi, − = tepi aktual) dijumlahkan ke momen pelat;", "Slab panel: extra moments from the footprint load (finite differences; + = average of actual & pinned edges, − = actual edges) are added to the slab moments;"), { c: P.mut, fs: 10.5 })
   T(s0, 20, yl + 34, L("geser satu arah pelat di muka balok ikut memperhitungkan beban tapak di dekat tepi. Bagian < 15 % berat hanya ditandai garis (angkanya di tabel).", "one-way slab shear at the beam face includes footprint loads near the edge. Shares < 15 % of the weight are marked by a line only (values in the table)."), { c: P.mut, fs: 10.5 })
-  if (o.BPL && o.BPL.lines.length) T(s0, 20, yl + 51, L("Panel ber-void (garis putus putih = void kabel): ½ berat ke tiap dudukan — balok dudukan BP (garis putus) atau balok induk; BP → balok induk sebagai beban titik.", "Panels with voids (white dashed = cable void): ½ of the weight to each seat — BP support beam (dashed) or main beam; BP → main beams as point loads."), { c: P.mut, fs: 10.5 })
+  if (o.BPL && o.BPL.lines.length) T(s0, 20, yl + 51, L("Panel ber-void (garis putus putih = void kabel): ½ berat ke tiap dudukan, balok dudukan BP (garis putus) atau balok induk; BP → balok induk sebagai beban titik.", "Panels with voids (white dashed = cable void): ½ of the weight to each seat, BP support beam (dashed) or main beam; BP → main beams as point loads."), { c: P.mut, fs: 10.5 })
   return s0
 }

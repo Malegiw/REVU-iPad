@@ -19,12 +19,12 @@ export async function collectCases(P, lng) {
       if (error || !o || !o.settle) continue
       const sb = o.settle, st = S.m[m.id], ms = modSoil(st, P), ds = ms.kind === "ref" ? null : soilDSOf(ms.so, P)
       const sl = ms.kind === "own" ? `${L("data tanah modul", "module soil data")} (${ms.so.name || "–"})` : ms.kind === "pt" ? `${L("titik", "point")} ${ms.so.name}` : `★ ${P.soil.name}`
-      out.push({ id: "mod:" + m.id, src: "mod", icon: MOD_ICO[m.id], title: m.title(), sub: `${o.sub} · ${sl}`, kind: sb.kind, foot: sb.foot, group: sb.group, allowOv: sb.allow, href: "#/desain/" + m.id, ds, soilLab: sl })
+      out.push({ id: "mod:" + m.id, src: "mod", icon: MOD_ICO[m.id], title: m.title(), sub: `${o.sub}, ${sl}`, kind: sb.kind, foot: sb.foot, group: sb.group, allowOv: sb.allow, href: "#/desain/" + m.id, ds, soilLab: sl })
     }
   } catch (e) { console.error(e) }
   ;(P.settle.manual || []).forEach((c, i) => {
     const so = soilById(P, c.pt), ds = so && so !== P.soil ? soilDSOf(so, P) : null, sl = so ? `${L("titik", "point")} ${so.name}` : `★ ${P.soil.name}`
-    out.push({ id: "man:" + i, src: "man", idx: i, icon: c.kind === "deep" ? "pile" : "found", title: c.label || `${L("Kasus manual", "Manual case")} ${i + 1}`, sub: `${c.kind === "deep" ? L("tiang (manual)", "piles (manual)") : L("dangkal (manual)", "shallow (manual)")} · ${sl}`, kind: c.kind, man: c, ds, soilLab: sl })
+    out.push({ id: "man:" + i, src: "man", idx: i, icon: c.kind === "deep" ? "pile" : "found", title: c.label || `${L("Kasus manual", "Manual case")} ${i + 1}`, sub: `${c.kind === "deep" ? L("tiang (manual)", "piles (manual)") : L("dangkal (manual)", "shallow (manual)")}, ${sl}`, kind: c.kind, man: c, ds, soilLab: sl })
   })
   return out
 }
@@ -97,7 +97,7 @@ export function mountManualSettle(box, ctx) {
   function drawCrit() {
     critBox.textContent = ""
     const g = el("div", "dz-grid"); g.append(...critFields(o, (x) => changed(x)))
-    critBox.append(card("s-crit", "⚙️", L("Kriteria penurunan proyek (dipakai semua modul Desain)", "Project settlement criteria (used by all Design modules)"), `${nf(o.life, 0)} ${L("th", "yr")} · ${nf(o.allow, 0)} / ${nf(o.allowDeep, 0)} mm`, [g, el("p", "dz-note", CRIT_NOTE()),
+    critBox.append(card("s-crit", "⚙️", L("Kriteria penurunan proyek (dipakai semua modul Desain)", "Project settlement criteria (used by all Design modules)"), `${nf(o.life, 0)} ${L("th", "yr")}, ${nf(o.allow, 0)} / ${nf(o.allowDeep, 0)} mm`, [g, el("p", "dz-note", CRIT_NOTE()),
       el("p", "dz-note", L("Penurunan tiap modul dihitung otomatis sebagai langkah terakhir di halaman modulnya (di bawah pemeriksaan desain).", "Each module's settlement is computed automatically as the last step on its page (below the design checks)."))], false))
   }
   function drawManual() {
@@ -146,7 +146,7 @@ export function mountManualSettle(box, ctx) {
       const top = el("div", "pj-case-top"); const icC = el("span", "pj-case-ic"); icC.append(ico(c.kind === "deep" ? "pile" : "found")); top.append(icC, el("b", null, c.title), el("span", "pj-tag" + (c.kind === "deep" ? " deep" : ""), c.kind === "deep" ? L("DALAM", "DEEP") : L("DANGKAL", "SHALLOW")))
       a.append(top)
       if (r.error) a.append(el("small", "pj-err", r.error))
-      else { const ur = r.s / r.allow, v = el("div", "pj-case-v"); v.append(el("b", urClass(ur), `${nf(r.s, 1)} mm`), el("span", null, `/ ${nf(r.allow, 0)} mm`)); a.append(v, el("small", null, `si ${nf(r.si, 1)} · sc ${nf(r.sc, 1)} mm · ${c.soilLab}`)) }
+      else { const ur = r.s / r.allow, v = el("div", "pj-case-v"); v.append(el("b", urClass(ur), `${nf(r.s, 1)} mm`), el("span", null, `/ ${nf(r.allow, 0)} mm`)); a.append(v, el("small", null, `si ${nf(r.si, 1)}, sc ${nf(r.sc, 1)} mm, ${c.soilLab}`)) }
       a.onclick = () => { o.sel = c.id; projSave(P); drawRes() }
       grid.append(a)
     })
@@ -169,10 +169,10 @@ function buildManOut(P, ds, results) {
   const sum = { title: L("Penurunan pondasi lain (kasus manual)", "Other foundations' settlement (manual cases)"), cols: [L("Pondasi", "Foundation"), L("Tipe", "Type"), "si (mm)", "sc (mm)", `${L("Total", "Total")} ${nf(o.life, 0)} ${L("th", "yr")} (mm)`, L("Izin (mm)", "Allow. (mm)"), "UR", "Status"],
     rows: results.map(({ c, r }) => (r.error ? [c.title, c.kind === "deep" ? L("dalam", "deep") : L("dangkal", "shallow"), "–", "–", "–", "–", "–", r.error] : { cells: [c.title, c.kind === "deep" ? L("dalam (tiang)", "deep (piles)") : L("dangkal", "shallow"), r.si, r.sc, r.s, r.allow, r.s / r.allow, r.s <= r.allow ? "OK" : "NOT OK"], cls: r.s <= r.allow ? "" : "bad" })),
     dec: [null, null, 1, 1, 1, 0, 3, null], align: ["l", "l", "r", "r", "r", "r", "r", "l"] }
-  const checks = results.filter(({ r }) => !r.error).map(({ c, r }) => ({ grp: L("Penurunan", "Settlement"), item: `${c.title} — ${c.kind === "deep" ? L("kelompok tiang", "pile group") : L("pondasi dangkal", "shallow foundation")}`, ref: c.kind === "deep" ? "SNI 8460 §10 · Tomlinson" : "SNI 8460 §9 · Steinbrenner + Terzaghi", dem: r.s, cap: r.allow, unit: "mm", ur: r.s / r.allow, ok: r.s <= r.allow + 1e-9, d: 1, note: `si ${nf(r.si, 1)} + sc ${nf(r.sc, 1)} mm` }))
+  const checks = results.filter(({ r }) => !r.error).map(({ c, r }) => ({ grp: L("Penurunan", "Settlement"), item: `${c.title}: ${c.kind === "deep" ? L("kelompok tiang", "pile group") : L("pondasi dangkal", "shallow foundation")}`, ref: c.kind === "deep" ? "SNI 8460 §10, Tomlinson" : "SNI 8460 §9, Steinbrenner + Terzaghi", dem: r.s, cap: r.allow, unit: "mm", ur: r.s / r.allow, ok: r.s <= r.allow + 1e-9, d: 1, note: `si ${nf(r.si, 1)} + sc ${nf(r.sc, 1)} mm` }))
   const tables = [sum], drawings = [], steps = []
-  results.filter(({ r }) => !r.error).forEach(({ c, r }) => { const d = settleDetail(r, c.ds || ds, o, c.title, c.soilLab); tables.push(...d.tables.map((t) => ({ ...t, title: `${c.title} · ${t.title}` }))); drawings.push(...d.drawings.map((x) => ({ ...x, cap: `${c.title} — ${x.cap}` }))); steps.push(...d.steps.map((x) => ({ ...x, h: `${c.title} · ${x.h}` }))) })
-  return { title: sum.title, sub: `${results.length} ${L("kasus", "cases")} · ${L("umur", "life")} ${nf(o.life, 0)} ${L("th", "yr")}`, refs: "SNI 8460:2017 §9–10 · Steinbrenner · Terzaghi · Tomlinson", metrics: [], checks, kv: [], tables, drawings, steps, combos: [], cases: {}, notes: [] }
+  results.filter(({ r }) => !r.error).forEach(({ c, r }) => { const d = settleDetail(r, c.ds || ds, o, c.title, c.soilLab); tables.push(...d.tables.map((t) => ({ ...t, title: `${c.title}, ${t.title}` }))); drawings.push(...d.drawings.map((x) => ({ ...x, cap: `${c.title}: ${x.cap}` }))); steps.push(...d.steps.map((x) => ({ ...x, h: `${c.title}, ${x.h}` }))) })
+  return { title: sum.title, sub: `${results.length} ${L("kasus", "cases")}, ${L("umur", "life")} ${nf(o.life, 0)} ${L("th", "yr")}`, refs: "SNI 8460:2017 §9–10, Steinbrenner, Terzaghi, Tomlinson", metrics: [], checks, kv: [], tables, drawings, steps, combos: [], cases: {}, notes: [] }
 }
 // ringkasan untuk beranda
 export async function settleSummary(lng) {

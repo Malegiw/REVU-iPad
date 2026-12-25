@@ -22,7 +22,7 @@ import * as jalan from "./desain/m_jalan.js"
 import * as dinding from "./desain/m_dinding.js"
 import * as tanggul from "./desain/m_tanggul.js"
 import { projLoad, projSave, soilDS, soilDSOf, seisSite, stepper, modSoil } from "./project.js"
-import { ico, icoHTML, MOD_ICO, setLabel } from "./icons.js"
+import { ico, icoHTML, mark, setLabel, MOD_ICO } from "./icons.js"
 import { QA_METHOD } from "./desain/soil.js"
 import { saveButton } from "./simpan.js"
 import { W0, WLAB, mtoTables, mtoKey, C0, costRows } from "./desain/mto.js"
@@ -55,7 +55,7 @@ export function designCtx(S, P, cmb, st) {
 // teks sumber data tanah modul (ringkasan masukan, penurunan, laporan)
 export function soilSrcTxt(ms) {
   if (!ms || ms.kind === "own") return L("diisi di modul ini", "entered in this module")
-  const nm = ms.so.name || "–", tp = ms.so.tpl ? L(" — ⚠︎ data contoh, belum diisi", " — ⚠︎ sample data, not entered yet") : ""
+  const nm = ms.so.name || "–", tp = ms.so.tpl ? L(", ⚠︎ data contoh, belum diisi", ", ⚠︎ sample data, not entered yet") : ""
   if (ms.kind === "pt") return L(`titik ${nm} (bank data tanah, tab Tanah)${tp}`, `point ${nm} (soil data bank, Soil tab)${tp}`)
   return (ms.lost ? L("titik yang dipilih sudah dihapus → ", "selected point was deleted → ") : "") + L(`titik acuan proyek ★ ${nm} (tab Tanah)${tp}`, `project reference point ★ ${nm} (Soil tab)${tp}`)
 }
@@ -63,13 +63,13 @@ export function soilSrcTxt(ms) {
 function withSoil(m, out, st, c) {
   if (!c.soil || st.soilSrc === "manual") return out
   const ds = c.soil, f = ds.fill, so = c.soilPt && c.soilPt.so
-  const loc = so && (so.x != null || so.y != null || so.elev != null) ? [[L("Lokasi titik", "Point location"), [so.x != null ? `X ${nf(so.x, 2)}` : "", so.y != null ? `Y ${nf(so.y, 2)}` : "", so.elev != null ? `${L("elev.", "elev.")} ${nf(so.elev, 2)} m` : ""].filter(Boolean).join(" · ")]] : []
+  const loc = so && (so.x != null || so.y != null || so.elev != null) ? [[L("Lokasi titik", "Point location"), [so.x != null ? `X ${nf(so.x, 2)}` : "", so.y != null ? `Y ${nf(so.y, 2)}` : "", so.elev != null ? `${L("elev.", "elev.")} ${nf(so.elev, 2)} m` : ""].filter(Boolean).join(", ")]] : []
   out.kv = [{ title: L("Data tanah", "Soil data"), rows: [
     [L("Sumber data tanah", "Soil data source"), soilSrcTxt(c.soilPt)],
-    [L("Titik penyelidikan", "Investigation point"), `${ds.name || "–"} · ${ds.test === "cpt" ? "CPT" : "N-SPT"} · ${ds.layers.length} ${L("baris", "rows")} · ${nf(ds.depth, 1)} m`], ...loc,
+    [L("Titik penyelidikan", "Investigation point"), `${ds.name || "–"}, ${ds.test === "cpt" ? "CPT" : "N-SPT"}, ${ds.layers.length} ${L("baris", "rows")}, ${nf(ds.depth, 1)} m`], ...loc,
     [L("Muka air tanah", "Groundwater"), ds.gwt, "m", 2],
-    [L("Kelas situs (gempa)", "Site class (seismic)"), `${c.ss.cls}${c.ss.auto ? ` — ${L("otomatis dari data tanah ini", "automatic from this soil data")}, N̄ ${nf(c.ss.sc.Nbar, 1)}` : ` — ${L("manual (tab Gempa)", "manual (Seismic tab)")}`}`],
-    ...(f ? [[L("Timbunan / penurunan MAT", "Fill / groundwater lowering"), `H ${nf(f.H, 2)} m · ΔMAT ${nf(f.dGwt, 2)} m · ${f.meth === "conv" ? L("konvensional", "conventional") : L("terpadu Fellenius", "Fellenius unified")}`]] : [])] }, ...(out.kv || [])]
+    [L("Kelas situs (gempa)", "Site class (seismic)"), `${c.ss.cls}${c.ss.auto ? `, ${L("otomatis dari data tanah ini", "automatic from this soil data")}, N̄ ${nf(c.ss.sc.Nbar, 1)}` : `, ${L("manual (tab Gempa)", "manual (Seismic tab)")}`}`],
+    ...(f ? [[L("Timbunan / penurunan MAT", "Fill / groundwater lowering"), `H ${nf(f.H, 2)} m, ΔMAT ${nf(f.dGwt, 2)} m, ${f.meth === "conv" ? L("konvensional", "conventional") : L("terpadu Fellenius", "Fellenius unified")}`]] : [])] }, ...(out.kv || [])]
   return out
 }
 // harga satuan tersimpan: mata uang ≤ 8 huruf, harga ≥ 0 (maks. 200 kunci), overhead & PPN 0–100 %
@@ -90,9 +90,9 @@ export const runMod = (m, st, c) => {
   if (sc) {
     out.settleCase = sc
     const d = settleDetail(sc, c.soil, c.settle || {}, out.title, soilSrcTxt(c.soilPt)), n0 = out.drawings.length
-    out.tables.push(...d.tables.map((t) => ({ ...t, settle: true, title: `${L("Penurunan", "Settlement")} — ${t.title}` })))
-    out.drawings.push(...d.drawings.map((x, i) => ({ ...x, settle: true, cap: `${L("Gambar", "Figure")} ${n0 + i + 1} — ${x.cap}` })))
-    out.steps.push(...d.steps.map((x) => ({ ...x, settle: true, h: `${L("Langkah akhir", "Final step")} · ${x.h}` })))
+    out.tables.push(...d.tables.map((t) => ({ ...t, settle: true, title: `${L("Penurunan", "Settlement")}: ${t.title}` })))
+    out.drawings.push(...d.drawings.map((x, i) => ({ ...x, settle: true, cap: `${L("Gambar", "Figure")} ${n0 + i + 1}: ${x.cap}` })))
+    out.steps.push(...d.steps.map((x) => ({ ...x, settle: true, h: `${L("Langkah akhir", "Final step")}, ${x.h}` })))
   }
   return out
 }
@@ -135,14 +135,22 @@ export function runAll(lng, opts = {}) {
   })
   return { S, P, mods }
 }
+// ukuran pondasi untuk penampang tanah di Beranda (m, dari muka tanah): dangkal { B, Df }; dalam { B, Bs, D, L, z0, n }
+function foundGeo(m, out, st) {
+  const s = out.settle, f = s && s.foot, g = s && s.group
+  if (g && g.Lp > 0) return { kind: "deep", B: Math.max(g.Bg, g.Lg), Bs: Math.min(g.Bg, g.Lg), D: g.D, L: g.Lp, z0: g.z0 || 0, n: g.n }
+  if (f && f.B > 0) return { kind: "shallow", B: Math.max(f.B, f.L || 0), Df: f.Df || 0 }
+  if (m.id === "pole" && st.D > 0 && st.L > 0) return { kind: "deep", B: st.D / 1000, Bs: st.D / 1000, D: st.D / 1000, L: st.L, z0: 0, n: 1 }
+  return null
+}
 export function dashboard(lng) {
   const { S, P, mods } = runAll(lng)
   const sc = designCtx(S, P, CMB0())
-  return { project: P.info, site: S.site, sp: sc.sp, ss: sc.ss, units: units.sys, codes: `${windCode().replace("SNI 1727:2020 ", "")} · ${aciCode().replace("SNI 2847:2019 ", "")} · AISC 360-22`, mods: mods.map(({ m, out, error }) => {
+  return { project: P.info, site: S.site, sp: sc.sp, ss: sc.ss, units: units.sys, codes: `${windCode().replace("SNI 1727:2020 ", "")}, ${aciCode().replace("SNI 2847:2019 ", "")}, AISC 360-22`, mods: mods.map(({ m, out, error }) => {
     if (error) return { id: m.id, icon: m.icon, title: m.title(), error }
     const g = govern(out.checks), bad = out.checks.filter((c) => !c.ok && !c.info)
     const st = out.settle && out.settle.s != null ? { s: out.settle.s, allow: out.settle.allow, kind: out.settle.kind } : null
-    return { id: m.id, icon: m.icon, title: m.title(), sub: out.sub, nChk: out.checks.filter((c) => !c.info).length, nBad: bad.length, gov: g, ok: !bad.length, settle: st, nCmb: out.combos.length, fdType: out.fdType }
+    return { id: m.id, icon: m.icon, title: m.title(), sub: out.sub, nChk: out.checks.filter((c) => !c.info).length, nBad: bad.length, gov: g, ok: !bad.length, settle: st, nCmb: out.combos.length, fdType: out.fdType, geo: foundGeo(m, out, S.m[m.id]) }
   }) }
 }
 
@@ -209,36 +217,41 @@ function projectCard(S, onChange) {
   d.append(el("div", "dz-sub", L("Edisi kode desain", "Design code edition")), gC,
     el("p", "dz-note", L("Baja: AISC 360-22 (rumus pipa bulat sama dengan SNI 1729:2020). Gempa: SNI 1726:2019 (tab Gempa). ACI 318-19 memakai faktor ukuran λs dan ρw pada geser satu arah telapak, jadi kapasitas geser telapak tebal bisa jauh lebih kecil dibanding ACI 318-14.", "Steel: AISC 360-22 (round HSS equations same as SNI 1729:2020). Seismic: SNI 1726:2019 (Seismic tab). ACI 318-19 applies the size factor λs and ρw to one-way shear of footings, so thick footings can have much lower shear capacity than under ACI 318-14.")))
   d.append(el("div", "dz-sub", L(`Angin: ${windCode()}`, `Wind: ${windCode()}`)), g2)
-  const link = (href, ic, b, t) => { const a = el("a", "pj-link"); a.href = href; { const w = el("span", "pj-link-ic"); w.append(ico(ic)); a.append(w) } const x = el("span"); x.append(el("b", null, b), el("small", null, t)); a.append(x, (() => { const g = el("span", "pj-go"); g.append(ico("chevR")); return g })()); return a }
+  const link = (href, ic, b, t) => { const a = el("a", "pj-link"); a.href = href; { const w = el("span", "pj-link-ic"); w.append(ico(ic)); a.append(w) } const x = el("span"); x.append(el("b", null, b), el("small", null, t)); { const go = el("span", "pj-go"); go.append(ico("chevR")); a.append(x, go) } return a }
   const ds = soilDS(PJ), lk = el("div", "pj-links")
-  lk.append(link("#/gempa", "seismic", L("Gempa: tab Gempa (SNI 1726:2019)", "Seismic: Seismic tab (SNI 1726:2019)"), `Ss ${nf(ss.Ss, 3)} · S1 ${nf(ss.S1, 3)} · ${L("kelas", "class")} ${ss.cls}${ss.auto ? " (" + L("otomatis", "auto") + ")" : ""} · SDS ${nf(sp.SDS, 3)} · SD1 ${nf(sp.SD1, 3)} · KDS ${ss.SDC}`),
-    link("#/tanah", "soil", L("Tanah: tab Tanah (bank data tanah)", "Soil: Soil tab (soil data bank)"), `${PJ.soils.length > 1 ? `${PJ.soils.length} ${L("titik", "points")} · ★ ` : ""}${PJ.soil.name} · ${PJ.soil.test === "cpt" ? "CPT" : "N-SPT"} · ${ds.layers.length} ${L("lapis", "layers")} · MAT ${nf(ds.gwt, 1)} m · qa: ${QA_METHOD()[PJ.bear.method]}`))
+  lk.append(link("#/gempa", "seismic", L("Gempa: tab Gempa (SNI 1726:2019)", "Seismic: Seismic tab (SNI 1726:2019)"), `Ss ${nf(ss.Ss, 3)}, S1 ${nf(ss.S1, 3)}, ${L("kelas", "class")} ${ss.cls}${ss.auto ? " (" + L("otomatis", "auto") + ")" : ""}, SDS ${nf(sp.SDS, 3)}, SD1 ${nf(sp.SD1, 3)}, KDS ${ss.SDC}`),
+    link("#/tanah", "soil", L("Tanah: tab Tanah (bank data tanah)", "Soil: Soil tab (soil data bank)"), `${PJ.soils.length > 1 ? `${PJ.soils.length} ${L("titik", "points")}, ★ ` : ""}${PJ.soil.name}, ${PJ.soil.test === "cpt" ? "CPT" : "N-SPT"}, ${ds.layers.length} ${L("lapis", "layers")}, MAT ${nf(ds.gwt, 1)} m, qa: ${QA_METHOD()[PJ.bear.method]}`))
   d.append(el("div", "dz-sub", L("Gempa & tanah (dari tab Gempa / Tanah, ubah di sana)", "Seismic & soil (from the Seismic / Soil tabs, edit there)")), lk)
   return d
 }
 
 // ---------------------------------------------------------------- hub
 function hub(root, S) {
-  const hero = el("section", "dz-hero dz-in")
-  const h = el("div", "dz-hero-tx")
-  h.append(el("h1", null, L("Desain pondasi fasilitas migas", "Oil & gas facility foundation design")),
-    el("p", null, L("Pilih kalkulator. Data tanah dan gempa terpakai otomatis; pondasi bisa dangkal atau dalam, diakhiri penurunan, lalu diekspor ke Excel dan PDF.",
-      "Pick a calculator. Soil and seismic data are applied automatically; foundations can be shallow or deep, end with settlement, and export to Excel and PDF.")))
-  const cells = el("dl", "pj-cells")
-  ;[[L("Proyek", "Project"), PJ.info.name], [L("Kalkulator", "Calculators"), String(MODS.length)], [L("Kode acuan", "Codes"), `${windCode()}, ${aciCode()}, AISC 360-22, SNI 1726:2019, SNI 8460:2017`.replace(/ · /g, ", "), true],
-    [L("Acuan lain", "Other references"), "API 650, API RP 2GEO, ACI 351.3R, AISC DG1, PIP", true]]
-    .forEach(([k, v, w]) => { const c = el("div", "hm-cell" + (w ? " wide" : "")); c.append(el("dt", null, k), el("dd", null, v || "–")); cells.append(c) })
-  hero.classList.add("pj-hero"); hero.append(h, cells)
+  const hero = el("section", "dz-hero dz-in"), h = el("div", "dz-hero-tx")
+  h.append(el("h1", null, L("Desain", "Design")), el("p", null, L(`${MODS.length} kalkulator. Daya dukung dari tab Tanah, gempa dari tab Gempa, penurunan di langkah terakhir tiap modul.`, `${MODS.length} calculators. Bearing capacity comes from the Soil tab, seismic from the Seismic tab, and settlement is each module's last step.`)))
+  hero.append(h)
   const bar = el("div", "dz-hub-bar"); bar.append(saveBtn(S, null), unitsToggle(S, () => { root.textContent = ""; hub(root, S); reveal(root) }))
-  const grid = el("div", "dz-hub")
-  MODS.forEach((m, i) => {
-    const a = el("a", "dz-card dz-in"); a.href = "#/desain/" + m.id; a.style.setProperty("--i", i)
-    const ic = el("div", "dz-card-ic"); ic.append(ico(MOD_ICO[m.id]))
-    a.append(ic, el("b", null, m.title()), el("span", "dz-card-tx", m.blurb()))
-    const cc = el("small", "dz-card-codes", edLabel(m.codes).split(" · ").slice(0, 4).join(", "))
-    a.append(cc, el("span", "dz-go", L("Buka kalkulator", "Open calculator")))
-    grid.append(a)
+  // tiga kelompok; tiap baris = kalkulator, ukuran desain terakhir, dan statusnya (diisi setelah halaman tampil)
+  const grid = el("div", "dz-hub"), right = el("div", "dz-hcol"), rows = {}
+  SIDE_GRP().forEach(([g, ids], k) => {
+    const c = el("section", "dz-hgrp dz-in"), ul = el("ul"); c.append(el("h2", null, g), ul)
+    ids.forEach((id) => {
+      const m = MODS.find((x) => x.id === id); if (!m) return
+      const li = el("li"), a = el("a", "dz-card"), ic = el("span", "dz-card-ic"), tx = el("span", "dz-card-tx"), sub = el("small", null, L("menghitung", "calculating")), pill = el("span", "dz-pill")
+      a.href = "#/desain/" + id; a.title = m.blurb(); ic.append(ico(MOD_ICO[id])); tx.append(el("b", null, m.title()), sub); pill.hidden = true
+      a.append(ic, tx, pill); li.append(a); ul.append(li); rows[id] = { a, sub, pill }
+    })
+    if (k) right.append(c); else grid.append(c)
   })
+  grid.append(right)
+  setTimeout(() => {
+    if (!grid.isConnected) return
+    dashboard(lang.cur).mods.forEach((m) => {
+      const r = rows[m.id]; if (!r) return
+      r.sub.textContent = String(m.error || m.sub || "").replace(/ · /g, ", ")
+      badge(r.pill, m.ok ? "ok" : "bad", m.error ? L("Gagal dihitung", "Failed") : m.ok ? "OK" : `${m.nBad} ${L("tidak OK", "not OK")}`, "hub|" + m.id); r.pill.hidden = false; if (!m.ok) r.a.href = "#/desain/" + m.id + "/gagal"
+    })
+  }, 60)
   const save = (x) => { saveState(S); if (x) { root.textContent = ""; hub(root, S); reveal(root) } }
   const manSet = el("div", "dz-in")
   root.append(stepper("desain", PJ), hero, bar, grid, projectCard(S, save), manSet, footer())
@@ -267,7 +280,7 @@ function govCard(out, onPick) {
     const h = el("div", "dz-gk-h"); h.append(el("b", null, K[k]), el("small", null, `${x.n - x.bad}/${x.n} OK`)); c.append(h, el("span", "dz-gk-d", D[k]))
     if (x.g) {
       const f = fmtCheck(x.g), r = el("div", "dz-gk-row"); r.append(el("span", "dz-gk-it", x.g.item), el("span", "dz-ur " + urClass(x.g.ur), f.urTxt)); c.append(r)
-      if (k !== "none") { const cc = el("div", "dz-gk-c"); const code = el("code", null, x.g.combo || L("selubung", "envelope")); cc.append(L("Kombinasi ", "Combination "), code, document.createTextNode(x.cb ? ` ${x.cb.name} — ${x.cb.formula}` : "")); c.append(cc) }
+      if (k !== "none") { const cc = el("div", "dz-gk-c"); const code = el("code", null, x.g.combo || L("selubung", "envelope")); cc.append(L("Kombinasi ", "Combination "), code, document.createTextNode(x.cb ? ` ${x.cb.name}: ${x.cb.formula}` : "")); c.append(cc) }
     }
     box.append(c)
   }
@@ -278,13 +291,13 @@ let mtoWOpen = false
 function mtoCard(out, S, onW) {
   const box = el("section", "dz-settle dz-mto dz-in")
   const h = el("div", "dz-settle-h"); { const w = el("span", "dz-settle-ic"); w.append(ico("calc")); h.append(w) }
-  const tx = el("div"); tx.append(el("b", null, "MTO — Material Take-Off"), el("span", "hint", L(" · kuantitas dari geometri desain + susut · ikut ekspor PDF/Excel & Laporan Proyek", " · quantities from the design geometry + waste · included in PDF/Excel exports & the Project Report")))
+  const tx = el("div"); tx.append(el("b", null, "MTO: Material Take-Off"), el("span", "hint", L("Kuantitas dari geometri desain + susut, ikut ekspor PDF/Excel & Laporan Proyek", "Quantities from the design geometry + waste, included in PDF/Excel exports & the Project Report")))
   h.append(tx); box.append(h)
   const k = mtoKey(out.mto, out.mtoW), g = el("div", "dz-settle-g")
   ;[[L("Beton (+ lantai kerja)", "Concrete (+ lean)"), k.conc, "m³", 2], [L("Tulangan", "Rebar"), k.rebar, "kg", 0], [L("Baja, tiang baja & baut", "Steel, steel piles & bolts"), k.steel, "kg", 0], [L("Las", "Welds"), k.weld, "m", 1], [L("Galian", "Excavation"), k.exc, "m³", 1]]
     .filter(([, v]) => v > 1e-9).forEach(([a, v, u, d]) => { const m = el("div", "dz-sm"); m.append(el("span", null, a), el("b", null, `${nf(v, d)} ${u}`)); if (u === "kg" && v >= 1000) m.append(el("small", "hint", `≈ ${nf(v / 1000, 2)} ton`)); g.append(m) })
   const C = S.cost, cr = costRows(out.mto, out.mtoW, C)
-  if (cr && cr.total > 0) { const m = el("div", "dz-sm"); m.append(el("span", null, L("Estimasi biaya", "Cost estimate")), el("b", null, `${C.cur} ${grp0(cr.total)}`)); if (cr.missing.length) m.append(el("small", "hint", `${cr.missing.length} ${L("item belum berharga", "items not priced")}`)); g.append(m) }
+  if (cr && cr.total > 0) { const m = el("div", "dz-sm"); m.append(el("span", null, L("Estimasi biaya", "Cost estimate")), el("b", null, `${C.cur} ${grp0(cr.total)}`)); if (cr.missing.length) m.append(el("small", "hint", `${cr.missing.length} ${L("item belum berharga", cr.missing.length === 1 ? "item not priced" : "items not priced")}`)); g.append(m) }
   box.append(g)
   const ws = el("details", "dz-tdet"); ws.open = mtoWOpen; ws.addEventListener("toggle", () => { mtoWOpen = ws.open })
   ws.append(el("summary", null, L("Faktor susut / cadangan (%), berlaku untuk semua modul", "Waste / contingency factors (%), applies to all modules")))
@@ -335,7 +348,7 @@ const footer = () => el("p", "dz-foot", `© ${AUTHOR}. YMD-CAL ${L("adalah pemba
 // ---------------------------------------------------------------- sidebar modul (gaya NavList GitHub + pola bencho.dev "collapsing sidebar")
 const SIDE_KEY = "ymd.dz.side"
 const sideMini = () => { try { return localStorage.getItem(SIDE_KEY) === "mini" } catch (e) { return false } }
-const SIDE_GRP = [[L("Pondasi", "Foundations"), ["tiang", "tangki", "vessel", "dinamis", "trafo", "pole", "pipesup"]], [L("Struktur", "Structures"), ["gedung", "rangka", "sambungan", "angin"]], [L("Sipil", "Civil"), ["galian", "dinding", "tanggul", "jalan", "drainase"]]]
+const SIDE_GRP = () => [[L("Pondasi", "Foundations"), ["tiang", "tangki", "vessel", "dinamis", "trafo", "pole", "pipesup"]], [L("Struktur", "Structures"), ["gedung", "rangka", "sambungan", "angin"]], [L("Sipil", "Civil"), ["galian", "dinding", "tanggul", "jalan", "drainase"]]]
 function sideNav(mod, lay) {
   const side = el("nav", "dz-side"); side.setAttribute("aria-label", L("Modul Desain", "Design modules"))
   const top = el("div", "dz-side-top")
@@ -344,7 +357,7 @@ function sideNav(mod, lay) {
   const paint = () => { const m = lay.classList.contains("mini"); fold.replaceChildren(ico(m ? "chevR" : "chevL")); fold.title = m ? L("Bentangkan daftar modul", "Expand module list") : L("Lipat jadi ikon", "Collapse to icons"); fold.setAttribute("aria-label", fold.title); fold.setAttribute("aria-expanded", String(!m)) }
   fold.onclick = () => { lay.classList.toggle("mini"); try { localStorage.setItem(SIDE_KEY, lay.classList.contains("mini") ? "mini" : "full") } catch (e) { /* tanpa penyimpanan */ } paint() }
   paint(); top.append(hub, fold); side.append(top)
-  for (const [g, ids] of SIDE_GRP) {
+  for (const [g, ids] of SIDE_GRP()) {
     side.append(el("h2", null, g)); const ul = el("ul")
     for (const id of ids) {
       const m = MODS.find((x) => x.id === id); if (!m) continue
@@ -367,7 +380,7 @@ function page(root, S, mod, toFails) {
   const sw = el("div", "dz-switch")
   MODS.forEach((m) => { const a = el("a", "dz-sw" + (m === mod ? " on" : "")); a.append(ico(MOD_ICO[m.id]), document.createTextNode(m.title().split(" (")[0].replace("Pondasi ", "").replace(" Foundation", ""))); a.href = "#/desain/" + m.id; sw.append(a) })
   crumbs.append(sw)
-  const ttl = el("div", "dz-ttl"); { const w = el("span", "dz-ttl-ic"); w.append(ico(MOD_ICO[mod.id])); ttl.append(w) } const tt = el("div"); const codesEl = el("p", "dz-codes", edLabel(mod.codes)); tt.append(el("h1", null, mod.title()), codesEl); ttl.append(tt)
+  const ttl = el("div", "dz-ttl"); { const w = el("span", "dz-ttl-ic"); w.append(ico(MOD_ICO[mod.id])); ttl.append(w) } const tt = el("div"); const codesTx = () => edLabel(mod.codes).replace(/ · /g, ", "), codesEl = el("p", "dz-codes", codesTx()); tt.append(el("h1", null, mod.title()), el("p", "dz-blurb", mod.blurb()), codesEl); ttl.append(tt)
   head.append(crumbs, ttl)
   const status = el("a", "dz-status"); status.href = "#"
   status.onclick = (e) => { e.preventDefault(); if (status.classList.contains("bad") && last) goFails("smooth"); else resBox.scrollIntoView({ behavior: "smooth", block: "start" }) }
@@ -407,7 +420,7 @@ function page(root, S, mod, toFails) {
   function compute(redrawCmb) {
     if (formBox.__refresh) formBox.__refresh()
     let out
-    try { out = runMod(mod, st, ctx()); codesEl.textContent = edLabel(mod.codes) } catch (e) {
+    try { out = runMod(mod, st, ctx()); codesEl.textContent = codesTx() } catch (e) {
       console.error(e)
       resBox.textContent = ""; resBox.append(el("div", "err", L("Perhitungan gagal: ", "Calculation failed: ") + e.message))
       status.className = "dz-status bad"; setLabel(status, "⚠︎ " + e.message)
@@ -416,7 +429,7 @@ function page(root, S, mod, toFails) {
     last = out
     if (out.rbAuto && st.rbMan !== "man") st.rbAuto = out.rbAuto
     const cnt = { ASD: 0, LRFD: 0 }; out.combos.forEach((c) => cnt[c.kind]++)
-    cmbCount.textContent = `${out.combos.length} · ASD ${cnt.ASD} · LRFD ${cnt.LRFD}`
+    cmbCount.textContent = `${out.combos.length}, ASD ${cnt.ASD}, LRFD ${cnt.LRFD}`
     if (!mod.noCombos && (redrawCmb || !cmbBox.childNodes.length)) comboEditor(cmbBox, cmb, out.cases, out.combos, (x) => { saveState(S); clearTimeout(timer); timer = setTimeout(() => compute(true), 80) }, { tpls: out.tpls })
     renderResults(out)
     if (!mod.noCombos) comboGovMark(cmbBox, out)
@@ -473,7 +486,7 @@ function page(root, S, mod, toFails) {
     const rows = out.rts || [], box = el("section", "dz-settle dz-rts dz-in")
     const h = el("div", "dz-settle-h"); { const w = el("span", "dz-settle-ic"); w.append(ico("book")); h.append(w) }
     const nBad = rows.filter((r) => r.ok === false).length, nMan = rows.filter((r) => r.ok == null).length
-    const tx = el("div"); tx.append(el("b", null, L(`Persyaratan RTS: ${rows.length} dicek, ${nBad} tidak sesuai`, `RTS requirements: ${rows.length} checked, ${nBad} not met`)), el("span", "hint", L(" · nilai dari tab RTS → Parameter", " · values from the RTS tab → Parameters")))
+    const tx = el("div"); tx.append(el("b", null, L(`Persyaratan RTS: ${rows.length} dicek, ${nBad} tidak sesuai`, `RTS requirements: ${rows.length} checked, ${nBad} not met`)), el("span", "hint", L("Nilai dari tab RTS → Parameter", "Values from the RTS tab → Parameters")))
     h.append(tx); box.append(h)
     if (!rows.length) { box.append(el("p", "dz-note", L("Tidak ada parameter RTS yang ditetapkan yang berlaku untuk modul ini.", "No pinned RTS parameter applies to this module."))); return box }
     if (nBad) box.classList.add("bad")
@@ -490,7 +503,7 @@ function page(root, S, mod, toFails) {
     })
     tb.append(bd); tw.append(tb); box.append(tw)
     if (rows.some((r) => r.tgt === "proj" || r.tgt === "site")) box.append(el("p", "dz-note", L("¹ data proyek (kartu Desain / tab Tanah / kriteria penurunan), berlaku untuk semua modul.", "¹ project data (Design card / Soil tab / settlement criteria), applies to all modules.")))
-    if (nMan) box.append(el("p", "dz-note", L("\"Periksa manual\": teks RTS tidak bisa dibandingkan otomatis (bukan angka, mutu tak dikenal) atau kriterianya khusus (mis. penurunan tangki API 653) — baca klausul sumbernya.", "\"Check manually\": the RTS text cannot be compared automatically (not a number, unknown grade) or the criterion is special (e.g. API 653 tank settlement) — read the source clause.")))
+    if (nMan) box.append(el("p", "dz-note", L("\"Periksa manual\": teks RTS tidak bisa dibandingkan otomatis (bukan angka, mutu tak dikenal) atau kriterianya khusus (mis. penurunan tangki API 653). Baca klausul sumbernya.", "\"Check manually\": the RTS text cannot be compared automatically (not a number, unknown grade) or the criterion is special (e.g. API 653 tank settlement). Read the source clause.")))
     const fix = rows.filter((r) => r.ok === false && r.apply)
     if (rtsUndo) {
       const u = el("div", "dz-rts-done"); u.append(el("b", null, L(`${rtsUndo.list.length} nilai RTS diterapkan:`, `${rtsUndo.list.length} RTS values applied:`)))
@@ -502,7 +515,7 @@ function page(root, S, mod, toFails) {
     if (fix.length) {
       const b = el("button", "dz-btn dz-rts-go"); b.type = "button"
       b.innerHTML = `<span class="ic">${icoHTML("check")}</span><span><b>${L(`Terapkan nilai RTS ke masukan (${fix.length})`, `Apply RTS values to inputs (${fix.length})`)}</b><small></small></span>`
-      b.querySelector("small").textContent = fix.map((r) => `${r.plab}: ${rtsApplyTxt(r)}`).join(" · ")
+      b.querySelector("small").textContent = fix.map((r) => `${r.plab}: ${rtsApplyTxt(r)}`).join(", ")
       b.onclick = () => {
         const cp = (x) => JSON.parse(JSON.stringify(x ?? null))
         const snap = { st: cp(st), bear: cp(PJ.bear), pile: cp(PJ.pile), settle: cp(PJ.settle), site: cp(S.site) }
@@ -520,7 +533,7 @@ function page(root, S, mod, toFails) {
     const sb = out.settle, o = PJ.settle, r = out.settleCase, c0 = ctx()
     const sec = el("section", "dz-settle dz-setfull dz-in")
     const h = el("div", "dz-settle-h"); { const w = el("span", "dz-settle-ic"); w.append(ico("settle")); h.append(w) }
-    const tx = el("div"); tx.append(el("b", null, `${L("Penurunan pondasi", "Foundation settlement")} — ${sb.kind === "deep" ? L("kelompok tiang", "pile group") : L("pondasi dangkal", "shallow foundation")}`), el("span", "hint", L(" · langkah terakhir perhitungan · profil tanah modul & kriteria proyek", " · final calculation step · module soil profile & project criteria")))
+    const tx = el("div"); tx.append(el("b", null, `${L("Penurunan pondasi", "Foundation settlement")}: ${sb.kind === "deep" ? L("kelompok tiang", "pile group") : L("pondasi dangkal", "shallow foundation")}`), el("span", "hint", L("Langkah terakhir perhitungan, profil tanah modul & kriteria proyek", "Final calculation step, module soil profile & project criteria")))
     h.append(tx); sec.append(h)
     if (!sb.error) {
       const ur = sb.s / sb.allow, g = el("div", "dz-settle-g")
@@ -533,7 +546,7 @@ function page(root, S, mod, toFails) {
       requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.transform = `scaleX(${Math.min(ur, 1.2) / 1.2})` }))
     }
     const cd = el("details", "dz-tdet"); cd.open = setCritOpen; cd.addEventListener("toggle", () => { setCritOpen = cd.open })
-    const cs = el("summary", null, L("Kriteria penurunan: umur rencana, batas izin, metode (berlaku untuk semua modul)", "Settlement criteria: design life, limits, method (apply to all modules)")); cs.append(el("span", "dz-badge", `${nf(o.life, 0)} ${L("th", "yr")} · ${nf(o.allow, 0)} / ${nf(o.allowDeep, 0)} mm`)); cd.append(cs)
+    const cs = el("summary", null, L("Kriteria penurunan: umur rencana, batas izin, metode (berlaku untuk semua modul)", "Settlement criteria: design life, limits, method (apply to all modules)")); cs.append(el("span", "dz-badge", `${nf(o.life, 0)} ${L("th", "yr")}, ${nf(o.allow, 0)} / ${nf(o.allowDeep, 0)} mm`)); cd.append(cs)
     const g2 = el("div", "dz-grid"); g2.append(...critFields(o, (x) => { projSave(PJ); if (x) { clearTimeout(timer); timer = setTimeout(() => compute(false), 60) } })); cd.append(g2, el("p", "dz-note", CRIT_NOTE()))
     if (st.sAllow > 0) cd.append(el("p", "dz-note", L(`Modul ini memakai batas khusus ${nf(st.sAllow, 0)} mm (isian "Batas penurunan izin" di formulir modul).`, `This module uses its own limit of ${nf(st.sAllow, 0)} mm (the "Allowable settlement" field in the module form).`)))
     sec.append(cd)
@@ -548,8 +561,8 @@ function page(root, S, mod, toFails) {
     status.className = "dz-status " + (ok ? "ok" : "bad")
     status.textContent = ""
     const pill = badge(el("span", "dz-pill"), ok ? "ok" : "bad", ok ? L("Semua OK", "All OK") : `${nBad} ${L("tidak OK", "not OK")}`, "st|" + mod.id)
-    const txt = el("span", "dz-gov", g ? `${L("Menentukan", "Governing")}: ${g.item}. UR ${gf.urTxt}${g.kind ? `, ${KSHORT()[g.kind]}${g.combo ? " " + g.combo : g.env ? ", " + L("selubung", "envelope") : ""}` : g.note ? ", " + g.note : ""}` : "")
-    const ur = el("span", "dz-ur " + (g ? urClass(g.ur) : "uok"), g ? gf.urTxt : "")
+    const txt = el("span", "dz-gov", g ? `${L("Menentukan", "Governing")}: ${g.item}${g.kind ? ` (${KSHORT()[g.kind]}${g.combo ? " " + g.combo : g.env ? ", " + L("selubung", "envelope") : ""})` : g.note ? ` (${g.note})` : ""}` : "")
+    const ur = el("span", "dz-ur " + (g ? urClass(g.ur) : "uok"), g ? "UR " + gf.urTxt : "")
     status.append(pill, txt, ur)
     status.classList.remove("flash"); void status.offsetWidth; status.classList.add("flash")
     resBox.append(el("h2", "dz-h2", L("Hasil desain", "Design results")))
@@ -589,7 +602,7 @@ function page(root, S, mod, toFails) {
     const ks = el("div", "dz-kseg"), cntK = (k) => out.checks.filter((c) => !c.info && (k === "all" || (c.kind || "none") === k)).length
     ;[["all", L("Semua", "All")], ["ASD", KSHORT().ASD + " (ASD)"], ["LRFD", KSHORT().LRFD + " (LRFD)"], ["none", L("Tanpa kombinasi", "No combination")]].forEach(([k, t]) => {
       const n = cntK(k); if (k !== "all" && !n) return
-      const b = el("button", kindF === k ? "on" : "", `${t} · ${n}`); b.type = "button"; b.onclick = () => { kindF = k; renderResults(out); reveal(root) }; ks.append(b)
+      const b = el("button", kindF === k ? "on" : "", `${t}, ${n}`); b.type = "button"; b.onclick = () => { kindF = k; renderResults(out); reveal(root) }; ks.append(b)
     })
     resBox.append(ks)
     const cv = checksView(out.checks, mod.id, onlyBad, kindF)

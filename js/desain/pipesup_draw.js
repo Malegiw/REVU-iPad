@@ -76,7 +76,7 @@ export function skWeld(st) {
     Wg.lines.forEach(([x0, y0, x1, y1]) => s.append(sv("line", { x1: cx + x0 * k, y1: cy - y0 * k, x2: cx + x1 * k, y2: cy - y1 * k, stroke: P.bad, "stroke-width": 3, "stroke-linecap": "round" })))
   }
   T(s, cx, 268, `Lw ${nf(Wg.Lw, 0)} mm · Ix ${nf(Wg.Ix / 1e6, 2)}×10⁶ mm³`, { c: P.acc, fs: 10.5, b: true, a: "middle" })
-  T(s, 14, 314, st.wType === "cjp" ? L("CJP: kekuatan = logam dasar (Tabel J2.5); base plate tetap las sudut", "CJP: strength = base metal (Table J2.5); base plate still fillet-welded") : L(`las sudut w ${nf(st.wS, 0)} mm, E${Math.round((st.FEXX || 483) / 6.895)}XX — metode elastis AISC Manual Bag. 8`, `fillet w ${nf(st.wS, 0)} mm, E${Math.round((st.FEXX || 483) / 6.895)}XX — AISC Manual Part 8 elastic method`), { c: P.mut, fs: 10.5 })
+  T(s, 14, 314, st.wType === "cjp" ? L("CJP: kekuatan = logam dasar (Tabel J2.5); base plate tetap las sudut", "CJP: strength = base metal (Table J2.5); base plate still fillet-welded") : L(`las sudut w ${nf(st.wS, 0)} mm, E${Math.round((st.FEXX || 483) / 6.895)}XX: metode elastis AISC Manual Bag. 8`, `fillet w ${nf(st.wS, 0)} mm, E${Math.round((st.FEXX || 483) / 6.895)}XX: AISC Manual Part 8 elastic method`), { c: P.mut, fs: 10.5 })
   return s
 }
 export function skPipes(st) {
@@ -135,7 +135,7 @@ export function supportElev(st, out, P) {
   const k = Math.min((Wd - 120) / (xmax - xmin), (Hd - 120) / (above + below))
   const X = (x) => 60 + (x - xmin) * k, Y = (z) => 70 + (above - z) * k
   T(s, 20, 30, `${goal ? "Goal post" : "Stanchion"} · ${L("kolom", "column")} ${G.col.sec.nm}${M.beams.length ? " · " + L("balok", "beam") + " " + G.beam.sec.nm : ""}`, { c: P.ink, fs: 14, b: true })
-  if (gov) T(s, 20, 50, `${L("Diagram momen bidang rangka", "In-plane moment diagram")} — ${gov.c.id} (LRFD)`, { c: P.mut, fs: 12, b: true })
+  if (gov) T(s, 20, 50, `${L("Diagram momen bidang rangka", "In-plane moment diagram")}: ${gov.c.id} (LRFD)`, { c: P.mut, fs: 12, b: true })
   // tanah / pondasi
   if (pile) {
     let z = 0
@@ -199,7 +199,7 @@ export function supportSide(st, out, P) {
   dim(s, 120, gy - G.H * k, 120, gy, `H = ${nf(G.H, 2)} m`, P, 0, true)
   if (govY) {
     const v = govY.v
-    T(s, 650, 140, `${L("Dasar kolom penentu arah Y", "Governing column base, Y")} — ${govY.c.id}`, { c: P.ink, fs: 12.5, b: true })
+    T(s, 650, 140, `${L("Dasar kolom penentu arah Y", "Governing column base, Y")}: ${govY.c.id}`, { c: P.ink, fs: 12.5, b: true })
     ;[[`Vy`, `${nf(toDisp("F", Math.abs(v[2])), 2)} ${uName("F")}`], [`Mx`, `${nf(toDisp("M", Math.abs(v[3])), 2)} ${uName("M")}`], [`P`, `${nf(toDisp("F", v[0]), 2)} ${uName("F")}`]].forEach(([a, b], i) => T(s, 660, 170 + i * 24, `${a} = ${b}`, { c: P.mut, fs: 12 }))
   }
   if (sl) T(s, 650, 262, `${L("Gesek total μ·W", "Total friction μ·W")}: ${nf(toDisp("F", sl.pls.reduce((a, p) => a + p.Ff, 0)), 2)} ${uName("F")}`, { c: P.mut, fs: 12 })
@@ -211,7 +211,7 @@ export function supportSide(st, out, P) {
 export function legProfile(out, P) {
   const { pile } = out.draw, A = pile.res
   const Wd = 980, Hd = 520, s = root(Wd, Hd, P, L("Profil lateral kaki tiang", "Pile-leg lateral profile"))
-  T(s, 20, 30, `${L("Kaki tiang penentu", "Governing leg")} — ${A.wS ? A.wS.c.id : ""} · Lf ${nf(pile.Lf, 2)} m`, { c: P.ink, fs: 14, b: true })
+  T(s, 20, 30, `${L("Kaki tiang penentu", "Governing leg")}: ${A.wS ? A.wS.c.id : ""} · Lf ${nf(pile.Lf, 2)} m`, { c: P.ink, fs: 14, b: true })
   const pm = pile.pm, zMax = Math.min(pile.Lp, Math.max(5 * pile.Lf, 6)), top = 70, kz = (Hd - top - 50) / zMax, Zr = (z) => top + z * kz
   const panel = (x0, w, ttl, vals, unit, col) => {
     const mx = Math.max(...vals.map((v) => Math.abs(v)), 1e-9), kx = (w / 2 - 12) / mx, mid = x0 + w / 2

@@ -1,6 +1,7 @@
 // Tab "Data Tanah": input penyelidikan tanah (N-SPT atau CPT/sondir) per lapis, korelasi parameter desain (cu, φ, E, e0, Cc, OCR, cv) yang bisa
 // ditimpa manual, grafik profil, kelas situs SNI 1726 (diteruskan ke tab Gempa), daya dukung pondasi dangkal (N-SPT / CPT / Vesic) dan
 // kapasitas aksial tiang (α/β, N-SPT, CPT). Semua tersimpan di data proyek dan dipakai tab Desain & Penurunan.
+import { soilFigure } from "./figure_soil.js"
 import { L, lang, nf, toDisp, uName, uFac } from "./desain/core.js"
 import { kpiFx } from "./fx.js"
 import { el, sv, field, exportBar, reveal, tableView, isConv, uLab } from "./desain/ui.js"
@@ -21,10 +22,13 @@ export function mountTanah(box, ctx) {
   const P = projLoad()
   box.textContent = ""
   const qBox = el("div"), bankWrap = el("div"), inBox = el("div"), resBox = el("div"), expBox = el("div", "dz-expbox dz-in")
-  box.append(stepper("tanah", P), hero(L("Langkah 1 · data proyek", "Step 1 · project data"), L("Data Tanah", "Soil Data"),
+  box.append(stepper("tanah", P), hero(L("Langkah 1, data proyek", "Step 1, project data"), L("Data Tanah", "Soil Data"),
     L("Semua titik bor dan sondir proyek. Isi tiap titik per lapis; parameter desainnya dihitung otomatis, bisa ditimpa, dan dipakai semua modul Desain.",
       "Every borehole and CPT point of the project. Fill each point per layer; its design parameters are derived automatically, can be overridden, and feed every Design module."),
     [[L("Proyek", "Project"), P.info.name], [L("Uji", "Tests"), "N-SPT, CPT"], [L("Kode acuan", "Codes"), "SNI 8460:2017, SNI 1726:2019"], [L("Metode", "Methods"), "Meyerhof, Vesic, LCPC"]]), qBox, bankWrap, inBox, resBox, expBox, nextBtn("#/gempa", L("Lanjut: parameter gempa", "Next: seismic parameters"), L("kelas situs dari titik acuan ★", "site class from reference point ★")), footer())
+  // figur garis (js/figure_soil.js): penampang titik yang sedang diisi + tiang rencana, kedalaman sesuai skala
+  const head = box.querySelector(".pj-hero"); head.classList.add("has-fig")
+  const drawFig = (so) => { try { const f = soilFigure(so, P.pile, { L, nf, typeName }), old = head.querySelector(".sf"); if (old) old.replaceWith(f); else head.append(f) } catch (e) { console.warn("figur tanah", e) } }
   let timer = 0, last = null, bankSig = ""
   const quota = (ok) => {
     qBox.textContent = ""
@@ -40,7 +44,7 @@ export function mountTanah(box, ctx) {
     bankSig = sig
     const nb = P.soils.filter((x) => x.test !== "cpt").length, nc = P.soils.length - nb, m = bulkMsg()
     bankWrap.textContent = ""
-    bankWrap.append(card("t-bank", "soil", L("Titik penyelidikan proyek: bank data tanah", "Project investigation points: soil data bank"), `${P.soils.length} ${L("titik", "points")} · ${nb} ${L("bor", "BH")} · ${nc} ${L("sondir", "CPT")} · ★ ${P.soil.name}`,
+    bankWrap.append(card("t-bank", "soil", L("Titik penyelidikan proyek: bank data tanah", "Project investigation points: soil data bank"), `${P.soils.length} ${L("titik", "points")}, ${nb} ${L("bor", "BH")}, ${nc} ${L("sondir", "CPT")}, ★ ${P.soil.name}`,
       [bankBody(P, so, { pick, changed }), ...(m ? [el("p", "dz-note pj-ok", m)] : [])]))
   }
   function drawInputs() {
@@ -48,14 +52,14 @@ export function mountTanah(box, ctx) {
     inBox.textContent = ""
     const so = editSoil(P), g = invFields(so, changed)
     const sub = (t) => el("div", "dz-sub", t)
-    inBox.append(card("t-inv", "🔎", L(`Penyelidikan tanah ${so.name}`, `Site investigation ${so.name}`), `${so.test === "cpt" ? "CPT" : "N-SPT"}${so.id === P.soilRef ? " · ★ " + L("acuan", "reference") : ""}`,
+    inBox.append(card("t-inv", "🔎", L(`Penyelidikan tanah ${so.name}`, `Site investigation ${so.name}`), `${so.test === "cpt" ? "CPT" : "N-SPT"}${so.id === P.soilRef ? ", ★ " + L("acuan", "reference") : ""}`,
       [...(so.tpl ? [el("p", "dz-note pj-warn", L(`⚠︎ ${so.name} masih berisi data contoh (templat / salinan). Isi atau tempel hasil penyelidikan titik ini di tabel lapisan; tanda ⚠︎ hilang setelah lapisan diubah.`, `⚠︎ ${so.name} still holds sample data (template / copy). Enter or paste this point's investigation results in the layer table; the ⚠︎ mark clears once the layers are edited.`))] : []),
         g, sub(L("Lokasi titik (opsional, untuk denah titik & laporan)", "Point location (optional, for the point plan & report)")), locFields(so, changed)]))
     const lay = (x) => { if (so.tpl) delete so.tpl; changed(x) }
-    inBox.append(card("t-lay", "🧱", L(`Lapisan tanah ${so.name} / data per kedalaman (dari muka tanah ke bawah)`, `Soil layers ${so.name} / data by depth (from grade down)`), `${so.layers.length} ${L("baris", "rows")} · ${nf(so.layers.reduce((a, l) => a + (+l.h || 0), 0), 1)} m`, layersTable(so, lay)))
+    inBox.append(card("t-lay", "🧱", L(`Lapisan tanah ${so.name} / data per kedalaman (dari muka tanah ke bawah)`, `Soil layers ${so.name} / data by depth (from grade down)`), `${so.layers.length} ${L("baris", "rows")}, ${nf(so.layers.reduce((a, l) => a + (+l.h || 0), 0), 1)} m`, layersTable(so, lay)))
     if (!so.fill) so.fill = { ...FILL0 }
     inBox.append(card("t-fill", "📉", L("Timbunan & penurunan muka air tanah (gesekan negatif)", "Fill & groundwater lowering (negative skin friction)"),
-      fillOn(so.fill) ? [so.fill.H > 0 ? `${L("timbunan", "fill")} ${nf(so.fill.H, 1)} m` : "", so.fill.dGwt > 0 ? `ΔMAT ${nf(so.fill.dGwt, 1)} m` : ""].filter(Boolean).join(" · ") : L("tidak ada", "none"), fillInputs(so.fill, lay), fillOn(so.fill)))
+      fillOn(so.fill) ? [so.fill.H > 0 ? `${L("timbunan", "fill")} ${nf(so.fill.H, 1)} m` : "", so.fill.dGwt > 0 ? `ΔMAT ${nf(so.fill.dGwt, 1)} m` : ""].filter(Boolean).join(", ") : L("tidak ada", "none"), fillInputs(so.fill, lay), fillOn(so.fill)))
   }
   function drawResults() {
     drawBank()
@@ -66,13 +70,13 @@ export function mountTanah(box, ctx) {
       if (plan) out.drawings.push({ make: (m) => planDraw(P, palette(m), so.id), cap: L("Denah titik penyelidikan", "Investigation point plan"), maxH: 360 })
       out.drawings.push({ make: (m) => overlayDraw(P, palette(m), so.id), cap: L("Perbandingan N60 (bor) dan qc (sondir) semua titik", "N60 (boreholes) and qc (CPT) of all points"), maxH: 340 })
     }
-    last = out
+    last = out; drawFig(so)
     resBox.textContent = ""
     // parameter turunan
     resBox.append(card("t-der", "🧮", L("Parameter desain turunan (otomatis / ✎ manual)", "Derived design parameters (auto / ✎ manual)"), null, [tableView(out.tables[1]), el("p", "dz-note", L("Korelasi: N60 = N·Er/60; N1(60) = N60·√(100/σ'v); lempung cu = 6·N60 (Stroud) atau (qc − σv)/Nkt, Eu = 300cu, e0 dari γsat & Gs, Cc = 0,30(e0 − 0,27) (Hough), OCR dari cu/σ'v = 0,22·OCR^0,8 (SHANSEP), Cα/Cc = 0,04 (NC); pasir φ = 27,1 + 0,3N1 − 0,00054N1² (Peck–Hanson–Thornburn) atau 17,6 + 11·log(qc1N) (Kulhawy–Mayne), E = 500(N60 + 15) kPa atau 2,5qc.", "Correlations: N60 = N·Er/60; N1(60) = N60·√(100/σ'v); clay cu = 6·N60 (Stroud) or (qc − σv)/Nkt, Eu = 300cu, e0 from γsat & Gs, Cc = 0.30(e0 − 0.27) (Hough), OCR from cu/σ'v = 0.22·OCR^0.8 (SHANSEP), Cα/Cc = 0.04 (NC); sand φ = 27.1 + 0.3N1 − 0.00054N1² (Peck–Hanson–Thornburn) or 17.6 + 11·log(qc1N) (Kulhawy–Mayne), E = 500(N60 + 15) kPa or 2.5qc."))]))
     // grafik profil
     const fig = el("figure", "dz-fig pj-fig"); fig.append(profileChart(ds, palette("screen")))
-    resBox.append(card("t-prof", "📈", L(`Profil tanah — ${so.name}`, `Soil profile — ${so.name}`), `${nf(ds.depth, 1)} m`, fig))
+    resBox.append(card("t-prof", "📈", L(`Profil tanah: ${so.name}`, `Soil profile: ${so.name}`), `${nf(ds.depth, 1)} m`, fig))
     // perbandingan semua titik bank: tabel, denah, grafik N60 / qc
     if (multi) {
       const f2 = el("figure", "dz-fig pj-fig"); f2.append(overlayDraw(P, palette("screen"), so.id))
@@ -84,7 +88,7 @@ export function mountTanah(box, ctx) {
     }
     // kelas situs
     const sk = el("div", "pj-site")
-    sk.append(el("div", "pj-site-cls", sc.cls), (() => { const d = el("div"); d.append(el("b", null, L(`Kelas situs ${sc.cls} — ${sc.cls === "SE" ? "tanah lunak" : sc.cls === "SD" ? "tanah sedang" : "tanah keras/sangat padat"}`, `Site class ${sc.cls} — ${sc.cls === "SE" ? "soft soil" : sc.cls === "SD" ? "stiff soil" : "very dense soil"}`)), el("span", null, sc.why), el("small", null, L("N̄ = Σdi / Σ(di/Ni) pada 30 m teratas (SNI 1726:2019 §5.4.2). Bila bor < 30 m, lapis terakhir diperpanjang. Dipakai tab Gempa bila mode otomatis.", "N̄ = Σdi / Σ(di/Ni) over the top 30 m (SNI 1726:2019 §5.4.2). If the boring is < 30 m the last layer is extended. Used by the Seismic tab in auto mode."))); return d })())
+    sk.append(el("div", "pj-site-cls", sc.cls), (() => { const d = el("div"); d.append(el("b", null, L(`Kelas situs ${sc.cls}: ${sc.cls === "SE" ? "tanah lunak" : sc.cls === "SD" ? "tanah sedang" : "tanah keras/sangat padat"}`, `Site class ${sc.cls}: ${sc.cls === "SE" ? "soft soil" : sc.cls === "SD" ? "stiff soil" : "very dense soil"}`)), el("span", null, sc.why), el("small", null, L("N̄ = Σdi / Σ(di/Ni) pada 30 m teratas (SNI 1726:2019 §5.4.2). Bila bor < 30 m, lapis terakhir diperpanjang. Dipakai tab Gempa bila mode otomatis.", "N̄ = Σdi / Σ(di/Ni) over the top 30 m (SNI 1726:2019 §5.4.2). If the boring is < 30 m the last layer is extended. Used by the Seismic tab in auto mode."))); return d })())
     resBox.append(card("t-site", "🌐", L("Kelas situs (SNI 1726:2019 Tabel 5)", "Site class (SNI 1726:2019 Table 5)"), sc.cls, sk))
     // daya dukung dangkal
     const bg = el("div", "dz-grid")
@@ -170,7 +174,7 @@ function nsfChart(r, fsl, ds, P, uF, Pa) {
   // muka tanah asli, kepala, NP, ujung
   if (ds.fill && ds.fill.H > 0) { s.append(sv("line", { x1: x0a, x2: x0b + wb, y1: Y(ds.fill.H), y2: Y(ds.fill.H), stroke: P.mut, "stroke-width": 1, "stroke-dasharray": "3 3" })); T(s, x0a + wa + 6, Y(ds.fill.H) + 4, L("tanah asli", "orig. grade"), { c: P.mut, fs: 10 }) }
   s.append(sv("line", { x1: x0a, x2: x0b + wb, y1: Y(r.zn), y2: Y(r.zn), stroke: P.acc, "stroke-width": 2 }))
-  T(s, x0b + 6, Y(r.zn) - 6, `NP ${nf(r.zn, 2)} m · Qmax ${nf(toDisp("F", r.Qmax), 0)}`, { c: P.acc, fs: 11.5, b: true })
+  T(s, x0b + 6, Y(r.zn) - 6, `NP ${nf(r.zn, 2)} m, Qmax ${nf(toDisp("F", r.Qmax), 0)}`, { c: P.acc, fs: 11.5, b: true })
   T(s, x0a + wa + 6, Y(r.zt) + 4, L("ujung", "toe"), { c: P.mut, fs: 10 })
   s.append(sv("line", { x1: x0a, x2: x0b + wb, y1: Y(r.zt), y2: Y(r.zt), stroke: P.line, "stroke-width": 1 }))
   // legenda
@@ -189,7 +193,7 @@ export function profileChart(ds, P) {
   const W = 760, H = 520, s = root(W, H, P, L("Profil tanah", "Soil profile"))
   const top = 54, bot = H - 30, depth = Math.ceil(ds.depth / 5) * 5, Y = (z) => top + z / depth * (bot - top)
   const many = ds.layers.length > 30
-  T(s, 16, 28, `${L("Profil tanah", "Soil profile")} · ${ds.name || ""} · ${ds.test === "cpt" ? "CPT" : "N-SPT"} · ${ds.layers.length} ${L("baris", "rows")}`, { c: P.ink, fs: 14, b: true })
+  T(s, 16, 28, `${L("Profil tanah", "Soil profile")}, ${ds.name || ""}, ${ds.test === "cpt" ? "CPT" : "N-SPT"}, ${ds.layers.length} ${L("baris", "rows")}`, { c: P.ink, fs: 14, b: true })
   const cx0 = 56, cw = 110
   for (let z = 0; z <= depth; z += 5) { T(s, cx0 - 8, Y(z) + 4, nf(z, 0), { c: P.mut, fs: 10.5, a: "end" }); s.append(sv("line", { x1: cx0, x2: W - 16, y1: Y(z), y2: Y(z), stroke: P.grid, "stroke-width": 1 })) }
   T(s, 18, Y(depth / 2), "z (m)", { c: P.ink, fs: 11 })
@@ -247,21 +251,21 @@ function nsfOut(P, ds, sp, uF) {
   let tNsf = null, steps = null, chart = null, warn = ""
   if (r) {
     const cv = ns.meth === "conv", allow = (P.settle && P.settle.allowDeep) ?? 25
-    tNsf = { title: L("Gesekan negatif tiang rencana — ringkasan", "Design pile negative skin friction — summary"), cols: [L("Besaran", "Quantity"), L("Nilai", "Value"), L("Keterangan", "Remarks")], align: ["l", "r", "l"], rows: [
+    tNsf = { title: L("Gesekan negatif tiang rencana: ringkasan", "Design pile negative skin friction: summary"), cols: [L("Besaran", "Quantity"), L("Nilai", "Value"), L("Keterangan", "Remarks")], align: ["l", "r", "l"], rows: [
       [L("Metode desain", "Design method"), cv ? L("Konvensional", "Conventional") : L("Terpadu Fellenius", "Fellenius unified"), cv ? L("Qn sebagai beban; gesek di atas NP tidak dihitung", "Qn as load; friction above NP ignored") : L("Qn tidak mengurangi kapasitas geoteknik; dicek pada struktur & penurunan", "Qn does not reduce geotechnical capacity; checked on structure & settlement")],
       [L("β kohesif / granular", "β cohesive / granular"), `${nf(ns.beta[0], 2)} / ${nf(ns.beta[1], 2)}`, "qn = β·σ'v"],
       [L("Beban tetap Qd", "Sustained load Qd"), F1(r.Qd), `${nf(ns.qd, 2)} × Qa`],
       [L("Bidang netral NP (dari muka timbunan)", "Neutral plane NP (from top of fill)"), `${nf(r.zn, 2)} m`, L(`keseimbangan gaya: Rt = 0 → ${nf(r.zn0, 2)} m; Rt = Rt,u → ${nf(r.znU, 2)} m`, `force equilibrium: Rt = 0 → ${nf(r.zn0, 2)} m; Rt = Rt,u → ${nf(r.znU, 2)} m`)],
       [L("Gaya seret Qn (kepala → NP)", "Drag force Qn (head → NP)"), F1(r.Qn), L(`total bila NP di ujung: ${F1(r.QnTot)}`, `total if NP at toe: ${F1(r.QnTot)}`)],
       [L("Gaya aksial maks di NP", "Max axial force at NP"), F1(r.Qmax), `Pa ${F1(ns.Pstr)} → UR ${nf(r.Qmax / ns.Pstr, 2)}`],
-      [L("Tahanan ujung termobilisasi Rt", "Mobilised toe resistance Rt"), F1(r.Rt), `Rt,u ${F1(r.Rtu)} · δ ${nf(r.dT * 1000, 1)} mm (δu ${nf(r.du * 1000, 0)} mm)`],
+      [L("Tahanan ujung termobilisasi Rt", "Mobilised toe resistance Rt"), F1(r.Rt), `Rt,u ${F1(r.Rtu)}, δ ${nf(r.dT * 1000, 1)} mm (δu ${nf(r.du * 1000, 0)} mm)`],
       [L("Gesek positif di bawah NP", "Positive friction below NP"), F1(r.RsBelow), L(`di atas NP ${F1(r.RsAbove)}`, `above NP ${F1(r.RsAbove)}`)],
       [L("Penurunan tanah di NP", "Soil settlement at NP"), mm(r.sN), L("= penurunan tiang di NP", "= pile settlement at NP")],
       [L("Downdrag kepala tiang", "Pile-head downdrag"), mm(r.sHead), `${L("izin tiang", "pile allowable")} ${nf(allow, 0)} mm`],
       [L("Qa terpadu (Fellenius)", "Unified Qa (Fellenius)"), F1(ns.uni.Qa), ns.uni.gov === "str" ? L("dibatasi struktur: qd·Qa + Qn ≤ Pa", "limited by structure: qd·Qa + Qn ≤ Pa") : "min(Qu/FS; Pa)"],
       [L("Qa konvensional", "Conventional Qa"), F1(ns.conv.Qa), "(Qu − Rs,atas NP)/FS − Qn ≤ Pa − Qn"],
       [L("Qa desain (dipakai modul)", "Design Qa (used by modules)"), F1(sp.Qad), cv ? L("konvensional", "conventional") : L("terpadu", "unified")]] }
-    steps = { h: L("Gesekan negatif & bidang netral — langkah perhitungan", "Negative skin friction & neutral plane — calculation steps"), rows: [
+    steps = { h: L("Gesekan negatif & bidang netral: langkah perhitungan", "Negative skin friction & neutral plane: calculation steps"), rows: [
       [L("Tegangan akibat timbunan", "Fill stress"), "Δσ = γf·H", `${nf(toDisp("G", f.g), 1)} × ${nf(f.H, 2)}`, `${nf(toDisp("Q", f.q), 1)} ${uName("Q")}`],
       [L("Konsolidasi tanah asli", "Original ground consolidation"), "s = Σ h/(1 + e0)·[Cs·log(σ'p/σ'0) + Cc·log(σ'1/σ'p)]", "σ'1 = σ'0 + Δσ (+ γw·Δh)", mm(fsl.fin)],
       [L("Sisa sesudah konstruksi", "Remaining after construction"), "Σ s_i·[U(t2) − U(t1)] + s(Δh)", `t1 ${nf(fsl.t1, 1)}; t2 ${nf(fsl.t2, 1)} ${L("th", "yr")}`, mm(fsl.rem)],
@@ -277,10 +281,10 @@ function nsfOut(P, ds, sp, uF) {
     const w = []
     if (r.none) w.push(L("Tiang turun lebih besar daripada tanah di seluruh panjangnya → tidak ada gesekan negatif pada beban ini.", "The pile settles more than the soil along its full length → no negative skin friction at this load."))
     if (sp.Qad < 0.6 * Math.min(sp.Qac, sp.Pstr)) w.push(L("Gesekan negatif mengurangi Qa tiang cukup besar. Pertimbangkan: perpanjang tiang ke lapis keras, masa tunggu / preloading (+ PVD) sebelum pemasangan tiang, lapisan bitumen (slip coating) pada zona di atas NP, atau metode terpadu.", "Negative skin friction reduces the pile Qa significantly. Consider: longer piles into a firm layer, a waiting period / preloading (+ PVD) before piling, bitumen slip coating above the NP, or the unified method."))
-    if (r.sHead * 1000 > allow) w.push(L(`Downdrag kepala tiang ${nf(r.sHead * 1000, 1)} mm > izin ${nf(allow, 0)} mm — bidang netral perlu lebih dalam (tiang lebih panjang / ujung di lapis tak termampatkan) atau kurangi sisa penurunan tanah.`, `Pile-head downdrag ${nf(r.sHead * 1000, 1)} mm > allowable ${nf(allow, 0)} mm — the neutral plane must be deeper (longer pile / toe in incompressible layer) or reduce the remaining ground settlement.`))
+    if (r.sHead * 1000 > allow) w.push(L(`Downdrag kepala tiang ${nf(r.sHead * 1000, 1)} mm > izin ${nf(allow, 0)} mm: bidang netral perlu lebih dalam (tiang lebih panjang / ujung di lapis tak termampatkan) atau kurangi sisa penurunan tanah.`, `Pile-head downdrag ${nf(r.sHead * 1000, 1)} mm > allowable ${nf(allow, 0)} mm: the neutral plane must be deeper (longer pile / toe in incompressible layer) or reduce the remaining ground settlement.`))
     warn = w.join(" ")
   }
-  return { fsl, tStrata, tNsf, steps, chart, kpis, warn, badge: r ? `NP ${nf(r.zn, 1)} m · Qn ${F1(r.Qn)}` : `s ${mm(fsl.rem)}`,
+  return { fsl, tStrata, tNsf, steps, chart, kpis, warn, badge: r ? `NP ${nf(r.zn, 1)} m, Qn ${F1(r.Qn)}` : `s ${mm(fsl.rem)}`,
     lead: L("Timbunan baru (dan penurunan MAT) memampatkan tanah asli. Bagian penurunan yang terjadi SESUDAH tiang/pondasi dibangun membuat tanah turun lebih besar daripada tiang di bagian atas → gesekan negatif menyeret tiang ke bawah sampai bidang netral (NP), tempat penurunan tiang = penurunan tanah dan gaya aksial tiang maksimum. Di bawah NP gesek kembali positif.",
       "New fill (and groundwater lowering) compresses the original soil. The part of the settlement that occurs AFTER the piles/footings are built makes the soil settle more than the pile near the top → negative skin friction drags the pile down to the neutral plane (NP), where pile settlement = soil settlement and the pile axial force is maximum. Below the NP the friction is positive again."),
     note: L("Acuan: Fellenius (1984, 2004) metode terpadu & Basics of Foundation Design; AASHTO LRFD §3.11.8 & §10.7.3.7 (downdrag); FHWA GEC 12 (2016); Bjerrum dkk. (1969) β = 0,20–0,25 lempung lunak. Penurunan pondasi dangkal di tab Desain/Penurunan sudah ditambah sisa penurunan tanah ini; penurunan kelompok tiang ditambah downdrag di NP. Verifikasi dengan uji beban tiang ber-instrumen bila memungkinkan.",
@@ -302,14 +306,14 @@ function sprOut(P, ds, sp, b) {
   const tFoot = { title: `${L("Pegas titik telapak (pratinjau)", "Footing point springs (preview)")} ${nf(pv.B, 2)} × ${nf(pv.L, 2)} m, Df ${nf(b.Df, 2)} m`, cols: [L("Pegas", "Spring"), L("Rumus", "Formula"), L("Segera", "Immediate"), L("Jangka panjang", "Long-term"), L("Satuan", "Unit")], align: ["l", "l", "r", "r", "l"], dec: [null, null, 0, 0, null],
     rows: [["ks", "q_net/s", toDisp("G", ksI), toDisp("G", ksL), uG], [L("Vertikal Kv", "Vertical Kv"), "ks·B·L", toDisp("W", ksI * pv.A), toDisp("W", ksL * pv.A), uW],
       [L("Rotasi Kθ (sumbu sejajar B)", "Rotation Kθ (axis parallel to B)"), "ks·B·L³/12", toDisp("M", ksI * pv.Ix), toDisp("M", ksL * pv.Ix), `${uM}/rad`], [L("Rotasi Kθ (sumbu sejajar L)", "Rotation Kθ (axis parallel to L)"), "ks·L·B³/12", toDisp("M", ksI * pv.Iy), toDisp("M", ksL * pv.Iy), `${uM}/rad`]] }
-  const stepsS = { h: L("Koefisien reaksi tanah ks — langkah (pratinjau)", "Subgrade modulus ks — steps (preview)"), rows: [
+  const stepsS = { h: L("Koefisien reaksi tanah ks: langkah (pratinjau)", "Subgrade modulus ks: steps (preview)"), rows: [
     [L("Daya dukung izin", "Allowable bearing"), "qa", `B ${nf(pv.B, 2)} m; Df ${nf(b.Df, 2)} m`, `${nf(toDisp("Q", qa0), 1)} ${uQ}`],
     ["Bowles (1996)", "ks = 40·FS·qa", `40 × ${nf(b.FS, 1)} × ${nf(qa0, 1)}`, `${nf(toDisp("G", pv.bow), 0)} ${uG}`],
     [L("Vesic (1961), disederhanakan", "Vesic (1961), simplified"), "ks = Es/(B·(1 − ν²))", `Es ${nf(pv.Es / 1000, 1)} MPa; ν ${nf(pv.nu, 2)} (Df … Df + 2B)`, `${nf(toDisp("G", pv.ves), 0)} ${uG}`],
     [L("Dari penurunan segera", "From immediate settlement"), "ks = q_net/si", pv.si != null ? `${nf(pv.qn, 1)} kPa / ${nf(pv.si * 1000, 2)} mm` : pv.err || "", pv.kI != null ? `${nf(toDisp("G", pv.kI), 0)} ${uG}` : "–"],
     [L("Dari penurunan jangka panjang", "From long-term settlement"), "ks = q_net/s(t)", pv.sl != null ? `${nf(pv.qn, 1)} kPa / ${nf(pv.sl * 1000, 2)} mm (${nf(so.life, 0)} ${L("th", "yr")})` : "", pv.kL != null ? `${nf(toDisp("G", pv.kL), 0)} ${uG}` : "–"]] }
   const pl = P.pile, ps = pileSprings(effPile({ pSrc: "proj" }, { pile: pl }), ds, pl.z0, { Q: sp.Qad, dz: +pl.sdz || 1, settle: so })
-  const tPile = { title: `${L("Pegas tiang tunggal (tiang rencana)", "Single pile springs (design pile)")} — ${pl.kind === "bored" ? L("bor", "bored") : L("pipa", "pipe")} Ø${nf(pl.D, 0)} mm, L ${nf(pl.L, 1)} m`, cols: [L("Pegas", "Spring"), L("Rumus / dasar", "Formula / basis"), L("Nilai", "Value"), L("Satuan", "Unit")], align: ["l", "l", "r", "l"], dec: [null, null, 0, null],
+  const tPile = { title: `${L("Pegas tiang tunggal (tiang rencana)", "Single pile springs (design pile)")}: ${pl.kind === "bored" ? L("bor", "bored") : L("pipa", "pipe")} Ø${nf(pl.D, 0)} mm, L ${nf(pl.L, 1)} m`, cols: [L("Pegas", "Spring"), L("Rumus / dasar", "Formula / basis"), L("Nilai", "Value"), L("Satuan", "Unit")], align: ["l", "l", "r", "l"], dec: [null, null, 0, null],
     rows: [[L("Vertikal kv (disarankan)", "Vertical kv (recommended)"), `Q/s1, s1 = se + sp + ss (Vesic) ${L("pada", "at")} Q = ${nf(toDisp("F", ps.Q), 0)} ${uF}; s1 = ${nf(ps.s1 * 1000, 2)} mm`, toDisp("W", ps.kv), uW],
       [L("Vertikal batas atas", "Vertical upper bound"), L("EA/L (pemendekan elastis saja, dukung ujung kaku)", "EA/L (elastic shortening only, rigid end bearing)"), toDisp("W", ps.kEA), uW],
       [L("Lateral kepala jepit Kh", "Fixed-head lateral Kh"), L("H/y, θ kepala = 0 (Winkler)", "H/y, head θ = 0 (Winkler)"), toDisp("W", ps.KhFix), uW],
@@ -319,7 +323,7 @@ function sprOut(P, ds, sp, b) {
       [L("Matriks kepala Kyy", "Head matrix Kyy"), "[K] = [F]⁻¹", toDisp("W", ps.K[0][0]), uW], [L("Matriks kepala Kyθ = Kθy", "Head matrix Kyθ = Kθy"), L("kopel (tanda: y searah H, θ = dy/dz, z ke bawah)", "coupling (sign: y along H, θ = dy/dz, z down)"), toDisp("F", ps.K[0][1]), `${uF}/rad`],
       [L("Matriks kepala Kθθ", "Head matrix Kθθ"), "", toDisp("M", ps.K[1][1]), `${uM}/rad`]],
     note: L("Untuk kelompok tiang: kv per tiang ≈ kv/√(Bg/D) dan pegas lateral dikali p-multiplier (keduanya dihitung otomatis di modul Desain). Verifikasi kv dengan uji beban (PDA/statik): kv = Q/δ.", "For pile groups: kv per pile ≈ kv/√(Bg/D) and lateral springs × p-multiplier (both computed automatically in the Design modules). Verify kv with load tests (PDA/static): kv = Q/δ.") }
-  const tNodes = { title: `${L("Pegas lateral sepanjang tiang (model batang SAP2000/ETABS/STAAD)", "Lateral springs along the pile (SAP2000/ETABS/STAAD member model)")} — Δz ${nf(ps.dz, 2)} m`, cols: [L("Titik", "Node"), L("z dari kepala (m)", "z below head (m)"), L("z dari muka tanah (m)", "z below grade (m)"), L("Tanah", "Soil"), `kh (${uG})`, L("Δz pengaruh (m)", "tributary Δz (m)"), `k ${L("pegas", "spring")} (${uW})`],
+  const tNodes = { title: `${L("Pegas lateral sepanjang tiang (model batang SAP2000/ETABS/STAAD)", "Lateral springs along the pile (SAP2000/ETABS/STAAD member model)")}: Δz ${nf(ps.dz, 2)} m`, cols: [L("Titik", "Node"), L("z dari kepala (m)", "z below head (m)"), L("z dari muka tanah (m)", "z below grade (m)"), L("Tanah", "Soil"), `kh (${uG})`, L("Δz pengaruh (m)", "tributary Δz (m)"), `k ${L("pegas", "spring")} (${uW})`],
     rows: ps.nodes.map((n, i) => [i + 1, n.z, n.zAbs, n.name, toDisp("G", n.kh), n.trib, toDisp("W", n.k)]), dec: [0, 2, 2, null, 0, 2, 0], align: ["r", "r", "r", "l", "r", "r", "r"],
     note: L("k_i = ∫ kD dz pada daerah pengaruh titik; kD = 67·cu (lempung, Davisson) atau nh·z (pasir, Terzaghi), kh = kD/D. Pegas linear (layan); untuk beban ultimit gunakan kurva p-y nonlinear.", "k_i = ∫ kD dz over the node's tributary length; kD = 67·cu (clay, Davisson) or nh·z (sand, Terzaghi), kh = kD/D. Linear (service) springs; use nonlinear p-y curves for ultimate loads.") }
   return { tKs, tFoot, stepsS, tPile, tNodes, pv, ps,
@@ -335,7 +339,7 @@ function buildOut(P, ds, sc, so = P.soil) {
   for (let Lp = 6; Lp <= pl.Lmax + 1e-9; Lp += 3) Ls.push(Lp)
   const pRows = Ls.map((Lp) => { const a = pileAxial(ds, { D: pl.D / 1000, t: pl.t / 1000, Lp, open: pl.open !== false, method: pl.method, kind: pl.kind, z0: pl.z0 }); return { Lp, a } })
   const sp = singlePile(effPile({ pSrc: "proj" }, { pile: pl }), ds, pl.z0), F1 = (v, d = 0) => `${nf(toDisp("F", v), d)} ${uF}`
-  const pSteps = { h: `${L("Tiang rencana", "Design pile")} — ${pl.kind === "bored" ? L("bor", "bored") : L("pipa", "pipe")} Ø${nf(pl.D, 0)} mm, L = ${nf(pl.L, 1)} m (${AXIAL_METHOD()[pl.method].split(" (")[0]})`, rows: [
+  const pSteps = { h: `${L("Tiang rencana", "Design pile")}: ${pl.kind === "bored" ? L("bor", "bored") : L("pipa", "pipe")} Ø${nf(pl.D, 0)} mm, L = ${nf(pl.L, 1)} m (${AXIAL_METHOD()[pl.method].split(" (")[0]})`, rows: [
     [L("Kepala / ujung tiang", "Pile head / tip"), "z0 ; z0 + L", "", `${nf(pl.z0, 2)} ; ${nf(sp.ax.tip.z, 2)} m (${typeName(sp.ax.tip.type)})`],
     [L("Gesek selimut Qs", "Shaft friction Qs"), pl.method === "spt" ? "Σ fs·πD·Δz ; fs = 2N60 (pasir) / α·cu" : pl.method === "cpt" ? "Σ (qc/αLCPC)·πD·Δz" : "Σ fs·πD·Δz ; α·cu / K·σ'v·tanδ", "", F1(sp.ax.Qc - sp.ax.Qb)],
     ...(sp.ax.tip.Nb != null ? [[L("N60 rata-rata ujung N̄b", "Average tip N60 N̄b"), L("rata-rata 10D di atas s.d. 4D di bawah ujung", "average 10D above to 4D below tip"), `z ${nf(sp.ax.tip.za, 2)}–${nf(sp.ax.tip.zb, 2)} m`, nf(sp.ax.tip.Nb, 1)],
@@ -352,14 +356,14 @@ function buildOut(P, ds, sc, so = P.soil) {
   const cptT = so.test === "cpt"
   const derived = { note: [ds.layers.some((l) => l.est.N || l.est.qc || l.est.g) ? L("≈ = nilai uji diinterpolasi dari baris berdata terdekat; γ kosong mengikuti baris di atas / nilai tipikal.", "≈ = test value interpolated from the nearest rows with data; empty γ follows the row above / a typical value.") : "",
     ds.fill && ds.fill.H > 0 ? L(`Kedalaman dari puncak timbunan (muka tanah asli = ${nf(ds.fill.H, 2)} m). σ'v = sesudah timbunan; korelasi memakai σ'v sebelum timbunan.`, `Depth from top of fill (original grade = ${nf(ds.fill.H, 2)} m). σ'v = after fill; correlations use σ'v before fill.`) : ""].filter(Boolean).join(" ") || undefined,
-    title: L("Parameter desain turunan", "Derived design parameters"), cols: ["z (m)", L("Jenis", "Type"), "N60", "N1(60)", cptT ? "qc (MPa) · Ic" : "qc (MPa)", `σ'v (${uQ})`, `cu (${uQ})`, "φ (°)", "E (MPa)", "ν", "e0", "Cc", "OCR", "cv"],
-    rows: ds.layers.map((l) => [`${nf(l.z0, 2)}–${nf(l.z1, 2)}`, fillName(l) + (cptT && l.typeIc && l.typeIc !== l.type ? ` (Ic: ${typeName(l.typeIc)})` : ""), (l.est.N ? "≈" : "") + nf(l.N60, 1), nf(l.N1, 1), (l.est.qc ? "≈" : "") + nf(l.qcE, 2) + (cptT ? ` · Ic ${l.Ic != null ? nf(l.Ic, 2) : "–"}` : ""), nf(toDisp("Q", l.svp), 1), l.coh ? nf(toDisp("Q", l.cu), 1) + auto(l, "cu") : "–", l.coh ? "–" : nf(l.phi, 1) + auto(l, "phi"), nf(l.E / 1000, 1) + auto(l, "E"), nf(l.nu, 2) + auto(l, "nu"),
+    title: L("Parameter desain turunan", "Derived design parameters"), cols: ["z (m)", L("Jenis", "Type"), "N60", "N1(60)", cptT ? "qc (MPa), Ic" : "qc (MPa)", `σ'v (${uQ})`, `cu (${uQ})`, "φ (°)", "E (MPa)", "ν", "e0", "Cc", "OCR", "cv"],
+    rows: ds.layers.map((l) => [`${nf(l.z0, 2)}–${nf(l.z1, 2)}`, fillName(l) + (cptT && l.typeIc && l.typeIc !== l.type ? ` (Ic: ${typeName(l.typeIc)})` : ""), (l.est.N ? "≈" : "") + nf(l.N60, 1), nf(l.N1, 1), (l.est.qc ? "≈" : "") + nf(l.qcE, 2) + (cptT ? `, Ic ${l.Ic != null ? nf(l.Ic, 2) : "–"}` : ""), nf(toDisp("Q", l.svp), 1), l.coh ? nf(toDisp("Q", l.cu), 1) + auto(l, "cu") : "–", l.coh ? "–" : nf(l.phi, 1) + auto(l, "phi"), nf(l.E / 1000, 1) + auto(l, "E"), nf(l.nu, 2) + auto(l, "nu"),
       l.coh ? nf(l.e0, 2) + auto(l, "e0") : "–", l.coh ? nf(l.Cc, 3) + auto(l, "Cc") : "–", l.coh ? nf(l.OCR, 2) + auto(l, "OCR") : "–", l.coh ? nf(l.cv, 1) + auto(l, "cv") : "–"]), align: ["l", "l", "r", "r", "r", "r", "r", "r", "r", "r", "r", "r", "r", "r"] }
   const input = { title: L("Data penyelidikan per lapis", "Investigation data per layer"), cols: ["z (m)", L("Jenis", "Type"), `γ (${uG})`, `γsat (${uG})`, "N-SPT", "qc (MPa)", "fs (kPa)"],
     rows: ds.layers.map((l) => [`${nf(l.z0, 2)}–${nf(l.z1, 2)}`, fillName(l), toDisp("G", l.g), toDisp("G", l.gsat), hasV(l.N) ? l.N : "–", l.qc > 0 ? l.qc : "–", l.fs > 0 ? l.fs : "–"]), dec: [null, null, 2, 2, 0, 2, 0], align: ["l", "l", "r", "r", "r", "r", "r"] }
   const qaT = { title: `${L("Daya dukung izin bruto qa (pondasi bujur sangkar, Df", "Gross allowable bearing qa (square footing, Df")} = ${nf(b.Df, 2)} m, FS ${nf(b.FS, 1)})`, cols: ["B (m)", `N-SPT (${uQ})`, `CPT (${uQ})`, `Vesic/Skempton (${uQ})`, L("Penentu (metode aktif)", "Governing (active method)")],
     rows: qaRows, dec: [1, 0, 0, 0, null], align: ["r", "r", "r", "r", "l"], note: L(`Metode aktif: ${QA_METHOD()[b.method]}. Granular: min(qa penurunan 25 mm, qult/FS). Kohesif: Skempton (φ = 0) dengan cu dari korelasi.`, `Active method: ${QA_METHOD()[b.method]}. Granular: min(25 mm settlement qa, qult/FS). Cohesive: Skempton (φ = 0) with correlated cu.`) }
-  const pT = { note: L("Qs = gesek yang terpakai (ujung terbuka: luar saja bila tersumbat, luar + dalam bila tidak).", "Qs = friction used (open end: outer only when plugged, outer + inner when unplugged)."), title: `${L("Kapasitas aksial tiang", "Pile axial capacity")} — ${pl.kind === "bored" ? L("bor", "bored") : L("pipa", "pipe")} Ø${nf(pl.D, 0)} mm, ${AXIAL_METHOD()[pl.method]}, z0 = ${nf(pl.z0, 2)} m`, cols: ["L (m)", `Qs (${uF})`, `Qb (${uF})`, `Qu (${uF})`, `Qa = Qu/${nf(pl.fsC, 1)} (${uF})`, `Qu,tarik (${uF})`, L("Lapis ujung", "Tip layer")],
+  const pT = { note: L("Qs = gesek yang terpakai (ujung terbuka: luar saja bila tersumbat, luar + dalam bila tidak).", "Qs = friction used (open end: outer only when plugged, outer + inner when unplugged)."), title: `${L("Kapasitas aksial tiang", "Pile axial capacity")}: ${pl.kind === "bored" ? L("bor", "bored") : L("pipa", "pipe")} Ø${nf(pl.D, 0)} mm, ${AXIAL_METHOD()[pl.method]}, z0 = ${nf(pl.z0, 2)} m`, cols: ["L (m)", `Qs (${uF})`, `Qb (${uF})`, `Qu (${uF})`, `Qa = Qu/${nf(pl.fsC, 1)} (${uF})`, `Qu,tarik (${uF})`, L("Lapis ujung", "Tip layer")],
     rows: pRows.map(({ Lp, a }) => [Lp, toDisp("F", a.Qc - a.Qb), toDisp("F", a.Qb), toDisp("F", a.Qc), toDisp("F", a.Qc / pl.fsC), toDisp("F", a.Qt), typeName(a.tip.type)]), dec: [1, 0, 0, 0, 0, 0, null], align: ["r", "r", "r", "r", "r", "r", "l"] }
   const qaChart = (m) => { const Pp = palette(m); return lineChart(Pp, { title: `${L("qa vs lebar B", "qa vs width B")} (Df ${nf(b.Df, 2)} m)`, xLab: "B (m)", yLab: `qa (${uQ})`, legendRight: true,
     series: [["spt", "N-SPT", Pp.acc], ["cpt", "CPT", Pp.steel], ["vesic", "Vesic", Pp.bad]].map(([k, n, c], i) => ({ name: n + (k === b.method ? " ●" : ""), c, w: k === b.method ? 3.4 : 2, dash: k === b.method ? null : "6 4", pts: qaRows.map((r) => [r[0], r[1 + i]]), dots: k === b.method })),
@@ -368,20 +372,20 @@ function buildOut(P, ds, sc, so = P.soil) {
     series: [{ name: "Qu", c: Pp.bad, pts: pRows.map(({ Lp, a }) => [Lp, toDisp("F", a.Qc)]), dots: true }, { name: "Qs", c: Pp.steel, dash: "6 4", pts: pRows.map(({ Lp, a }) => [Lp, toDisp("F", a.Qc - a.Qb)]) }, { name: "Qb", c: Pp.acc, dash: "6 4", pts: pRows.map(({ Lp, a }) => [Lp, toDisp("F", a.Qb)]) }, { name: "Qa", c: Pp.ok, w: 2, pts: pRows.map(({ Lp, a }) => [Lp, toDisp("F", a.Qc / pl.fsC)]) }], vlines: [{ x: pl.L, label: `L ${nf(pl.L, 1)} m` }], marks: [{ x: pl.L, y: toDisp("F", sp.ax.Qc), label: `Qu ${nf(toDisp("F", sp.ax.Qc), 0)}`, c: Pp.bad }] }) }
   const ss = seisSite(P)
   const nsf = ds.fill ? nsfOut(P, ds, sp, uF) : null, spr = sprOut(P, ds, sp, b)
-  const fillNote = ds.fill ? ` · ${L("timbunan", "fill")} ${nf(ds.fill.H, 1)} m${ds.fill.dGwt ? ` · ΔMAT ${nf(ds.fill.dGwt, 1)} m` : ""}` : ""
+  const fillNote = ds.fill ? `, ${L("timbunan", "fill")} ${nf(ds.fill.H, 1)} m${ds.fill.dGwt ? `, ΔMAT ${nf(ds.fill.dGwt, 1)} m` : ""}` : ""
   return {
     nsf, spr,
-    file: "Data_Tanah", suite: L("DATA TANAH", "SOIL DATA"), title: `${L("Data Tanah", "Soil Data")} — ${so.name || "BH"}`, sub: `${so.test === "cpt" ? "CPT" : "N-SPT"} · ${ds.layers.length} ${L("lapis", "layers")} · MAT ${nf(ds.gwt, 2)} m · ${L("kelas situs", "site class")} ${sc.cls} (N̄ ${nf(sc.Nbar, 1)})${fillNote}`,
-    refs: "SNI 8460:2017 · SNI 1726:2019 · SNI 4153 (SPT) · SNI 2827 (sondir) · Das · Bowles · FHWA GEC 10 · API RP 2GEO · LCPC",
+    file: "Data_Tanah", suite: L("DATA TANAH", "SOIL DATA"), title: `${L("Data Tanah", "Soil Data")}: ${so.name || "BH"}`, sub: `${so.test === "cpt" ? "CPT" : "N-SPT"}, ${ds.layers.length} ${L("lapis", "layers")}, MAT ${nf(ds.gwt, 2)} m, ${L("kelas situs", "site class")} ${sc.cls} (N̄ ${nf(sc.Nbar, 1)})${fillNote}`,
+    refs: "SNI 8460:2017, SNI 1726:2019, SNI 4153 (SPT), SNI 2827 (sondir), Das, Bowles, FHWA GEC 10, API RP 2GEO, LCPC",
     metrics: [{ lab: L("Kedalaman penyelidikan", "Investigation depth"), val: ds.depth, d: 1, unit: "m" }, { lab: "N̄ (30 m)", val: sc.Nbar, d: 1 }, { lab: L("Kelas situs", "Site class"), val: sc.cls }, { lab: `qa (B ${nf(b.B, 1)} m)`, val: toDisp("Q", qa0.qa), d: 0, unit: uQ }, { lab: L("SDS (tab Gempa)", "SDS (Seismic tab)"), val: ss.sp.SDS, d: 3 }],
-    checks: [], kv: [{ title: L("Penyelidikan", "Investigation"), rows: [[L("Titik", "Point"), so.name || "–"], [L("Uji", "Test"), so.test === "cpt" ? "CPT" : "N-SPT"], [L("Muka air tanah", "Groundwater"), ds.gwt, "m", 2], ["Er", so.Er, "%", 0], ["Nkt", so.Nkt, "", 0], [L("Kelas situs", "Site class"), `${sc.cls} — ${sc.why}`], [L("Metode daya dukung", "Bearing method"), QA_METHOD()[b.method]], ["FS", b.FS, "", 1],
+    checks: [], kv: [{ title: L("Penyelidikan", "Investigation"), rows: [[L("Titik", "Point"), so.name || "–"], [L("Uji", "Test"), so.test === "cpt" ? "CPT" : "N-SPT"], [L("Muka air tanah", "Groundwater"), ds.gwt, "m", 2], ["Er", so.Er, "%", 0], ["Nkt", so.Nkt, "", 0], [L("Kelas situs", "Site class"), `${sc.cls}: ${sc.why}`], [L("Metode daya dukung", "Bearing method"), QA_METHOD()[b.method]], ["FS", b.FS, "", 1],
       ...(ds.fill ? [[L("Timbunan baru", "New fill"), `H ${nf(ds.fill.H, 2)} m · γf ${nf(toDisp("G", ds.fill.g), 1)} ${uG} · q ${nf(toDisp("Q", ds.fill.q), 1)} ${uQ}`], [L("Penurunan MAT Δh", "Groundwater lowering Δh"), ds.fill.dGwt, "m", 1], [L("Jeda penimbunan → konstruksi", "Filling → construction"), ds.fill.tPre, L("tahun", "years"), 1]] : [])] }],
     tables: [input, derived, qaT, pT, ...(nsf ? [nsf.tStrata, ...(nsf.tNsf ? [nsf.tNsf] : [])] : []), spr.tKs, spr.tFoot, spr.tPile, spr.tNodes], qa0, pile: sp,
     notes: [L("Korelasi bersifat empiris; verifikasi dengan uji laboratorium (UU/CU, oedometer) dan uji beban tiang. Parameter yang ditimpa manual ditandai ✎.", "Correlations are empirical; verify with laboratory tests (UU/CU, oedometer) and pile load tests. Manually overridden parameters are marked ✎."),
       L("Daya dukung pasir N-SPT/CPT memakai kriteria penurunan 25 mm (Meyerhof) dibatasi keruntuhan geser Vesic; lempung memakai Skempton φ = 0. Kapasitas tiang α/β mengikuti API RP 2GEO (pancang) / FHWA GEC 10 (bor).", "Sand bearing by N-SPT/CPT uses the 25 mm settlement criterion (Meyerhof) capped by Vesic shear failure; clay uses Skempton φ = 0. α/β pile capacity follows API RP 2GEO (driven) / FHWA GEC 10 (bored).")],
-    drawings: [{ make: (m) => profileChart(ds, palette(m)), cap: L("Gambar 1 — Profil tanah, N60, qc, cu/φ", "Figure 1 — Soil profile, N60, qc, cu/φ") }, { make: qaChart, cap: L("Gambar 2 — Daya dukung izin vs lebar pondasi", "Figure 2 — Allowable bearing vs footing width"), maxH: 300 }, { make: pChart, cap: L("Gambar 3 — Kapasitas aksial tiang vs panjang", "Figure 3 — Pile axial capacity vs length"), maxH: 300 },
-      ...(nsf && nsf.chart ? [{ make: nsf.chart, cap: L("Gambar 4 — Penurunan tanah & tiang, distribusi gaya aksial, bidang netral", "Figure 4 — Soil & pile settlement, axial force distribution, neutral plane"), maxH: 320 }] : [])],
-    steps: [{ h: `${L("Daya dukung", "Bearing capacity")} — ${qa0.txt} (B = ${nf(b.B, 2)} m, Df = ${nf(b.Df, 2)} m)`, rows: qa0.rows }, pSteps, ...(nsf && nsf.steps ? [nsf.steps] : []), spr.stepsS],
+    drawings: [{ make: (m) => profileChart(ds, palette(m)), cap: L("Gambar 1: Profil tanah, N60, qc, cu/φ", "Figure 1: Soil profile, N60, qc, cu/φ") }, { make: qaChart, cap: L("Gambar 2: Daya dukung izin vs lebar pondasi", "Figure 2: Allowable bearing vs footing width"), maxH: 300 }, { make: pChart, cap: L("Gambar 3: Kapasitas aksial tiang vs panjang", "Figure 3: Pile axial capacity vs length"), maxH: 300 },
+      ...(nsf && nsf.chart ? [{ make: nsf.chart, cap: L("Gambar 4: Penurunan tanah & tiang, distribusi gaya aksial, bidang netral", "Figure 4: Soil & pile settlement, axial force distribution, neutral plane"), maxH: 320 }] : [])],
+    steps: [{ h: `${L("Daya dukung", "Bearing capacity")}: ${qa0.txt} (B = ${nf(b.B, 2)} m, Df = ${nf(b.Df, 2)} m)`, rows: qa0.rows }, pSteps, ...(nsf && nsf.steps ? [nsf.steps] : []), spr.stepsS],
     combos: [], cases: {},
   }
 }

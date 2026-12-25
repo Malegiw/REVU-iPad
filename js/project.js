@@ -144,7 +144,7 @@ export function modSoil(st, P) {
   return { kind: "ref", so: P.soil }
 }
 // label singkat titik untuk daftar pilihan & ringkasan
-export const ptLabel = (so) => `${so.name} · ${so.test === "cpt" ? "CPT" : "N-SPT"} · ${nf(so.layers.reduce((a, l) => a + (+l.h || 0), 0), 1)} m${so.tpl ? " · " + L("contoh", "sample") : ""}`
+export const ptLabel = (so) => `${so.name}, ${so.test === "cpt" ? "CPT" : "N-SPT"}, ${nf(so.layers.reduce((a, l) => a + (+l.h || 0), 0), 1)} m${so.tpl ? ", " + L("contoh", "sample") : ""}`
 
 let memo = { k: "", v: null }
 export function soilDS(P) {
@@ -214,7 +214,7 @@ export function stepSubs(P) {
   return {
     tanah: P.soils.length > 1 ? `${P.soils.length} ${L("titik", "points")}, ★ ${P.soil.name || "BH"}` : `${P.soil.name || "BH"}, ${P.soil.test === "cpt" ? "CPT" : "N-SPT"}, ${ds.layers.length} ${L("lapis", "layers")}`,
     gempa: `${L("Kelas", "Class")} ${ss.cls}, SDS ${nf(ss.sp.SDS, 3)}`,
-    desain: L(`Izin turun ${nf(P.settle.allow, 0)} / ${nf(P.settle.allowDeep, 0)} mm`, `Settlement ≤ ${nf(P.settle.allow, 0)} / ${nf(P.settle.allowDeep, 0)} mm`),
+    desain: L(`Penurunan izin ${nf(P.settle.allow, 0)} / ${nf(P.settle.allowDeep, 0)} mm`, `Settlement limit ${nf(P.settle.allow, 0)} / ${nf(P.settle.allowDeep, 0)} mm`),
     laporan: L("PDF dan Excel", "PDF and Excel"),
   }
 }

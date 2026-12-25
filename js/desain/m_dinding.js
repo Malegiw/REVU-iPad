@@ -155,7 +155,7 @@ export function solveWall(s, ctx, o = {}) {
   const I = wallInput(s, ctx, o)
   if (s.dim === "man") return { R: analyzeWall(I), I, auto: null }
   const z = s.type === "grav" ? sizeGrav(I) : sizeCant(I)
-  if (!z.R) throw new Error(L("Ukuran otomatis tidak menemukan penampang — periksa masukan.", "Automatic sizing found no section — check the inputs."))
+  if (!z.R) throw new Error(L("Ukuran otomatis tidak menemukan penampang; periksa masukan.", "Automatic sizing found no section; check the inputs."))
   lastAuto = z.g
   return { R: z.R, I: z.R.I, auto: z }
 }
@@ -176,10 +176,10 @@ export function run(s, ctx) {
   const geoRows = cant
     ? [[L("Tipe", "Type"), L("kantilever beton bertulang", "RC cantilever")], ["H / Hr / Df", `${nf(G.H, 2)} / ${nf(s.Hr, 2)} / ${nf(G.Df, 2)} m`], [L("Lebar dasar B (kaki / tumit)", "Base width B (toe / heel)"), `${nf(G.B, 2)} m (${nf(G.toe, 2)} / ${nf(G.heel, 2)})`],
       [L("Telapak tb / batang tt–tbs", "Base tb / stem tt–tbs"), `${nf(G.tb * 1000, 0)} / ${nf(G.tt * 1000, 0)}–${nf(G.tbs * 1000, 0)} mm`], [L("Kunci geser", "Shear key"), G.hk ? `${nf(G.bk * 1000, 0)} × ${nf(G.hk * 1000, 0)} mm` : "–"],
-      [L("Ukuran", "Dimensions"), auto ? `${L("otomatis", "automatic")} — ${auto.gov}` : L("manual", "manual")]]
+      [L("Ukuran", "Dimensions"), auto ? `${L("otomatis", "automatic")}: ${auto.gov}` : L("manual", "manual")]]
     : [[L("Tipe", "Type"), s.mat === "conc" ? L("gravitasi beton massa", "mass concrete gravity") : L("gravitasi pasangan batu kali", "stone masonry gravity")], ["H / Hr / Df", `${nf(G.H, 2)} / ${nf(s.Hr, 2)} / ${nf(G.Df, 2)} m`],
       [L("Puncak / dasar", "Crest / base"), `${nf(G.bt, 2)} / ${nf(G.B, 2)} m`], [L("Kemiringan depan / punggung", "Front / back batter"), `1 : ${nf(G.n1, 2)} / 1 : ${nf(G.n2, 2)}`], [L("Berat isi bahan", "Material unit weight"), I.gc, uName("G"), 1],
-      [L("Ukuran", "Dimensions"), auto ? `${L("otomatis", "automatic")} — ${auto.gov}` : L("manual", "manual")]]
+      [L("Ukuran", "Dimensions"), auto ? `${L("otomatis", "automatic")}: ${auto.gov}` : L("manual", "manual")]]
   const kv = [
     { title: L("Geometri", "Geometry"), rows: geoRows },
     { title: L("Timbunan & beban", "Backfill & loads"), rows: [[L("γ / γsat", "γ / γsat"), `${nf(toDisp("G", s.g), 1)} / ${nf(toDisp("G", s.gs), 1)} ${uName("G")}`], ["φ / c", `${nf(s.phi, 1)}° / ${nf(toDisp("Q", s.c), 1)} ${uQ}`], ["β", s.beta, "°", 1], ["q", toDisp("Q", s.q), uQ, 1],
@@ -193,16 +193,16 @@ export function run(s, ctx) {
       : L("Gravitasi: tekanan tanah Coulomb pada punggung sebenarnya (θ = kemiringan punggung, δ = gesek dinding). Penampang dicek di ¼, ½, ¾ tinggi dan dasar badan: tekan ≤ fa, tanpa tarik (sepertiga tengah), geser siar.", "Gravity: Coulomb earth pressure on the actual back (θ = back batter, δ = wall friction). The section is checked at ¼, ½, ¾ height and the body base: compression ≤ fa, no tension (middle third), joint sliding."),
     L("Gempa: ΔPAE Mononobe–Okabe bekerja di 0,6·H' (Seed–Whitman), ditambah inersia dinding (dan tanah di atas tumit); berat dikali (1 − kv). Timbunan jenuh memakai γ efektif rata-rata (pendekatan).", "Seismic: Mononobe–Okabe ΔPAE acts at 0.6·H' (Seed–Whitman), plus inertia of the wall (and soil over the heel); weights × (1 − kv). Saturated backfill uses an average effective γ (approximation)."),
     L("Stabilitas guling & geser memakai beban layan tanpa beban merata vertikal di atas tumit dan tanpa tanah di atas kaki (konservatif); daya dukung memakai nilai terbesar dengan & tanpa keduanya. Tahanan pasif tidak dipakai untuk guling.", "Overturning & sliding use service loads without the vertical surcharge over the heel and without the soil over the toe (conservative); bearing takes the larger of with and without them. Passive resistance is not used for overturning."),
-    L("Stabilitas global (lingkaran gelincir melalui bawah dinding) dan penurunan tidak dihitung di modul ini — periksa terpisah bila tanah dasar lunak atau ada lereng di depan.", "Global stability (slip circle beneath the wall) and settlement are not computed here — check separately for soft ground or a slope in front."),
-    L("Drainase: filter kerikil 300 mm berbalut geotekstil, pipa berlubang Ø100 di kaki filter, lubang sulingan Ø75 — tanpa drainase, desain harus memakai muka air penuh. Timbunan dipadatkan berlapis ≤ 200 mm; alat berat dijauhkan ≥ H/2 dari dinding.", "Drainage: 300 mm geotextile-wrapped gravel filter, Ø100 perforated pipe at its toe, Ø75 weep holes — without drainage the design must use full water pressure. Compact the backfill in ≤ 200 mm lifts; keep heavy plant ≥ H/2 from the wall."),
+    L("Stabilitas global (lingkaran gelincir melalui bawah dinding) dan penurunan tidak dihitung di modul ini; periksa terpisah bila tanah dasar lunak atau ada lereng di depan.", "Global stability (slip circle beneath the wall) and settlement are not computed here; check separately for soft ground or a slope in front."),
+    L("Drainase: filter kerikil 300 mm berbalut geotekstil, pipa berlubang Ø100 di kaki filter, lubang sulingan Ø75; tanpa drainase, desain harus memakai muka air penuh. Timbunan dipadatkan berlapis ≤ 200 mm; alat berat dijauhkan ≥ H/2 dari dinding.", "Drainage: 300 mm geotextile-wrapped gravel filter, Ø100 perforated pipe at its toe, Ø75 weep holes; without drainage the design must use full water pressure. Compact the backfill in ≤ 200 mm lifts; keep heavy plant ≥ H/2 from the wall."),
   ]
   if (st && (st.heel.shAs || st.toe.shAs || st.stem.shAs || G.tb > 0.13 * G.H)) notes.push(L("Geser satu arah ACI 318-19 (faktor ukuran λs dan ρw^⅓, tanpa tulangan geser) menentukan tebal telapak / tulangan; dengan ACI 318-14 (pengaturan Proyek) φVc = 0,75·0,17√fc'·b·d lebih besar.", "ACI 318-19 one-way shear (size factor λs and ρw^⅓, no shear reinforcement) governs the base thickness / bars; ACI 318-14 (Project settings) gives a larger φVc = 0.75·0.17√fc'·b·d."))
   if (R.K.E && R.K.E.lim) notes.push(L("⚠︎ φ − β − ψ < 0: Mononobe–Okabe tak punya solusi (sin dibatasi 0). Kurangi kemiringan timbunan atau pakai analisis baji coba / GLE.", "⚠︎ φ − β − ψ < 0: Mononobe–Okabe has no solution (sin limited to 0). Reduce the backfill slope or use a trial-wedge / GLE analysis."))
   const nmT = cant ? L("kantilever", "cantilever") : L("gravitasi", "gravity")
   const sub = `${nmT} · Hr ${nf(s.Hr, 2)} m · H ${nf(G.H, 2)} m · B ${nf(G.B, 2)} m${G.hk ? ` · ${L("kunci", "key")} ${nf(G.hk, 2)} m` : ""}`
-  const drawings = [{ make: (m) => wallSecDraw(R, palette(m), { title: `${title()} — ${nmT}`, sub }), cap: L("Gambar 1 — Potongan dinding, diagram tekanan lateral, dan tekanan dasar", "Figure 1 — Wall section, lateral pressure diagram and base pressure") }]
-  if (cant) drawings.push({ make: (m) => wallRebarDraw(R, palette(m)), cap: L("Gambar 2 — Detail penulangan dan drainase (per 1 m)", "Figure 2 — Reinforcement and drainage detail (per 1 m)") })
-  drawings.push(fig3d(() => wall3d(R, { weep: s.weep }), `${L("Gambar", "Figure")} ${drawings.length + 1} — ${L("Model 3D penggalan dinding", "3D model of a wall segment")}`, { id: "dw3d", tab: "3D" }))
+  const drawings = [{ make: (m) => wallSecDraw(R, palette(m), { title: `${title()}: ${nmT}`, sub }), cap: L("Gambar 1: Potongan dinding, diagram tekanan lateral, dan tekanan dasar", "Figure 1: Wall section, lateral pressure diagram and base pressure") }]
+  if (cant) drawings.push({ make: (m) => wallRebarDraw(R, palette(m)), cap: L("Gambar 2: Detail penulangan dan drainase (per 1 m)", "Figure 2: Reinforcement and drainage detail (per 1 m)") })
+  drawings.push(fig3d(() => wall3d(R, { weep: s.weep }), `${L("Gambar", "Figure")} ${drawings.length + 1}: ${L("Model 3D penggalan dinding", "3D model of a wall segment")}`, { id: "dw3d", tab: "3D" }))
   const cs = { n: checks.filter((c) => !c.info).length, bad: bad.length }
   const flow = [
     { ic: "soil", t: L("Tanah dasar & daya dukung", "Foundation soil & bearing"), v: `qa ${nf(toDisp("Q", cS.qa), 0)} ${uQ}`, f: qs.src === "soil" ? qs.r.txt : L("manual", "manual"), sub: I.fd.bTxt },

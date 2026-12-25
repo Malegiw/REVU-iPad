@@ -15,8 +15,8 @@ import { layoutBund, capOf, earthDike, bundPlan, bundSection, capCurve, bund3d, 
 export const id = "tanggul"
 export const icon = "bund"
 export const title = () => L("Tanggul Tangki", "Tank Bund (Dike)")
-export const blurb = () => L("Tanggul penampung tumpahan tangki timbun: tata letak & jarak antar tangki NFPA 30, kapasitas tampung bersih (tangki terbesar + pindahan pad & tangki lain), hujan & jagaan, tinggi dinding; tanggul tanah, dinding beton kantilever (tekanan cairan, ACI 350) atau pasangan batu — stabilitas, penulangan, gambar, 3D & MTO.",
-  "Secondary containment dike for storage tanks: NFPA 30 tank layout & spacing, net containment (largest tank + displacement of pads & other tanks), rain & freeboard, wall height; earthen dike, RC cantilever wall (liquid pressure, ACI 350) or masonry — stability, reinforcement, drawings, 3D & MTO.")
+export const blurb = () => L("Tanggul penampung tumpahan tangki timbun: tata letak & jarak antar tangki NFPA 30, kapasitas tampung bersih (tangki terbesar + pindahan pad & tangki lain), hujan & jagaan, tinggi dinding; tanggul tanah, dinding beton kantilever (tekanan cairan, ACI 350) atau pasangan batu: stabilitas, penulangan, gambar, 3D & MTO.",
+  "Secondary containment dike for storage tanks: NFPA 30 tank layout & spacing, net containment (largest tank + displacement of pads & other tanks), rain & freeboard, wall height; earthen dike, RC cantilever wall (liquid pressure, ACI 350) or masonry: stability, reinforcement, drawings, 3D & MTO.")
 export const codes = "NFPA 30:2024 §22.4 & §22.11 · API 2610 · SNI 8460:2017 · ACI 350-06 / ACI 318 · Das, Principles of Foundation Engineering §13"
 export const noCombos = true
 
@@ -50,7 +50,7 @@ export function form(s) {
       { k: "c", lab: L("Jarak dinding tangki ke kaki dalam tanggul", "Shell to inner toe of bund"), u: "m", lo: 0.5, hi: 30, help: L("Ikuti RTS / spesifikasi proyek; banyak standar perusahaan memakai ≥ ½ tinggi tangki atau ≥ 1,5 m.", "Follow the project RTS / specification; many company standards use ≥ ½ tank height or ≥ 1.5 m.") },
     ] },
     { id: "cap", icon: "drain", t: L("Kapasitas & tinggi tanggul", "Capacity & bund height"), fields: [
-      { k: "basis", type: "sel", lab: L("Dasar kapasitas tampung", "Containment basis"), wide: true, opts: { p110: L("110 % tangki terbesar (umum di spesifikasi perusahaan)", "110 % of the largest tank (common company spec)"), nfpa: L("100 % tangki terbesar penuh (NFPA 30 §22.11.2.1)", "100 % of the largest full tank (NFPA 30 §22.11.2.1)"), uk: L("maks(110 % terbesar; 25 % total) — EI / CIRIA C736", "max(110 % largest; 25 % total) — EI / CIRIA C736") } },
+      { k: "basis", type: "sel", lab: L("Dasar kapasitas tampung", "Containment basis"), wide: true, opts: { p110: L("110 % tangki terbesar (umum di spesifikasi perusahaan)", "110 % of the largest tank (common company spec)"), nfpa: L("100 % tangki terbesar penuh (NFPA 30 §22.11.2.1)", "100 % of the largest full tank (NFPA 30 §22.11.2.1)"), uk: L("maks(110 % terbesar; 25 % total), EI / CIRIA C736", "max(110 % largest; 25 % total), EI / CIRIA C736") } },
       { k: "rain", lab: L("Tambahan air hujan", "Rainwater allowance"), u: "mm", lo: 0, hi: 500, help: L("Curah hujan rencana yang ikut tertampung (mis. hujan 24 jam kala ulang proyek).", "Design rainfall held in the bund (e.g. project 24 h storm).") },
       { k: "fb", lab: L("Tinggi jagaan", "Freeboard"), u: "m", lo: 0, hi: 1 },
       { k: "hMode", type: "seg", lab: L("Tinggi dinding", "Wall height"), opts: { auto: L("Otomatis (dibulatkan 50 mm)", "Automatic (rounded to 50 mm)"), man: L("Manual", "Manual") } },
@@ -64,7 +64,7 @@ export function form(s) {
       { k: "m", lab: L("Kemiringan lereng dalam (h : v)", "Inner slope (h : v)"), lo: 1, hi: 4, show: (x) => x.wt === "earth" },
       { k: "mo", lab: L("Kemiringan lereng luar (h : v)", "Outer slope (h : v)"), lo: 1, hi: 4, show: (x) => x.wt === "earth" },
       { k: "cw", lab: L("Lebar puncak", "Crest width"), u: "m", lo: 0.3, hi: 6, show: (x) => x.wt === "earth", help: L("NFPA 30: tanggul tanah ≥ 0,9 m wajib puncak datar ≥ 0,6 m.", "NFPA 30: earthen dikes ≥ 0.9 m need a flat top ≥ 0.6 m.") },
-      { k: "gL", lab: L("Berat isi cairan untuk desain dinding", "Liquid unit weight for wall design"), u: "G", lo: 6, hi: 13, show: () => wallOn, help: L("9,81 = air (uji hidrostatik / hujan) — konservatif untuk hidrokarbon.", "9.81 = water (hydrotest / rain) — conservative for hydrocarbons.") },
+      { k: "gL", lab: L("Berat isi cairan untuk desain dinding", "Liquid unit weight for wall design"), u: "G", lo: 6, hi: 13, show: () => wallOn, help: L("9,81 = air (uji hidrostatik / hujan); konservatif untuk hidrokarbon.", "9.81 = water (hydrotest / rain); conservative for hydrocarbons.") },
       { k: "Df", lab: L("Kedalaman dasar dinding dari lantai", "Wall base depth below floor"), u: "m", lo: 0.3, hi: 3, show: () => wallOn, struct: true },
       { k: "exp", type: "seg", lab: L("Lentur dinding beton", "Concrete wall flexure"), opts: { normal: L("ACI 350 Sd (paparan normal, fs 138 MPa)", "ACI 350 Sd (normal exposure, fs 138 MPa)"), severe: L("ACI 350 Sd (paparan berat, fs 117 MPa)", "ACI 350 Sd (severe exposure, fs 117 MPa)"), off: L("ACI 318 (tanpa Sd)", "ACI 318 (no Sd)") }, show: (x) => x.wt === "conc", wide: true },
     ] },
@@ -97,7 +97,7 @@ export function solveBund(s, ctx) {
 export function run(s, ctx) {
   const B = solveBund(s, ctx), { lay, cap } = B, wallOn = s.wt !== "earth", R = B.R, uQ = uName("Q")
   const checks = []
-  const g0 = L("Tanggul — kapasitas & tata letak (NFPA 30)", "Bund — capacity & layout (NFPA 30)")
+  const g0 = L("Tanggul: kapasitas & tata letak (NFPA 30)", "Bund: capacity & layout (NFPA 30)")
   checks.push(chk(g0, L("Kapasitas tampung bersih ≥ perlu", "Net containment ≥ required") + ` (${cap.basisTxt})`, "NFPA 30 §22.11.2.1", cap.Vnet, cap.Vreq, "m³", { mode: "ge", d: 0 }))
   checks.push(chk(g0, L(`Jarak antar tangki ${lay.spGov ? `${lay.spGov.a}–${lay.spGov.b}` : ""} ≥ ⅙(D1 + D2) ≥ 0,9 m`, `Tank spacing ${lay.spGov ? `${lay.spGov.a}–${lay.spGov.b}` : ""} ≥ ⅙(D1 + D2) ≥ 0.9 m`), "NFPA 30 Tabel 22.4.2.1", lay.spGov ? lay.spGov.d : 99, lay.spGov ? lay.spGov.need : 0, "m", { mode: "ge", d: 2, info: lay.tanks.length < 2 }))
   checks.push(chk(g0, L("Jarak bebas dinding tangki ke kaki dalam tanggul", "Shell clearance to inner toe of bund"), L("RTS / spesifikasi proyek", "project RTS / specification"), lay.clr, s.c, "m", { mode: "ge", d: 2 }))
@@ -107,11 +107,11 @@ export function run(s, ctx) {
   }
   checks.push(chk(g0, L("Tinggi rata-rata dinding ≤ 1,8 m (di atasnya wajib akses normal & darurat)", "Average wall height ≤ 1.8 m (above it, normal & emergency access is required)"), "NFPA 30 §22.11.2.8", cap.Hw, 1.8, "m", { d: 2, info: true, note: cap.Hw > 1.8 ? L("sediakan tangga lintas & akses ke katup / tangki", "provide crossover stairs & access to valves / tanks") : "" }))
   if (s.wt === "earth" && cap.Hw >= 0.9) checks.push(chk(g0, L("Tanggul tanah ≥ 0,9 m: lebar puncak datar ≥ 0,6 m", "Earthen dike ≥ 0.9 m: flat top width ≥ 0.6 m"), "NFPA 30 §22.11.2.4", s.cw, 0.6, "m", { mode: "ge", d: 2 }))
-  if (s.wt === "earth") checks.push(chk(g0, L("Lereng tanggul tanah ≥ 1,5H : 1V (stabil tanpa analisis khusus)", "Earth dike slopes ≥ 1.5H : 1V (stable without special analysis)"), L("praktik umum — periksa stabilitas lereng bila lebih curam", "common practice — check slope stability if steeper"), Math.min(s.m, s.mo), 1.5, "", { mode: "ge", d: 2, info: true }))
+  if (s.wt === "earth") checks.push(chk(g0, L("Lereng tanggul tanah ≥ 1,5H : 1V (stabil tanpa analisis khusus)", "Earth dike slopes ≥ 1.5H : 1V (stable without special analysis)"), L("praktik umum; periksa stabilitas lereng bila lebih curam", "common practice; check slope stability if steeper"), Math.min(s.m, s.mo), 1.5, "", { mode: "ge", d: 2, info: true }))
   if (wallOn) checks.push(...wallChecks(R, { pre: L("Dinding tanggul · ", "Bund wall · ") }))
   else {
     const qd = qaFor(s, ctx || {}, B.dike.base, Math.max(20, 10 * B.dike.base), 0.3), q = s.g * cap.Hw
-    checks.push(chk(L("Tanggul tanah — tanah dasar", "Earthen dike — foundation"), L("Tekanan dasar di bawah puncak γ·H ≤ qa", "Base pressure under the crest γ·H ≤ qa"), qd.src === "soil" ? L("qa dari data tanah", "qa from soil data") : L("qa manual", "manual qa"), toDisp("Q", q), toDisp("Q", qd.qa), uQ, { d: 1 }))
+    checks.push(chk(L("Tanggul tanah: tanah dasar", "Earthen dike: foundation"), L("Tekanan dasar di bawah puncak γ·H ≤ qa", "Base pressure under the crest γ·H ≤ qa"), qd.src === "soil" ? L("qa dari data tanah", "qa from soil data") : L("qa manual", "manual qa"), toDisp("Q", q), toDisp("Q", qd.qa), uQ, { d: 1 }))
   }
   const bad = checks.filter((c) => !c.ok && !c.info)
 
@@ -134,7 +134,7 @@ export function run(s, ctx) {
     const G = R.G, cS = R.cases[0], qs = qaFor(B.sW, ctx || {}, G.B, Math.max(20, 10 * G.B), G.Df)
     kv.push({ title: L("Dinding tanggul", "Bund wall"), rows: [[L("Tipe", "Type"), nmW], ["H / Df", `${nf(G.H, 2)} / ${nf(G.Df, 2)} m`], [L("Lebar dasar B", "Base width B"), G.B, "m", 2],
       s.wt === "conc" ? [L("Telapak tb / batang tt–tbs", "Base tb / stem tt–tbs"), `${nf(G.tb * 1000, 0)} / ${nf(G.tt * 1000, 0)}–${nf(G.tbs * 1000, 0)} mm`] : [L("Puncak / kemiringan", "Crest / batter"), `${nf(G.bt, 2)} m · 1:${nf(G.n1, 2)} / 1:${nf(G.n2, 2)}`],
-      [L("Ukuran", "Dimensions"), B.auto ? `${L("otomatis", "automatic")} — ${B.auto.gov}` : L("manual", "manual")], ["γ " + L("cairan", "liquid"), toDisp("G", s.gL), uName("G"), 2],
+      [L("Ukuran", "Dimensions"), B.auto ? `${L("otomatis", "automatic")}: ${B.auto.gov}` : L("manual", "manual")], ["γ " + L("cairan", "liquid"), toDisp("G", s.gL), uName("G"), 2],
       ...(s.wt === "conc" ? [["Sd (ACI 350)", B.Sd, "", 2]] : []), ["qa", toDisp("Q", cS.qa), uQ, 1], [L("Sumber qa", "qa source"), qaNote(qs)]] })
   }
 
@@ -150,20 +150,20 @@ export function run(s, ctx) {
   if (wallOn) tables.push(...wallTables(R))
 
   // gambar
-  const plan = { make: (m) => bundPlan(B, palette(m), { title: `${title()} — ${L("denah", "plan")}`, sub }), cap: L("Gambar 1 — Denah tanggul, tangki, pad, sump & tangga lintas", "Figure 1 — Bund plan, tanks, pads, sump & crossover stairs") }
-  const drawings = [plan, { make: (m) => bundSection(B, palette(m)), cap: L("Gambar 2 — Potongan skematis: muka tumpahan, hujan, jagaan", "Figure 2 — Schematic section: spill level, rain, freeboard") },
-    { make: (m) => capCurve(B, palette(m)), cap: L("Gambar 3 — Kurva kapasitas tampung bersih", "Figure 3 — Net containment capacity curve") }]
+  const plan = { make: (m) => bundPlan(B, palette(m), { title: `${title()}: ${L("denah", "plan")}`, sub }), cap: L("Gambar 1: Denah tanggul, tangki, pad, sump & tangga lintas", "Figure 1: Bund plan, tanks, pads, sump & crossover stairs") }
+  const drawings = [plan, { make: (m) => bundSection(B, palette(m)), cap: L("Gambar 2: Potongan skematis: muka tumpahan, hujan, jagaan", "Figure 2: Schematic section: spill level, rain, freeboard") },
+    { make: (m) => capCurve(B, palette(m)), cap: L("Gambar 3: Kurva kapasitas tampung bersih", "Figure 3: Net containment capacity curve") }]
   if (wallOn) {
-    drawings.push({ make: (m) => wallSecDraw(R, palette(m), { title: L(`Dinding tanggul — ${nmW}`, `Bund wall — ${nmW}`), sub: L(`cairan γ ${nf(toDisp("G", s.gL), 2)} ${uName("G")} sampai puncak dinding`, `liquid γ ${nf(toDisp("G", s.gL), 2)} ${uName("G")} to the top of wall`) }), cap: L(`Gambar ${drawings.length + 1} — Potongan dinding & tekanan cairan`, `Figure ${drawings.length + 1} — Wall section & liquid pressure`) })
-    if (s.wt === "conc") drawings.push({ make: (m) => wallRebarDraw(R, palette(m)), cap: L(`Gambar ${drawings.length + 1} — Detail penulangan dinding tanggul`, `Figure ${drawings.length + 1} — Bund wall reinforcement detail`) })
+    drawings.push({ make: (m) => wallSecDraw(R, palette(m), { title: L(`Dinding tanggul: ${nmW}`, `Bund wall: ${nmW}`), sub: L(`cairan γ ${nf(toDisp("G", s.gL), 2)} ${uName("G")} sampai puncak dinding`, `liquid γ ${nf(toDisp("G", s.gL), 2)} ${uName("G")} to the top of wall`) }), cap: L(`Gambar ${drawings.length + 1}: Potongan dinding & tekanan cairan`, `Figure ${drawings.length + 1}: Wall section & liquid pressure`) })
+    if (s.wt === "conc") drawings.push({ make: (m) => wallRebarDraw(R, palette(m)), cap: L(`Gambar ${drawings.length + 1}: Detail penulangan dinding tanggul`, `Figure ${drawings.length + 1}: Bund wall reinforcement detail`) })
   }
-  drawings.push(fig3d(() => bund3d(B), `${L("Gambar", "Figure")} ${drawings.length + 1} — ${L("Model 3D tanggul & tangki", "3D model of bund & tanks")}`, { id: "bund3d", tab: "3D" }))
+  drawings.push(fig3d(() => bund3d(B), `${L("Gambar", "Figure")} ${drawings.length + 1}: ${L("Model 3D tanggul & tangki", "3D model of bund & tanks")}`, { id: "bund3d", tab: "3D" }))
 
   // catatan
   const notes = [
     L("Kapasitas bersih = volume tanggul di bawah muka tumpahan − pindahan pad semua tangki − pindahan tangki lain (bukan tangki terbesar) di bawah muka tersebut (NFPA 30 §22.11.2.1: tangki terbesar dianggap penuh). Dinding beton / batu dianggap tegak di sisi dalam (konservatif); tanggul tanah memakai lereng dalam.", "Net capacity = bund volume below the spill level − displacement of all tank pads − displacement of other tanks (not the largest) below that level (NFPA 30 §22.11.2.1: the largest tank is assumed full). Concrete / masonry walls are taken vertical on the inside (conservative); the earthen dike uses its inner slope."),
     L("Dinding harus kedap cairan dan tahan tekanan hidrostatik penuh; lantai miring ke sump, katup drainase di luar tanggul normal tertutup (NFPA 30 §22.11 / API 2610). Pipa menembus dinding memakai selongsong + puddle flange; sambungan dilatasi memakai waterstop.", "Walls must be liquid-tight and withstand full hydrostatic head; floor sloped to a sump, drain valve outside the dike normally closed (NFPA 30 §22.11 / API 2610). Pipe penetrations use sleeves + puddle flanges; joints use waterstops."),
-    L("Tangki > 45 m dalam satu tanggul bersama atau cairan kelas I memerlukan tanggul antara (intermediate curb) — periksa NFPA 30 §22.11.2.6 dan RTS proyek. Jarak tanggul ke batas lahan ≥ 3 m (§22.11.2.2).", "Tanks > 45 m in a common dike or Class I liquids need intermediate curbs — check NFPA 30 §22.11.2.6 and the project RTS. Outside toe to property line ≥ 3 m (§22.11.2.2)."),
+    L("Tangki > 45 m dalam satu tanggul bersama atau cairan kelas I memerlukan tanggul antara (intermediate curb); periksa NFPA 30 §22.11.2.6 dan RTS proyek. Jarak tanggul ke batas lahan ≥ 3 m (§22.11.2.2).", "Tanks > 45 m in a common dike or Class I liquids need intermediate curbs; check NFPA 30 §22.11.2.6 and the project RTS. Outside toe to property line ≥ 3 m (§22.11.2.2)."),
   ]
   if (s.wt === "earth") notes.push(L("Tanggul tanah: timbunan dipadatkan berlapis ≤ 200 mm (≥ 95 % kepadatan kering maks), lempung inti / lapisan kedap pada lereng dalam & lantai; stabilitas lereng saat penuh & surut cepat diperiksa terpisah bila lereng < 1,5H : 1V atau tanah dasar lunak.", "Earthen dike: fill compacted in ≤ 200 mm lifts (≥ 95 % max dry density), clay core / liner on the inner slope & floor; slope stability when full and on rapid drawdown is checked separately for slopes < 1.5H : 1V or soft ground."))
   else notes.push(L(`Dinding didesain untuk cairan γ ${nf(s.gL, 2)} kN/m³ sampai puncak dinding (bukan hanya muka tumpahan), tanpa gempa bersamaan (tumpahan adalah kejadian luar biasa). Kombinasi F1 1,4D + 1,4F, F2 0,9D + 1,4F${s.wt === "conc" && B.Sd > 1 ? `; lentur × Sd ${nf(B.Sd, 2)} (ACI 350-06 §9.2.6)` : ""}.`, `Wall designed for liquid γ ${nf(s.gL, 2)} kN/m³ to the top of wall (not just the spill level), without concurrent earthquake (a spill is an extraordinary event). Combinations F1 1.4D + 1.4F, F2 0.9D + 1.4F${s.wt === "conc" && B.Sd > 1 ? `; flexure × Sd ${nf(B.Sd, 2)} (ACI 350-06 §9.2.6)` : ""}.`))

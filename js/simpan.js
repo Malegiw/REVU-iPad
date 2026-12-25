@@ -3,7 +3,7 @@
 // Masukan tetap tersimpan otomatis di iPad (localStorage) setiap kali diubah; simpanan bernama adalah titik pulih yang bisa dibuka lagi kapan saja.
 import { L, stamp } from "./desain/core.js"
 import { el } from "./desain/ui.js"
-import { ico } from "./icons.js"
+import { ico, mark } from "./icons.js"
 
 const KEY = "ymd.saved.v1", CUR = "ymd.saved.cur", AUTO = "ymd.saved.auto"
 const KP = "ymd.project.v1", KD = "ymd.desain.v1"
@@ -73,7 +73,7 @@ export function saveButton(o) {
   const ic = el("span", "dz-save-ic"); ic.append(ico("save"))
   const tx = el("span", "dz-save-tx"), t1 = el("b", null, L("Simpan", "Save")), t2 = el("small")
   tx.append(t1, t2); b.append(ic, tx)
-  const sub = () => { const c = curSave(); t2.textContent = c ? `${c.name} · ${when(c.ts).slice(0, 10)}` : L("simpan otomatis aktif", "autosave on") }
+  const sub = () => { const c = curSave(); t2.textContent = c ? `${c.name}, ${when(c.ts).slice(0, 10)}` : L("simpan otomatis aktif", "autosave on") }
   sub()
   b.onclick = () => openPanel({ ...o, after: sub })
   b.setAttribute("aria-label", L("Simpan perhitungan", "Save calculation"))
@@ -96,7 +96,7 @@ export function openPanel(o) {
   sh.append(pan)
   document.body.append(sh); document.documentElement.classList.add("rt-lock")
   const msg = el("p", "sv-msg"); msg.setAttribute("role", "status"); msg.setAttribute("aria-live", "polite")
-  const say = (t, bad) => { msg.textContent = t; msg.className = "sv-msg" + (bad ? " bad" : " ok") }
+  const say = (t, bad) => { mark(msg, t); msg.className = "sv-msg" + (bad ? " bad" : " ok") }
 
   function draw() {
     body.textContent = ""
@@ -112,17 +112,17 @@ export function openPanel(o) {
     const doSave = () => {
       const nm = inp.value.trim() || o.defName()
       const ex = saveList().find((q) => q.name.toLowerCase() === nm.toLowerCase())
-      if (ex && (!cur || ex.id !== cur.id) && armed !== nm.toLowerCase()) { armed = nm.toLowerCase(); sb.lastChild.textContent = L("Timpa?", "Overwrite?"); say(L(`“${ex.name}” sudah ada; ketuk lagi untuk menimpa, atau ganti nama.`, `“${ex.name}” already exists; tap again to overwrite, or change the name.`)); return }
+      if (ex && (!cur || ex.id !== cur.id) && armed !== nm.toLowerCase()) { armed = nm.toLowerCase(); sb.lastChild.textContent = L("Timpa?", "Overwrite?"); say(L(`“${ex.name}” sudah ada: ketuk lagi untuk menimpa, atau ganti nama.`, `“${ex.name}” already exists: tap again to overwrite, or change the name.`)); return }
       try {
         const e = saveNow(nm, o.mod, o.snap())
-        draw(); say(L(`✓ Tersimpan: “${e.name}” · ${when(e.ts)}`, `✓ Saved: “${e.name}” · ${when(e.ts)}`))
-      } catch (e) { say(quota(e) ? L("Penyimpanan iPad penuh; hapus simpanan lama atau unduh file lalu hapus.", "iPad storage is full; delete old saves or download them as files and delete.") : L("Gagal menyimpan: ", "Save failed: ") + e.message, true) }
+        draw(); say(L(`✓ Tersimpan: “${e.name}”, ${when(e.ts)}`, `✓ Saved: “${e.name}”, ${when(e.ts)}`))
+      } catch (e) { say(quota(e) ? L("Penyimpanan iPad penuh: hapus simpanan lama atau unduh file lalu hapus.", "iPad storage is full: delete old saves or download them as files and delete.") : L("Gagal menyimpan: ", "Save failed: ") + e.message, true) }
     }
     inp.addEventListener("input", () => { armed = ""; sb.lastChild.textContent = L("Simpan", "Save") })
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); doSave() } })
     sb.onclick = doSave
     row.append(inp, sb)
-    body.append(el("div", "rt-sub", cur ? L(`Sedang dibuka: “${cur.name}” · disimpan ${when(cur.ts)}`, `Currently open: “${cur.name}” · saved ${when(cur.ts)}`) : L("Nama simpanan", "Save name")), row, msg)
+    body.append(el("div", "rt-sub", cur ? L(`Sedang dibuka: “${cur.name}”, disimpan ${when(cur.ts)}`, `Currently open: “${cur.name}”, saved ${when(cur.ts)}`) : L("Nama simpanan", "Save name")), row, msg)
     // file
     const fr = el("div", "sv-files")
     const mk = (icn, b1, s1, fn) => { const bt = el("button", "dz-btn sv-fbtn"); bt.type = "button"; const w = el("span", "ic"); w.append(ico(icn)); const t = el("span"); t.append(el("b", null, b1), el("small", null, s1)); bt.append(w, t); bt.onclick = fn; return bt }
@@ -147,7 +147,7 @@ export function openPanel(o) {
     const item = (e, auto) => {
       const li = el("li", "sv-item" + (e.id === curId() ? " on" : "") + (auto ? " auto" : ""))
       const tx = el("div", "sv-tx")
-      tx.append(el("b", null, e.name), el("small", null, [o.modTitle(e.mod, e), e.proj, when(e.ts)].filter(Boolean).join(" · ") + (auto && e.before ? ` · ${L("sebelum membuka", "before opening")} “${e.before}”` : "")))
+      tx.append(el("b", null, e.name), el("small", null, [o.modTitle(e.mod, e), e.proj, when(e.ts)].filter(Boolean).join(", ") + (auto && e.before ? `, ${L("sebelum membuka", "before opening")} “${e.before}”` : "")))
       const acts = el("div", "sv-acts")
       const btn = (cls, icn, lab, fn) => { const bt = el("button", "sv-b " + cls); bt.type = "button"; bt.append(ico(icn), el("span", null, lab)); bt.onclick = () => fn(bt); return bt }
       let armO = false, armD = false
