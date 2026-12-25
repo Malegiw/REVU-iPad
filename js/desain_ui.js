@@ -18,6 +18,8 @@ import * as rangka from "./desain/m_rangka.js"
 import * as angin from "./desain/m_angin.js"
 import * as galian from "./desain/m_galian.js"
 import * as jalan from "./desain/m_jalan.js"
+import * as dinding from "./desain/m_dinding.js"
+import * as tanggul from "./desain/m_tanggul.js"
 import { projLoad, projSave, soilDS, soilDSOf, seisSite, stepper, modSoil } from "./project.js"
 import { ico, icoHTML, MOD_ICO, setLabel } from "./icons.js"
 import { QA_METHOD } from "./desain/soil.js"
@@ -28,7 +30,7 @@ import { asCase, settleDetail } from "./desain/settle_view.js"
 import { critFields, CRIT_NOTE, settleBody, mountManualSettle } from "./penurunan_ui.js"
 import { loadPins, hasPins, reqRows, rtsChecks, applyRows, seedModule, valTxt as rtsVal, limTxt as rtsLim, applyTxt as rtsApplyTxt } from "./desain/rtsreq.js"
 
-export const MODS = [tiang, tangki, vessel, dinamis, trafo, pole, pipesup, gedung, rangka, sambungan, angin, galian, jalan, drainase]
+export const MODS = [tiang, tangki, vessel, dinamis, trafo, pole, pipesup, gedung, rangka, sambungan, angin, galian, dinding, tanggul, jalan, drainase]
 const CMB0 = () => ({ en: {}, fx: {}, ortho: false, wp: 0.5 })
 function defaults() {
   return {
@@ -284,7 +286,7 @@ const footer = () => el("p", "dz-foot", `© ${AUTHOR}. YMD-CAL ${L("adalah pemba
 // ---------------------------------------------------------------- sidebar modul (gaya NavList GitHub + pola bencho.dev "collapsing sidebar")
 const SIDE_KEY = "ymd.dz.side"
 const sideMini = () => { try { return localStorage.getItem(SIDE_KEY) === "mini" } catch (e) { return false } }
-const SIDE_GRP = [[L("Pondasi", "Foundations"), ["tiang", "tangki", "vessel", "dinamis", "trafo", "pole", "pipesup"]], [L("Struktur", "Structures"), ["gedung", "rangka", "sambungan", "angin"]], [L("Sipil", "Civil"), ["galian", "jalan", "drainase"]]]
+const SIDE_GRP = [[L("Pondasi", "Foundations"), ["tiang", "tangki", "vessel", "dinamis", "trafo", "pole", "pipesup"]], [L("Struktur", "Structures"), ["gedung", "rangka", "sambungan", "angin"]], [L("Sipil", "Civil"), ["galian", "dinding", "tanggul", "jalan", "drainase"]]]
 function sideNav(mod, lay) {
   const side = el("nav", "dz-side"); side.setAttribute("aria-label", L("Modul Desain", "Design modules"))
   const top = el("div", "dz-side-top")

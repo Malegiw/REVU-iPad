@@ -54,6 +54,8 @@ const DMODS = [
   ["sambungan", "bolt", "gS", "Sambungan Baja", "Steel Connections", "baut las bolt weld connection"],
   ["angin", "wind", "gS", "Beban Angin", "Wind Loads", "angin wind asce 7"],
   ["galian", "earth", "gC", "Galian & Timbunan", "Cut & Fill Earthwork", "cut fill earthwork tanah volume"],
+  ["dinding", "retwall", "gC", "Dinding Penahan Tanah", "Retaining Wall", "retaining wall dinding penahan talud kantilever gravitasi pasangan batu mononobe"],
+  ["tanggul", "bund", "gC", "Tanggul Tangki", "Tank Bund (Dike)", "tanggul bund dike nfpa 30 tangki secondary containment tumpahan"],
   ["jalan", "road", "gC", "Jalan & Perkerasan", "Road & Pavement", "jalan road pavement perkerasan cbr"],
   ["drainase", "drain", "gC", "Drainase Permukaan", "Surface Drainage", "drainase saluran culvert manning"],
 ]

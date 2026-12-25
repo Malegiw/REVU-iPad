@@ -53,6 +53,10 @@ import * as gl from "../js/desain/galian.js"
 import * as mGl from "../js/desain/m_galian.js"
 import * as jl from "../js/desain/jalan.js"
 import * as mJl from "../js/desain/m_jalan.js"
+import * as dw from "../js/desain/dinding.js"
+import * as mDw from "../js/desain/m_dinding.js"
+import * as tg from "../js/desain/tanggul.js"
+import * as mTg from "../js/desain/m_tanggul.js"
 import * as rq from "../js/desain/rtsreq.js"
 
 export async function run({ check }) {
@@ -971,6 +975,65 @@ export async function run({ check }) {
     truthy("modul galian: jarak grid 0 → pesan jelas", /dx/.test(eG))
   }
 
+  // ---- dinding penahan tanah & tanggul tangki (dinding.js, tanggul.js, m_dinding.js, m_tanggul.js)
+  {
+    near("dinding Ka Rankine φ 30°, β 0 = 1/3", dw.kRankine(30, 0), 1 / 3, 1e-12)
+    near("dinding Rankine timbunan miring = Coulomb δ = β, θ = 0 (φ 30°, β 10°)", dw.kRankine(30, 10), dw.kCoulomb(30, 10, 0, 10), 1e-9)
+    near("dinding Kp Rankine φ 30° = 3", dw.kPassive(30), 3, 1e-12)
+    near("dinding K0 Jaky φ 30° = 0,5", dw.kRest(30, 0), 0.5, 1e-12)
+    near("dinding Mononobe–Okabe ψ = 0 → Coulomb (φ 35°, δ 17,5°)", dw.kMO(35, 17.5, 0, 0, 0).K, dw.kCoulomb(35, 17.5, 0, 0), 1e-9)
+    near("dinding KAE φ 35°, δ 17,5°, kh 0,2 ≈ 0,380 (Kramer 1996)", dw.kMO(35, 17.5, 0, 0, dw.psiOf(0.2, 0)).K, 0.3797, 3e-3)
+    truthy("dinding MO: φ − β − ψ < 0 → ditandai (tanpa solusi)", dw.kMO(30, 0, 0, 25, dw.psiOf(0.2, 0)).lim === true)
+    const t1 = dw.thrust({ y0: 0, y1: 6, K: 1 / 3, c: 0, g: 18, gs: 18, q: 10, hw: -1 })
+    truthy("dinding gaya tanah ½·Ka·γ·H² = 108 kN/m di H/3; beban merata Ka·q·H = 20 di H/2", Math.abs(t1.Ps - 108) < 0.05 && Math.abs(t1.ys - 2) < 0.01 && Math.abs(t1.Pq - 20) < 0.01 && Math.abs(t1.yq - 3) < 0.01)
+    const t2 = dw.thrust({ y0: 0, y1: 6, K: 1 / 3, c: 0, g: 18, gs: 20, q: 0, hw: 2 })
+    truthy("dinding muka air 2 m: Pw = ½·γw·hw², tanah memakai γ' di bawah MAT", Math.abs(t2.Pw - 0.5 * 9.81 * 4) < 0.02 && Math.abs(t2.Ps - (48 + 48 + 0.5 * (20 - 9.81) * 4 / 3)) < 0.1)
+    const bp = dw.basePress(100, 1.0, 3)
+    truthy("dinding tekanan dasar e = B/6: q maks = 2N/B, q min = 0", Math.abs(bp.qmax - 200 / 3) < 1e-9 && Math.abs(bp.qmin) < 1e-9)
+    const bp2 = dw.basePress(100, 0.6, 3)
+    truthy("dinding tekanan dasar e > B/6: segitiga q maks = 2N / (3·x̄)", Math.abs(bp2.qmax - 200 / 1.8) < 1e-9)
+    const Il = { g: { type: "cant", H: 1.8, Hb: 1.8, Df: 0.6, B: 1.4, tb: 0.3, toe: 0.4, tt: 0.2, tbs: 0.2, hk: 0, bk: 0, keyAt: "stem" }, gc: 24,
+      ret: { kind: "liquid", gL: 9.81, g: 18, gs: 19, yG: 0.6 }, fd: { mu: 0.5, ca: 0, gF: 18, phiF: 30, cF: 0, pass: false, pIgn: 0.5, pRed: 1, hwf: 0, qa: 150, fqaE: 1.33 }, seis: null,
+      crit: { fsOT: 1.5, fsSL: 1.5, fsOTe: 1.5, fsSLe: 1.1, eS: 6, eE: 4 }, rc: { fc: 28, fy: 420, cover: 50, coverB: 75, sD: 13, bD: 13, hD: 10, man: "auto", Sd: 1 }, mas: null }
+    const Rl = dw.analyzeWall(Il)
+    near("tanggul beton: Mu batang = 1,4·γL·h³/6 (cairan sampai puncak, F1)", Rl.st.stem.Mu, 1.4 * 9.81 * 1.5 ** 3 / 6, 1e-3)
+    let eW = ""; try { dw.analyzeWall({ ...Il, g: { ...Il.g, Hb: 2.2 } }) } catch (e) { eW = e.message }
+    truthy("dinding: muka isi di atas puncak → pesan jelas", /puncak|top of/.test(eW))
+    const runDw = (o) => runM(mDw, o)
+    for (const [nm, o] of [["kantilever (otomatis)", {}], ["kantilever H 6 m + MAT + lereng", { Hr: 5, hw: 3, beta: 15, q: 15 }], ["gravitasi pasangan batu", { type: "grav" }], ["kantilever tanpa gempa", { khSrc: "off", Hr: 2 }]]) {
+      const out = runDw(o), bad = out.checks.filter((c) => !c.ok && !c.info)
+      truthy(`modul dinding ${nm}: semua pemeriksaan OK, ada gambar, tabel & MTO`, !bad.length && out.drawings.length >= 2 && out.tables.length >= 2 && out.mto.items.length >= 6, bad.map((c) => c.item).join("; "))
+    }
+    const oS = runDw({ dim: "man", B: 1.2, toe: 0.3 })
+    truthy("modul dinding manual B terlalu kecil → stabilitas gagal", oS.checks.some((c) => /Stabilitas|Stability/.test(c.grp) && !c.ok))
+    const oK = runDw({}), stK = oK.wall.st
+    truthy("modul dinding: penulangan batang/tumit/kaki ≥ As min dan φMn ≥ Mu", ["stem", "heel", "toe"].every((k) => stK[k].bars.As >= stK[k].Amin - 1e-6 && stK[k].phiMn >= stK[k].Mu - 1e-6))
+    // tanggul: tata letak, kapasitas, pindahan
+    near("tanggul jarak tangki NFPA 30: ⅙(20 + 12) m", tg.spNfpa(20, 12), 32 / 6, 1e-12); near("tanggul jarak tangki minimum 0,9 m", tg.spNfpa(2, 2), 0.9, 1e-12)
+    const s1 = { tanks: [{ id: "A", D: 10, Hs: 10, HL: 8, hp: 0 }], c: 2, spR: "nfpa", nr: 0, lay: "auto", basis: "nfpa", padX: 0, rain: 0, fb: 0, hMode: "auto" }
+    const l1 = tg.layoutBund(s1), c1 = tg.capOf(l1, s1, 0)
+    truthy("tanggul 1 tangki Ø10, jarak 2 m: dalam 14 × 14 m, h = V/(L·W)", l1.L === 14 && l1.W === 14 && Math.abs(c1.hReq - Math.PI / 4 * 100 * 8 / 196) < 1e-6)
+    near("tanggul volume kotor lereng 1:1 (10 × 10, h 1) = frustum 121,33 m³", tg.capOf({ L: 10, W: 10, tanks: [{ id: "a", D: 1, HL: 1, hp: 0 }] }, s1, 1).gross(1), (100 + 144 + 120) / 3, 1e-9)
+    const s2 = { ...s1, tanks: [{ id: "A", D: 10, Hs: 10, HL: 10, hp: 0.5 }, { id: "B", D: 8, Hs: 8, HL: 5, hp: 0.5 }], padX: 0.5 }
+    const c2 = tg.capOf(tg.layoutBund(s2), s2, 0)
+    near("tanggul pindahan h 1,5: pad semua tangki + tangki lain di atas pad (bukan terbesar)", c2.disp(1.5), Math.PI / 4 * (121 * 0.5 + 81 * 0.5 + 64 * 1.0), 1e-9)
+    near("tanggul 110 % tangki terbesar", tg.capOf(tg.layoutBund(s2), { ...s2, basis: "p110" }, 0).Vreq, 1.1 * Math.PI / 4 * 100 * 10, 1e-9)
+    const lay3 = { L: 30, W: 20 }, ed = tg.earthDike(lay3, 2, { m: 1.5, mo: 2, cw: 1 })
+    truthy("tanggul tanah: luas penampang H·(b + (m + mo)·H/2) = 9 m², kaki luar = L + 2·(m·H + b + mo·H)", Math.abs(ed.A - 9) < 1e-9 && Math.abs(ed.Lout - (30 + 2 * 8)) < 1e-9)
+    let eT = ""; try { tg.layoutBund({ ...s1, tanks: [] }) } catch (e) { eT = e.message }
+    truthy("tanggul tanpa tangki → pesan jelas", /tangki|tank/.test(eT))
+    for (const [nm, o] of [["tanah", {}], ["beton kantilever", { wt: "conc", type: "cant" }], ["pasangan batu", { wt: "mas", type: "grav", mat: "mas" }]]) {
+      const out = runM(mTg, o), bad = out.checks.filter((c) => !c.ok && !c.info)
+      truthy(`modul tanggul ${nm}: semua pemeriksaan OK, kapasitas bersih ≥ perlu, gambar & MTO`, !bad.length && out.drawings.length >= 4 && out.mto.items.length >= 4 && out.kv.length >= 4, bad.map((c) => c.item).join("; "))
+    }
+    const oM = runM(mTg, { lay: "man", Lm: 30, Wm: 15 })
+    truthy("modul tanggul L × W manual terlalu kecil → cek tata letak gagal", oM.checks.some((c) => /Panjang dalam|Inside length/.test(c.item) && !c.ok))
+    const oH = runM(mTg, { hMode: "man", Hw: 0.8 })
+    truthy("modul tanggul tinggi manual terlalu rendah → kapasitas gagal", oH.checks.some((c) => /Kapasitas tampung|Net containment/.test(c.item) && !c.ok))
+    const bC = mTg.solveBund({ ...mTg.defaults(), wt: "conc", type: "cant" }, mctx)
+    near("tanggul beton ACI 350 Sd = 0,9·fy/(1,4·138) (paparan normal)", bC.Sd, 0.9 * 420 / (1.4 * 138), 1e-9)
+  }
+
   // ---- jalan & perkerasan (jalan.js + m_jalan.js): ESAL pangkat 4, AASHTO 1993 lentur & kaku, metode CBR kerikil
   {
     near("jalan LEF sumbu standar STRT 5,4 t = 1", jl.lef("STRT", 5.4 * jl.G0), 1, 1e-12)
@@ -1069,7 +1132,7 @@ export async function run({ check }) {
     const mods = [["vessel", mVessel, {}], ["trafo", mTrafo, {}], ["tangki", mTangki, {}], ["dinamis", mDinamis, {}], ["tiang", mTiang, {}], ["pole", mPole, {}], ["pipe support", mPs, {}], ["gedung", mGd, {}],
       ["tangki pelat + tiang", mTangki, { fdType: "deep" }], ["vessel separator", mVessel, { preset: "sep", kind: "h", D: 1.8, Ltt: 6, Ls: 3.6, hc: 1.4, bx: 0.5, by: 1.6, fType: "comb", B: 6, Lf: 2.6 }],
       ["pipe support kaki tiang", mPs, { fdn: "pile" }], ["pole Type C", mPole, po.applyPreset({ ...mPole.defaults() }, "C")], ["sambungan pelat dasar", mSb, {}], ["rangka pipe rack", mRk, {}],
-      ["angin gedung", mAn, { type: "bld" }], ["angin cerobong", mAn, {}], ["angin rak pipa", mAn, { type: "rack" }], ["angin peralatan", mAn, { type: "equip" }], ["angin papan", mAn, { type: "sign" }], ["galian timbunan", mGl, {}], ["jalan lentur", mJl, {}], ["jalan kaku", mJl, { pv: "rigid" }], ["jalan kerikil", mJl, { pv: "gravel", cf: 4 }]]
+      ["angin gedung", mAn, { type: "bld" }], ["angin cerobong", mAn, {}], ["angin rak pipa", mAn, { type: "rack" }], ["angin peralatan", mAn, { type: "equip" }], ["angin papan", mAn, { type: "sign" }], ["galian timbunan", mGl, {}], ["jalan lentur", mJl, {}], ["jalan kaku", mJl, { pv: "rigid" }], ["jalan kerikil", mJl, { pv: "gravel", cf: 4 }], ["dinding kantilever", mDw, {}], ["dinding gravitasi", mDw, { type: "grav" }], ["tanggul tanah", mTg, {}], ["tanggul beton", mTg, { wt: "conc", type: "cant" }]]
     for (const [nm, M, o] of mods) {
       const out = runM(M, o), d3 = out.drawings.filter((d) => d.d3)
       const svg = d3.length ? d3[0].make("print") : null, nPoly = svg ? svg.querySelectorAll("polygon").length : 0

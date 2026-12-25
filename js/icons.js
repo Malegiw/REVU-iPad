@@ -36,6 +36,8 @@ const P = {
   compass: '<circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z"/>',
   ruler: '<path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2m1-5 2 2m1-5 2 2"/>',
   earth: '<path d="M2.5 7.5 21.5 16.5"/><path d="M2.5 12h19"/><path d="M5.5 9v3M8.5 10.4V12"/><path d="M15.5 12v1.7M18.5 12v3.1"/><path d="M2.5 20h19"/>',
+  retwall: '<path d="M6.5 3.5h3.5v12.5h9.5v4.5h-16v-4.5h3z"/><path d="M12.5 6.5l7 0M12.5 9.5h7M12.5 12.5h7"/>',
+  bund: '<ellipse cx="9" cy="5.5" rx="4" ry="1.5"/><path d="M5 5.5v8M13 5.5v8"/><ellipse cx="18" cy="8.5" rx="2.5" ry="1"/><path d="M15.5 8.5v5M20.5 8.5v5"/><path d="M2.5 20.5h19M2.5 15.5h19M2.5 15.5v5M21.5 15.5v5"/>',
   road: '<path d="M8.5 3 4 21"/><path d="M15.5 3 20 21"/><path d="M12 4v2.5M12 10v3M12 17v4"/>',
   wind: '<path d="M3 8h10a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h7"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6h.01"/>',
@@ -105,4 +107,4 @@ export function setLabel(node, text) {
   return node
 }
 // ikon modul Desain (dipakai kartu, tab modul, dashboard)
-export const MOD_ICO = { tiang: "pile", tangki: "tank", vessel: "vessel", dinamis: "pump", trafo: "trafo", pole: "pole", pipesup: "pipesup", gedung: "building", rangka: "frame", sambungan: "bolt", angin: "wind", galian: "earth", jalan: "road", drainase: "drain" }
+export const MOD_ICO = { tiang: "pile", tangki: "tank", vessel: "vessel", dinamis: "pump", trafo: "trafo", pole: "pole", pipesup: "pipesup", gedung: "building", rangka: "frame", sambungan: "bolt", angin: "wind", galian: "earth", dinding: "retwall", tanggul: "bund", jalan: "road", drainase: "drain" }
