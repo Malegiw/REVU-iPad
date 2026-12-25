@@ -14,6 +14,7 @@ import { settleShallow, deriveSoil, defaultSoil, SETTLE_OPT } from "../js/desain
 import { analyze } from "../js/penurunan.js"
 import * as dp from "../js/desain/deep.js"
 import * as dui from "../js/desain/ui.js"
+import * as rw from "../js/desain/rows.js"
 import { projDefaults } from "../js/project.js"
 import * as mVessel from "../js/desain/m_vessel.js"
 import { PRESETS as PRESETS_V } from "../js/desain/vessel.js"
@@ -33,7 +34,7 @@ import * as mTiang from "../js/desain/m_tiang.js"
 import * as kb from "../js/desain/kombinasi.js"
 import * as sar from "../js/desain/saran.js"
 import * as svw from "../js/desain/settle_view.js"
-import { runMod } from "../js/desain_ui.js"
+import { runMod, costOk, parseMoney } from "../js/desain_ui.js"
 import { planPoly as fPoly, pedArea as fPedA } from "../js/desain/footing.js"
 import { hashText, sentences, stageTexts } from "../js/voice.js"
 import * as sim from "../js/simpan.js"
@@ -176,6 +177,16 @@ export async function run({ check }) {
     { suite: "", project: "", client: "", doc: "", rev: "", eng: "", chk: "", date: "", units: "", codes: "", allOk: "OK", notOk: "X", param: "", value: "", check: "", ref: "", dem: "", cap: "", unit: "", status: "", combo: "", foot: "", page: "" })
   const head = String.fromCharCode(...pdf.slice(0, 8)), tail = String.fromCharCode(...pdf.slice(-6))
   truthy("PDF: kepala %PDF-1.4 dan akhir %%EOF", head === "%PDF-1.4" && tail.includes("%%EOF"))
+  // kendali dokumen: Rev berikutnya, riwayat revisi di PDF & lembar Ringkasan, nama Disetujui di blok judul
+  truthy("Rev berikutnya: kosong → A, A → B, 0 → 1, 9 → 10", rw.nextRev("") === "A" && rw.nextRev("A") === "B" && rw.nextRev("b") === "c" && rw.nextRev("0") === "1" && rw.nextRev("9") === "10")
+  const pjR = { name: "Uji", rev: "B", eng: "Penyusun", chk: "Pemeriksa", app: "Penyetuju", revs: [{ rev: "A", date: "01/12/2026", desc: "Issued for review", by: "P1", chk: "C1", app: "" }, { rev: "", date: "", desc: "", by: "", chk: "", app: "" }, { rev: "B", date: "20/12/2026", desc: "Issued for approval", by: "P1", chk: "C1", app: "A1" }] }
+  const rvR = dui.revRows(pjR)
+  truthy("riwayat revisi: baris kosong dibuang, sel kosong jadi –", rvR.length === 2 && rvR[0][5] === "–" && rvR[1].join("|") === "B|20/12/2026|Issued for approval|P1|C1|A1")
+  const pdfTxt = (u8) => { let t = ""; for (let i = 0; i < u8.length; i++) t += String.fromCharCode(u8[i]); return t }
+  const pdfR = pdfTxt(reportPdf({ title: "Uji", sub: "s", refs: "r", project: pjR, stamp: "01/01/2026 - 00:00", copy: "©", author: "a", units: "SI", ok: true, gov: "", metrics: [],
+    sections: [{ h: "Riwayat revisi", table: { cols: ["Rev.", "Tanggal", "Uraian", "Dibuat", "Diperiksa", "Disetujui"], rows: rvR } }] }, { suite: "", project: "P", client: "", doc: "", rev: "Rev.", eng: "", chk: "", app: "Disetujui", loc: "Lokasi", date: "", units: "", codes: "", allOk: "OK", notOk: "X" }))
+  truthy("PDF blok judul memuat Disetujui + nama, tabel revisi memuat uraian revisi", /Disetujui/.test(pdfR) && /Penyetuju/.test(pdfR) && /Issued for approval/.test(pdfR))
+  truthy("data proyek bawaan: isian Disetujui & riwayat revisi kosong", projDefaults().info.app === "" && Array.isArray(projDefaults().info.revs) && !projDefaults().info.revs.length)
 
   // ---- edisi terbaru: ASCE 7-22 & ACI 318-19
   core.setCode({ wind: "7-22", aci: "19" })
@@ -411,6 +422,18 @@ export async function run({ check }) {
     near("MTO galian: (A + P·0,3 + π·0,3²) × (Df + 0,05)", q(/^Galian|^Excavation/), (4 + 8 * 0.3 + Math.PI * 0.09) * 1.25, 1e-12)
     const tot = mt.mtoTotals(bag.items, { ...mt.W0, c: 10 }).find((x) => x.grp === "conc")
     near("MTO susut: total beton = bersih × (1 + 10 %)", tot.gross, 2.36 * 1.1, 1e-12)
+    // estimasi biaya: volume total (+ susut) × harga satuan, lalu overhead & PPN
+    const cb = mt.mtoBag(); cb.add("conc", "Telapak", "", 2, "m³"); cb.add("rebar", "D16", "", 100, "kg", { db: 16 }); cb.add("form", "Sisi", "", 8, "m²")
+    truthy("biaya: tanpa harga satuan → tidak ada tabel BOQ berharga", mt.costTable(cb, mt.W0, mt.C0()) === null && mt.mtoTables(cb, mt.W0, "", mt.C0()).length === 2)
+    const cC = { cur: "Rp", r: { "conc|m³||": 1000000, "rebar|kg||": 15000 }, oh: 10, ppn: 11 }, cR = mt.costRows(cb, mt.W0, cC)
+    near("biaya: jumlah = 2·1,05·1.000.000 + 100·1,07·15.000", cR.sub, 2 * 1.05 * 1e6 + 100 * 1.07 * 15000, 1e-12)
+    near("biaya: total = jumlah × 1,10 (overhead) × 1,11 (PPN)", cR.total, cR.sub * 1.1 * 1.11, 1e-12)
+    const cT = mt.mtoTables(cb, mt.W0, "", cC)
+    truthy("biaya: tabel BOQ berharga di antara ringkasan & rincian, baris TOTAL, bekisting tercatat belum berharga", cT.length === 3 && cT[1].cost && cT[1].rows.at(-1).cells[4] === Math.round(cR.total) && /Bekisting|Formwork/.test(cT[1].note))
+    truthy("angka uang: pemisah ribuan menurut bahasa", core.grp0(1650000) === (core.lang.cur === "en" ? "1,650,000" : "1.650.000") && core.grp0(999) === "999")
+    truthy("isian harga: 1.650.000 · 1,650,000.50 · 1.650.000,50 · 12,5", parseMoney("1.650.000") === 1650000 && parseMoney("1,650,000.50") === 1650000.5 && parseMoney("1.650.000,50") === 1650000.5 && parseMoney("12,5") === 12.5)
+    const cO = costOk({ cur: "  USD  ", r: { a: -5, b: 12, c: "x" }, oh: 250, ppn: -1 })
+    truthy("harga tersimpan dibersihkan: negatif/teks dibuang, % dibatasi 0–100", cO.cur === "USD" && Object.keys(cO.r).join() === "b" && cO.oh === 100 && cO.ppn === 0 && costOk(null).cur === "Rp")
     const wb = mt.mtoBag(); mt.weldMto(wb, "uji", 1000, 6, 2)
     near("MTO las sudut: logam las = L·w²/2·7850 (2 × 1 m, w 6)", wb.items.find((i) => i.unit === "kg").qty, 2 * 1000 * 18 * 1e-9 * 7850, 1e-12)
     const tbs = mt.mtoTables(bag, mt.W0)

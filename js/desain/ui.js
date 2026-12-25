@@ -1,12 +1,12 @@
 // Kerangka antarmuka modul Desain: penyimpanan, formulir berbasis skema (dengan konversi satuan kN ↔ tf), editor beban pengguna & lapisan,
 // editor kombinasi beban, tampilan hasil (status, metrik hitung-naik, batang rasio beranimasi, tabel), dan ekspor Excel/PDF dengan hak cipta.
-import { L, lang, units, UNITS, uName, uFac, uDp, nf, toDisp, COMBOS, comboName, comboFormula, LOAD_KEYS, copyright, stamp, AUTHOR, govern, seismicParams, SITES, safeNote } from "./core.js"
+import { L, lang, units, UNITS, uName, uFac, uDp, nf, grp0, toDisp, COMBOS, comboName, comboFormula, LOAD_KEYS, copyright, stamp, AUTHOR, govern, seismicParams, SITES, safeNote } from "./core.js"
 import { glide, badge, rollKey } from "../fx.js"
 import { buildXlsx, ST } from "./xlsx.js"
 import { reportPdf } from "./pdf.js"
 import { mtoTables } from "./mto.js"
 import { KSHORT, kindNote, comboTables, governBy, govLines, comboTxt } from "./kombinasi.js"
-import { ico, icoHTML, setLabel } from "../icons.js"
+import { ico, icoHTML, setLabel, nameCells } from "../icons.js"
 
 export const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e }
 const svgNS = "http://www.w3.org/2000/svg"
@@ -93,7 +93,7 @@ export function field(f, st, onChange) {
   }
   const lb = el("span", "lb", f.lab); w.append(lb)
   if (t === "seg") {
-    const g = el("div", "dz-seg")
+    const g = el("div", "dz-seg"); g.setAttribute("role", "group"); g.setAttribute("aria-label", f.lab)
     Object.entries(f.opts).forEach(([k, v]) => {
       const b = el("button", "dz-segb" + (String(obj[f.k]) === k ? " on" : ""), v); b.type = "button"
       b.onclick = () => { obj[f.k] = typeof obj[f.k] === "number" ? Number(k) : k; if (f.on) f.on(st, k); onChange(true) }
@@ -102,12 +102,12 @@ export function field(f, st, onChange) {
     w.append(g)
     glide(g, "seg|" + f.k + "|" + f.lab)
   } else if (t === "sel") {
-    const s = el("select")
+    const s = el("select"); s.setAttribute("aria-label", f.lab)
     Object.entries(f.opts).forEach(([k, v]) => { const o = el("option", null, v); o.value = k; if (String(obj[f.k]) === k) o.selected = true; s.append(o) })
     s.onchange = () => { obj[f.k] = typeof obj[f.k] === "number" ? Number(s.value) : s.value; if (f.on) f.on(st, s.value); onChange(true) }
     w.append(s)
   } else if (t === "txt" || t === "list") {
-    const i = el("input"); i.type = "text"; i.value = t === "list" ? (obj[f.k] || []).join(", ") : obj[f.k] ?? ""
+    const i = el("input"); i.type = "text"; i.setAttribute("aria-label", f.lab); i.value = t === "list" ? (obj[f.k] || []).join(", ") : obj[f.k] ?? ""
     i.oninput = () => {
       if (t === "list") { const arr = i.value.split(/[;,\s]+/).map(parseNum).filter((x) => x > 0); i.classList.toggle("bad", !arr.length); if (arr.length) { obj[f.k] = arr; onChange(false) } }
       else { obj[f.k] = i.value; onChange(false) }
@@ -116,7 +116,7 @@ export function field(f, st, onChange) {
   } else {
     const kind = f.u || "", fac = isConv(kind) ? uFac(kind) : 1
     const row = el("div", "dz-in-row")
-    const i = el("input"); i.type = "text"; i.inputMode = (f.lo ?? 0) < 0 ? "text" : "decimal"; i.autocomplete = "off"
+    const i = el("input"); i.type = "text"; i.inputMode = (f.lo ?? 0) < 0 ? "text" : "decimal"; i.autocomplete = "off"; i.setAttribute("aria-label", kind ? `${f.lab} (${uLab(kind)})` : f.lab)
     const show = (v) => (fac !== 1 && isFinite(v) ? String(+(+v).toPrecision(4)) : fmtIn(v))     // satuan non-SI: 4 angka penting (4,265 ft; 0,7874 in)
     i.value = show(obj[f.k] / fac)
     const lo = (f.lo ?? 0) / fac, hi = (f.hi ?? 1e9) / fac
@@ -158,7 +158,7 @@ export function layersEditor(st, key, onChange) {
       const td = el("td"); td.append(del); tr.append(td)
       tb.append(tr)
     })
-    box.append(tb)
+    box.append(nameCells(tb, L("Hapus", "Remove")))
     const add = el("button", "dz-add", L("＋ Tambah lapis", "＋ Add layer")); add.type = "button"; add.disabled = st[key].length >= 40
     add.onclick = () => { const last = st[key][st[key].length - 1]; st[key].push({ ...last }); draw(); onChange(false) }
     box.append(add)
@@ -195,7 +195,7 @@ export function loadsEditor(st, key, peds, onChange, opts = {}) {
       const td = el("td"); td.append(del); tr.append(td)
       tb.append(tr)
     })
-    box.append(tb)
+    box.append(nameCells(tb, L("Hapus", "Remove")))
     const add = el("button", "dz-add", L("＋ Tambah beban", "＋ Add load")); add.type = "button"
     add.onclick = () => { st[key].push({ k: opts.defKey || "L", ped: 0, P: 0, Vx: 0, Vy: 0, Mx: 0, My: 0 }); draw(); onChange(false) }
     box.append(add)
@@ -255,7 +255,7 @@ export function comboEditor(box, cmb, cases, out, onChange, opts = {}) {
     tr.append(tdF, el("td", "dz-ref", tpl.ref), el("td", "dz-n", String(out.filter((o) => o.base === tpl.id).length)), gv)
     tb.append(tr)
   }
-  tw.append(tb); box.append(tw)
+  tw.append(nameCells(tb, L("Hapus", "Remove"))); box.append(tw)
   const rs = setLabel(el("button", "dz-add"), L("↺ Kembalikan faktor bawaan", "↺ Reset default factors")); rs.type = "button"
   rs.onclick = () => { cmb.en = {}; cmb.fx = {}; onChange(true) }
   box.append(rs)
@@ -379,7 +379,7 @@ export function tableView(t) {
   if (t.note) w.append(el("p", "dz-note", t.note))
   return w
 }
-export const cellStr = (c, d) => (c == null ? "" : typeof c === "number" ? nf(c, d ?? 2) : String(c))
+export const cellStr = (c, d) => (c == null ? "" : typeof c === "number" ? (d === "g0" ? grp0(c) : nf(c, d ?? 2)) : String(c))
 
 // ---------------------------------------------------------------- ekspor
 function dl(name, bytes, mime) {
@@ -400,8 +400,11 @@ async function svgToJpeg(svg, scale = 2) {
   return { bytes: new Uint8Array(await blob.arrayBuffer()), w, h }
 }
 const fileStamp = (d) => { const p = (x) => String(x).padStart(2, "0"); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}` }
+// riwayat revisi dokumen untuk PDF/Excel: kolom & baris (baris terbaru di bawah, seperti blok revisi gambar)
+const REV_COLS = () => ["Rev.", L("Tanggal", "Date"), L("Uraian", "Description"), L("Dibuat", "Prepared"), L("Diperiksa", "Checked"), L("Disetujui", "Approved")]
+export const revRows = (P) => (Array.isArray(P && P.revs) ? P.revs : []).filter((r) => r && Object.values(r).some((v) => String(v || "").trim())).map((r) => [r.rev, r.date, r.desc, r.by, r.chk, r.app].map((v) => String(v ?? "") || "–"))
 const LBL = () => ({ suite: L("DESAIN PONDASI", "FOUNDATION DESIGN"), project: L("Proyek", "Project"), client: L("Klien", "Client"), doc: L("No. dokumen", "Document no."), rev: "Rev.", eng: L("Dihitung", "Prepared"),
-  chk: L("Diperiksa", "Checked"), date: L("Tanggal", "Date"), units: L("Satuan", "Units"), codes: L("Acuan", "Codes"), allOk: L("SEMUA PEMERIKSAAN OK", "ALL CHECKS OK"), notOk: L("ADA PEMERIKSAAN YANG TIDAK MEMENUHI", "SOME CHECKS NOT SATISFIED"),
+  chk: L("Diperiksa", "Checked"), app: L("Disetujui", "Approved"), loc: L("Lokasi", "Location"), date: L("Tanggal", "Date"), units: L("Satuan", "Units"), codes: L("Acuan", "Codes"), allOk: L("SEMUA PEMERIKSAAN OK", "ALL CHECKS OK"), notOk: L("ADA PEMERIKSAAN YANG TIDAK MEMENUHI", "SOME CHECKS NOT SATISFIED"),
   param: L("Parameter", "Parameter"), value: L("Nilai", "Value"), check: L("Pemeriksaan", "Check"), ref: L("Acuan", "Reference"), dem: "Demand", cap: L("Kapasitas", "Capacity"), unit: L("Satuan", "Unit"), status: "Status",
   combo: L("Kombinasi", "Combination"), foot: L("YMD-CAL · kalkulator desain offline", "YMD-CAL · offline design calculator"), page: L("Hal.", "Page") })
 
@@ -440,6 +443,8 @@ export function exportBar(box, getOut, S) {
         }
         if (o.notes && o.notes.length) rep.sections.push({ h: L("Catatan umum", "General notes"), text: o.notes })
       } else rep.sections = pdfSections(o, await shoot(o))
+      const rv = revRows(S.project)
+      if (rv.length) rep.sections.unshift({ h: L("Riwayat revisi", "Revision history"), table: { cols: REV_COLS(), rows: rv, w: [7, 13, 38, 14, 14, 14], fs: 7.2 } })
       dl(`YMD_${o.file}_${(S.project.doc || "calc").replace(/[^\w-]+/g, "_")}_${fileStamp(now)}.pdf`, reportPdf(rep, { ...LBL(), ...(o.suite ? { suite: o.suite } : {}) }), "application/pdf")
     } finally { busy(bp, false) }
   }
@@ -458,19 +463,23 @@ export function pdfSections(o, imgs, prefix = "") {
   imgs.forEach((im, i) => sec.push({ h: i === 0 ? H(L("Gambar", "Drawings")) : "", img: im }))
   ;(o.steps || []).forEach((st, i) => sec.push({ h: i === 0 ? H(L("Lembar perhitungan", "Calculation sheet")) : "", note: st.h, table: { cols: [L("Besaran", "Quantity"), L("Rumus", "Formula"), L("Substitusi", "Substitution"), L("Hasil", "Result")], rows: st.rows, w: [24, 32, 28, 16], align: ["l", "l", "l", "r"], fs: 6.9 } }))
   for (const t of o.tables) sec.push({ h: H(t.title), note: t.note, table: { cols: t.cols, rows: t.rows.map((r) => (r.cells || r).map((c, j) => cellStr(c, t.dec && t.dec[j]))), align: t.align ? t.align.map((a) => (a === "r" ? "r" : "l")) : undefined } })
-  ;(o.mtoExtra || []).concat(mtoTables(o.mto, o.mtoW)).forEach((t) => sec.push({ h: H(t.title), note: t.note, table: { cols: t.cols, rows: t.rows.map((r) => (r.cells || r).map((c, j) => cellStr(c, t.dec && t.dec[j]))), align: t.align, w: t.cols.length === 8 ? [4, 12, 28, 26, 8, 7, 7, 8] : undefined, fs: t.cols.length === 8 ? 6.6 : undefined } }))
+  ;(o.mtoExtra || []).concat(mtoTables(o.mto, o.mtoW, "", o.mtoC)).forEach((t) => sec.push({ h: H(t.title), note: t.note, table: { cols: t.cols, rows: t.rows.map((r) => (r.cells || r).map((c, j) => cellStr(c, t.dec && t.dec[j]))), align: t.align, w: t.cols.length === 8 ? [4, 12, 28, 26, 8, 7, 7, 8] : undefined, fs: t.cols.length === 8 ? 6.6 : undefined } }))
   ;(o.cmbTables || []).forEach((t, i) => sec.push({ h: H(t.title), note: t.note, table: { cols: t.cols, rows: t.rows.map((r) => (r.cells || r).map((c, j) => cellStr(c, t.dec && t.dec[j]))), align: t.align, fs: i ? 6.0 : 6.9, w: t.kind ? cmbW(t.cols.length) : [22, 7, 28, 6, 11, 26] } }))
   if (o.checks.length) sec.push({ h: H(L("Pemeriksaan (rasio pemanfaatan UR = demand/kapasitas)", "Checks (utilisation ratio UR = demand/capacity)")), checks: o.checks.map((c) => ({ ...c, ...fmtCheck(c), item: `${c.item}`, note: c.kind ? kindNote(c) : c.note, ref: c.ref })) })
   if (o.notes && o.notes.length) sec.push({ h: H(L("Catatan & batasan", "Notes & limitations")), text: o.notes })
   return sec.filter((s) => s.h || s.img || s.table || s.kv || s.checks || s.text)      // bagian lanjutan tanpa judul (langkah ke-2 dst.) tetap ikut
 }
+// gaya angka Excel menurut desimal kolom ("g0" = ribuan tanpa desimal, mis. Rupiah)
+const nSt = (d) => (d === "g0" ? ST.g0 : d === 0 ? ST.n0 : d === 1 ? ST.n1 : d >= 3 ? ST.n3 : ST.n2)
 function xlsxFrom(o, S, now) {
   const rep = buildReport(o, S, now), head = `&L&"Calibri,Bold"YMD-CAL · ${o.title}&R${S.project.doc || ""}`, foot = `&L${copyright(now)}&C${L("Hal.", "Page")} &P / &N&R${AUTHOR}`
   const cp = [{ v: copyright(now), s: ST.copy }]
   const sum = [[{ v: o.title, s: ST.title }], [{ v: o.sub, s: ST.sub }], [{ v: `${L("Acuan", "Codes")}: ${o.refs}`, s: ST.sub }], []]
   const P = S.project
-  ;[[L("Proyek", "Project"), P.name], [L("Klien", "Client"), P.client], [L("No. dokumen", "Document no."), P.doc], ["Rev.", P.rev], [L("Dihitung", "Prepared"), P.eng], [L("Diperiksa", "Checked"), P.chk], [L("Tanggal", "Date"), stamp(now)], [L("Satuan", "Units"), rep.units]]
+  ;[[L("Proyek", "Project"), P.name], [L("Klien", "Client"), P.client], ...(P.loc ? [[L("Lokasi", "Location"), P.loc]] : []), [L("No. dokumen", "Document no."), P.doc], ["Rev.", P.rev], [L("Dihitung", "Prepared"), P.eng], [L("Diperiksa", "Checked"), P.chk], [L("Disetujui", "Approved"), P.app], [L("Tanggal", "Date"), stamp(now)], [L("Satuan", "Units"), rep.units]]
     .forEach(([a, b]) => sum.push([{ v: a, s: ST.lab }, { v: b || "–", s: ST.text }]))
+  const rv = revRows(P)
+  if (rv.length) { sum.push([], [{ v: L("Riwayat revisi", "Revision history"), s: ST.sec }], REV_COLS().map((v) => ({ v, s: ST.head }))); rv.forEach((r) => sum.push(r.map((v) => ({ v, s: ST.text })))) }
   sum.push([], [{ v: rep.banner || (rep.ok ? L("SEMUA PEMERIKSAAN OK", "ALL CHECKS OK") : L("ADA PEMERIKSAAN YANG TIDAK MEMENUHI", "SOME CHECKS NOT SATISFIED")), s: rep.banner ? ST.sec : rep.ok ? ST.ok : ST.bad }], [{ v: rep.gov, s: ST.text }], ...(rep.govLines || []).map((t) => [{ v: "• " + t, s: ST.text }]), [])
   sum.push([{ v: L("Ringkasan", "Summary"), s: ST.head }, { v: L("Nilai", "Value"), s: ST.head }])
   rep.metrics.forEach(([a, b]) => sum.push([{ v: a, s: ST.text }, { v: b, s: ST.text }]))
@@ -482,7 +491,7 @@ function xlsxFrom(o, S, now) {
   for (const t of o.tables) {
     tabS.push([{ v: t.title, s: ST.sec }, ...t.cols.slice(1).map(() => ({ v: "", s: ST.sec }))])
     tabS.push(t.cols.map((c) => ({ v: c, s: ST.head })))
-    t.rows.forEach((r) => tabS.push((r.cells || r).map((c, j) => (typeof c === "number" ? { v: c, s: (t.dec && t.dec[j]) === 0 ? ST.n0 : (t.dec && t.dec[j]) === 1 ? ST.n1 : (t.dec && t.dec[j]) >= 3 ? ST.n3 : ST.n2 } : { v: c ?? "", s: ST.text }))))
+    t.rows.forEach((r) => tabS.push((r.cells || r).map((c, j) => (typeof c === "number" ? { v: c, s: nSt(t.dec && t.dec[j]) } : { v: c ?? "", s: ST.text }))))
     if (t.note) tabS.push([{ v: t.note, s: ST.sub }])
     tabS.push([])
   }
@@ -514,13 +523,13 @@ function xlsxFrom(o, S, now) {
     cmbS.push([])
   }
   cmbS.push(cp)
-  const mtT = [...(o.mtoExtra || []), ...mtoTables(o.mto, o.mtoW)]
+  const mtT = [...(o.mtoExtra || []), ...mtoTables(o.mto, o.mtoW, "", o.mtoC)]
   const mtoSheet = (ts, title) => {
     const rows = [[{ v: title, s: ST.title }], [{ v: L("Kuantitas bersih dari geometri desain; total = bersih × (1 + susut %).", "Net quantities from the design geometry; total = net × (1 + waste %)."), s: ST.sub }], []]
     for (const t of ts) {
       rows.push([{ v: t.title, s: ST.sec }, ...t.cols.slice(1).map(() => ({ v: "", s: ST.sec }))])
       rows.push(t.cols.map((c) => ({ v: c, s: ST.head })))
-      t.rows.forEach((r) => rows.push((r.cells || r).map((c, j) => (typeof c === "number" ? { v: c, s: (t.dec && t.dec[j]) === 0 ? ST.n0 : (t.dec && t.dec[j]) === 1 ? ST.n1 : (t.dec && t.dec[j]) >= 3 ? ST.n3 : ST.n2 } : { v: c ?? "", s: ST.text }))))
+      t.rows.forEach((r) => rows.push((r.cells || r).map((c, j) => (typeof c === "number" ? { v: c, s: nSt(t.dec && t.dec[j]) } : { v: c ?? "", s: ST.text }))))
       if (t.note) rows.push([{ v: t.note, s: ST.sub }])
       rows.push([])
     }

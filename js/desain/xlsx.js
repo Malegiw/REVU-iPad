@@ -34,7 +34,7 @@ export function zipStore(files, date = new Date()) {
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
 const col = (i) => { let s = ""; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26) } return s }
 // Gaya: 0 biasa, 1 judul, 2 subjudul, 3 kepala tabel, 4 teks berbingkai, 5 angka 0.00, 6 angka 0.000, 7 angka 0, 8 OK, 9 NOT OK, 10 judul bagian, 11 label tebal, 12 hak cipta, 13 angka 0.0, 14 info, 15 angka tebal 0.00
-export const ST = { title: 1, sub: 2, head: 3, text: 4, n2: 5, n3: 6, n0: 7, ok: 8, bad: 9, sec: 10, lab: 11, copy: 12, n1: 13, info: 14, n2b: 15 }
+export const ST = { title: 1, sub: 2, head: 3, text: 4, n2: 5, n3: 6, n0: 7, ok: 8, bad: 9, sec: 10, lab: 11, copy: 12, n1: 13, info: 14, n2b: 15, g0: 16 }
 const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="2"><numFmt numFmtId="164" formatCode="0.0"/><numFmt numFmtId="165" formatCode="0.000"/></numFmts>
@@ -59,7 +59,7 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>
 <border><left style="thin"><color rgb="FFC4C9D0"/></left><right style="thin"><color rgb="FFC4C9D0"/></right><top style="thin"><color rgb="FFC4C9D0"/></top><bottom style="thin"><color rgb="FFC4C9D0"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="16">
+<cellXfs count="17">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
 <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
@@ -76,6 +76,7 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf>
 <xf numFmtId="0" fontId="9" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf>
 <xf numFmtId="2" fontId="7" fillId="0" borderId="1" xfId="0" applyFont="1" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf>
+<xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`

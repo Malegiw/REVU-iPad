@@ -485,3 +485,26 @@ table.dz-cmb td.dz-gv { font-family: var(--font-outlier); font-weight: 500; whit
 }
 /* celah 8 px di atas bilah status yang menempel ikut tertutup, isi halaman tidak mengintip di sana */
 .dz-status { box-shadow: 0 calc(var(--space-xs) * -1) 0 0 var(--color-paper); }
+
+/* riwayat revisi: Rev & tanggal sempit, uraian lebar */
+.dz-edit.dz-revt th:nth-child(1) { width: 7%; } .dz-edit.dz-revt th:nth-child(2) { width: 13%; } .dz-edit.dz-revt th:nth-child(3) { width: 29%; }
+.dz-edit.dz-revt input.dz-idin { min-width: 64px; } .dz-edit.dz-revt input.dz-idin.wide { min-width: 200px; }
+
+/* harga satuan: kolom isian rata kanan, tidak melebar */
+.dz-edit.dz-costt input { max-width: 11rem; text-align: right; font-variant-numeric: tabular-nums; }
+.dz-edit.dz-costt td.r { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* HP: tabel harga satuan & riwayat revisi jadi kartu per baris (judul kolom di atas tiap sel) */
+@media (max-width: 40rem) {
+  .dz-edit.dz-costt, .dz-edit.dz-revt { display: block; width: 100%; min-width: 0; }
+  .dz-edit.dz-costt tr:first-child, .dz-edit.dz-revt tr:first-child { display: none; }
+  .dz-edit.dz-costt tr, .dz-edit.dz-revt tr { display: grid; gap: var(--space-xs) var(--space-sm); align-items: end; padding: var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule-2); }
+  .dz-edit.dz-costt tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dz-edit.dz-revt tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dz-edit.dz-costt td, .dz-edit.dz-revt td { display: block; padding: 0; border: 0; width: auto; }
+  .dz-edit.dz-costt td[data-lab]::before, .dz-edit.dz-revt td[data-lab]::before { content: attr(data-lab); display: block; margin-bottom: 2px; font-size: 0.75rem; color: var(--color-muted); white-space: nowrap; }
+  .dz-edit.dz-costt td:first-child { grid-column: 1 / -1; font-weight: 600; }
+  .dz-edit.dz-costt input { max-width: none; }
+  .dz-edit.dz-revt td:nth-child(3) { grid-column: 1 / -1; }
+  .dz-edit.dz-revt td:last-child { grid-column: 3; grid-row: 1; justify-self: end; }
+  .dz-edit.dz-revt input.dz-idin, .dz-edit.dz-revt input.dz-idin.wide { min-width: 0; }
+}

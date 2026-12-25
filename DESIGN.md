@@ -92,7 +92,7 @@ Page heads (Soil, Seismic, Design, Report) follow the same block: title and one 
 - Inputs and selects: 36px (16px text on phones so iOS does not zoom), 6px radius, custom chevron; focus = ink border plus a 1px inset ring, instantly, never a glow. Checkbox and radio are drawn: the ink fill grows from the centre, then the tick is revealed.
 - Segmented: a gray track with a raised light knob for the selected cell (weight 600), dividers between unselected cells. RTS tabs are an underline nav with pill counters. Nav links are text with an underline for the current route.
 - Header: a "Search…" trigger with a ⌘K hint opens the command palette (`js/cmdk.js`). Desain modules have a sidebar nav (232px, or 52px icons only) at ≥ 68.75rem with a 4px bar on the current module.
-- Touch targets: 36px controls inside 44px rows where space allows; disabled = opacity 0.55 + not-allowed cursor + the native attribute.
+- Touch targets: 36px controls inside 44px rows where space allows; on touch screens (`pointer: coarse`) the 32px small controls rise to 36px and checkboxes to 22px. Every input, select and row button in an editable table has an accessible name ("column · row", `nameCells()` in `js/icons.js`). Disabled = opacity 0.55 + not-allowed cursor + the native attribute.
 
 ## Motion
 Static, drafted, except the wordmark, the live header brand and the bencho blocks (see above). Only state changes move (120–260 ms, ease-out): the palette grows from its trigger, the sidebar bar scales in, checkboxes fill and tick, the loading skeleton shimmers. Engineering animations inside drawings stay because they explain behaviour. Everything stops under reduced motion. No hover lifts.
