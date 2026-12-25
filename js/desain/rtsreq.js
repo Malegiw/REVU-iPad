@@ -75,6 +75,7 @@ const FIELDS = () => [
   ...CONC.map((m) => ({ pid: "fc", m, key: "fc", lab: "fc'" })),
   { pid: "fc", m: "sambungan", key: "fc", lab: L("fc' pedestal (angkur)", "pedestal fc' (anchors)"), when: (s) => s.ctype === "base" },
   { pid: "fc", m: "jalan", key: "fc", lab: L("fc' pelat beton", "slab fc'"), when: (s) => s.pv === "rigid" },
+  ...[["dinding", (s) => s.type !== "grav"], ["tanggul", (s) => s.wt === "conc"]].flatMap(([m, when]) => [{ pid: "fc", m, key: "fc", lab: L("fc' dinding", "wall fc'"), when }, { pid: "fy", m, key: "fy", lab: L("fy dinding", "wall fy"), when }, { pid: "cover", m, key: "cover", lab: L("selimut batang dinding", "wall stem cover"), when }]),
   { pid: "fc", m: "tiang", key: "fcc", lab: "fc' pile cap" }, { pid: "fc", m: "tiang", key: "fcp", lab: L("fc' beton isi tiang", "pile infill fc'") },
   ...DEEPM.map((m) => ({ pid: "fc", m, key: "pfc", lab: L("fc' tiang bor (tiang modul)", "bored pile fc' (module pile)"), when: (s, o) => isDeep(s, o) && s.pSrc === "own" && s.pk === "bored" })),
   ...CONC.map((m) => ({ pid: "fy", m, key: "fy", lab: "fy" })),

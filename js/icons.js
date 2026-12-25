@@ -36,6 +36,8 @@ const P = {
   compass: '<circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z"/>',
   ruler: '<path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2m1-5 2 2m1-5 2 2"/>',
   earth: '<path d="M2.5 7.5 21.5 16.5"/><path d="M2.5 12h19"/><path d="M5.5 9v3M8.5 10.4V12"/><path d="M15.5 12v1.7M18.5 12v3.1"/><path d="M2.5 20h19"/>',
+  retwall: '<path d="M6.5 3.5h3.5v12.5h9.5v4.5h-16v-4.5h3z"/><path d="M12.5 6.5l7 0M12.5 9.5h7M12.5 12.5h7"/>',
+  bund: '<ellipse cx="9" cy="5.5" rx="4" ry="1.5"/><path d="M5 5.5v8M13 5.5v8"/><ellipse cx="18" cy="8.5" rx="2.5" ry="1"/><path d="M15.5 8.5v5M20.5 8.5v5"/><path d="M2.5 20.5h19M2.5 15.5h19M2.5 15.5v5M21.5 15.5v5"/>',
   road: '<path d="M8.5 3 4 21"/><path d="M15.5 3 20 21"/><path d="M12 4v2.5M12 10v3M12 17v4"/>',
   wind: '<path d="M3 8h10a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h7"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6h.01"/>',
@@ -70,6 +72,8 @@ const P = {
   target: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3"/>',
   paste: '<rect x="5" y="5" width="14" height="16" rx="1.5"/><path d="M9 5V3.5h6V5z"/><path d="M8.5 11h7M8.5 15h7"/>',
   reset: '<path d="M5 9.5h9a5 5 0 0 1 0 10H8"/><path d="M8.5 5.5 4.5 9.5l4 4"/>',
+  grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><path d="M16.8 13.5V20M13.5 16.8H20"/>',
+  rain: '<path d="M7.5 15a4 4 0 0 1-.4-8 5.2 5.2 0 0 1 10-.6A4.3 4.3 0 0 1 17 15z"/><path d="M8.5 18 7.5 20.5M12.5 18l-1 2.5M16.5 18l-1 2.5"/>',
   split: '<path d="M4 4.5h16M4 12h16M4 19.5h16" /><path d="M12 7v2.5M12 14.5V17"/>',
   undo: '<path d="M8 5 4 9l4 4"/><path d="M4.5 9H14a5.5 5.5 0 0 1 0 11H9"/>',
   history: '<path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M12 8v4.5l3 1.8"/>',
@@ -84,7 +88,7 @@ const E = {
   "🏠": "home", "🛢️": "tank", "🛢": "pit", "📍": "pile", "⚗️": "vessel", "⚙️": "pump", "⚡": "trafo", "📁": "project", "🧱": "soil", "✅": "check", "⬇️": "loads",
   "🔩": "bolt", "🏗️": "found", "🏗": "found", "🧩": "group", "🔗": "link", "🧊": "block", "🔎": "search", "🧮": "calc", "📈": "chart", "🌐": "seismic", "📉": "settle",
   "📑": "report", "🧾": "report", "📋": "list", "🔬": "search", "✍️": "edit", "🧭": "compass", "📐": "ruler", "📊": "chart", "🌬️": "wind", "🏢": "building",
-  "🗄️": "cabinet", "🗄": "cabinet", "🚪": "door", "💡": "bulb", "🔥": "flame", "🖨": "print", "🖨️": "print", "🔍": "search", "⚙": "pump", "⚡️": "trafo",
+  "🗄️": "cabinet", "🗄": "cabinet", "🚪": "door", "💡": "bulb", "🔥": "flame", "🖨": "print", "🖨️": "print", "🔍": "search", "⚙": "pump", "⚡️": "trafo", "🌧": "rain",
 }
 const SVG = (n, cls) => `<svg class="ico${cls ? " " + cls : ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`
 export const icoName = (x) => (P[x] ? x : E[x] || null)
@@ -117,4 +121,4 @@ export function mark(node, txt) {
 }
 export const setLabel = mark                                         // nama yang dipakai tombol berlabel simbol
 // ikon modul Desain (dipakai kartu, tab modul, dashboard)
-export const MOD_ICO = { tiang: "pile", tangki: "tank", vessel: "vessel", dinamis: "pump", trafo: "trafo", pole: "pole", pipesup: "pipesup", gedung: "building", rangka: "frame", sambungan: "bolt", angin: "wind", galian: "earth", jalan: "road", drainase: "drain" }
+export const MOD_ICO = { tiang: "pile", tangki: "tank", vessel: "vessel", dinamis: "pump", trafo: "trafo", pole: "pole", pipesup: "pipesup", gedung: "building", rangka: "frame", sambungan: "bolt", angin: "wind", galian: "earth", dinding: "retwall", tanggul: "bund", jalan: "road", drainase: "drain" }

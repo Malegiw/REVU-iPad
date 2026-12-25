@@ -4,7 +4,7 @@ The locked system. Every screen reads this first and all screens share it. Chang
 
 ## System
 - Genre: modern-minimal, surface mode Operate (a working tool; the subject lends palette, density and one signature, never the layout or the controls).
-- Shape: app screen. Top bar, routes Beranda, Alur Migas, Tanah, Gempa, Desain + 14 modules, Laporan, Code Finding (the RTS tab).
+- Shape: app screen. Top bar, routes Beranda, Alur Migas, Tanah, Gempa, Desain + 16 modules, Laporan, Code Finding (the RTS tab).
 - Four styles, one structure. A style changes colour tokens and corner radii only. Layout, type, spacing, control height, icons and states are the same in all four.
 - One stylesheet: `css/ymd.css`. Never add a second override layer. Tokens sit in the `:root` blocks at the top; no loose colour, font, radius or shadow below them.
 

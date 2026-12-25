@@ -290,6 +290,7 @@ input.bad { outline: 2px solid var(--bad); outline-offset: -1px; }
 .fld.dis { opacity: 0.55; }
 .grid, .dz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: var(--s-4); margin: var(--s-3) 0; align-items: start; }
 .dz-f.wide { grid-column: 1 / -1; }
+@media (min-width: 44.01rem) { .dz-f.w2 { grid-column: span 2; } }
 /* label, isian, dan bantuan tiap kolom duduk di garis yang sama walau labelnya dua baris */
 @supports (grid-template-rows: subgrid) {
   .dz-grid { row-gap: var(--s-1); }

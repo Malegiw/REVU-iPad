@@ -84,7 +84,7 @@ export function renderForm(box, sections, st, onChange) {
 export function field(f, st, onChange) {
   const obj = f.obj || st
   const t = f.type || "num"
-  const w = el(t === "chk" ? "label" : "div", "dz-f" + (t === "seg" ? " isseg" : "") + (f.wide ? " wide" : ""))
+  const w = el(t === "chk" ? "label" : "div", "dz-f" + (t === "seg" ? " isseg" : "") + (f.wide ? " wide" : t === "seg" && Object.values(f.opts).join("").length > 20 ? " w2" : ""))     // w2: label pilihan panjang memakai dua kolom
   if (t === "chk") {
     const c = el("input"); c.type = "checkbox"; c.checked = !!obj[f.k]
     c.onchange = () => { obj[f.k] = c.checked; onChange(true) }
