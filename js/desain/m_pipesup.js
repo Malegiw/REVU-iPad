@@ -13,6 +13,7 @@ import { pileAxial, pileLayers, AXIAL_METHOD } from "./soil.js"
 import { pileModel } from "./pole.js"
 import * as ps from "./pipesup.js"
 import { fig3d } from "./view3d.js"
+import { nameCells } from "../icons.js"
 import { pipesup3d } from "./model3d.js"
 import { skSupport, skPipes, skBase, skWeld, supportElev, supportSide, legProfile } from "./pipesup_draw.js"
 import { mtoBag, mtoFooting, pileOf, steelMember, weldMto, plateKg, MTO_NOTE } from "./mto.js"
@@ -87,7 +88,7 @@ function pipesEditor(st, onChange) {
       const td = el("td"); td.append(del); tr.append(td)
       tb.append(tr)
     })
-    box.append(tb)
+    box.append(nameCells(tb, L("Hapus", "Remove")))
     const add = el("button", "dz-add", L("＋ Tambah pipa", "＋ Add pipe")); add.type = "button"; add.disabled = st.pipes.length >= 8 || noArm(st)
     add.onclick = () => { setPipeCount(st, st.pipes.length + 1); draw(); onChange(true) }
     const arr = el("button", "dz-add", L("↔ Susun posisi x otomatis", "↔ Auto-arrange x positions")); arr.type = "button"; arr.disabled = noArm(st)

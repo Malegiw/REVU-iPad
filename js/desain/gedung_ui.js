@@ -5,7 +5,7 @@ import { L, nf, uFac, uName, uDp, toDisp } from "./core.js"
 import { el, sv, parseIn, uLab } from "./ui.js"
 import { palette, root, T, R } from "./draw.js"
 import { parseSpans, gridN, gridL, bayLab, EQ_KIND, eqLayout, OP_KIND, OP0, openLayout, hasVoid, bpLayout } from "./gedung.js"
-import { icoHTML, setLabel } from "../icons.js"
+import { icoHTML, setLabel, nameCells } from "../icons.js"
 
 const up = (v, r) => Math.ceil(v / r - 1e-9) * r
 const cum = (a) => a.reduce((o, v) => (o.push(o[o.length - 1] + v), o), [0])
@@ -158,7 +158,7 @@ export function memberEditor(st, onChange) {
   if (nBP) { const r = el("tr"); r.append(mark("BP", "p"), desc(L("Balok dudukan panel (balok anak)", "Panel support beam (secondary)"), L(`${nBP} balok di bawah sisi panel ber-void, tumpuan sederhana di B1/B2`, `${nBP} beams under the edges of panels with voids, simply supported on B1/B2`)), num("bpb", 150, 500), num("bph", 250, 1000), td(el("span", "dz-zz", L("otomatis", "auto"))), td(el("span", "dz-zz", L("otomatis", "auto")))); tb.append(r) }
   const rs = el("tr"); rs.append(mark("S1", "s"), desc(L("Pelat lantai dua arah", "Two-way floor slab"), L(`${G.nx * G.ny} panel, ${fv(G.Lx, "m")} × ${fv(G.Ly, "m")} ${uName("m")}`, `${G.nx * G.ny} panels, ${fv(G.Lx, "m")} × ${fv(G.Ly, "m")} ${uName("m")}`)), td(el("span", "dz-zz", "—")), num("ts", 100, 300), sel("dbS", { 10: "D10", 13: "D13", 16: "D16" }), td(el("span", "dz-zz", "—")))
   tb.append(rs)
-  wrap.append(tb); box.append(wrap)
+  wrap.append(nameCells(tb, L("Hapus", "Remove"))); box.append(wrap)
   // ukuran awal otomatis
   const bar = el("div", "gd-prebar")
   const go = el("button", "dz-add gd-auto"); go.type = "button"
@@ -228,7 +228,7 @@ export function eqEditor(st, onChange) {
       tr.append(td(xBtn(() => { st.eq.splice(n, 1); onChange(true) })))
       tb.append(tr)
     })
-    wrap.append(tb)
+    wrap.append(nameCells(tb, L("Hapus", "Remove")))
   }
   draw()
   const add = el("button", "dz-add", L("＋ Tambah peralatan", "＋ Add equipment")); add.type = "button"; add.disabled = st.eq.length >= 24
@@ -265,7 +265,7 @@ export function openEditor(st, onChange) {
     tr.append(td(xBtn(() => { st.open.splice(n, 1); onChange(true) })))
     tb.append(tr)
   })
-  wrap.append(tb)
+  wrap.append(nameCells(tb, L("Hapus", "Remove")))
   const add = el("button", "dz-add", L("＋ Tambah bukaan", "＋ Add opening")); add.type = "button"; add.disabled = st.open.length >= 24
   add.onclick = () => { st.open.push({ k: "win", side: "S", bay: 0, n: 1, ...OP0.win }); onChange(true) }
   box.append(wrap, add, el("p", "dz-note", L("Bukaan mengurangi berat dinding pada balok tepi & berat seismik, dan ikut ke denah/tampak arsitektur serta MTO (kusen, daun pintu, kaca). Pintu otomatis diberi tangga + bordes beton bila lantai panggung (hF > 0,2 m).", "Openings reduce the wall weight on the edge beams & the seismic weight, and appear in the architectural plan/elevations and the MTO (frames, leaves, glazing). Doors automatically get a concrete stair + landing on a raised floor (hF > 0.2 m).")), fig)

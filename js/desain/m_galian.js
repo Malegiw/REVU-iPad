@@ -8,6 +8,7 @@ import * as D from "./galian_draw.js"
 import { palette } from "./draw.js"
 import { mtoBag } from "./mto.js"
 import { fig3d } from "./view3d.js"
+import { nameCells } from "../icons.js"
 
 export const id = "galian"
 export const icon = "earth"
@@ -68,7 +69,7 @@ function gridEditor(st, oc) {
     }
     tb.append(tr)
   }
-  box.append(tb)
+  box.append(nameCells(tb, L("Hapus", "Remove")))
   const bar = el("div", "dz-drn-bar"), msg = el("p", "dz-note")
   const ta = el("textarea", "dz-paste"); ta.rows = 3
   ta.placeholder = L("Tempel tabel elevasi dari Excel di sini (baris atas = y terbesar, kolom kiri = x = 0)…", "Paste an elevation table from Excel here (top row = largest y, left column = x = 0)…")

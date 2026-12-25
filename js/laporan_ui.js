@@ -5,9 +5,10 @@ import { el, field, exportBar, reveal, tableView, fmtCheck, urClass } from "./de
 import { projLoad, projSave, soilDS, seisSite, stepper } from "./project.js"
 import { siteClass, QA_METHOD } from "./desain/soil.js"
 import { initUnits, hero, card, footer } from "./pj_ui.js"
+import { revEditor } from "./desain/rows.js"
 import { palette } from "./desain/draw.js"
 import { ico, MOD_ICO } from "./icons.js"
-import { W0, mtoKey } from "./desain/mto.js"
+import { W0, mtoKey, costRows } from "./desain/mto.js"
 import { governBy, comboTxt, KSHORT } from "./desain/kombinasi.js"
 
 const OPT = { mods: {}, detail: "full", img: true, soils: "used" }
@@ -23,9 +24,11 @@ export function mountLaporan(box, ctx) {
     [[L("Format", "Format"), "PDF, Excel"], [L("Cap waktu", "Timestamp"), L("saat ekspor", "at export")], [L("Hak cipta", "Copyright"), `© ${AUTHOR}`, true]]), infoBox, stBox, optBox, expBox, footer())
   // ---- data proyek
   const g = el("div", "dz-grid"), sv = () => projSave(P)
-  ;[["name", L("Nama proyek", "Project name")], ["client", L("Klien", "Client")], ["loc", L("Lokasi", "Location")], ["doc", L("No. dokumen", "Document no.")], ["rev", "Rev."], ["eng", L("Dihitung oleh", "Prepared by")], ["chk", L("Diperiksa oleh", "Checked by")]]
-    .forEach(([k, lab]) => g.append(field({ k, lab, type: "txt", obj: P.info }, P.info, sv)))
-  infoBox.append(card("r-info", "📁", L("Data proyek (kepala laporan)", "Project data (report header)"), P.info.name || "", g))
+  const fRev = {}
+  ;[["name", L("Nama proyek", "Project name")], ["client", L("Klien", "Client")], ["loc", L("Lokasi", "Location")], ["doc", L("No. dokumen", "Document no.")], ["rev", "Rev."], ["eng", L("Dihitung oleh", "Prepared by")], ["chk", L("Diperiksa oleh", "Checked by")], ["app", L("Disetujui oleh", "Approved by")]]
+    .forEach(([k, lab]) => { const f = field({ k, lab, type: "txt", obj: P.info }, P.info, sv); if (k === "rev") fRev.box = f; g.append(f) })
+  const rvb = el("div"); rvb.append(el("div", "dz-sub", L("Riwayat revisi", "Revision history")), revEditor(P.info, sv, (r) => { const i = fRev.box && fRev.box.querySelector("input"); if (i) i.value = r }))
+  infoBox.append(card("r-info", "📁", L("Data proyek (kepala laporan)", "Project data (report header)"), P.info.name || "", [g, rvb]))
   let built = null
   const state = el("div", "pj-flow"); stBox.append(card("r-flow", "🧭", L("Status alur proyek", "Project workflow status"), null, state))
   state.append(el("p", "hint", L("Menghitung semua modul…", "Computing all modules…")))
@@ -83,7 +86,7 @@ async function collect(P, lng) {
   const u = B.usage(P), used = new Set([P.soilRef, ...u.keys()])
   const pts = P.soils.map((so) => ({ so, users: u.get(so.id) || [], out: so === P.soil ? T.soilReport(P) : T.soilReport(P, so) }))
   const bank = P.soils.length > 1 ? { table: B.bankTable(P), plan: B.hasPlan(P) ? (m) => B.planDraw(P, palette(m)) : null, overlay: (m) => B.overlayDraw(P, palette(m)) } : null
-  return { soil: { ds, sc: siteClass(ds), out: pts.find((x) => x.so === P.soil).out, pts, used, bank }, seis: { ...seisSite(P), out: G.seisReport(P) }, mods: run.mods, mtoW: { ...W0, ...(run.S.mto || {}) }, settle: await S.settleReport(P, lng) }
+  return { soil: { ds, sc: siteClass(ds), out: pts.find((x) => x.so === P.soil).out, pts, used, bank }, seis: { ...seisSite(P), out: G.seisReport(P) }, mods: run.mods, mtoW: { ...W0, ...(run.S.mto || {}) }, mtoC: run.S.cost || null, settle: await S.settleReport(P, lng) }
 }
 const short = (t) => t.split(" (")[0].replace("Pondasi ", "").replace(" Foundation", "")
 function summaryOf(o) {
@@ -105,11 +108,18 @@ function compose(P, B) {
     ...pts.map((x) => ({ title: multi ? `${L("Data Tanah", "Soil Data")}: ${x.so.name}` : L("Data Tanah", "Soil Data"), sub: ptSub(x), out: x.out, noImg: !OPT.img }))]
   // MTO proyek: gabungan item semua modul yang disertakan + tabel per modul
   const W = B.mtoW || W0, withM = mods.filter(({ out }) => out.mto && out.mto.items.length)
-  const mtoAgg = { items: withM.flatMap(({ m, out }) => out.mto.items.map((it) => ({ ...it, item: `${short(m.title())}, ${it.item}` }))), notes: withM.length ? [withM[0].out.mto.notes[0]] : [] }
+  const mtoAgg = { items: withM.flatMap(({ m, out }) => out.mto.items.map((it) => ({ ...it, per: it.item, item: `${short(m.title())}, ${it.item}` }))), notes: withM.length ? [withM[0].out.mto.notes[0]] : [] }
   const kOf = withM.map(({ m, out }) => ({ nm: short(m.title()), k: mtoKey(out.mto, W) })), kT = kOf.reduce((a, { k }) => { for (const x in k) a[x] = (a[x] || 0) + k[x]; return a }, {})
   const perMod = { title: L("MTO per modul (termasuk susut)", "MTO per module (incl. waste)"), cols: [L("Modul", "Module"), L("Beton m³", "Concrete m³"), L("Tulangan kg", "Rebar kg"), L("Baja kg", "Steel kg"), L("Las m", "Welds m"), L("Galian m³", "Excavation m³")],
     rows: kOf.map(({ nm, k }) => [nm, k.conc, k.rebar, k.steel, k.weld, k.exc]).concat(kOf.length > 1 ? [{ cells: [L("TOTAL PROYEK", "PROJECT TOTAL"), kT.conc, kT.rebar, kT.steel, kT.weld, kT.exc], cls: "tot" }] : []), dec: [null, 2, 0, 0, 1, 1], align: ["l", "r", "r", "r", "r", "r"] }
-  const mtoOut = { title: "", metrics: [], checks: [], kv: [], tables: [], steps: [], notes: [], drawings: [], mto: mtoAgg, mtoW: W, mtoExtra: [perMod] }
+  // biaya per modul (bila ada harga satuan): jumlah sebelum overhead & PPN, lalu total proyek seperti tabel BOQ berharga
+  const C = B.mtoC, cost = withM.map(({ out }) => costRows(out.mto, W, C)), cAll = costRows(mtoAgg, W, C)
+  if (cAll && cAll.total > 0) {
+    perMod.cols.push(`${L("Biaya", "Cost")} (${C.cur})`); perMod.dec.push("g0"); perMod.align.push("r")
+    perMod.rows.forEach((r, i) => { if (r.cells) r.cells.push(Math.round(cAll.sub)); else r.push(Math.round(cost[i] ? cost[i].sub : 0)) })
+    perMod.note = L("Biaya per modul = jumlah volume × harga satuan, sebelum overhead & PPN (lihat tabel Estimasi biaya).", "Cost per module = quantity × unit rate, before overhead & VAT (see the Cost estimate table).")
+  }
+  const mtoOut = { title: "", metrics: [], checks: [], kv: [], tables: [], steps: [], notes: [], drawings: [], mto: mtoAgg, mtoW: W, mtoC: C, mtoExtra: [perMod] }
   const chapters = [
     ...soilCh,
     { title: L("Parameter Gempa", "Seismic Parameters"), sub: B.seis.out.sub, out: B.seis.out, noImg: !OPT.img },
@@ -126,12 +136,12 @@ function compose(P, B) {
     refs: edLabel("SNI 8460:2017, SNI 1726:2019, SNI 1727:2020, SNI 2847:2019, AISC 360-16, API 650, API RP 2GEO, ACI 351.3R, PIP, IEEE 980, IEEE 693"),
     metrics: [{ lab: L("Kelas situs / SDS", "Site class / SDS"), val: `${B.seis.cls} / ${nf(B.seis.sp.SDS, 3)}` }, { lab: L("Modul memenuhi", "Modules passing"), val: `${mods.filter(({ out }) => out.checks.every((c) => c.ok || c.info)).length} / ${mods.length}` }, { lab: L("Pemeriksaan", "Checks"), val: String(allChecks.filter((c) => !c.info).length) }, { lab: L("Penurunan terbesar", "Largest settlement"), val: (() => { const x = B.settle.results.filter((r) => !r.r.error).reduce((a, b) => (!a || b.r.s > a.r.s ? b : a), null); return x ? `${nf(x.r.s, 1)} mm` : "–" })() }],
     checks: allChecks, banner: allChecks.length ? null : undefined, govTxt: "",
-    kv: [{ title: L("Proyek", "Project"), rows: [[L("Nama", "Name"), P.info.name], [L("Klien", "Client"), P.info.client || "–"], [L("Lokasi", "Location"), P.info.loc || "–"], [L("No. dokumen", "Doc no."), P.info.doc || "–"], ["Rev.", P.info.rev || "–"]] },
+    kv: [{ title: L("Proyek", "Project"), rows: [[L("Nama", "Name"), P.info.name], [L("Klien", "Client"), P.info.client || "–"], [L("Lokasi", "Location"), P.info.loc || "–"], [L("No. dokumen", "Doc no."), P.info.doc || "–"], ["Rev.", P.info.rev || "–"], [L("Dihitung", "Prepared"), P.info.eng || "–"], [L("Diperiksa", "Checked"), P.info.chk || "–"], [L("Disetujui", "Approved"), P.info.app || "–"]] },
       ...pts.flatMap((x) => x.out.kv.map((k) => (multi ? { ...k, title: `${x.so.name}, ${k.title}` } : k))), ...B.seis.out.kv],
     tables: [...(bankOut ? bankOut.tables : []), ...pts.flatMap((x) => x.out.tables.map((t) => (multi ? { ...t, title: `${x.so.name}, ${t.title}` } : t))), ...B.seis.out.tables, sum, ...(B.settle.out ? B.settle.out.tables : [])],
     steps: [...pts.flatMap((x) => x.out.steps.map((t) => (multi ? { ...t, h: `${x.so.name}, ${t.h}` } : t))), ...B.seis.out.steps, ...mods.flatMap(({ out }) => out.steps || [])],
     notes: [L("Laporan ini disusun otomatis dari data proyek (tab Tanah, Gempa, Desain: penurunan dihitung di akhir tiap modul) pada saat ekspor. Verifikasi oleh engineer yang berwenang tetap diperlukan.", "This report is compiled automatically from the project data (Soil, Seismic, Design, Settlement tabs) at export time. Verification by a responsible engineer is still required.")],
-    drawings: [], chapters, combos: [], cases: {}, ok, g, mto: mtoAgg, mtoW: W, mtoExtra: [perMod],
+    drawings: [], chapters, combos: [], cases: {}, ok, g, mto: mtoAgg, mtoW: W, mtoC: C, mtoExtra: [perMod],
     cmbTables: mods.flatMap(({ m, out }) => (out.cmbTables || []).map((t) => ({ ...t, kind: undefined, title: `${short(m.title())}, ${t.title}` }))),
   }
 }

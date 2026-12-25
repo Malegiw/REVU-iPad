@@ -36,7 +36,7 @@ Ids and storage stay as they were (`ymd.skin`, `data-scheme` on `<html>`; `stone
 
 ## Space, controls, corners
 - 4px grid: `--s-1` 4, `--s-2` 8, `--s-3` 12, `--s-4` 16, `--s-5` 24, `--s-6` 32, `--s-7` 48. Gutter 24px, 16px on phones. Content is capped at 1360px and the top bar lines up with it.
-- Controls in one row share one height: `--ctl` 40px with a pointer, 44px on touch. Inputs are 16px so Safari does not zoom.
+- Controls in one row share one height: `--ctl` 40px with a pointer, 44px on touch. Inputs are 16px so Safari does not zoom. Every input, select and row button in an editable table has an accessible name ("column · row", `nameCells()` in `js/icons.js`).
 - Inner radius = outer radius minus padding (the segment track and its knob).
 - One primary button per region. Danger is red text, solid only at the last step.
 - Labels in a form row line up, and so do the controls under them (subgrid in `.dz-grid`).

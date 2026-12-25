@@ -97,7 +97,7 @@ function wrap(s, w, size, bold) {
   lines.push(cur)
   return lines
 }
-// rep: { title, sub, refs, project {name, client, doc, rev, eng, chk}, stamp, copy, ok, gov, metrics [[lab, val]], sections [...] }
+// rep: { title, sub, refs, project {name, client, loc, doc, rev, eng, chk, app}, stamp, copy, ok, gov, metrics [[lab, val]], sections [...] }
 export function reportPdf(rep, lbl) {
   const doc = new PDF({ title: rep.title, author: rep.author, rights: rep.copy })
   const M = 40, W = PW - 2 * M, TOP = M + 26, BOT = PH - M - 22
@@ -115,8 +115,9 @@ export function reportPdf(rep, lbl) {
   doc.text(M, y + 14, rep.title, { size: 17, bold: true, color: C.head }); y += 22
   for (const ln of wrap(rep.sub, W, 9.5, false)) { doc.text(M, y + 9, ln, { size: 9.5, color: C.mut }); y += 12 }
   y += 4
-  const pj = [[lbl.project, rep.project.name], [lbl.client, rep.project.client], [lbl.doc, rep.project.doc], [lbl.rev, rep.project.rev], [lbl.eng, rep.project.eng], [lbl.chk, rep.project.chk], [lbl.date, rep.stamp], [lbl.units, rep.units]]
-  const bh = 4 * 15 + 8
+  const pj = [[lbl.project, rep.project.name], [lbl.client, rep.project.client], [lbl.doc, rep.project.doc], [lbl.rev, rep.project.rev], [lbl.eng, rep.project.eng], [lbl.chk, rep.project.chk],
+    [lbl.app || "Approved", rep.project.app], [lbl.loc || "Location", rep.project.loc], [lbl.date, rep.stamp], [lbl.units, rep.units]]
+  const bh = Math.ceil(pj.length / 2) * 15 + 8
   doc.rect(M, y, W, bh, C.box, C.line)
   pj.forEach(([k, v], i) => {
     const cx = M + 8 + (i % 2) * W / 2, cy = y + 13 + Math.floor(i / 2) * 15

@@ -39,6 +39,8 @@ export function nf(x, d = 2) {
   const s = (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toFixed(d)
   return s === "-0" || /^-0\.0*$/.test(s) ? s.slice(1) : s
 }
+// bilangan bulat dengan pemisah ribuan menurut bahasa (uang): 1.650.000 / 1,650,000
+export const grp0 = (x) => (x == null || !isFinite(x) ? nf(x, 0) : (x < 0 ? "−" : "") + String(Math.round(Math.abs(x))).replace(/\B(?=(\d{3})+(?!\d))/g, lang.cur === "en" ? "," : "."))
 export const nd = (k, v, d = 2) => nf(toDisp(k, v), d)                  // angka dalam satuan tampilan
 export const ndu = (k, v, d = 2) => `${nd(k, v, d)} ${uName(k)}`
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x))

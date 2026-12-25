@@ -6,6 +6,7 @@ import { analyzeDrain, MATS, section, manning, normalDepth, sizeOptions, G } fro
 import { root, T, dim, path, palette } from "./draw.js"
 import { mtoBag } from "./mto.js"
 import { fig3d } from "./view3d.js"
+import { nameCells } from "../icons.js"
 import { drain3d } from "./model3d.js"
 
 export const id = "drainase"
@@ -74,7 +75,7 @@ function segEditor(st, onChange) {
       const td = el("td"); td.append(del); tr.append(td)
       tb.append(tr)
     })
-    box.append(tb)
+    box.append(nameCells(tb, L("Hapus", "Remove")))
     const bar = el("div", "dz-drn-bar")
     const add = el("button", "dz-add", L("＋ Tambah ruas", "＋ Add segment")); add.type = "button"; add.disabled = st.segs.length >= 200
     add.onclick = () => { const last = st.segs[st.segs.length - 1] || exampleSegs()[0]; let k = st.segs.length + 1; while (st.segs.some((x) => x.id === `N${k}`)) k++; st.segs.push({ ...last, id: `N${k}`, to: last.to }); draw(); onChange(false) }

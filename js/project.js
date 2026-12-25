@@ -11,7 +11,7 @@ const KEY = "ymd.project.v1"
 export const RISK_IE = { I: 1.0, II: 1.0, III: 1.25, IV: 1.5 }
 function baseDefaults() {
   return {
-    info: { name: "Project A", client: "", loc: "", doc: "", rev: "0", eng: AUTHOR, chk: "" },
+    info: { name: "Project A", client: "", loc: "", doc: "", rev: "0", eng: AUTHOR, chk: "", app: "", revs: [] },
     soil: null, soils: [], soilRef: "", soilEdit: "",
     bear: { method: "spt", FS: 3, Df: 1.5, B: 2.5 },
     // tiang rencana proyek (acuan kapasitas tiang tunggal untuk semua modul Desain dengan pondasi dalam)
@@ -26,6 +26,14 @@ export function projDefaults() {
   return { ...d, soil: so, soils: [so], soilRef: so.id, soilEdit: so.id }
 }
 const okNum = (v) => typeof v === "number" && isFinite(v)
+// riwayat revisi dokumen: maks. 20 baris teks pendek (Rev, tanggal, uraian, dibuat, diperiksa, disetujui)
+const REV_K = ["rev", "date", "desc", "by", "chk", "app"]
+function revsOk(info) {
+  const rs = Array.isArray(info.revs) ? info.revs : []
+  info.revs = rs.filter((r) => r && typeof r === "object").slice(0, 20).map((r) => Object.fromEntries(REV_K.map((k) => [k, String(r[k] ?? "").slice(0, 80)])))
+  if (typeof info.app !== "string") info.app = ""
+  return info
+}
 // atribut lokasi titik (opsional): koordinat X/Timur, Y/Utara (m), elevasi muka tanah (m), tanggal uji, keterangan
 export const LOC0 = () => ({ x: null, y: null, elev: null, date: "", note: "" })
 export const MAX_PTS = 40
@@ -72,7 +80,7 @@ export function projLoad() {
     } catch (e) { /* abaikan */ }
     return withBank(d, { soils: [{ ...defaultSoil(), id: "bh01" }] })
   }
-  return withBank({ info: { ...d.info, ...(s.info || {}) }, bear: { ...d.bear, ...(s.bear || {}) }, pile: { ...d.pile, ...(s.pile || {}) }, seis: { ...d.seis, ...(s.seis || {}) },
+  return withBank({ info: revsOk({ ...d.info, ...(s.info || {}) }), bear: { ...d.bear, ...(s.bear || {}) }, pile: { ...d.pile, ...(s.pile || {}) }, seis: { ...d.seis, ...(s.seis || {}) },
     settle: { ...d.settle, ...(s.settle || {}), manual: Array.isArray((s.settle || {}).manual) ? s.settle.manual : [] }, codes: { ...d.codes, ...(s.codes || {}) } }, s)
 }
 // serialisasi hemat: alias P.soil tidak ditulis; kolom parameter lanjutan bernilai 0 (= korelasi otomatis) dibuang (dikembalikan saat dimuat)
