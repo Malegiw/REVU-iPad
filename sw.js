@@ -1,5 +1,5 @@
 // Semula dibuat oleh ipad_build.py; daftar berkas & VERSION diperbarui untuk YMD-CAL (lihat README). Menyimpan semua berkas supaya app jalan tanpa internet; versi baru menunggu sampai pengguna menekan Muat ulang.
-const VERSION = "bbcdb75261"
+const VERSION = "02c780e984"
 const CACHE = "ymd-ipad-" + VERSION
 const FILES = [
  "./",
@@ -117,6 +117,8 @@ const FILES = [
  "js/desain/conn_draw.js",
  "js/desain/core.js",
  "js/desain/deep.js",
+ "js/desain/dinding.js",
+ "js/desain/dinding_out.js",
  "js/desain/drainase.js",
  "js/desain/draw.js",
  "js/desain/dynamic.js",
@@ -139,6 +141,7 @@ const FILES = [
  "js/desain/kombinasi.js",
  "js/desain/m_angin.js",
  "js/desain/m_dinamis.js",
+ "js/desain/m_dinding.js",
  "js/desain/m_drainase.js",
  "js/desain/m_galian.js",
  "js/desain/m_gedung.js",
@@ -147,6 +150,7 @@ const FILES = [
  "js/desain/m_pole.js",
  "js/desain/m_rangka.js",
  "js/desain/m_sambungan.js",
+ "js/desain/m_tanggul.js",
  "js/desain/m_tangki.js",
  "js/desain/m_tiang.js",
  "js/desain/m_trafo.js",
@@ -171,6 +175,7 @@ const FILES = [
  "js/desain/soil.js",
  "js/desain/steel.js",
  "js/desain/steps.js",
+ "js/desain/tanggul.js",
  "js/desain/tank.js",
  "js/desain/trafo.js",
  "js/desain/ui.js",
