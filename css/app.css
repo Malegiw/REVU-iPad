@@ -143,3 +143,11 @@ div.note, p.note { background: var(--color-paper-2); border: var(--rule-hair) so
   body { background: var(--color-paper); color: var(--color-ink); }
   :root, :root[data-theme], :root[data-scheme], :root[data-scheme][data-theme] { --color-paper: oklch(99.4% 0.002 85); --color-paper-2: oklch(96% 0.004 80); --color-ink: oklch(18% 0.01 60); --color-rule: oklch(55% 0.01 70); --color-rule-2: oklch(82% 0.006 75); --color-rule-strong: oklch(40% 0.01 65); }
 }
+
+/* layar sentuh (iPad, iPhone): tidak ada kontrol di bawah 36 px (DESIGN.md · Controls), kotak centang 22 px.
+   Selektor berlipat supaya menang atas primer.css (dimuat sesudah berkas ini). */
+@media (pointer: coarse) {
+  html:root { --ctl-s: 36px; }
+  html .tb, html .cmd-trig { min-height: 36px; height: 36px; min-width: 36px; }
+  html input[type=checkbox], html input[type=radio] { width: 22px; height: 22px; }
+}

@@ -1,7 +1,7 @@
 // Editor data tanah bersama: penyelidikan (N-SPT / CPT, MAT, Er, Nkt, Gs), lapisan / baris per kedalaman (bagi per interval, tempel dari
 // Excel, gabung, jenis dari Ic, urungkan) dan timbunan / penurunan MAT. Dipakai tab Tanah (data proyek) dan modul Desain yang memakai
 // data tanah sendiri ("Isi di modul ini"). Bekerja langsung pada objek data tanah `so`; changed(structural) dipanggil saat berubah.
-import { setLabel } from "./icons.js"
+import { setLabel, nameCells } from "./icons.js"
 import { L, nf, uName, uFac } from "./desain/core.js"
 import { el, field, isConv } from "./desain/ui.js"
 import { TYPES, typeName, MAX_ROWS, OVR, resampleSoil, mergeRows, classifyCpt, parseSoilPaste, FILL0 } from "./desain/soil.js"
@@ -100,7 +100,7 @@ export function layersTable(so, changed) {
       const td = el("td"); td.append(del); tr.append(td)
       tbody.append(tr)
     })
-    tb.append(tbody); tw.append(tb); box.append(tw)
+    tb.append(tbody); tw.append(nameCells(tb, L("Hapus", "Remove"))); box.append(tw)
     box.append(el("p", "dz-note", L("Isi per lapis atau per interval (mis. tiap 0,5 m sampai 30 m). Sel N-SPT / qc / fs yang kosong (≈) diinterpolasi dari baris berdata terdekat dalam lapis sejenis; γ kosong (= atas) sama dengan baris di atasnya bila jenisnya sama, selain itu nilai tipikal. Kolom lanjutan kosong = korelasi otomatis. Bila uji CPT, N60 setara dihitung dari qc/N (Robertson) untuk kelas situs.",
       "Enter per layer or per interval (e.g. every 0.5 m down to 30 m). Empty SPT N / qc / fs cells (≈) are interpolated from the nearest rows with data within the same soil type; empty γ (= above) takes the row above when the type matches, otherwise a typical value. Empty advanced columns = automatic correlation. With CPT, an equivalent N60 is derived from qc/N (Robertson) for site class.")))
   }

@@ -1,9 +1,10 @@
 // Halaman "Desain": hub kalkulator + halaman modul (formulir, beban, kombinasi, hasil beranimasi, ekspor Excel/PDF).
 // Rumus ada di js/desain/*.js (fungsi murni, diuji di tests/suite_desain.js). Teks dua bahasa lewat L(id, en).
-import { L, lang, units, nf, AUTHOR, govern, uName, setCode, relabel, edLabel, windCode, aciCode, setUnits, SYS_NAMES } from "./desain/core.js"
-import { el, loadState, saveState, siteCtx, renderForm, comboEditor, comboGovMark, checksView, metricsView, tableView, exportBar, reveal, field, fmtCheck, urClass } from "./desain/ui.js"
+import { L, lang, units, nf, grp0, AUTHOR, govern, uName, setCode, relabel, edLabel, windCode, aciCode, setUnits, SYS_NAMES } from "./desain/core.js"
+import { el, loadState, saveState, siteCtx, renderForm, comboEditor, comboGovMark, checksView, metricsView, tableView, exportBar, reveal, field, fmtCheck, urClass, parseNum } from "./desain/ui.js"
 import { tagChecks, comboTables, governBy, KIND, KSHORT, KDESC, comboTxt } from "./desain/kombinasi.js"
 import { glide, badge } from "./fx.js"
+import { revEditor } from "./desain/rows.js"
 import * as tiang from "./desain/m_tiang.js"
 import * as tangki from "./desain/m_tangki.js"
 import * as vessel from "./desain/m_vessel.js"
@@ -24,7 +25,7 @@ import { projLoad, projSave, soilDS, soilDSOf, seisSite, stepper, modSoil } from
 import { ico, icoHTML, MOD_ICO, setLabel } from "./icons.js"
 import { QA_METHOD } from "./desain/soil.js"
 import { saveButton } from "./simpan.js"
-import { W0, WLAB, mtoTables, mtoKey } from "./desain/mto.js"
+import { W0, WLAB, mtoTables, mtoKey, C0, costRows } from "./desain/mto.js"
 import { whyOf } from "./desain/saran.js"
 import { asCase, settleDetail } from "./desain/settle_view.js"
 import { critFields, CRIT_NOTE, settleBody, mountManualSettle } from "./penurunan_ui.js"
@@ -36,7 +37,7 @@ function defaults() {
   return {
     units: "si", project: { name: "", client: "", doc: "", rev: "0", eng: AUTHOR, chk: "" },
     site: { V: 32, exp: "C", Kzt: 1, Kd: 0.95, Ss: 0.8, S1: 0.35, cls: "SD", TL: 8 },
-    m: Object.fromEntries(MODS.map((m) => [m.id, m.defaults()])), cmb: Object.fromEntries(MODS.map((m) => [m.id, CMB0()])), mto: { ...W0 },
+    m: Object.fromEntries(MODS.map((m) => [m.id, m.defaults()])), cmb: Object.fromEntries(MODS.map((m) => [m.id, CMB0()])), mto: { ...W0 }, cost: C0(),
   }
 }
 
@@ -49,7 +50,7 @@ export function designCtx(S, P, cmb, st) {
   const ms = modSoil(st, P), soil = ms.kind === "ref" ? soilDS(P) : soilDSOf(ms.so, P)
   const ss = seisSite(P, ms.kind === "ref" ? null : soil)
   const sc = siteCtx({ ...S.site, Ss: ss.Ss, S1: ss.S1, cls: ss.cls, TL: ss.TL })
-  return { ...sc, ss, soil, soilOwn: ms.kind === "own", soilPt: ms, mtoW: { ...W0, ...((S && S.mto) || {}) }, bear: P.bear, settle: P.settle, pile: P.pile, rtsPins: loadPins(), cmbOpts: { SDS: sc.sp.SDS, wpFrac: cmb.wp, ortho: cmb.ortho, enabled: cmb.en, factors: cmb.fx } }
+  return { ...sc, ss, soil, soilOwn: ms.kind === "own", soilPt: ms, mtoW: { ...W0, ...((S && S.mto) || {}) }, mtoC: costOk(S && S.cost), bear: P.bear, settle: P.settle, pile: P.pile, rtsPins: loadPins(), cmbOpts: { SDS: sc.sp.SDS, wpFrac: cmb.wp, ortho: cmb.ortho, enabled: cmb.en, factors: cmb.fx } }
 }
 // teks sumber data tanah modul (ringkasan masukan, penurunan, laporan)
 export function soilSrcTxt(ms) {
@@ -71,9 +72,16 @@ function withSoil(m, out, st, c) {
     ...(f ? [[L("Timbunan / penurunan MAT", "Fill / groundwater lowering"), `H ${nf(f.H, 2)} m · ΔMAT ${nf(f.dGwt, 2)} m · ${f.meth === "conv" ? L("konvensional", "conventional") : L("terpadu Fellenius", "Fellenius unified")}`]] : [])] }, ...(out.kv || [])]
   return out
 }
+// harga satuan tersimpan: mata uang ≤ 8 huruf, harga ≥ 0 (maks. 200 kunci), overhead & PPN 0–100 %
+export function costOk(c) {
+  const d = C0(), o = c && typeof c === "object" ? c : {}, n = (v, hi) => (typeof v === "number" && isFinite(v) ? Math.min(hi, Math.max(0, v)) : 0)
+  const r = {}
+  if (o.r && typeof o.r === "object") for (const [k, v] of Object.entries(o.r).slice(0, 200)) if (typeof k === "string" && k.length <= 160 && n(v, 1e12) > 0) r[k] = n(v, 1e12)
+  return { cur: typeof o.cur === "string" && o.cur.trim() ? o.cur.trim().slice(0, 8) : d.cur, r, oh: n(o.oh, 100), ppn: n(o.ppn, 100) }
+}
 export const runMod = (m, st, c) => {
   const out = withSoil(m, relabel(m.run(st, c)), st, c)
-  if (out && out.mto) out.mtoW = c.mtoW || { ...W0 }
+  if (out && out.mto) { out.mtoW = c.mtoW || { ...W0 }; out.mtoC = c.mtoC || null }
   // persyaratan RTS (nilai yang ditetapkan di tab RTS → Parameter): ikut daftar cek, status, lembar hitung, PDF & Excel
   if (out && out.checks && hasPins(c.rtsPins)) { out.rts = reqRows(m.id, st, out, c, c.rtsPins); out.checks.push(...rtsChecks(out.rts)) }
   if (out && out.checks) { tagChecks(out); out.cmbTables = comboTables(out) }
@@ -92,6 +100,7 @@ export function loadDesign() {
   const S = loadState(defaults)
   for (const m of MODS) S.cmb[m.id] = { ...CMB0(), ...(S.cmb[m.id] || {}) }
   S.mto = { ...W0, ...(S.mto || {}) }
+  S.cost = costOk(S.cost)
   // masukan lama (sebelum ada tab Tanah): pertahankan qa & lapisan manual yang sudah diisi pengguna
   let raw = null
   try { raw = JSON.parse(localStorage.getItem("ymd.desain.v1") || "null") } catch (e) { raw = null }
@@ -185,9 +194,11 @@ function projectCard(S, onChange) {
   sm.append(el("span", "dz-badge", `${windCode().replace("SNI 1727:2020 ", "")}, ${aciCode().replace("SNI 2847:2019 ", "")}, V ${nf(S.site.V, 0)} m/s, SDS ${nf(sp.SDS, 3)}`))
   d.append(sm)
   const P = PJ.info, g1 = el("div", "dz-grid"), savePJ = () => { projSave(PJ); onChange(false) }
-  ;[["name", L("Nama proyek", "Project name")], ["client", L("Klien", "Client")], ["doc", L("No. dokumen", "Document no.")], ["rev", "Rev."], ["eng", L("Dihitung oleh", "Prepared by")], ["chk", L("Diperiksa oleh", "Checked by")]]
-    .forEach(([k, lab]) => g1.append(field({ k, lab, type: "txt", obj: P }, S, savePJ)))
-  d.append(el("div", "dz-sub", L("Proyek (muncul di kepala laporan Excel/PDF)", "Project (shown in the Excel/PDF report header)")), g1)
+  let fRev = null
+  ;[["name", L("Nama proyek", "Project name")], ["client", L("Klien", "Client")], ["doc", L("No. dokumen", "Document no.")], ["rev", "Rev."], ["eng", L("Dihitung oleh", "Prepared by")], ["chk", L("Diperiksa oleh", "Checked by")], ["app", L("Disetujui oleh", "Approved by")]]
+    .forEach(([k, lab]) => { const f = field({ k, lab, type: "txt", obj: P }, S, savePJ); if (k === "rev") fRev = f; g1.append(f) })
+  d.append(el("div", "dz-sub", L("Proyek (muncul di kepala laporan Excel/PDF)", "Project (shown in the Excel/PDF report header)")), g1,
+    el("div", "dz-sub", L("Riwayat revisi", "Revision history")), revEditor(P, () => projSave(PJ), (r) => { const i = fRev && fRev.querySelector("input"); if (i) i.value = r }))
   const st = S.site, g2 = el("div", "dz-grid"), oc = (x) => onChange(x)
   g2.append(field({ k: "V", lab: L("Kecepatan angin dasar V (3 detik)", "Basic wind speed V (3-s gust)"), u: "m/s", lo: 10, hi: 90, obj: st, help: L("SNI 1727:2020 Gambar 26.5-1 / data meteorologi lokasi.", "SNI 1727:2020 Fig. 26.5-1 / site meteorological data.") }, S, oc))
   g2.append(field({ k: "exp", type: "seg", lab: L("Kategori eksposur", "Exposure category"), opts: { B: "B", C: "C", D: "D" }, obj: st }, S, oc))
@@ -272,14 +283,52 @@ function mtoCard(out, S, onW) {
   const k = mtoKey(out.mto, out.mtoW), g = el("div", "dz-settle-g")
   ;[[L("Beton (+ lantai kerja)", "Concrete (+ lean)"), k.conc, "m³", 2], [L("Tulangan", "Rebar"), k.rebar, "kg", 0], [L("Baja, tiang baja & baut", "Steel, steel piles & bolts"), k.steel, "kg", 0], [L("Las", "Welds"), k.weld, "m", 1], [L("Galian", "Excavation"), k.exc, "m³", 1]]
     .filter(([, v]) => v > 1e-9).forEach(([a, v, u, d]) => { const m = el("div", "dz-sm"); m.append(el("span", null, a), el("b", null, `${nf(v, d)} ${u}`)); if (u === "kg" && v >= 1000) m.append(el("small", "hint", `≈ ${nf(v / 1000, 2)} ton`)); g.append(m) })
+  const C = S.cost, cr = costRows(out.mto, out.mtoW, C)
+  if (cr && cr.total > 0) { const m = el("div", "dz-sm"); m.append(el("span", null, L("Estimasi biaya", "Cost estimate")), el("b", null, `${C.cur} ${grp0(cr.total)}`)); if (cr.missing.length) m.append(el("small", "hint", `${cr.missing.length} ${L("item belum berharga", "items not priced")}`)); g.append(m) }
   box.append(g)
   const ws = el("details", "dz-tdet"); ws.open = mtoWOpen; ws.addEventListener("toggle", () => { mtoWOpen = ws.open })
   ws.append(el("summary", null, L("Faktor susut / cadangan (%), berlaku untuk semua modul", "Waste / contingency factors (%), applies to all modules")))
   const gw = el("div", "dz-grid")
   Object.entries(WLAB()).forEach(([kk, lab]) => gw.append(field({ k: kk, lab, u: "%", lo: 0, hi: 50, struct: true, obj: S.mto }, S.mto, (x) => onW(x))))
   ws.append(gw); box.append(ws)
-  mtoTables(out.mto, out.mtoW).forEach((t, i) => { const d = el("details", "dz-tdet"); d.open = i === 0; const sm = el("summary", null, t.title); sm.append(el("span", "dz-badge", `${t.rows.length}`)); d.append(sm, tableView({ ...t, title: "" })); box.append(d) })
+  if (cr) box.append(costEditor(cr, C, onW))
+  mtoTables(out.mto, out.mtoW, "", out.mtoC).forEach((t, i) => { const d = el("details", "dz-tdet"); d.open = i === 0; const sm = el("summary", null, t.title); sm.append(el("span", "dz-badge", `${t.rows.length}`)); d.append(sm, tableView({ ...t, title: "" })); box.append(d) })
   return box
+}
+// harga satuan per material (dipakai semua modul & Laporan Proyek): isian pengguna, tanpa harga bawaan
+// angka uang boleh bertitik/koma ribuan: 1.650.000 · 1,650,000.50 · 1.650.000,50
+export const parseMoney = (x) => { let t = String(x).trim().replace(/\s/g, ""); const m = t.match(/^\d{1,3}([.,])\d{3}(\1\d{3})*([.,]\d+)?$/); if (m) t = t.split(m[1]).join(""); return parseNum(t) }
+let costOpen = false
+function costEditor(cr, C, onW) {
+  const d = el("details", "dz-tdet dz-cost"); d.open = costOpen; d.addEventListener("toggle", () => { costOpen = d.open })
+  const sm = el("summary", null, L("Harga satuan & estimasi biaya (BOQ berharga)", "Unit rates & cost estimate (priced BOQ)"))
+  sm.append(el("span", "dz-badge", `${cr.priced.length}/${cr.rows.length}`)); d.append(sm)
+  const g = el("div", "dz-grid")
+  g.append(field({ k: "cur", type: "txt", lab: L("Mata uang", "Currency"), obj: C }, C, () => onW(true)),
+    field({ k: "oh", lab: L("Overhead & keuntungan", "Overhead & profit"), u: "%", lo: 0, hi: 100, struct: true, obj: C }, C, (x) => onW(x)),
+    field({ k: "ppn", lab: L("PPN", "VAT"), u: "%", lo: 0, hi: 100, struct: true, obj: C }, C, (x) => onW(x)))
+  d.append(g)
+  const tw = el("div", "dz-tbl-wrap"), tb = el("table", "dz-edit dz-costt"), hd = el("tr")
+  ;[L("Pekerjaan / material", "Work / material"), L("Satuan", "Unit"), L("Volume (+ susut)", "Quantity (+ waste)"), `${L("Harga satuan", "Unit rate")} (${C.cur})`, `${L("Jumlah", "Amount")} (${C.cur})`].forEach((h) => hd.append(el("th", null, h)))
+  tb.append(hd)
+  for (const r of cr.rows) {
+    const tr = el("tr"), inp = el("input"); inp.type = "text"; inp.inputMode = "decimal"; inp.autocomplete = "off"; inp.value = r.rate > 0 ? grp0(r.rate) + (r.rate % 1 ? L(",", ".") + String(Math.round(r.rate % 1 * 100)).padStart(2, "0") : "") : ""; inp.placeholder = "0"
+    inp.setAttribute("aria-label", `${L("Harga satuan", "Unit rate")} ${r.lab} (${C.cur}/${r.unit})`)
+    inp.oninput = () => { const v = parseMoney(inp.value); inp.classList.toggle("bad", inp.value.trim() !== "" && !(v >= 0)) }
+    inp.onchange = () => { const v = parseMoney(inp.value); if (v > 0) C.r[r.k] = v; else delete C.r[r.k]; onW(true) }
+    const td = el("td"); td.append(inp)
+    const cells = [el("td", null, r.lab), el("td", null, r.unit), el("td", "r", nf(r.qty, r.unit === "kg" ? 0 : 2)), td, el("td", "r", r.rate > 0 ? grp0(r.amt) : "–")]
+    cells.forEach((c, j) => { const h = hd.cells[j]; if (j && h) c.dataset.lab = h.textContent })
+    tr.append(...cells)
+    tb.append(tr)
+  }
+  tw.append(tb); d.append(tw)
+  const bar = el("div", "dz-drn-bar"), clr = setLabel(el("button", "dz-add"), L("✕ Kosongkan harga modul ini", "✕ Clear this module's rates")); clr.type = "button"; clr.disabled = !cr.priced.length
+  clr.onclick = () => { cr.rows.forEach((r) => delete C.r[r.k]); onW(true) }
+  bar.append(clr); d.append(bar)
+  d.append(el("p", "dz-note", L("Harga satuan berlaku per material untuk semua modul dan Laporan Proyek, tersimpan di iPad ini. Isi dari HSPK atau harga kontrak proyek; app tidak membawa harga bawaan. Jumlah = volume total (+ susut) × harga satuan.",
+    "Unit rates apply per material to every module and the Project Report, stored on this device. Fill them from the project's rate schedule or contract prices; the app ships no default prices. Amount = total quantity (+ waste) × unit rate.")))
+  return d
 }
 const footer = () => el("p", "dz-foot", `© ${AUTHOR}. YMD-CAL ${L("adalah pembanding desain; ikuti Design Basis dan kode yang berlaku.", "is a design cross-check; follow the Design Basis and governing codes.")}`)
 

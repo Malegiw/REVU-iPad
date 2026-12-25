@@ -138,7 +138,7 @@ const TAGL = () => ({ exc: L("galian", "excavation"), fill: L("urugan kembali", 
 export function mtoTotals(items, W = W0) {
   const tot = {}
   for (const it of items) {
-    const w = it.wk ? (W[it.wk] ?? W0[it.wk] ?? 0) : 0, gross = it.qty * (1 + w / 100), per = it.grp === "arch" || it.grp === "mep" ? it.item : "", key = `${it.grp}|${it.unit}|${it.tag || ""}|${per}`   // arsitektur: per item (luas dinding ≠ luas cat)
+    const w = it.wk ? (W[it.wk] ?? W0[it.wk] ?? 0) : 0, gross = it.qty * (1 + w / 100), per = it.grp === "arch" || it.grp === "mep" ? (it.per ?? it.item) : "", key = `${it.grp}|${it.unit}|${it.tag || ""}|${per}`   // arsitektur: per item (luas dinding ≠ luas cat)
     if (!tot[key]) tot[key] = { grp: it.grp, unit: it.unit, tag: it.tag || "", item: per, net: 0, gross: 0 }
     tot[key].net += it.qty; tot[key].gross += gross
   }
@@ -150,7 +150,11 @@ export function rebarByDia(items, W = W0) {
   for (const it of items) if (it.grp === "rebar" && it.db) { const w = W.r ?? W0.r, o = m.get(it.db) || { db: it.db, net: 0, gross: 0 }; o.net += it.qty; o.gross += it.qty * (1 + w / 100); m.set(it.db, o) }
   return [...m.values()].sort((a, b) => a.db - b.db)
 }
-export function mtoTables(mto, W = W0, ttl = "") {
+// nama baris ringkasan per material & kuncinya (dipakai juga untuk harga satuan)
+const totSub = (x) => { const TL = TAGL(); return x.item ? x.item : x.tag ? TL[x.tag] : x.grp === "weld" ? (x.unit === "kg" ? L("logam las", "weld metal") : L("panjang", "length")) : x.grp === "misc" ? ({ "m²": L("luas cat / coating", "paint / coating area"), m: L("panjang (tiang / kawat)", "length (piles / wire)"), "m³": L("timbunan / kerikil", "fill / gravel"), set: L("perlengkapan", "fittings") })[x.unit] || "" : x.grp === "pile" && x.unit === "m³" ? L("beton tiang bor", "bored pile concrete") : "" }
+export const totLabel = (x) => { const s = totSub(x); return `${GRP()[x.grp]}${s ? " — " + s : ""}` }
+export const totKey = (x) => `${x.grp}|${x.unit}|${x.tag || ""}|${x.item || ""}`
+export function mtoTables(mto, W = W0, ttl = "", C = null) {
   if (!mto || !mto.items || !mto.items.length) return []
   const G = GRP(), TL = TAGL(), order = Object.keys(G)
   const its = [...mto.items].sort((a, b) => order.indexOf(a.grp) - order.indexOf(b.grp))
@@ -159,12 +163,44 @@ export function mtoTables(mto, W = W0, ttl = "") {
     dec: [0, null, null, null, 2, null, 0, 2], align: ["r", "l", "l", "l", "r", "l", "r", "r"], note: mto.notes && mto.notes.length ? mto.notes.join(" ") : undefined }
   const tot = mtoTotals(its, W).sort((a, b) => order.indexOf(a.grp) - order.indexOf(b.grp)), dia = rebarByDia(its, W), rows = []
   for (const x of tot) {
-    const sub = x.item ? x.item : x.tag ? TL[x.tag] : x.grp === "weld" ? (x.unit === "kg" ? L("logam las", "weld metal") : L("panjang", "length")) : x.grp === "misc" ? ({ "m²": L("luas cat / coating", "paint / coating area"), m: L("panjang (tiang / kawat)", "length (piles / wire)"), "m³": L("timbunan / kerikil", "fill / gravel"), set: L("perlengkapan", "fittings") })[x.unit] || "" : x.grp === "pile" && x.unit === "m³" ? L("beton tiang bor", "bored pile concrete") : ""
-    rows.push([`${G[x.grp]}${sub ? " — " + sub : ""}`, x.unit, +x.net.toFixed(UN[x.unit] ?? 2), +x.gross.toFixed(UN[x.unit] ?? 2)])
+    const sub = totSub(x)
+    rows.push([totLabel(x), x.unit, +x.net.toFixed(UN[x.unit] ?? 2), +x.gross.toFixed(UN[x.unit] ?? 2)])
     if (x.grp === "rebar" && x.unit === "kg") dia.forEach((d) => rows.push([`   · D${d.db}`, "kg", +d.net.toFixed(1), +d.gross.toFixed(1)]))
   }
   const sum = { mto: true, title: `${L("MTO — ringkasan per material", "MTO — summary by material")}${ttl}`, cols: [L("Material", "Material"), L("Satuan", "Unit"), L("Bersih", "Net"), L("Total + susut", "Total + waste")], rows, dec: [null, null, 2, 2], align: ["l", "l", "r", "r"] }
-  return [sum, det]
+  const ct = C ? costTable(mto, W, C, ttl) : null
+  return ct ? [sum, ct, det] : [sum, det]
+}
+
+// ---------------------------------------------------------------- estimasi biaya (BOQ berharga)
+// harga satuan diisi pengguna per material (kunci = totKey), tanpa harga bawaan; berlaku untuk semua modul & Laporan Proyek
+// jumlah = volume total (+ susut) × harga satuan; overhead & keuntungan dan PPN dalam % dari jumlah
+export const C0 = () => ({ cur: "Rp", r: {}, oh: 0, ppn: 0 })
+export function costRows(mto, W = W0, C = null) {
+  if (!mto || !mto.items || !mto.items.length || !C || !C.r) return null
+  const order = Object.keys(GRP())
+  const rows = mtoTotals(mto.items, W).sort((a, b) => order.indexOf(a.grp) - order.indexOf(b.grp))
+    .map((x) => { const k = totKey(x), rate = Math.max(0, +C.r[k] || 0); return { k, lab: totLabel(x), unit: x.unit, qty: x.gross, rate, amt: rate * x.gross } })
+  const priced = rows.filter((r) => r.rate > 0)
+  if (!priced.length) return { rows, priced, missing: rows, sub: 0, oh: 0, ppn: 0, total: 0 }
+  const sub = priced.reduce((a, r) => a + r.amt, 0), oh = sub * Math.max(0, +C.oh || 0) / 100, ppn = (sub + oh) * Math.max(0, +C.ppn || 0) / 100
+  return { rows, priced, missing: rows.filter((r) => !(r.rate > 0)), sub, oh, ppn, total: sub + oh + ppn }
+}
+export function costTable(mto, W, C, ttl = "") {
+  const cr = costRows(mto, W, C)
+  if (!cr || !cr.priced.length) return null
+  const cur = C.cur || "Rp", pc = (x) => String(+(+x).toFixed(2)).replace(".", L(",", "."))
+  const rows = cr.priced.map((r) => [r.lab, r.unit, +r.qty.toFixed(UN[r.unit] ?? 2), r.rate, Math.round(r.amt)])
+  rows.push({ cells: [L("Jumlah", "Subtotal"), "", "", "", Math.round(cr.sub)], cls: "tot" })
+  if (+C.oh > 0) rows.push([`${L("Overhead & keuntungan", "Overhead & profit")} ${pc(C.oh)} %`, "", "", "", Math.round(cr.oh)])
+  if (+C.ppn > 0) rows.push([`PPN ${pc(C.ppn)} %`, "", "", "", Math.round(cr.ppn)])
+  rows.push({ cells: [L("TOTAL ESTIMASI", "ESTIMATE TOTAL"), "", "", "", Math.round(cr.total)], cls: "tot" })
+  const miss = cr.missing.map((r) => r.lab)
+  return { mto: true, cost: true, title: `${L("Estimasi biaya — BOQ berharga", "Cost estimate — priced BOQ")}${ttl}`,
+    cols: [L("Pekerjaan / material", "Work / material"), L("Satuan", "Unit"), L("Volume (+ susut)", "Quantity (+ waste)"), `${L("Harga satuan", "Unit rate")} (${cur})`, `${L("Jumlah", "Amount")} (${cur})`],
+    rows, dec: [null, null, 2, "g0", "g0"], align: ["l", "l", "r", "r", "r"],
+    note: [L("Harga satuan dari isian pengguna (bukan harga resmi). Verifikasi dengan HSPK / harga kontrak proyek.", "Unit rates are user input (not official prices). Verify against the project's rate schedule / contract prices."),
+      miss.length ? `${L("Belum berharga", "Not priced")}: ${miss.join("; ")}.` : ""].filter(Boolean).join(" ") }
 }
 // angka utama untuk kartu ringkasan: beton m³ (+ lantai kerja, tiang bor), tulangan kg, baja + tiang baja + baut kg, las m, galian m³
 export function mtoKey(mto, W = W0) {

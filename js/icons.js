@@ -106,5 +106,28 @@ export function setLabel(node, text) {
   node.replaceChildren(ico(n), document.createTextNode([...t].slice(1).join("").replace(/^[\uFE0E\uFE0F]?\s*/, "")))
   return node
 }
+// nama aksesibel (VoiceOver) untuk kontrol di tabel isian yang belum bernama: "<judul kolom> · <baris>";
+// baris dikenali dari sel pertama yang berisi teks atau nilai (bukan kotak centang), cadangannya nomor urut
+export function nameCells(tb, del = "Hapus") {
+  const rows = [...tb.rows]
+  if (rows.length < 2) return tb
+  const heads = [...rows[0].cells].map((c) => c.textContent.trim())
+  rows.slice(1).forEach((tr, i) => {
+    let tag = ""
+    for (const td of tr.cells) {
+      const c = td.querySelector("input:not([type=checkbox]), select")
+      tag = (c ? (c.tagName === "SELECT" ? (c.selectedOptions[0] || {}).textContent || c.value : c.value) : td.querySelector("button") ? "" : td.textContent).trim()
+      if (tag) break
+    }
+    tag = (tag || String(i + 1)).slice(0, 40)
+    ;[...tr.cells].forEach((td, j) => { if (heads[j]) td.dataset.lab = heads[j] })
+    ;[...tr.cells].forEach((td, j) => td.querySelectorAll("input, select, button").forEach((c) => {
+      if (c.getAttribute("aria-label")) return
+      const h = heads[j] || "", own = c.labels && c.labels.length ? c.labels[0].textContent.trim() : ""
+      c.setAttribute("aria-label", c.tagName === "BUTTON" && !h ? `${c.title || del} ${tag}` : `${own ? `${h} ${own}`.trim() : h || c.title || ""} · ${tag}`)
+    }))
+  })
+  return tb
+}
 // ikon modul Desain (dipakai kartu, tab modul, dashboard)
 export const MOD_ICO = { tiang: "pile", tangki: "tank", vessel: "vessel", dinamis: "pump", trafo: "trafo", pole: "pole", pipesup: "pipesup", gedung: "building", rangka: "frame", sambungan: "bolt", angin: "wind", galian: "earth", dinding: "retwall", tanggul: "bund", jalan: "road", drainase: "drain" }
