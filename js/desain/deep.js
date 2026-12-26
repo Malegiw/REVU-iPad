@@ -8,7 +8,7 @@ import { winkler, bromsGeneral, nhAuto, profile, pmGroup, convLab, topZone, axia
 import { pipeCapacity, h1, E_STEEL } from "./steel.js"
 import { pmCapacity, circlePoly, barsOnCircle, vcTwo, vcOne, asFlex, pickBars, phiMn, rhoTS, manBars, manChecks } from "./rc.js"
 import { inside, planPoly, weights, resultant, pileGroup, pileReact, analyzeFooting, pedPoly } from "./footing.js"
-import { root, T, R as Rect, dim, palette } from "./draw.js"
+import { root, T, R as Rect, dim, palette, PX, lim, scaled } from "./draw.js"
 import { projLoad, projSave, soilDS, soilDSOf, soilCopy, modSoil, ptLabel, addSoil } from "../project.js"
 import { sv, el } from "./ui.js"
 import { soilEditor } from "../soil_ui.js"
@@ -761,37 +761,41 @@ export function pilePlan(m, g, P, title) {
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
   const k = Math.min((W - 220) / (x1 - x0), (H - 120) / (y1 - y0)), cx = (W - 140) / 2 + 20, cy = H / 2 + 14
   const X = (x) => cx + x * k, Y = (y) => cy - y * k
-  T(s, 20, 30, title || L("Denah pile cap · reaksi tiang kombinasi ASD penentu", "Pile cap plan · pile reactions, governing ASD combination"), { c: P.ink, fs: 14, b: true })
-  s.append(sv("polygon", { points: poly.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(" "), fill: P.concL, stroke: P.ink, "stroke-width": 2.5 }))
+  const ttl = L("Denah pile cap & letak tiang", "Pile cap plan & pile layout") + (m.label ? ` · ${m.label}` : "")
+  scaled(s, k, { cap: ttl })
+  T(s, 20, 30, P.cad ? ttl : title || L("Denah pile cap · reaksi tiang kombinasi ASD penentu", "Pile cap plan · pile reactions, governing ASD combination"), { c: P.ink, fs: 14, b: true })
+  s.append(sv("polygon", { points: poly.map(([x, y]) => `${X(x).toFixed(PX.d)},${Y(y).toFixed(PX.d)}`).join(" "), fill: P.concL, stroke: P.ink, "stroke-width": 2.5 }))
   // ringwall di atas tiang: lubang dalam (lantai di atas urugan pad)
   if (m.ring && m.ringIn > 0) s.append(sv("circle", { cx: X(0), cy: Y(0), r: m.ringIn * k, fill: P.sand, stroke: P.ink, "stroke-width": 2.5, opacity: 0.9 }))
   for (const p of m.peds || []) {
     const pp = pedPoly(p)
     if (!pp) s.append(sv("circle", { cx: X(p.x), cy: Y(p.y), r: p.bx * k / 2, fill: "none", stroke: P.ink, "stroke-width": 2, "stroke-dasharray": "6 4" }))
-    else s.append(sv("polygon", { points: pp.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(" "), fill: "none", stroke: P.ink, "stroke-width": 2, "stroke-dasharray": "6 4" }))
+    else s.append(sv("polygon", { points: pp.map(([x, y]) => `${X(x).toFixed(PX.d)},${Y(y).toFixed(PX.d)}`).join(" "), fill: "none", stroke: P.ink, "stroke-width": 2, "stroke-dasharray": "6 4" }))
   }
   const gv = g.wC ? g.wC.a : null, Qa = g.Qac
   const col = (f) => (f > 1 ? P.bad : f > 0.85 ? P.acc : P.ok)
   m.piles.forEach((p, j) => {
     const R = gv ? gv.pk.Pi[j] : 0, f = R / Qa
-    const c = sv("circle", { cx: X(p.x), cy: Y(p.y), r: Math.max(g.D * k / 2, 7), fill: R < 0 ? P.water : col(f), stroke: "#fff", "stroke-width": 2, class: "dz-pop" })
+    const c = sv("circle", { cx: X(p.x), cy: Y(p.y), r: lim(P, g.D * k / 2, 7), fill: P.pile || (R < 0 ? P.water : col(f)), stroke: "#fff", "stroke-width": 2, class: "dz-pop" })
     c.style.setProperty("--i", j); s.append(c)
-    if (m.piles.length <= 40) T(s, X(p.x), Y(p.y) - Math.max(g.D * k / 2, 7) - 5, nf(toDisp("F", R), 0), { c: P.ink, fs: 10.5, a: "middle" })
+    if (m.piles.length <= 40) T(s, X(p.x), Y(p.y) - lim(P, g.D * k / 2, 7) - 5, P.cad ? `P${j + 1}` : nf(toDisp("F", R), 0), { c: P.ink, fs: 10.5, a: "middle" })
   })
   if (m.piles.length > 1) {
     const sorted = [...m.piles].sort((a, b) => a.y - b.y || a.x - b.x), a = sorted[0], b = sorted.find((q) => Math.abs(q.y - a.y) < 1e-6 && q.x > a.x + 1e-6)
     if (b) dim(s, X(a.x), Y(a.y) + 34, X(b.x), Y(a.y) + 34, `s = ${nf(b.x - a.x, 2)} m`, P)
   }
   const lx = W - 120
-  ;[[P.ok, "≤ 0,85 Qa"], [P.acc, "0,85–1,0 Qa"], [P.bad, "> Qa"], [P.water, L("tarik", "tension")]].forEach(([c, t], i) => { s.append(sv("circle", { cx: lx, cy: 80 + i * 26, r: 8, fill: c })); T(s, lx + 14, 84 + i * 26, t, { c: P.ink, fs: 11 }) })
-  T(s, 20, H - 16, gv ? `${gv.c.id} · ${g.n} ${L("tiang", "piles")} · P ${L("maks", "max")} ${nf(toDisp("F", gv.pk.max), 0)} / Qa ${nf(toDisp("F", Qa), 0)} ${uName("F")}` : "", { c: P.mut, fs: 12 })
+  if (P.cad) { dim(s, X(x0), Y(y0) + 60, X(x1), Y(y0) + 60, `${nf(x1 - x0, 2)} m`, P); dim(s, X(x1) + 24, Y(y1), X(x1) + 24, Y(y0), `${nf(y1 - y0, 2)} m`, P, 0, true) }
+  else [[P.ok, "≤ 0,85 Qa"], [P.acc, "0,85–1,0 Qa"], [P.bad, "> Qa"], [P.water, L("tarik", "tension")]].forEach(([c, t], i) => { s.append(sv("circle", { cx: lx, cy: 80 + i * 26, r: 8, fill: c })); T(s, lx + 14, 84 + i * 26, t, { c: P.ink, fs: 11 }) })
+  T(s, 20, H - 16, P.cad ? `${g.n} × Ø${nf(g.D * 1000, 0)} mm` : gv ? `${gv.c.id} · ${g.n} ${L("tiang", "piles")} · P ${L("maks", "max")} ${nf(toDisp("F", gv.pk.max), 0)} / Qa ${nf(toDisp("F", Qa), 0)} ${uName("F")}` : "", { c: P.mut, fs: 12 })
   return s
 }
 // potongan sederhana: telapak/cap + tiang + lapisan tanah
 export function pileSection(m, s0, g, ds, P) {
   const W = 760, H = 460, s = root(W, H, P, L("Potongan pondasi tiang", "Pile foundation section"))
-  const Bx = m.B, depth = m.Df + s0.pL + 2, kx = (W - 320) / Math.max(Bx, 1), ky = (H - 70) / depth, cx = (W - 120) / 2 + 30, top = 40
+  const Bx = m.B, depth = m.Df + s0.pL + 2, k1 = (H - 70) / depth, k2 = (W - 320) / Math.max(Bx, 1), kx = P.cad ? Math.min(k1, k2) : k2, ky = P.cad ? kx : k1, cx = (W - 120) / 2 + 30, top = 40
   const X = (x) => cx + x * kx, Y = (z) => top + z * ky
+  if (P.cad) scaled(s, kx)
   T(s, 20, 26, L("Potongan · tiang & profil tanah", "Section · piles & soil profile"), { c: P.ink, fs: 14, b: true })
   for (const l of soilBlocks(ds)) { if (l.z0 > depth) break; const hh = (Math.min(l.z1, depth) - l.z0) * ky; Rect(s, 20, Y(l.z0), W - 40, hh, l.fill ? P.fillS || P.sand : l.coh ? P.clay : P.sand, null, { op: l.fill ? 0.8 : 0.45 }); if (hh >= 18) T(s, W - 26, Y(l.z0) + 16, `${l.fill ? L("Timbunan", "Fill") + " · " : ""}${l.n > 1 ? "≈ " : ""}${l.coh ? "cu " + nf(l.cu, 0) : "φ " + nf(l.phi, 0) + "°"} · N60 ${nf(l.N60, 0)}`, { c: P.ink, fs: 10.5, a: "end" }) }
   if (ds.gwt < depth) { s.append(sv("line", { x1: 20, x2: W - 20, y1: Y(ds.gwt), y2: Y(ds.gwt), stroke: P.water, "stroke-width": 2, "stroke-dasharray": "8 5" })); T(s, 26, Y(ds.gwt) - 5, `▽ MAT ${nf(ds.gwt, 1)} m`, { c: P.water, fs: 11 }) }
@@ -804,10 +808,10 @@ export function pileSection(m, s0, g, ds, P) {
   const near = new Map(); if (m.ring) for (const p of m.piles) { const k = `${p.row || 0}${p.x < 0 ? "L" : "R"}`, q = near.get(k); if (!q || Math.abs(p.y) < Math.abs(q.y)) near.set(k, p) }
   const pcut = m.ring ? [...near.values()] : m.piles
   const xsU = [...new Set((pcut.length ? pcut : m.piles).map((p) => Math.round(p.x * 1000) / 1000))]
-  const hel = isHel(s0), wP = Math.max((hel ? s0.pD / 1000 : g.D) * kx, 4), hs = hel ? helM(s0) : []
+  const hel = isHel(s0), wP = lim(P, (hel ? s0.pD / 1000 : g.D) * kx, 4), hs = hel ? helM(s0) : []
   xsU.forEach((x, i) => {
-    const r = Rect(s, X(x) - wP / 2, Y(m.Df), wP, s0.pL * ky, s0.pk === "bored" ? P.concD : P.steel, P.ink, { sw: 1, cls: "dz-grow" }); r.style.setProperty("--i", i)
-    let z = s0.pL; for (const Dh of hs) { s.append(sv("ellipse", { cx: X(x), cy: Y(m.Df + z), rx: Math.max(Dh * kx / 2, 6), ry: 3, fill: "none", stroke: P.steel, "stroke-width": 2.5 })); z -= 3 * Dh }
+    const r = Rect(s, X(x) - wP / 2, Y(m.Df), wP, s0.pL * ky, P.pile || (s0.pk === "bored" ? P.concD : P.steel), P.ink, { sw: 1, cls: "dz-grow" }); r.style.setProperty("--i", i)
+    let z = s0.pL; for (const Dh of hs) { s.append(sv("ellipse", { cx: X(x), cy: Y(m.Df + z), rx: lim(P, Dh * kx / 2, 6), ry: 3, fill: "none", stroke: P.steel, "stroke-width": 2.5 })); z -= 3 * Dh }
   })
   dim(s, X(-Bx / 2) - 22, Y(m.Df), X(-Bx / 2) - 22, Y(m.Df + s0.pL), `Lp = ${nf(s0.pL, 1)} m`, P, -94, true)
   T(s, X(Bx / 2) + 10, Y(m.Df) + 4, `Df ${nf(m.Df, 2)} m`, { c: P.mut, fs: 11 })

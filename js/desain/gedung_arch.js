@@ -3,7 +3,7 @@
 // dan MTO arsitektur. Kuantitas bersih dari geometri; faktor susut ditambahkan di tampilan MTO.
 import { L, nf, toDisp, uName } from "./core.js"
 import { sv } from "./ui.js"
-import { root, T, R, path, dim } from "./draw.js"
+import { root, T, R, path, dim, PX, lim, scaled } from "./draw.js"
 import { gridL, gridN, EQ_KIND } from "./gedung.js"
 import { eqCol } from "./gedung_ui.js"
 import { stairGeo } from "./gedung_stair.js"
@@ -100,6 +100,7 @@ export function archPlan(o, s, A, P) {
   const mg = (v) => Math.max(v, G.ov) + 0.6
   const xmin = -mg(ext.W), xmax = o.Lx + mg(ext.E), ymin = -mg(ext.S), ymax = o.Ly + mg(ext.N)
   const k = Math.min((W - 200) / (xmax - xmin), (H - 220) / (ymax - ymin)), x0 = 110 + (W - 200 - (xmax - xmin) * k) / 2 - xmin * k, yb = H - 120 - (H - 220 - (ymax - ymin) * k) / 2 + ymin * k
+  scaled(s0, k, { lay: { "*": "ALAT" } })
   const X = (x) => x0 + x * k, Y = (y) => yb - y * k
   T(s0, 20, 30, L(`Denah arsitektur lantai +${nf(G.hF, 2)} m — dinding, pintu, jendela, tangga & tata letak peralatan`, `Architectural floor plan +${nf(G.hF, 2)} m — walls, doors, windows, stairs & equipment layout`), { c: P.ink, fs: 14, b: true })
   // tritisan atap (garis putus)
@@ -136,7 +137,7 @@ export function archPlan(o, s, A, P) {
     for (let i = 1; i < x.n; i++) { const d = d0 + x.Ld + i * x.T; if (hz) ln(s0, X(x.t - x.w / 2), Y(c + oy * d), X(x.t + x.w / 2), Y(c + oy * d), P.ink, 0.7); else ln(s0, X(c + ox * d), Y(x.t - x.w / 2), X(c + ox * d), Y(x.t + x.w / 2), P.ink, 0.7) }
     const a = hz ? [X(x.t), Y(c + oy * (d0 + x.Ld + x.G - 0.15)), X(x.t), Y(c + oy * (d0 + 0.5))] : [X(c + ox * (d0 + x.Ld + x.G - 0.15)), Y(x.t), X(c + ox * (d0 + 0.5)), Y(x.t)]
     ln(s0, a[0], a[1], a[2], a[3], P.ink, 1); s0.append(sv("circle", { cx: a[0], cy: a[1], r: 2.4, fill: P.ink }))
-    const ang = Math.atan2(a[3] - a[1], a[2] - a[0]); path(s0, `M${a[2]} ${a[3]} l${(-7 * Math.cos(ang - 0.45)).toFixed(1)} ${(-7 * Math.sin(ang - 0.45)).toFixed(1)} M${a[2]} ${a[3]} l${(-7 * Math.cos(ang + 0.45)).toFixed(1)} ${(-7 * Math.sin(ang + 0.45)).toFixed(1)}`, { stroke: P.ink, "stroke-width": 1 })
+    const ang = Math.atan2(a[3] - a[1], a[2] - a[0]); path(s0, `M${a[2]} ${a[3]} l${(-7 * Math.cos(ang - 0.45)).toFixed(PX.d)} ${(-7 * Math.sin(ang - 0.45)).toFixed(PX.d)} M${a[2]} ${a[3]} l${(-7 * Math.cos(ang + 0.45)).toFixed(PX.d)} ${(-7 * Math.sin(ang + 0.45)).toFixed(PX.d)}`, { stroke: P.ink, "stroke-width": 1 })
     const lb = hz ? [X(x.t + x.w / 2) + 4, Y(c + oy * (d0 + x.Ld + x.G / 2)) + 4] : [X(c + ox * (d0 + x.Ld + x.G / 2)) - 10, Y(x.t + x.w / 2) - 6]
     T(s0, lb[0], lb[1], L(`naik ${x.n}×${nf(x.R * 1000, 0)}`, `up ${x.n}×${nf(x.R * 1000, 0)}`), { c: P.mut, fs: 8.5 })
   })
@@ -209,10 +210,12 @@ export function archElev(o, s, A, P) {
   const tw = A.tw, adj = { S: ["W", "E"], N: ["E", "W"], W: ["N", "S"], E: ["S", "N"] }
   const ext = (v) => { let lo = 0, hi = 0; A.stairs.filter((x) => adj[v.side].includes(x.side)).forEach((x) => { const [ox, oy] = sideOut[x.side], far = tw / 2 + x.Ld + x.G, c = x.side === "S" ? 0 : x.side === "N" ? o.Ly : x.side === "W" ? 0 : o.Lx; const p = x.side === "S" || x.side === "N" ? v.u(x.t, c + oy * far) : v.u(c + ox * far, x.t); lo = Math.min(lo, p); hi = Math.max(hi, p - v.Lv) }); return [lo, hi] }
   const pw = 470, ph = 340
+  const box = (v) => { const [eLo, eHi] = ext(v), umin = Math.min(-(v.gable ? G.ov : 0.15) - 0.4, eLo - 0.3), umax = Math.max(v.Lv + (v.gable ? G.ov : 0.15) + 0.4, v.Lv + eHi + 0.3), zmin = -0.5, zmax = G.zRidge + 0.5; return { umin, umax, zmin, k: Math.min((pw - 70) / (umax - umin), (ph - 70) / (zmax - zmin)) } }
+  const kAll = Math.min(...V.map((v) => box(v).k))                     // DXF: empat tampak satu skala
+  if (P.cad) scaled(s0, kAll)
   V.forEach((v, ix) => {
     const ox0 = 20 + (ix % 2) * (pw + 10), oy0 = 50 + Math.floor(ix / 2) * (ph + 14)
-    const [eLo, eHi] = ext(v), umin = Math.min(-(v.gable ? G.ov : 0.15) - 0.4, eLo - 0.3), umax = Math.max(v.Lv + (v.gable ? G.ov : 0.15) + 0.4, v.Lv + eHi + 0.3), zmin = -0.5, zmax = G.zRidge + 0.5
-    const k = Math.min((pw - 70) / (umax - umin), (ph - 70) / (zmax - zmin)), U = (u) => ox0 + 14 + (u - umin) * k, Z = (z) => oy0 + ph - 34 - (z - zmin) * k
+    const { umin, umax, zmin, k: kv } = box(v), k = P.cad ? kAll : kv, U = (u) => ox0 + 14 + (u - umin) * k, Z = (z) => oy0 + ph - 34 - (z - zmin) * k
     R(s0, ox0, oy0, pw, ph, "none", P.line, { sw: 0.8, rx: 10 })
     T(s0, ox0 + 12, oy0 + 20, v.t, { c: P.ink, fs: 11, b: true })
     // tanah
@@ -258,7 +261,7 @@ export function archElev(o, s, A, P) {
         const pts = [[at(d0), 0], [at(d0), G.hF], [at(d0 + x.Ld), G.hF]]
         for (let i = 1; i < x.n; i++) { const z = G.hF - i * x.R, d = d0 + x.Ld + (i - 1) * x.T; pts.push([at(d), z], [at(d + x.T), z]) }
         pts.push([at(d0 + x.Ld + x.G), 0])
-        path(s0, "M" + pts.map(([u, z]) => `${U(u).toFixed(1)} ${Z(z).toFixed(1)}`).join(" L") + " Z", { fill: P.conc, stroke: P.ink, "stroke-width": 0.9 })
+        path(s0, "M" + pts.map(([u, z]) => `${U(u).toFixed(PX.d)} ${Z(z).toFixed(PX.d)}`).join(" L") + " Z", { fill: P.conc, stroke: P.ink, "stroke-width": 0.9 })
         if (x.rail) path(s0, `M${U(at(d0 + x.Ld + x.G))} ${Z(1)} L${U(at(d0 + x.Ld))} ${Z(G.hF + 1)} L${U(at(d0))} ${Z(G.hF + 1)}`, { stroke: P.steel, "stroke-width": 1.4 })
       }
     })

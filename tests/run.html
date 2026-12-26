@@ -24,10 +24,11 @@ import * as rts from "./suite_rts.js"
 import * as bencho from "./suite_bencho.js"
 import * as merek from "./suite_merek.js"
 import * as figur from "./suite_figure.js"
+import * as dxf from "./suite_dxf.js"
 
 // ?suite=desain,tanah menjalankan kelompok itu saja (untuk uji paralel); tanpa parameter = semua
 const ONLY = new URLSearchParams(location.search).get("suite")?.split(",")
-const SUITES = [["penurunan", penurunan], ["desain", desain], ["tanah", tanah], ["rts", rts], ["bencho", bencho], ["merek", merek], ["figur", figur]].filter(([n]) => !ONLY || ONLY.includes(n))
+const SUITES = [["penurunan", penurunan], ["desain", desain], ["tanah", tanah], ["rts", rts], ["bencho", bencho], ["merek", merek], ["figur", figur], ["dxf", dxf]].filter(([n]) => !ONLY || ONLY.includes(n))
 const log = []
 const per = {}
 let pass = 0, fail = 0, cur = ""

@@ -1,7 +1,7 @@
 // Keluaran bersama modul Dinding Penahan Tanah & Tanggul Tangki: pemeriksaan, tabel, lembar hitung, gambar potongan dengan diagram
 // tekanan, detail penulangan, model 3D, dan MTO — semuanya dari hasil analyzeWall() (js/desain/dinding.js).
 import { L, nf, toDisp, uName, chk, rad, GAMMA_W } from "./core.js"
-import { root, T, arrow, dim } from "./draw.js"
+import { root, T, arrow, dim, PX, lim, scaled } from "./draw.js"
 import { sv } from "./ui.js"
 import { Scene } from "./view3d.js"
 import { clipHalf } from "./dinding.js"
@@ -139,7 +139,7 @@ export function wallSteps(R) {
 }
 
 // ---------------------------------------------------------------- gambar potongan + diagram tekanan
-const ptsOf = (p, X, Y) => p.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(" ")
+const ptsOf = (p, X, Y) => p.map(([x, y]) => `${X(x).toFixed(PX.d)},${Y(y).toFixed(PX.d)}`).join(" ")
 export function wallSecDraw(R, P, o = {}) {
   const G = R.G, B = G.B, cant = R.cant, liq = R.liq, r = R.I.ret, E = R.K.E, c0 = R.cases[0]
   const beta = liq ? 0 : r.b || 0, tbt = Math.tan(rad(beta)), xs = cant ? R.xs : G.back(G.Hb)
@@ -148,6 +148,7 @@ export function wallSecDraw(R, P, o = {}) {
   const W = 960, pl = 116, pr = 250, pt = 62, pb = 200
   const k = Math.min((W - pl - pr) / (xMax - xMin), 420 / (yHi - yLo))
   const Hs = Math.round((yHi - yLo) * k + pt + pb), s = root(W, Hs, P, o.title || L("Potongan dinding", "Wall section"))
+  scaled(s, k, { cap: L("Potongan dinding", "Wall section") })
   const X = (x) => pl + (x - xMin) * k, Y = (y) => pt + (yHi - y) * k
   const poly = (p, fill, a = {}) => { if (!p.length) return; const e = sv("polygon", { points: ptsOf(p, X, Y), fill, stroke: a.st || "none", "stroke-width": a.sw || 1.5, ...(a.op != null ? { opacity: a.op } : {}), ...(a.dash ? { "stroke-dasharray": a.dash } : {}), ...(a.cls ? { class: a.cls } : {}) }); s.append(e) }
   const line = (x1, y1, x2, y2, c, w = 1.5, dash) => s.append(sv("line", { x1, y1, x2, y2, stroke: c, "stroke-width": w, ...(dash ? { "stroke-dasharray": dash } : {}) }))
@@ -186,12 +187,16 @@ export function wallSecDraw(R, P, o = {}) {
   for (const pc of G.pcs) { poly(pc.p, cant || R.I.gc >= 23.5 ? P.conc : P.concL, { st: P.concD }); poly(pc.p, s.hatch) }
   if (cant && !liq) line(X(B), Y(0), X(B), Y(R.yTop), P.mut, 1.2, "5 4")
   if (cant && !liq) T(s, X(B) + 4, Y(R.yTop) + 14, L("bidang semu", "virtual back"), { c: P.mut, fs: 10.5 })
+  if (P.cad) {                       // DXF: bentuk & ukuran saja, tanpa diagram tekanan
+    dims()
+    return s
+  }
   // diagram tekanan lateral statis (horizontal) di panel kanan
   const ca = Math.cos(rad(R.R0a ?? R.K.a)), x0 = X(xMax) + 30, n = 40, Hp = R.yTop
   const pAt = (y) => { const a = R.th.at(y); return { s: a.ps * ca, q: a.pq * ca, w: a.pw } }
   const pb0 = pAt(0), pmax = Math.max(pb0.s + pb0.q + pb0.w, 1e-6), kp = 150 / pmax
   const lev = Array.from({ length: n + 1 }, (_, i) => Hp * i / n)
-  const band = (f0, f1, fill) => { const ptsA = lev.map((y) => [x0 + f1(pAt(y)) * kp, Y(y)]), ptsB = lev.slice().reverse().map((y) => [x0 + f0(pAt(y)) * kp, Y(y)]); s.append(sv("polygon", { points: [...ptsA, ...ptsB].map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" "), fill, opacity: 0.75 })) }
+  const band = (f0, f1, fill) => { const ptsA = lev.map((y) => [x0 + f1(pAt(y)) * kp, Y(y)]), ptsB = lev.slice().reverse().map((y) => [x0 + f0(pAt(y)) * kp, Y(y)]); s.append(sv("polygon", { points: [...ptsA, ...ptsB].map((p) => p.map((v) => v.toFixed(PX.d)).join(",")).join(" "), fill, opacity: 0.75 })) }
   band(() => 0, (p) => p.s, liq ? P.liq : P.clay)
   if (R.th.Pq > 0) band((p) => p.s, (p) => p.s + p.q, P.acc)
   if (R.th.Pw > 0) band((p) => p.s + p.q, (p) => p.s + p.q + p.w, P.water)
@@ -206,28 +211,31 @@ export function wallSecDraw(R, P, o = {}) {
   const pr0 = c0.qb && c0.qb.pr.qmax > c0.pr.qmax ? c0.qb.pr : c0.pr, yb = Y(yLo) + 4
   if (!pr0.over) {
     const kq = 48 / Math.max(pr0.qmax, 1e-6), xsN = Array.from({ length: 31 }, (_, i) => B * i / 30)
-    s.append(sv("polygon", { points: [[X(0), yb], ...xsN.map((x) => [X(x), yb + pr0.at(x) * kq]), [X(B), yb]].map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" "), fill: P.acc, opacity: 0.35, stroke: P.arw, "stroke-width": 1.2 }))
+    s.append(sv("polygon", { points: [[X(0), yb], ...xsN.map((x) => [X(x), yb + pr0.at(x) * kq]), [X(B), yb]].map((p) => p.map((v) => v.toFixed(PX.d)).join(",")).join(" "), fill: P.acc, opacity: 0.35, stroke: P.arw, "stroke-width": 1.2 }))
     T(s, X(0) - 4, yb + pr0.at(0) * kq + 4, Q(pr0.at(0), 1), { c: P.arw, fs: 11, a: "end" })
     T(s, X(B) + 4, yb + Math.max(pr0.at(B) * kq, 8), Q(pr0.at(B), 1), { c: P.arw, fs: 11 })
     T(s, X(B) + 4, yb + Math.max(pr0.at(B) * kq, 8) + 16, `${L("tekanan dasar", "base pressure")} — ${c0.lab}`, { c: P.mut, fs: 10.5 })
   }
   // ukuran
-  const yd = Y(yLo) + 92
-  dim(s, X(0), yd, X(B), yd, `B ${nf(B, 2)} m`, P)
-  if (cant) {
-    dim(s, X(0), yd + 26, X(G.toe), yd + 26, `${L("kaki", "toe")} ${nf(G.toe, 2)}`, P)
-    if (G.heel > 0.01) dim(s, X(G.x1), yd + 26, X(B), yd + 26, `${L("tumit", "heel")} ${nf(G.heel, 2)}`, P)
-    T(s, X(G.toe + G.tt / 2), Y(G.H) - 8, `${nf(G.tt * 1000, 0)}`, { c: P.mut, fs: 11, a: "middle" })
-    T(s, X(G.toe + G.tbs / 2), Y(G.tb) + 16, `${nf(G.tbs * 1000, 0)}`, { c: P.ink, fs: 11, a: "middle" })
-    T(s, X(B) - 6, Y(G.tb / 2) + 4, `tb ${nf(G.tb * 1000, 0)}`, { c: P.ink, fs: 10.5, a: "end" })
-    if (G.hk) T(s, X((G.pcs[2].xk || 0) + G.bk) + 6, Y(-G.hk / 2) + 4, `${L("kunci", "key")} ${nf(G.bk * 1000, 0)} × ${nf(G.hk * 1000, 0)}`, { c: P.ink, fs: 10.5 })
-  } else {
-    T(s, X(G.xTop + G.bt / 2), Y(G.H) - 8, `${nf(G.bt * 1000, 0)}`, { c: P.mut, fs: 11, a: "middle" })
-    if (G.n1 > 0) T(s, X(G.front(G.H * 0.6)) - 6, Y(G.H * 0.6), `1 : ${nf(G.n1, 2)}`, { c: P.mut, fs: 10.5, a: "end" })
-    T(s, X(G.back(G.H * 0.5)) + 6, Y(G.H * 0.5), `1 : ${nf(G.n2, 2)}`, { c: P.mut, fs: 10.5 })
+  dims()
+  function dims() {
+    const yd = Y(yLo) + (P.cad ? 34 : 92)
+    dim(s, X(0), yd, X(B), yd, `B ${nf(B, 2)} m`, P)
+    if (cant) {
+      dim(s, X(0), yd + 26, X(G.toe), yd + 26, `${L("kaki", "toe")} ${nf(G.toe, 2)}`, P)
+      if (G.heel > 0.01) dim(s, X(G.x1), yd + 26, X(B), yd + 26, `${L("tumit", "heel")} ${nf(G.heel, 2)}`, P)
+      T(s, X(G.toe + G.tt / 2), Y(G.H) - 8, `${nf(G.tt * 1000, 0)}`, { c: P.mut, fs: 11, a: "middle" })
+      T(s, X(G.toe + G.tbs / 2), Y(G.tb) + 16, `${nf(G.tbs * 1000, 0)}`, { c: P.ink, fs: 11, a: "middle" })
+      T(s, X(B) - 6, Y(G.tb / 2) + 4, `tb ${nf(G.tb * 1000, 0)}`, { c: P.ink, fs: 10.5, a: "end" })
+      if (G.hk) T(s, X((G.pcs[2].xk || 0) + G.bk) + 6, Y(-G.hk / 2) + 4, `${L("kunci", "key")} ${nf(G.bk * 1000, 0)} × ${nf(G.hk * 1000, 0)}`, { c: P.ink, fs: 10.5 })
+    } else {
+      T(s, X(G.xTop + G.bt / 2), Y(G.H) - 8, `${nf(G.bt * 1000, 0)}`, { c: P.mut, fs: 11, a: "middle" })
+      if (G.n1 > 0) T(s, X(G.front(G.H * 0.6)) - 6, Y(G.H * 0.6), `1 : ${nf(G.n1, 2)}`, { c: P.mut, fs: 10.5, a: "end" })
+      T(s, X(G.back(G.H * 0.5)) + 6, Y(G.H * 0.5), `1 : ${nf(G.n2, 2)}`, { c: P.mut, fs: 10.5 })
+    }
+    dim(s, 26, Y(0), 26, Y(G.H), `H ${nf(G.H, 2)}`, P, 0, true)
+    dim(s, X(xMin) + 14, Y(0), X(xMin) + 14, Y(G.Df), `Df ${nf(G.Df, 2)}`, P, 0, true)
   }
-  dim(s, 26, Y(0), 26, Y(G.H), `H ${nf(G.H, 2)}`, P, 0, true)
-  dim(s, X(xMin) + 14, Y(0), X(xMin) + 14, Y(G.Df), `Df ${nf(G.Df, 2)}`, P, 0, true)
   // ringkasan stabilitas
   const sm = R.cases.map((c) => `${c.lab}: FS ${L("guling", "OT")} ${nf(c.fsOT, 2)} · ${L("geser", "SL")} ${nf(c.fsSL, 2)} · e ${nf(c.e, 2)} m · q ${nf(toDisp("Q", c.qmax), 0)}/${nf(toDisp("Q", c.qa), 0)} ${uName("Q")}${c.ok ? "" : " ✕"}`)
   sm.forEach((t, i) => T(s, 24, Hs - 14 - (sm.length - 1 - i) * 17, t, { c: R.cases[i].ok ? P.ok : P.bad, fs: 11.5 }))
@@ -241,12 +249,13 @@ export function wallRebarDraw(R, P, o = {}) {
   const W = 960, pl = 60, pr = 300, pt = 56, pb = 40
   const k = Math.min((W - pl - pr) / (xMax - xMin), 480 / (yHi - yLo))
   const Hs = Math.round((yHi - yLo) * k + pt + pb), s = root(W, Hs, P, L("Detail penulangan dinding", "Wall reinforcement detail"))
+  scaled(s, k)
   const X = (x) => pl + (x - xMin) * k, Y = (y) => pt + (yHi - y) * k
   T(s, 24, 30, o.title || L("Detail penulangan (per 1 m)", "Reinforcement detail (per 1 m)"), { c: P.ink, fs: 15, b: true })
   for (const pc of G.pcs) s.append(sv("polygon", { points: ptsOf(pc.p, X, Y), fill: P.concL, stroke: P.concD, "stroke-width": 1.5 }))
   const cS = rc.cover / 1000, cB = rc.coverB / 1000, cT = 0.05
-  const bar = (pts, w = 2.4, c = P.reb) => s.append(sv("polyline", { points: pts.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(" "), fill: "none", stroke: c, "stroke-width": w, "stroke-linejoin": "round", "stroke-linecap": "round" }))
-  const dot = (x, y, c = P.reb) => s.append(sv("circle", { cx: X(x).toFixed(1), cy: Y(y).toFixed(1), r: 3, fill: c }))
+  const bar = (pts, w = 2.4, c = P.reb) => s.append(sv("polyline", { points: pts.map(([x, y]) => `${X(x).toFixed(PX.d)},${Y(y).toFixed(PX.d)}`).join(" "), fill: "none", stroke: c, "stroke-width": w, "stroke-linejoin": "round", "stroke-linecap": "round" }))
+  const dot = (x, y, c = P.reb) => s.append(sv("circle", { cx: X(x).toFixed(PX.d), cy: Y(y).toFixed(PX.d), r: P.cad ? st.hor.db / 2000 * k : 3, fill: c }))
   // batang: tulangan utama muka tanah (kait ke telapak), muka depan minimum, horizontal dua muka
   const db = st.stem.bars.db / 1000, hook = 12 * db
   const xb = (y) => G.back(y) - cS
@@ -265,7 +274,7 @@ export function wallRebarDraw(R, P, o = {}) {
   if (!R.liq) {
     const fp = [[G.back(yD0), yD0], [G.back(yD0) + 0.3, yD0], [G.back(yD1) + 0.3, yD1], [G.back(yD1), yD1]]
     s.append(sv("polygon", { points: ptsOf(fp, X, Y), fill: P.concD, opacity: 0.22, stroke: P.mut, "stroke-dasharray": "3 3" }))
-    s.append(sv("circle", { cx: X(G.back(yD0) + 0.15).toFixed(1), cy: Y(yD0 + 0.1).toFixed(1), r: Math.max(4, 0.05 * k), fill: "none", stroke: P.ink, "stroke-width": 1.4 }))
+    s.append(sv("circle", { cx: X(G.back(yD0) + 0.15).toFixed(PX.d), cy: Y(yD0 + 0.1).toFixed(PX.d), r: lim(P, 0.05 * k, 4), fill: "none", stroke: P.ink, "stroke-width": 1.4 }))
     const yw = Math.max(G.Df + 0.15, G.tb + 0.15)
     s.append(sv("line", { x1: X(G.toe) - 6, y1: Y(yw), x2: X(G.x1) + 4, y2: Y(yw - 0.04), stroke: P.water, "stroke-width": 3 }))
   }
@@ -291,7 +300,7 @@ export function wallSketch(g, P) {
   const cant = g.type !== "grav", B = Math.max(g.B, 0.5), H = Math.max(g.H, 0.5)
   const k = Math.min(300 / (B + 1.6), 230 / (H + (g.hk || 0) + 0.4)), x0 = 110, y0 = 255
   const X = (x) => x0 + x * k, Y = (y) => y0 - y * k
-  const fillP = (p, f, o = {}) => s.append(sv("polygon", { points: p.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(" "), fill: f, stroke: o.st || "none", "stroke-width": 1.4, ...(o.op != null ? { opacity: o.op } : {}) }))
+  const fillP = (p, f, o = {}) => s.append(sv("polygon", { points: p.map(([x, y]) => `${X(x).toFixed(PX.d)},${Y(y).toFixed(PX.d)}`).join(" "), fill: f, stroke: o.st || "none", "stroke-width": 1.4, ...(o.op != null ? { opacity: o.op } : {}) }))
   const xT = cant ? 0 : g.n1 * H + g.bt, xb = cant ? (y) => g.toe + g.tbs + (g.tt - g.tbs) * (y - g.tb) / Math.max(H - g.tb, 1e-6) : (y) => B + (xT - B) * y / H
   fillP(cant ? [[xb(g.Hb), g.Hb], [B + 1.2, g.Hb], [B + 1.2, 0], [B, 0], [B, g.tb], [g.toe + g.tbs, g.tb]] : [[xb(g.Hb), g.Hb], [B + 1.2, g.Hb], [B + 1.2, 0], [B, 0]], P.fillS, { op: 0.7 })
   fillP([[-0.8, 0], [cant ? g.toe : g.n1 * g.Df, 0], [cant ? g.toe : g.n1 * g.Df, g.Df], [-0.8, g.Df]], P.sand, { op: 0.6 })
