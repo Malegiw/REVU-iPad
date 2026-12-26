@@ -31,7 +31,7 @@ const SHELL = {
   gPages: { id: "Halaman", en: "Pages" }, gRts: { id: "Code Finding", en: "Code Finding" }, gAct: { id: "Aksi", en: "Actions" }, gRecent: { id: "Terakhir dipakai", en: "Recently used" }, gDocs: { id: "Dokumen RTS", en: "RTS documents" },
   gF: { id: "Desain · Pondasi", en: "Design · Foundations" }, gS: { id: "Desain · Struktur", en: "Design · Structures" }, gC: { id: "Desain · Sipil", en: "Design · Civil" },
   kNav: { id: "pilih", en: "move" }, kOpen: { id: "buka", en: "open" }, kClose: { id: "tutup", en: "close" }, now: { id: "aktif", en: "current" },
-  aTheme: { id: "Tema", en: "Theme" }, aSkin: { id: "Gaya tampilan", en: "Style" }, aLang: { id: "Bahasa", en: "Language" }, aPrint: { id: "Cetak halaman ini", en: "Print this page" },
+  aTheme: { id: "Tema", en: "Theme" }, aSkin: { id: "Gaya tampilan", en: "Style" }, aLang: { id: "Bahasa", en: "Language" }, aPrint: { id: "Cetak halaman ini", en: "Print this page" }, aSaves: { id: "Simpanan & paket proyek", en: "Saves & project pack" },
   aSound: { id: "Suara antarmuka", en: "Interface sounds" }, on: { id: "hidup", en: "on" }, off: { id: "mati", en: "off" },
   tAuto: { id: "otomatis", en: "auto" }, tLight: { id: "terang", en: "light" }, tDark: { id: "gelap", en: "dark" }, rtsAsk: { id: "Cari di RTS", en: "Search RTS" },
   disc: { id: "Alat bantu desain & pembanding; angka bawaan hanya contoh umum. Ikuti Design Basis dan kode yang berlaku.", en: "Design aid & cross-check; default values are general examples. Follow the Design Basis and governing codes." },
@@ -184,6 +184,7 @@ function cmdItems(q) {
   Object.keys(SKINS).map((k) => [k, skinName(k)]).forEach(([k, n]) => out.push({ id: "s:" + k, group: S("gAct"), label: `${S("aSkin")}: ${n}`, hint: skin === k ? S("now") : "", icon: ico("edit"), keys: "skin gaya style warna color", run: () => { skin = k; store.set("ymd.skin", skin); route() } }))
   ;[["id", "Bahasa Indonesia"], ["en", "English"]].forEach(([k, n]) => out.push({ id: "l:" + k, group: S("gAct"), label: `${S("aLang")}: ${n}`, hint: lang === k ? S("now") : "", icon: ico("info"), keys: "language bahasa", run: () => { lang = k; store.set("ymd.lang", lang); route() } }))
   ;[[true, "on"], [false, "off"]].forEach(([v, n]) => out.push({ id: "snd:" + n, group: S("gAct"), label: `${S("aSound")}: ${S(n)}`, hint: soundOn() === v ? S("now") : "", icon: ico("speaker"), keys: "sound suara bunyi audio sfx", run: () => { setSound(v); toast(`${S("aSound")}: ${S(n)}`) } }))
+  out.push({ id: "a:saves", group: S("gAct"), label: S("aSaves"), icon: ico("save"), keys: "simpan save paket pack bandingkan compare cadangan backup pindah perangkat", run: () => import("./desain_ui.js").then((d) => d.openSaves(lang)) })
   out.push({ id: "a:print", group: S("gAct"), label: S("aPrint"), icon: ico("print"), keys: "print cetak pdf", run: () => setTimeout(() => print(), 60) })
   RDOCS.forEach((d) => out.push({ id: "doc:" + d.id, group: S("gDocs"), label: `${d.docNo}${d.title ? " · " + d.title : ""}`, hint: d.file ? "PDF" : "", icon: ico("book"), keys: `${d.fileName} rts dokumen document`, run: () => openRtsDoc(d) }))
   if (q) out.push({ id: "", group: S("gRts"), label: `${S("rtsAsk")}: “${q}”`, icon: ico("search"), always: true, run: () => {

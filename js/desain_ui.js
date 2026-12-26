@@ -1,7 +1,7 @@
 // Halaman "Desain": hub kalkulator + halaman modul (formulir, beban, kombinasi, hasil beranimasi, ekspor Excel/PDF).
 // Rumus ada di js/desain/*.js (fungsi murni, diuji di tests/suite_desain.js). Teks dua bahasa lewat L(id, en).
 import { L, lang, units, nf, grp0, AUTHOR, govern, uName, setCode, relabel, edLabel, windCode, aciCode, setUnits, SYS_NAMES } from "./desain/core.js"
-import { el, loadState, saveState, siteCtx, renderForm, comboEditor, comboGovMark, checksView, metricsView, tableView, exportBar, reveal, field, fmtCheck, urClass, parseNum } from "./desain/ui.js"
+import { el, loadState, rawState, saveState, siteCtx, renderForm, comboEditor, comboGovMark, checksView, metricsView, tableView, exportBar, reveal, field, fmtCheck, urClass, parseNum } from "./desain/ui.js"
 import { tagChecks, comboTables, governBy, KIND, KSHORT, KDESC, comboTxt } from "./desain/kombinasi.js"
 import { glide, badge } from "./fx.js"
 import { revEditor } from "./desain/rows.js"
@@ -24,7 +24,7 @@ import * as tanggul from "./desain/m_tanggul.js"
 import { projLoad, projSave, soilDS, soilDSOf, seisSite, stepper, modSoil } from "./project.js"
 import { ico, icoHTML, MOD_ICO, setLabel } from "./icons.js"
 import { QA_METHOD } from "./desain/soil.js"
-import { saveButton } from "./simpan.js"
+import { saveButton, openPanel } from "./simpan.js"
 import { W0, WLAB, mtoTables, mtoKey, C0, costRows } from "./desain/mto.js"
 import { whyOf } from "./desain/saran.js"
 import { asCase, settleDetail } from "./desain/settle_view.js"
@@ -97,13 +97,17 @@ export const runMod = (m, st, c) => {
   return out
 }
 export function loadDesign() {
-  const S = loadState(defaults)
+  const S = designFrom(rawState())
+  setUnits(S.units)
+  return S
+}
+// masukan Desain lengkap dari isi tersimpan raw (pekerjaan saat ini atau sebuah simpanan)
+export function designFrom(raw) {
+  const S = loadState(defaults, raw)
   for (const m of MODS) S.cmb[m.id] = { ...CMB0(), ...(S.cmb[m.id] || {}) }
   S.mto = { ...W0, ...(S.mto || {}) }
   S.cost = costOk(S.cost)
   // masukan lama (sebelum ada tab Tanah): pertahankan qa & lapisan manual yang sudah diisi pengguna
-  let raw = null
-  try { raw = JSON.parse(localStorage.getItem("ymd.desain.v1") || "null") } catch (e) { raw = null }
   for (const m of MODS) {
     const o = raw && raw.m && raw.m[m.id]
     if (!o) continue
@@ -119,7 +123,6 @@ export function loadDesign() {
   // modul yang belum pernah diisi: masukan awal (fc', fy, selimut, mutu baja/baut/las, pemadatan …) diambil dari nilai RTS
   const pins = loadPins()
   if (hasPins(pins)) for (const m of MODS) if (!(raw && raw.m && raw.m[m.id])) seedModule(m.id, S.m[m.id], pins)
-  setUnits(S.units)
   return S
 }
 // Jalankan semua modul dengan masukan tersimpan (dashboard beranda, kasus penurunan, laporan proyek)
@@ -149,11 +152,19 @@ export function dashboard(lng) {
 // tombol Simpan (salinan bernama + file .json): judul pendek modul untuk nama awal & daftar simpanan
 const shortName = (m, st) => (m.id === "vessel" && st ? (st.preset === "gasboot" ? "Gas Boot" : st.preset === "iar" ? "IA Receiver" : "Separator") : m.title().split(" (")[0].replace("Pondasi ", "").replace(" Foundation", ""))
 const modTitle = (id, e) => { const m = MODS.find((x) => x.id === id); return m ? shortName(m, e && e.S && e.S.m ? e.S.m[id] : null) : L("Desain", "Design") }
-function saveBtn(S, mod) {
-  return saveButton({ mod: mod ? mod.id : "", modTitle,
-    defName: () => [PJ.info.name, mod ? shortName(mod, S.m[mod.id]) : L("Desain", "Design")].filter(Boolean).join(" – "),
-    snap: () => { saveState(S); projSave(PJ); return { P: PJ, S } },
-    onOpen: (e) => { const h = "#/desain" + (e.mod ? "/" + e.mod : ""); if (location.hash === h) dispatchEvent(new HashChangeEvent("hashchange")); else location.hash = h } })
+const saveOpts = (S, P, mod) => {
+  const snap = () => { saveState(S); projSave(P); return { P, S } }
+  return { mod: mod ? mod.id : "", modTitle, snap,
+    defName: () => [P.info.name, mod ? shortName(mod, S.m[mod.id]) : L("Desain", "Design")].filter(Boolean).join(" – "),
+    compare: (id) => import("./banding.js").then((b) => b.openCompare({ a: id, b: "now", snap })),
+    onOpen: (e) => { const h = "#/desain" + (e.mod ? "/" + e.mod : ""); if (location.hash === h) dispatchEvent(new HashChangeEvent("hashchange")); else location.hash = h } }
+}
+const saveBtn = (S, mod) => saveButton(saveOpts(S, PJ, mod))
+// panel simpanan & paket proyek dari luar halaman Desain (⌘K, tab Laporan): memakai isi yang tersimpan otomatis
+export function openSaves(lng) {
+  if (lng) lang.cur = lng
+  const mod = MODS.find((m) => m.id === location.hash.split("/")[2])
+  openPanel(saveOpts(loadDesign(), projLoad(), location.hash.startsWith("#/desain/") ? mod : null))
 }
 
 let PJ = null

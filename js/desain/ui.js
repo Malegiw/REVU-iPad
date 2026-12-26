@@ -34,9 +34,9 @@ export const uLab = (k) => (isConv(k) ? uName(k) : k)
 
 // ---------------------------------------------------------------- penyimpanan
 const KEY = "ymd.desain.v1"
-export function loadState(defaults) {
-  let s = null
-  try { s = JSON.parse(localStorage.getItem(KEY) || "null") } catch (e) { s = null }
+export const rawState = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null") } catch (e) { return null } }
+// s: isi tersimpan (bawaan: pekerjaan saat ini); simpanan lain memakai fungsi yang sama untuk dihitung ulang
+export function loadState(defaults, s = rawState()) {
   const d = defaults()
   if (!s || typeof s !== "object") return d
   const out = { ...d, ...s, project: { ...d.project, ...(s.project || {}) }, site: { ...d.site, ...(s.site || {}) }, m: { ...d.m }, cmb: { ...d.cmb, ...(s.cmb || {}) } }

@@ -317,7 +317,8 @@ table.dz-res tbody tr:hover td { background: var(--color-hover); }
 .sv-fbtn .ic .ico { width: 18px; height: 18px; }
 .sv-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-top: var(--rule-hair) solid var(--color-rule-2); }
 .sv-item { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; padding: var(--space-xs) var(--space-2xs); border-bottom: var(--rule-hair) solid var(--color-rule-2); }
-.sv-item.on { background: var(--color-ok-bg); box-shadow: inset 2px 0 0 var(--color-ok), inset -1px 0 0 var(--color-ok), inset 0 1px 0 var(--color-ok), inset 0 -1px 0 var(--color-ok); }
+.sv-item { padding-inline: var(--space-xs); }
+.sv-item.on { border-radius: var(--radius-ctl); background: var(--color-ok-bg); box-shadow: inset 2px 0 0 var(--color-ok), inset -1px 0 0 var(--color-ok), inset 0 1px 0 var(--color-ok), inset 0 -1px 0 var(--color-ok); }
 .sv-item.auto .sv-tx b { color: var(--color-muted); }
 .sv-tx { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3xs); }
 .sv-tx b { font-size: var(--text-md); font-weight: 600; overflow-wrap: anywhere; } .sv-tx small { color: var(--color-muted); font-size: var(--text-xs); overflow-wrap: anywhere; }
@@ -327,7 +328,39 @@ table.dz-res tbody tr:hover td { background: var(--color-hover); }
 .sv-b .ico { width: 16px; height: 16px; }
 .sv-b.open { background: var(--color-accent); color: var(--color-accent-ink); border-color: var(--color-accent); }
 .sv-b.arm { background: var(--color-bad); color: var(--color-paper); border-color: var(--color-bad); }
-@media print { .dz-save, .dz-tools-r { display: none !important; } }
+.sv-files { border-radius: var(--radius-box); overflow: hidden; } .sv-files > .sv-fbtn:nth-of-type(3) { grid-column: 1 / -1; }
+/* isi paket proyek sebelum diterapkan */
+.sv-pack { display: grid; gap: var(--space-sm); }
+.sv-ph { margin: 0; font-size: var(--text-md); font-weight: 600; overflow-wrap: anywhere; }
+.sv-pdl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); border-top: var(--rule-hair) solid var(--color-rule-2); font-size: var(--text-sm); }
+.sv-pdl > * { margin: 0; padding: var(--space-2xs) 0; border-bottom: var(--rule-hair) solid var(--color-rule-2); } .sv-pdl dt { color: var(--color-muted); padding-right: var(--space-md); } .sv-pdl dd { overflow-wrap: anywhere; }
+.sv-pact { display: grid; gap: var(--space-xs); }
+.sv-pact .sv-pbtn { width: 100%; padding: var(--space-xs) var(--space-md); justify-content: flex-start; min-height: 60px; border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-ctl); background: transparent; color: var(--color-ink); cursor: pointer; }
+.sv-pact .sv-pbtn:hover { background: var(--color-hover); }
+.sv-pact .sv-pbtn.pri { background: var(--color-cta); border-color: var(--color-cta); color: var(--color-cta-ink); } .sv-pact .sv-pbtn.pri small { color: inherit; }
+.pj-packrow { display: flex; align-items: center; gap: var(--space-xs) var(--space-sm); flex-wrap: wrap; margin-top: var(--space-sm); } .pj-packrow .dz-note { margin: 0; flex: 1 1 240px; }
+/* bandingkan dua simpanan */
+.rt-pan.bd-pan { width: min(980px, 100%); }
+.bd-bar { display: flex; align-items: flex-end; gap: var(--space-xs); }
+.bd-pick { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3xs); font-size: var(--text-xs); color: var(--color-muted); } .bd-pick select { width: 100%; min-width: 0; min-height: 44px; font-size: var(--text-md); text-overflow: ellipsis; }
+.bd-swap { flex: none; align-self: flex-end; height: 44px; min-height: 44px; width: 44px; justify-content: center; padding: 0; } .bd-swap .ico { transform: rotate(90deg); }
+.bd-body { min-height: min(320px, 50vh); }
+.bd-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); flex-wrap: wrap; } .bd-sum { margin: 0; font-size: var(--text-md); font-weight: 600; }
+.bd-mod { border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-box); padding: 0 var(--space-sm); }
+.bd-mod > summary { display: flex; align-items: center; gap: var(--space-xs); min-height: 52px; cursor: pointer; list-style: none; flex-wrap: wrap; padding: var(--space-2xs) 0; } .bd-mod > summary::-webkit-details-marker { display: none; }
+.bd-mod > summary b { font-weight: 600; } .bd-ic { display: grid; place-items: center; color: var(--color-muted); } .bd-ic .ico { width: 20px; height: 20px; }
+.bd-n { color: var(--color-muted); font-size: var(--text-sm); } .bd-ur { margin-left: auto; font-size: var(--text-sm); color: var(--color-muted); font-variant-numeric: tabular-nums; white-space: nowrap; } .bd-ur b { color: var(--color-ink); }
+.bd-pan b.uwarn { color: var(--color-warn); } .bd-pan b.ubad { color: var(--color-bad); } .bd-t small { font-weight: 400; }
+.bd-t { width: 100%; } .bd-t td { overflow-wrap: anywhere; vertical-align: top; } .bd-t th:first-child, .bd-t td:first-child { width: 40%; }
+@media (max-width: 620px) {
+  .bd-t thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bd-t, .bd-t tbody { display: block; } .bd-t tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: var(--rule-hair) solid var(--color-rule-2); padding: var(--space-2xs) 0; } .bd-t tr:last-child { border-bottom: 0; }
+  .bd-t.num tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bd-pan .bd-t td { display: block; width: auto; border: 0; padding: var(--space-3xs) var(--space-xs); text-align: left; } .bd-pan .bd-t td:first-child { grid-column: 1 / -1; width: auto; font-weight: 600; }
+  .bd-t td[data-l]::before { content: attr(data-l) " "; color: var(--color-muted); font-size: var(--text-xs); font-weight: 400; }
+  .bd-ur { margin-left: 28px; }
+}
+@media print { .dz-save, .dz-tools-r, .pj-packrow { display: none !important; } }
 
 /* ---------------------------------------------------------------- kriteria penentu: tak terfaktor (ASD) vs terfaktor (LRFD) vs tanpa kombinasi */
 .dz-govk { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0; margin: var(--space-md) 0 var(--space-2xs); border-top: var(--rule-hair) solid var(--color-rule); border-left: var(--rule-hair) solid var(--color-rule); }
