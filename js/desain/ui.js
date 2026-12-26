@@ -7,6 +7,7 @@ import { reportPdf } from "./pdf.js"
 import { mtoTables } from "./mto.js"
 import { KSHORT, kindNote, comboTables, governBy, govLines, comboTxt } from "./kombinasi.js"
 import { ico, icoHTML, setLabel, nameCells } from "../icons.js"
+import { toast } from "../bencho.js"
 
 export const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e }
 const svgNS = "http://www.w3.org/2000/svg"
@@ -421,14 +422,15 @@ export function buildReport(out, S, now) {
 }
 export function exportBar(box, getOut, S) {
   box.textContent = ""
-  const h = el("div", "dz-exp-h"); h.append(el("b", null, L("Ekspor laporan hitungan", "Export calculation report")), el("span", "hint", L("Excel (.xlsx) dan PDF dengan hak cipta & cap waktu.", "Excel (.xlsx) and PDF with copyright & timestamp.")))
+  const h = el("div", "dz-exp-h"), hint = el("span", "hint", L("Excel (.xlsx) dan PDF dengan hak cipta & cap waktu.", "Excel (.xlsx) and PDF with copyright & timestamp.")); h.append(el("b", null, L("Ekspor laporan hitungan", "Export calculation report")), hint)
   const g = el("div", "dz-exp")
   const bx = el("button", "dz-btn xl"), bp = el("button", "dz-btn pdf"), bpr = el("button", "dz-btn ghost")
   bx.innerHTML = `<span class="ic">${icoHTML("sheet")}</span><span><b>Excel</b><small>.xlsx</small></span>`; bp.innerHTML = `<span class="ic">${icoHTML("filepdf")}</span><span><b>PDF</b><small>${L("lembar hitungan", "calc sheet")}</small></span>`
   bpr.innerHTML = `<span class="ic">${icoHTML("print")}</span><span><b>${L("Cetak", "Print")}</b><small>${L("dari peramban", "from browser")}</small></span>`
   ;[bx, bp, bpr].forEach((b) => { b.type = "button" })
+  const fname = (o, now, ext) => `YMD_${o.file}_${(S.project.doc || "calc").replace(/[^\w-]+/g, "_")}_${fileStamp(now)}.${ext}`
   const busy = (b, on) => { b.disabled = on; b.classList.toggle("busy", on) }
-  bx.onclick = () => { busy(bx, true); try { const o = getOut(); const now = new Date(); dl(`YMD_${o.file}_${(S.project.doc || "calc").replace(/[^\w-]+/g, "_")}_${fileStamp(now)}.xlsx`, xlsxFrom(o, S, now), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") } finally { busy(bx, false) } }
+  bx.onclick = () => { busy(bx, true); try { const o = getOut(); const now = new Date(); dl(fname(o, now, "xlsx"), xlsxFrom(o, S, now), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") } finally { busy(bx, false) } }
   bp.onclick = async () => {
     busy(bp, true)
     try {
@@ -445,11 +447,30 @@ export function exportBar(box, getOut, S) {
       } else rep.sections = pdfSections(o, await shoot(o))
       const rv = revRows(S.project)
       if (rv.length) rep.sections.unshift({ h: L("Riwayat revisi", "Revision history"), table: { cols: REV_COLS(), rows: rv, w: [7, 13, 38, 14, 14, 14], fs: 7.2 } })
-      dl(`YMD_${o.file}_${(S.project.doc || "calc").replace(/[^\w-]+/g, "_")}_${fileStamp(now)}.pdf`, reportPdf(rep, { ...LBL(), ...(o.suite ? { suite: o.suite } : {}) }), "application/pdf")
+      dl(fname(o, now, "pdf"), reportPdf(rep, { ...LBL(), ...(o.suite ? { suite: o.suite } : {}) }), "application/pdf")
     } finally { busy(bp, false) }
   }
   bpr.onclick = () => window.print()
   g.append(bx, bp, bpr)
+  // DXF: tombol hanya muncul bila hasil ini punya gambar berskala; diperiksa sesudah layar tergambar
+  setTimeout(async () => {
+    const o0 = getOut(); if (!o0 || !(o0.drawings || o0.chapters)) return
+    let X; try { X = await import("./dxf.js") } catch { return }
+    if (!g.isConnected || !X.hasDxf(o0)) return
+    const bd = el("button", "dz-btn ghost dxf"); bd.type = "button"
+    bd.innerHTML = `<span class="ic">${icoHTML("filedxf")}</span><span><b>DXF</b><small>${L("skala 1:1, mm", "1:1 scale, mm")}</small></span>`
+    bd.onclick = () => {
+      busy(bd, true)
+      try {
+        const o = getOut(), now = new Date(), r = X.dxfFrom(o, [S.project.name, S.project.doc, stamp(now)].filter(Boolean).join(" · "))
+        if (!r.n) { toast(L("Tidak ada gambar berskala untuk DXF.", "No drawing to scale for DXF."), { ms: 5000 }); return }
+        dl(fname(o, now, "dxf"), r.text, "application/dxf")
+        toast(L(`DXF berisi ${r.n} gambar berskala.`, `DXF holds ${r.n} ${r.n === 1 ? "drawing" : "drawings"} to scale.`) + (r.skip ? " " + L(`${r.skip} diagram atau skema tidak ikut.`, `${r.skip} ${r.skip === 1 ? "diagram or schematic" : "diagrams or schematics"} left out.`) : ""), { ms: 6000 })
+      } catch (e) { toast(L("DXF gagal dibuat. Pakai PDF untuk sementara.", "DXF could not be made. Use the PDF for now."), { ms: 6000 }) } finally { busy(bd, false) }
+    }
+    bpr.before(bd); g.classList.add("n4")
+    hint.textContent = L("Excel dan PDF untuk laporan dengan cap waktu, DXF untuk drafter: gambar berskala penuh dengan lapis bernama.", "Excel and PDF for the timestamped report, DXF for the drafter: full-scale drawings on named layers.")
+  }, 0)
   box.append(h, g, el("p", "dz-copy", `© ${AUTHOR} · ${L("cap waktu ditambahkan saat ekspor", "timestamp added on export")} (DD/MM/YYYY - HH:MM)`))
 }
 function kvRows(kv) { return kv.map(([a, b, u, d]) => [a, typeof b === "number" ? nf(b, d ?? 3) : String(b ?? ""), u || ""]) }

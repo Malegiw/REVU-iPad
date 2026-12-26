@@ -1,7 +1,7 @@
 // Tanggul tangki (tank bund / dike): tata letak tangki di dalam tanggul, kapasitas tampung bersih (NFPA 30 §22.11.2), tinggi dinding,
 // geometri tanggul tanah, gambar denah / potongan / kurva kapasitas, dan model 3D. Satuan: m, m³. Fungsi murni (tanpa DOM kecuali gambar).
 import { L, nf, rad } from "./core.js"
-import { root, T, dim } from "./draw.js"
+import { root, T, dim, PX, scaled } from "./draw.js"
 import { sv } from "./ui.js"
 import { Scene } from "./view3d.js"
 import { clipHalf, polyProps } from "./dinding.js"
@@ -82,6 +82,7 @@ export function bundPlan(B, P, o = {}) {
   const k = Math.min((W - pl - pr) / Lx, (o.mini ? 300 : 560) / Wy), Hs = Math.round(Wy * k + top + bot)
   const s = root(W, Hs, P, L("Denah tanggul", "Bund plan"))
   const X = (x) => pl + (W - pl - pr - Lx * k) / 2 + (x + out + 2) * k, Y = (y) => top + (y + out + 2) * k
+  scaled(s, k)
   const rect = (o2, a) => s.append(sv("rect", { x: X(-o2), y: Y(-o2), width: (lay.L + 2 * o2) * k, height: (lay.W + 2 * o2) * k, ...a }))
   if (!o.mini) { T(s, 24, 30, o.title || L("Denah tanggul tangki", "Tank bund plan"), { c: P.ink, fs: 15, b: true }); if (o.sub) T(s, 24, 50, o.sub, { c: P.mut, fs: 11.5 }) }
   // lantai & tanggul
@@ -99,7 +100,7 @@ export function bundPlan(B, P, o = {}) {
   for (const t of lay.tanks) {
     const cx = X(t.x), cy = Y(t.y)
     s.append(sv("circle", { cx, cy, r: (t.D / 2 + B.padX) * k, fill: P.concL, stroke: P.concD, "stroke-dasharray": "3 3" }))
-    s.append(sv("circle", { cx, cy, r: t.D / 2 * k, fill: t === cap.big ? P.acc : P.steel, opacity: t === cap.big ? 0.35 : 0.28, stroke: P.ink, "stroke-width": 1.6 }))
+    s.append(sv("circle", { cx, cy, r: t.D / 2 * k, fill: t === cap.big && !P.cad ? P.acc : P.steel, opacity: t === cap.big ? 0.35 : 0.28, stroke: P.ink, "stroke-width": 1.6 }))
     const fs = o.mini ? 10 : Math.max(10, Math.min(13, t.D * k / 6))
     T(s, cx, cy - (o.mini ? 0 : fs * 0.4), t.id || "", { c: P.ink, fs, b: true, a: "middle" })
     if (!o.mini) T(s, cx, cy + fs, `Ø${nf(t.D, 1)} · ${nf(vTank(t), 0)} m³`, { c: P.mut, fs: fs - 1.5, a: "middle" })
@@ -142,7 +143,7 @@ export function bundSection(B, P, o = {}) {
   if (B.dike) {
     const d = B.dike
     const pts = d.p.map(([x, z]) => [xw - x * kx, Z(z)])
-    s.append(sv("polygon", { points: pts.map((q) => q.map((v) => v.toFixed(1)).join(",")).join(" "), fill: P.fillS, stroke: P.concD, "stroke-width": 1.5 }))
+    s.append(sv("polygon", { points: pts.map((q) => q.map((v) => v.toFixed(PX.d)).join(",")).join(" "), fill: P.fillS, stroke: P.concD, "stroke-width": 1.5 }))
     T(s, xw - d.p[2][0] * kx / 2 - d.p[1][0] * kx / 2, Z(Hw) - 10, L(`puncak ${nf(B.s.cw, 2)} m`, `crest ${nf(B.s.cw, 2)} m`), { c: P.mut, fs: 10.5, a: "middle" })
     T(s, xw - 4, Z(Hw * 0.4), `1:${nf(B.s.m, 1)}`, { c: P.mut, fs: 10.5, a: "end" })
   } else {
@@ -182,7 +183,7 @@ export function capCurve(B, P) {
   const nt = 6; for (let i = 0; i <= nt; i++) { const h = hMax * i / nt; T(s, X(h), Hs - pb + 18, nf(h, 2), { c: P.mut, fs: 10.5, a: "middle" }) }
   T(s, (pl + W - pr) / 2, Hs - 14, L("tinggi muka cairan dari lantai h (m)", "liquid height above floor h (m)"), { c: P.mut, fs: 11, a: "middle" })
   T(s, 20, pt - 12, "m³", { c: P.mut, fs: 11 })
-  const pts = (fn) => Array.from({ length: 61 }, (_, i) => { const h = hMax * i / 60; return `${X(h).toFixed(1)},${Y(fn(h)).toFixed(1)}` }).join(" ")
+  const pts = (fn) => Array.from({ length: 61 }, (_, i) => { const h = hMax * i / 60; return `${X(h).toFixed(PX.d)},${Y(fn(h)).toFixed(PX.d)}` }).join(" ")
   s.append(sv("polyline", { points: pts(cap.gross), fill: "none", stroke: P.mut, "stroke-width": 1.4, "stroke-dasharray": "5 4" }))
   s.append(sv("polyline", { points: pts(cap.net), fill: "none", stroke: P.liq, "stroke-width": 2.4 }))
   s.append(sv("line", { x1: pl, x2: W - pr, y1: Y(cap.Vreq), y2: Y(cap.Vreq), stroke: P.bad, "stroke-width": 1.4 }))

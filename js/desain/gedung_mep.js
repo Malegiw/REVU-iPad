@@ -5,7 +5,7 @@
 // Tata letak & panjang kabel/pipa adalah perkiraan untuk MTO awal — gambar kerja MEP tetap oleh disiplin ME.
 import { L, nf, chk } from "./core.js"
 import { sv } from "./ui.js"
-import { root, T, R, path } from "./draw.js"
+import { root, T, R, path, PX, lim, scaled } from "./draw.js"
 import { gridL, gridN } from "./gedung.js"
 import { eqCol } from "./gedung_ui.js"
 
@@ -300,6 +300,7 @@ function shell(o, A, P, title, label, opt = {}) {
   const xmin = -m, xmax = o.Lx + m, ymin = -m, ymax = o.Ly + m
   const k = Math.min((Wd - 180) / (xmax - xmin), (Hd - 230) / (ymax - ymin)), x0 = 100 + (Wd - 180 - (xmax - xmin) * k) / 2 - xmin * k, yb = Hd - 150 - (Hd - 230 - (ymax - ymin) * k) / 2 + ymin * k
   const X = (x) => x0 + x * k, Y = (y) => yb - y * k
+  scaled(s0, k, { lay: { "*": "ME", wind: "ME", acc: "ME", ok: "ME", bad: "ME" } })
   T(s0, 20, 30, title, { c: P.ink, fs: 14, b: true })
   if (opt.floor !== false) R(s0, X(0), Y(o.Ly), o.Lx * k, o.Ly * k, P.concL, "none", { op: 0.3 })
   o.X.forEach((x, i) => { path(s0, `M${X(x)} ${Y(ymax) + 4} V${Y(ymin) - 2}`, { stroke: P.mut, "stroke-width": 0.7, "stroke-dasharray": "12 4 2 4" }); s0.append(sv("circle", { cx: X(x), cy: Y(ymax) - 8, r: 10, fill: P.bg, stroke: P.ink, "stroke-width": 1.2 })); T(s0, X(x), Y(ymax) - 7, gridN(i), { c: P.ink, fs: 9, b: true, a: "middle", base: "middle" }) })
@@ -342,12 +343,12 @@ export function mepPlan(o, s, A, M, P) {
   // jalur sirkit (putus-putus tipis) + label
   li.circ.forEach((cc, ci) => {
     if (!cc.length) return
-    path(s0, "M" + cc.map((l) => `${X(l.x).toFixed(1)} ${Y(l.y).toFixed(1)}`).join(" L"), { stroke: Ylw, "stroke-width": 0.8, "stroke-dasharray": "4 3", fill: "none", opacity: 0.9 })
+    path(s0, "M" + cc.map((l) => `${X(l.x).toFixed(PX.d)} ${Y(l.y).toFixed(PX.d)}`).join(" L"), { stroke: Ylw, "stroke-width": 0.8, "stroke-dasharray": "4 3", fill: "none", opacity: 0.9 })
     path(s0, `M${X(cc[0].x)} ${Y(cc[0].y)} L${X(li.LP.x)} ${Y(cc[0].y)} L${X(li.LP.x)} ${Y(li.LP.y)}`, { stroke: Ylw, "stroke-width": 0.6, "stroke-dasharray": "2 3", fill: "none", opacity: 0.7 })
     T(s0, X(cc[0].x) + 6, Y(cc[0].y) - 7, `L${ci + 1}`, { c: Ylw, fs: 8.5, b: true }); halo(s0, P)
   })
   // armatur
-  const fw = Math.max(li.lp.a * k, li.lp.rnd ? 7 : 16), fh = Math.max(li.lp.b * k, li.lp.rnd ? 7 : 5)
+  const fw = lim(P, li.lp.a * k, li.lp.rnd ? 7 : 16), fh = lim(P, li.lp.b * k, li.lp.rnd ? 7 : 5)
   li.lights.forEach((l) => {
     if (li.lp.rnd) s0.append(sv("circle", { cx: X(l.x), cy: Y(l.y), r: fw / 2, fill: l.em ? Ylw : P.bg, stroke: Ylw, "stroke-width": 1.4 }))
     else R(s0, X(l.x) - fw / 2, Y(l.y) - fh / 2, fw, fh, l.em ? Ylw : P.bg, Ylw, { sw: 1.4 })
@@ -398,7 +399,7 @@ export function acPlan(o, s, A, M, P) {
     T(s0, X((e.x0 + e.x1) / 2), Y((e.y0 + e.y1) / 2) + 3, `${String(e.nm).slice(0, 10)} · ${nf(kw, 1)} kW`, { c: col, fs: 8, b: true, a: "middle" }); halo(s0, P)
   })
   ac.units.forEach((u) => {
-    const [nx, ny] = NRM[u.in.side], hz = u.in.side === "S" || u.in.side === "N", wI = (ac.acu.wall ? 1.0 : 0.6) * k, dI = Math.max((ac.acu.wall ? 0.25 : 0.4) * k, 6)
+    const [nx, ny] = NRM[u.in.side], hz = u.in.side === "S" || u.in.side === "N", wI = (ac.acu.wall ? 1.0 : 0.6) * k, dI = lim(P, (ac.acu.wall ? 0.25 : 0.4) * k, 6)
     const ix = X(u.in.x - nx * 0.15), iy = Y(u.in.y - ny * 0.15)
     R(s0, ...(hz ? [ix - wI / 2, iy - dI / 2, wI, dI] : [ix - dI / 2, iy - wI / 2, dI, wI]), c, c, { op: 0.9 })
     { const lx = X(u.in.x + nx * 0.55) + (hz ? wI / 2 + 4 : 0), ly = Y(u.in.y + ny * 0.55) + (hz ? 3 : -wI / 2 - 4)
@@ -406,7 +407,7 @@ export function acPlan(o, s, A, M, P) {
     // aliran udara
     for (const e of [-1, 0, 1]) { const sx = ix - nx * 10 + (hz ? e * 8 : 0), sy = iy + ny * 10 + (hz ? 0 : e * 8); ln(s0, sx, sy, sx - nx * 16, sy + ny * 16, c, 0.8, { opacity: 0.6 }) }
     // unit luar + pipa
-    const ox = X(u.out.x), oy = Y(u.out.y), wO = 0.85 * k, dO = Math.max(0.35 * k, 6)
+    const ox = X(u.out.x), oy = Y(u.out.y), wO = 0.85 * k, dO = lim(P, 0.35 * k, 6)
     path(s0, `M${ix} ${iy} L${ox} ${oy}`, { stroke: c, "stroke-width": 1.1, "stroke-dasharray": "5 3" })
     R(s0, ...(hz ? [ox - wO / 2, oy - dO / 2, wO, dO] : [ox - dO / 2, oy - wO / 2, dO, wO]), P.bg, c, { sw: 1.4 })
     s0.append(sv("circle", { cx: ox, cy: oy, r: Math.min(wO, dO) * 0.32, fill: "none", stroke: c, "stroke-width": 0.9 }))

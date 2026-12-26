@@ -1,7 +1,9 @@
 // Gambar 2D & model 3D modul Sambungan Baja: pelat dasar (denah + tampak), kelompok las, kelompok baut.
 import { L, nf, toDisp, uName } from "./core.js"
 import { sv } from "./ui.js"
-import { root, T, dim, R, path, arrow } from "./draw.js"
+import { root, T, dim, R, path, arrow, PX, lim, scaled } from "./draw.js"
+
+const LAY = { ink: "BAJA", mut: "UKURAN", fill: "BAJA", acc: "ANOTASI" }        // lapis DXF: pelat & profil digambar garis tinta
 import { Scene } from "./view3d.js"
 
 const halo = (s, x, y, txt, P, o = {}) => s.append(sv("text", { x, y, fill: o.c || P.ink, "font-size": ((o.fs || 11) * 1.18).toFixed(1), "font-weight": o.b ? 700 : 400, "text-anchor": o.a || "middle", "font-family": "Helvetica, Arial, sans-serif", stroke: P.bg, "stroke-width": 4, "stroke-linejoin": "round", "paint-order": "stroke" }, txt))
@@ -15,7 +17,7 @@ function colShape(s, col, X, Y, k, P, o = {}) {
   if (col.kind === "box") { R(s, X(-col.d / 2), Y(col.bf / 2), col.d * k, col.bf * k, st.fill, P.ink, { op: st.opacity }); R(s, X(-col.d / 2 + col.tf), Y(col.bf / 2 - col.tf), (col.d - 2 * col.tf) * k, (col.bf - 2 * col.tf) * k, P.bg, P.ink, { sw: 1 }); return }
   const d = col.d, b = col.bf, tf = col.tf, tw = col.tw
   const pts = [[-d / 2, -b / 2], [-d / 2 + tf, -b / 2], [-d / 2 + tf, -tw / 2], [d / 2 - tf, -tw / 2], [d / 2 - tf, -b / 2], [d / 2, -b / 2], [d / 2, b / 2], [d / 2 - tf, b / 2], [d / 2 - tf, tw / 2], [-d / 2 + tf, tw / 2], [-d / 2 + tf, b / 2], [-d / 2, b / 2]]
-  s.append(sv("polygon", { points: pts.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(" "), ...st }))
+  s.append(sv("polygon", { points: pts.map(([x, y]) => `${X(x).toFixed(PX.d)},${Y(y).toFixed(PX.d)}`).join(" "), ...st }))
 }
 
 // ================================================================= PELAT DASAR — denah
@@ -23,11 +25,12 @@ export function bpPlan(I, col, G, r, a, P, o = {}) {
   const W = o.W || 760, H = o.H || 560, s = root(W, H, P, L("Denah pelat dasar & baut angkur", "Base plate & anchor plan"))
   const k = o.small ? Math.min((W - 120) / I.N2, (H - 40) / I.B2) : Math.min((W - 290) / I.N2, (H - 150) / I.B2), cx = o.small ? W / 2 : 40 + I.N2 * k / 2, cy = o.small ? H / 2 : H / 2 + 14
   const X = (x) => cx + x * k, Y = (y) => cy - y * k
+  scaled(s, k * 1000, { lay: LAY, cap: L("Denah pelat dasar & baut angkur", "Base plate & anchor plan") })
   if (!o.small) T(s, 20, 30, L("Denah pelat dasar & baut angkur", "Base plate & anchor plan"), { c: P.ink, fs: 14, b: true })
   // pedestal
   R(s, X(-I.N2 / 2), Y(I.B2 / 2), I.N2 * k, I.B2 * k, P.concL, P.concD, { sw: 1.4 })
   // area proyeksi jebol tarik (baris tarik, kombinasi penentu)
-  if (a && a.brk && r && r.Tg > 0) {
+  if (a && a.brk && r && r.Tg > 0 && !P.cad) {
     const c = 1.5 * a.hefT, both = r.kind === "tension", x0 = Math.max(both ? -G.f - c : G.f - c, -I.N2 / 2), x1 = Math.min(G.f + c, I.N2 / 2), y0 = Math.max(G.ys[0] - c, -I.B2 / 2), y1 = Math.min(G.ys[G.ys.length - 1] + c, I.B2 / 2)
     const z = sv("rect", { x: X(x0), y: Y(y1), width: (x1 - x0) * k, height: (y1 - y0) * k, fill: P.acc, opacity: 0.16, stroke: P.acc, "stroke-dasharray": "6 4", "stroke-width": 1.2, class: "dz-fade" }); s.append(z)
     if (!o.small) halo(s, X(x1) - 6, Y(y0) - 8, `A_Nc = ${nf(a.brk.ANc / 1e6, 3)} m²`, P, { c: P.acc, a: "end", b: true })
@@ -35,14 +38,14 @@ export function bpPlan(I, col, G, r, a, P, o = {}) {
   // pelat
   R(s, X(-I.N / 2), Y(I.B / 2), I.N * k, I.B * k, P.fill || P.bg, P.ink, { sw: 2 })
   // bidang tekan (blok tegangan Y) pada pelat
-  if (r && r.Y > 0) { const z = sv("rect", { x: X(-I.N / 2), y: Y(I.B / 2), width: Math.min(r.Y, I.N) * k, height: I.B * k, fill: P.bad, opacity: 0.12, class: "dz-fade" }); s.append(z) }
+  if (r && r.Y > 0 && !P.cad) { const z = sv("rect", { x: X(-I.N / 2), y: Y(I.B / 2), width: Math.min(r.Y, I.N) * k, height: I.B * k, fill: P.bad, opacity: 0.12, class: "dz-fade" }); s.append(z) }
   colShape(s, col, X, Y, k, P)
   // baut angkur
-  const rp = Math.max(I.da / 2 * k, 3.2)
+  const rp = lim(P, I.da / 2 * k, 3.2)
   for (const q of G.anchors) {
     const tens = r && ((q.row === "T" && r.T > 0) || (q.row === "C" && r.T2 > 0))
     s.append(sv("circle", { cx: X(q.x), cy: Y(q.y), r: rp * 1.7, fill: "none", stroke: P.mut, "stroke-width": 1 }))
-    s.append(sv("circle", { cx: X(q.x), cy: Y(q.y), r: rp, fill: tens ? P.acc : P.steel, stroke: P.ink, "stroke-width": 1 }))
+    s.append(sv("circle", { cx: X(q.x), cy: Y(q.y), r: rp, fill: tens && !P.cad ? P.acc : P.steel, stroke: P.ink, "stroke-width": 1 }))
   }
   if (o.small) return s
   // ukuran
@@ -55,17 +58,19 @@ export function bpPlan(I, col, G, r, a, P, o = {}) {
   T(s, X(-I.N / 2) - 32, (Y(-I.B / 2) + Y(G.ys[0])) / 2 + 4, `eg ${mm(I.eg)}`, { c: P.mut, fs: 11, a: "end" })
   const ly = H - 34
   T(s, 20, ly, `${G.anchors.length} × M${I.da} · hef ${mm(I.hef)} · ${L("pelat", "plate")} ${mm(I.N)} × ${mm(I.B)} × ${mm(I.tp)}`, { c: P.ink, fs: 12, b: true })
-  T(s, 20, ly + 18, L("oranye = angkur tarik · arsir merah = bidang tekan Y · kotak putus-putus = proyeksi jebol beton A_Nc (1,5·hef)", "orange = anchors in tension · red tint = bearing zone Y · dashed box = concrete breakout projection A_Nc (1.5·hef)"), { c: P.mut, fs: 11 })
+  if (!P.cad) T(s, 20, ly + 18, L("oranye = angkur tarik · arsir merah = bidang tekan Y · kotak putus-putus = proyeksi jebol beton A_Nc (1,5·hef)", "orange = anchors in tension · red tint = bearing zone Y · dashed box = concrete breakout projection A_Nc (1.5·hef)"), { c: P.mut, fs: 11 })
   return s
 }
 // ================================================================= PELAT DASAR — tampak (potongan arah momen)
 export function bpElev(I, col, G, r, P) {
   const W = 760, H = 560, s = root(W, H, P, L("Tampak pelat dasar: tekanan tumpu & tarik angkur", "Base plate elevation: bearing & anchor tension"))
-  T(s, 20, 30, L("Tampak — tekanan tumpu & tarik angkur (kombinasi penentu)", "Elevation — bearing & anchor tension (governing combination)"), { c: P.ink, fs: 14, b: true })
+  const ttl = L("Tampak pelat dasar, grout & angkur", "Base plate, grout & anchor elevation")
+  T(s, 20, 30, P.cad ? ttl : L("Tampak — tekanan tumpu & tarik angkur (kombinasi penentu)", "Elevation — bearing & anchor tension (governing combination)"), { c: P.ink, fs: 14, b: true })
   const hv = Math.min(I.ha, I.hef + 200), tg = I.tg, tp = I.tp
   // susunan tegak: judul · panah beban (60–140) · potongan kolom 110 px · pelat & grout · pedestal sampai H − 64
   const k = Math.min((W - 340) / I.N2, (H - 64 - 262) / (hv + tg + tp)), cx = 150 + I.N2 * k / 2
   const X = (x) => cx + x * k, zTop = 262 + (tg + tp) * k, Z = (z) => zTop - z * k       // z = 0 muka pedestal, ke atas positif
+  scaled(s, k * 1000, { lay: LAY, cap: ttl })
   // pedestal (dipotong bawah)
   R(s, X(-I.N2 / 2), Z(0), I.N2 * k, hv * k, P.conc, P.concD)
   R(s, X(-I.N2 / 2), Z(0), I.N2 * k, hv * k, s.hatch, null)
@@ -80,16 +85,17 @@ export function bpElev(I, col, G, r, P) {
   // baut angkur
   for (const x of [-G.f, G.f]) {
     const tens = r && ((x > 0 && r.T > 0) || (x < 0 && r.T2 > 0))
-    path(s, `M${X(x)},${Z(tg + tp + 60)} V${Z(-I.hef)}`, { stroke: tens ? P.acc : P.steel, "stroke-width": Math.max(I.da * k, 3) })
-    R(s, X(x) - Math.max(I.da * 1.6 * k, 7), Z(tg + tp + 24), Math.max(I.da * 3.2 * k, 14), Math.max(18 * k, 5), P.ink, null)
-    R(s, X(x) - Math.max(I.da * 1.6 * k, 7), Z(-I.hef) - 1, Math.max(I.da * 3.2 * k, 14), Math.max(20 * k, 5), P.ink, null)
+    path(s, `M${X(x)},${Z(tg + tp + 60)} V${Z(-I.hef)}`, { stroke: tens && !P.cad ? P.acc : P.steel, "stroke-width": lim(P, I.da * k, 3), "data-w": 1 })
+    const wn = lim(P, I.da * 3.2 * k, 14)
+    R(s, X(x) - wn / 2, Z(tg + tp + 24), wn, lim(P, 18 * k, 5), P.ink, null)
+    R(s, X(x) - wn / 2, Z(-I.hef) - (P.cad ? 0 : 1), wn, lim(P, 20 * k, 5), P.ink, null)
   }
   dim(s, X(-I.N2 / 2) - 30, Z(0), X(-I.N2 / 2) - 30, Z(-I.hef), "", P, 0, true)
   T(s, X(-I.N2 / 2) - 38, (Z(0) + Z(-I.hef)) / 2 + 4, `hef = ${mm(I.hef)}`, { c: P.mut, fs: 12, a: "end" })
   dim(s, X(-I.N / 2), Z(-hv) + 30, X(I.N / 2), Z(-hv) + 30, `N = ${mm(I.N)}`, P)
   T(s, X(I.N2 / 2) + 12, Z(tg + tp / 2) - 4, `tp ${mm(I.tp)}`, { c: P.mut, fs: 11.5 })
   if (tg > 0) T(s, X(I.N2 / 2) + 12, Z(tg / 2) + 12, `grout ${mm(tg)}`, { c: P.mut, fs: 11.5 })
-  if (!r) return s
+  if (!r || P.cad) return s
   // blok tegangan tumpu di bawah pelat (tepi tekan = kiri)
   if (r.Y > 0) {
     const hq = 46 * Math.min(r.fp / Math.max(r.fpmax, 1e-9), 1) + 10
@@ -122,12 +128,20 @@ export function weldDraw(I, lines, res, P, o = {}) {
   const top = o.small ? 20 : 120, bot = o.small ? 20 : 120
   const k = Math.min((W - (o.small ? 80 : 300)) / Math.max(x1 - x0, 50), (H - top - bot) / Math.max(y1 - y0, 50)), cx = (o.small ? W / 2 : 320) - (x0 + x1) / 2 * k, cy = top + (H - top - bot) / 2 + (y0 + y1) / 2 * k
   const X = (x) => cx + x * k, Y = (y) => cy - y * k
-  if (!o.small) T(s, 20, 30, L("Kelompok las sudut — metode elastis", "Fillet weld group — elastic method"), { c: P.ink, fs: 14, b: true })
+  if (!o.small) T(s, 20, 30, P.cad ? L("Kelompok las sudut", "Fillet weld group") : L("Kelompok las sudut — metode elastis", "Fillet weld group — elastic method"), { c: P.ink, fs: 14, b: true })
+  scaled(s, k * 1000, { lay: { ...LAY, concL: "BAJA", acc: "LAS" }, cap: L("Kelompok las sudut", "Fillet weld group") })
   // profil I (bila bentuk I) sebagai latar
   if (I.shape === "I") colShape(s, { kind: "I", d: I.cd, bf: I.cbf, tf: I.ctf, tw: I.ctw }, (x) => X(x), (y) => Y(y), k, P, { fill: P.concL, op: 0.6 })
   if (I.shape === "circ") s.append(sv("circle", { cx: X(0), cy: Y(0), r: I.wD / 2 * k, fill: P.concL, opacity: 0.6 }))
   for (const [a, b, c, d] of lines) s.append(sv("line", { x1: X(a), y1: Y(b), x2: X(c), y2: Y(d), stroke: P.acc, "stroke-width": Math.max(5, I.w * k * 0.9), "stroke-linecap": "round" }))
   if (!res) return s
+  if (P.cad) {
+    const xm = Math.max(...xs), xn = Math.min(...xs)
+    dim(s, X(xn), Y(y0) + 22, X(xm), Y(y0) + 22, I.shape === "circ" ? `D = ${mm(I.wD)}` : mm(xm - xn), P)
+    if (y1 - y0 > 1) dim(s, X(xm) + 28, Y(y1), X(xm) + 28, Y(y0), mm(y1 - y0), P, 0, true)
+    T(s, X(xn), Y(y0) + 56, `${L("Las sudut", "Fillet weld")} ${mm(I.w)} · E${Math.round(I.Fexx / 6.895)}XX`, { c: P.ink, fs: 12, b: true })
+    return s
+  }
   const W0 = res.W, gx = X(W0.xc), gy = Y(W0.yc)
   s.append(sv("line", { x1: gx - 9, y1: gy, x2: gx + 9, y2: gy, stroke: P.ink, "stroke-width": 1.4 })); s.append(sv("line", { x1: gx, y1: gy - 9, x2: gx, y2: gy + 9, stroke: P.ink, "stroke-width": 1.4 }))
   s.append(sv("circle", { cx: gx, cy: gy, r: 5, fill: "none", stroke: P.ink, "stroke-width": 1.2 }))
@@ -156,11 +170,12 @@ export function boltDraw(I, Ly, res, P, o = {}) {
   const top = o.small ? 20 : 130, bot = o.small ? 20 : 110
   const k = Math.min((W - (o.small ? 80 : 300)) / Math.max(Ly.Wp + Math.abs(I.ex), 60), (H - top - bot) / Math.max(Ly.Hp, 60)), cx = o.small ? W / 2 - I.ex * k / 2 : 280, cy = top + (H - top - bot) / 2
   const X = (x) => cx + x * k, Y = (y) => cy - y * k
-  if (!o.small) T(s, 20, 30, L("Kelompok baut — metode elastis (gaya per baut)", "Bolt group — elastic method (force per bolt)"), { c: P.ink, fs: 14, b: true })
+  scaled(s, k * 1000, { lay: LAY, cap: L("Kelompok baut", "Bolt group") })
+  if (!o.small) T(s, 20, 30, P.cad ? L("Kelompok baut", "Bolt group") : L("Kelompok baut — metode elastis (gaya per baut)", "Bolt group — elastic method (force per bolt)"), { c: P.ink, fs: 14, b: true })
   R(s, X(Ly.x0), Y(Ly.y1), Ly.Wp * k, Ly.Hp * k, P.fill || P.bg, P.ink, { sw: 2 })
   const dh = res ? res.dh : I.bd + 2
   // jalur geser blok (kolom kiri ke tepi kanan)
-  if (res && !o.small) {
+  if (res && !o.small && !P.cad) {
     const xl = Math.min(...Ly.bolts.map((b) => b.x)), yb = Math.min(...Ly.bolts.map((b) => b.y))
     path(s, `M${X(xl)},${Y(Ly.y1)} V${Y(yb)} H${X(Ly.x1)}`, { stroke: P.acc, "stroke-width": 1.8, "stroke-dasharray": "7 5", class: "dz-fade" })
     halo(s, X(Ly.x1) + 6, Y(yb) + 4, L("geser blok", "block shear"), P, { c: P.acc, a: "start" })
@@ -168,8 +183,8 @@ export function boltDraw(I, Ly, res, P, o = {}) {
   const rmax = res ? Math.max(...res.per.map((b) => b.r), 1e-9) : 1
   for (const b of res ? res.per : Ly.bolts) {
     const crit = res && b === res.crit
-    s.append(sv("circle", { cx: X(b.x), cy: Y(b.y), r: Math.max(dh / 2 * k, 4), fill: crit ? P.bad : P.steel, stroke: P.ink, "stroke-width": 1 }))
-    if (res && b.r > 1e-6) { const L0 = 55 * b.r / rmax; arrow(s, X(b.x), Y(b.y), X(b.x) + b.rx / b.r * L0, Y(b.y) - b.ry / b.r * L0, crit ? P.bad : P.acc, 2) }
+    s.append(sv("circle", { cx: X(b.x), cy: Y(b.y), r: lim(P, dh / 2 * k, 4), fill: crit && !P.cad ? P.bad : P.steel, stroke: P.ink, "stroke-width": 1 }))
+    if (res && b.r > 1e-6 && !P.cad) { const L0 = 55 * b.r / rmax; arrow(s, X(b.x), Y(b.y), X(b.x) + b.rx / b.r * L0, Y(b.y) - b.ry / b.r * L0, crit ? P.bad : P.acc, 2) }
   }
   if (o.small) return s
   const bx = Ly.bolts, xr = Math.max(...bx.map((b) => b.x)), xl = Math.min(...bx.map((b) => b.x)), yt = Math.max(...bx.map((b) => b.y)), ybm = Math.min(...bx.map((b) => b.y))
@@ -180,14 +195,14 @@ export function boltDraw(I, Ly, res, P, o = {}) {
   dim(s, X(xr), Y(Ly.y0) + 24, X(Ly.x1), Y(Ly.y0) + 24, `Leh ${mm(I.Leh)}`, P, 32)
   if (I.nc > 1) dim(s, X(xl), Y(Ly.y0) + 24, X(xl + I.g), Y(Ly.y0) + 24, `g ${mm(I.g)}`, P, 32)
   // beban Vy pada eksentrisitas ex
-  if (res && Math.abs(res.ld.Vy) > 1e-9) {
+  if (res && Math.abs(res.ld.Vy) > 1e-9 && !P.cad) {
     const xL = X(I.ex), yA = Y(Ly.y1) - 16, dn = res.ld.Vy > 0
     arrow(s, xL, dn ? yA - 70 : yA, xL, dn ? yA - 2 : yA - 68, P.arw || P.ink, 3); halo(s, xL + 10, yA - 52, `Vy ${kN(Math.abs(res.ld.Vy))}`, P, { a: "start", b: true })
     if (Math.abs(I.ex) > 1) { path(s, `M${X(0)},${Y(Ly.y1) - 4} V${Y(Ly.y1) - 28}`, { stroke: P.mut, "stroke-width": 1, "stroke-dasharray": "3 3" }); dim(s, X(0), Y(Ly.y1) - 24, xL, Y(Ly.y1) - 24, `ex ${mm(I.ex)}`, P) }
   }
-  if (res) { const c = res.crit, rr = Math.max(dh / 2 * k, 4); halo(s, X(c.x) - rr - 8, Y(c.y) - rr - 4, `${kN(c.r / 1e3)}`, P, { c: P.bad, a: "end", b: true }) }
+  if (res && !P.cad) { const c = res.crit, rr = Math.max(dh / 2 * k, 4); halo(s, X(c.x) - rr - 8, Y(c.y) - rr - 4, `${kN(c.r / 1e3)}`, P, { c: P.bad, a: "end", b: true }) }
   T(s, 20, H - 34, `${Ly.bolts.length} × M${I.bd} ${res ? res.g.nm : ""} · ${L("lubang", "hole")} ${nf(dh, 0)} mm · ${L("pelat", "plate")} ${mm(Ly.Wp)} × ${mm(Ly.Hp)} × ${mm(I.tp)}`, { c: P.ink, fs: 12, b: true })
-  T(s, 20, H - 16, L("panah = gaya geser tiap baut (∝ besar) · merah = baut kritis · putus-putus = jalur geser blok pelat", "arrows = shear on each bolt (∝ magnitude) · red = critical bolt · dashed = plate block-shear path"), { c: P.mut, fs: 11 })
+  if (!P.cad) T(s, 20, H - 16, L("panah = gaya geser tiap baut (∝ besar) · merah = baut kritis · putus-putus = jalur geser blok pelat", "arrows = shear on each bolt (∝ magnitude) · red = critical bolt · dashed = plate block-shear path"), { c: P.mut, fs: 11 })
   return s
 }
 

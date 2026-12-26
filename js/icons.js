@@ -77,6 +77,7 @@ const P = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
   answer: '<path d="M4 6h16M4 18h10"/><rect x="3.5" y="9.5" width="17" height="5" rx="1.5"/><path d="M6.5 12h8"/>',
   sheet: '<path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14.5 3v4.5H19"/><path d="M9 11h7v6.5H9zM9 14.25h7M12.5 11v6.5"/>',
+  filedxf: '<path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14.5 3v4.5H19"/><path d="M9 17.5V11l6.5 6.5z"/>',
   filepdf: '<path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14.5 3v4.5H19"/><path d="M9 11.5h7M9 14.5h7M9 17.5h4"/>',
   print: '<path d="M7 9.5v-6h10v6"/><path d="M7 16.5H3.5v-7h17v7H17"/><path d="M7 13.5h10v7H7z"/>',
 }

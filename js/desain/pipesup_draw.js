@@ -2,14 +2,14 @@
 // (pedestal + telapak atau kaki tiang tertanam), tampak samping arah pipa, dan profil lateral kaki tiang. Warna eksplisit supaya ikut ke PDF.
 import { L, nf, uName, toDisp } from "./core.js"
 import { sv } from "./ui.js"
-import { palette, root, T, R, path, arrow, dim } from "./draw.js"
+import { palette, root, T, R, path, arrow, dim, PX, lim, scaled } from "./draw.js"
 import { secOf, NPS, armsOf, weldGroup, props } from "./pipesup.js"
 
 const W = 620, m2 = (v) => `${nf(v, 2)} m`
 function dl(s, x1, y1, x2, y2, label, P, o = {}) {
   const vert = Math.abs(x2 - x1) < 1e-6, g = sv("g")
   g.append(sv("line", { x1, y1, x2, y2, stroke: P.mut, "stroke-width": 1.3 }))
-  const ah = (x, y, a) => g.append(sv("polygon", { points: [[x, y], [x - 8 * Math.cos(a - 0.35), y - 8 * Math.sin(a - 0.35)], [x - 8 * Math.cos(a + 0.35), y - 8 * Math.sin(a + 0.35)]].map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" "), fill: P.mut }))
+  const ah = (x, y, a) => g.append(sv("polygon", { points: [[x, y], [x - 8 * Math.cos(a - 0.35), y - 8 * Math.sin(a - 0.35)], [x - 8 * Math.cos(a + 0.35), y - 8 * Math.sin(a + 0.35)]].map((p) => p.map((v) => v.toFixed(PX.d)).join(",")).join(" "), fill: P.mut }))
   const a = Math.atan2(y2 - y1, x2 - x1); ah(x2, y2, a); ah(x1, y1, a + Math.PI); s.append(g)
   if (vert) T(s, x1 + (o.left ? -8 : 8), (y1 + y2) / 2 + 5, label, { c: P.acc, fs: 11.5, b: true, a: o.left ? "end" : "start" })
   else T(s, (x1 + x2) / 2, y1 + (o.below ? 17 : -7), label, { c: P.acc, fs: 11.5, b: true, a: "middle" })
@@ -48,7 +48,7 @@ export function skSupport(st0) {
   return s
 }
 // sketsa detail las balok–kolom: (a) balok menerus di atas kolom, ujung kolom dilas ke sayap bawah balok; (b) ujung balok dilas ke muka kolom; + kelompok las
-const fw = (s, pts, P) => s.append(sv("polygon", { points: pts.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" "), fill: P.bad }))
+const fw = (s, pts, P) => s.append(sv("polygon", { points: pts.map((p) => p.map((v) => v.toFixed(PX.d)).join(",")).join(" "), fill: P.bad }))
 export function skWeld(st) {
   const P = palette("screen"), s = base(330, P, L("Las sambungan balok–kolom & kolom–base plate", "Beam–column & column–base plate welds"))
   const goal = st.kind === "goalpost", a = armsOf(st), hasB = goal || a.aL > 0 || a.aR > 0, det = goal && st.conn === "pinned" ? "top" : st.jDet === "side" ? "side" : "top"
@@ -133,15 +133,18 @@ export function supportElev(st, out, P) {
   const goal = G.kind === "goalpost", xs = M.nodes.map((n) => n.x), xmin = Math.min(...xs) - 0.6, xmax = Math.max(...xs) + 0.6
   const below = pile ? Math.min(pile.Lp, Math.max(2.5, 2 * pile.Lf)) + 0.3 : st.hp + st.t + 0.4, above = G.H + 0.9
   const k = Math.min((Wd - 120) / (xmax - xmin), (Hd - 120) / (above + below))
-  const X = (x) => 60 + (x - xmin) * k, Y = (z) => 70 + (above - z) * k
+  const X = (x) => 60 + (x - xmin) * k, Y = (z) => 70 + (above - z) * k, cad = !!P.cad
+  // lebar batang yang terlihat di bidang elevasi (m)
+  const seen = (g, col) => (g.sec.kind === "pipe" ? g.sec.D : col && G.colAxis === "y" ? g.sec.bf : g.sec.d) / 1000
+  if (cad) scaled(s, k, { cap: L("Elevasi pipe support, pipa & pondasi", "Pipe support elevation, pipes & foundation") })
   T(s, 20, 30, `${goal ? "Goal post" : "Stanchion"} · ${L("kolom", "column")} ${G.col.sec.nm}${M.beams.length ? " · " + L("balok", "beam") + " " + G.beam.sec.nm : ""}`, { c: P.ink, fs: 14, b: true })
-  if (gov) T(s, 20, 50, `${L("Diagram momen bidang rangka", "In-plane moment diagram")} — ${gov.c.id} (LRFD)`, { c: P.mut, fs: 12, b: true })
+  if (gov && !cad) T(s, 20, 50, `${L("Diagram momen bidang rangka", "In-plane moment diagram")} — ${gov.c.id} (LRFD)`, { c: P.mut, fs: 12, b: true })
   // tanah / pondasi
   if (pile) {
     let z = 0
     pile.layers.forEach((ly) => { if (z >= below) return; const h = Math.min(ly.h, below - z); R(s, X(xmin), Y(-z), (xmax - xmin) * k, h * k, ly.type === "clay" ? P.clay : P.sand, null, { op: 0.45 }); z += ly.h })
     s.append(sv("line", { x1: X(xmin), y1: Y(0), x2: X(xmax), y2: Y(0), stroke: P.ink, "stroke-width": 2 }))
-    M.cols.forEach((c) => { R(s, X(c.x) - 5, Y(0), 10, Math.min(pile.Lp, below) * k, P.steel, null); s.append(sv("line", { x1: X(c.x) - 26, y1: Y(-pile.Lf), x2: X(c.x) + 26, y2: Y(-pile.Lf), stroke: P.bad, "stroke-width": 2, "stroke-dasharray": "5 4" })) })
+    M.cols.forEach((c) => { const wl = cad ? seen(G.col, true) * k : 10; R(s, X(c.x) - wl / 2, Y(0), wl, Math.min(pile.Lp, below) * k, P.pile || P.steel, null); s.append(sv("line", { x1: X(c.x) - 26, y1: Y(-pile.Lf), x2: X(c.x) + 26, y2: Y(-pile.Lf), stroke: P.bad, "stroke-width": 2, "stroke-dasharray": "5 4" })) })
     T(s, X(M.cols[M.cols.length - 1].x) + 30, Y(-pile.Lf) + 4, `${L("titik jepit", "fixity")} Lf = ${nf(pile.Lf, 2)} m`, { c: P.bad, fs: 11.5, b: true })
   } else {
     const zg = -(st.hp + st.t - st.Df)                                      // muka tanah (TOC = z 0)
@@ -149,10 +152,14 @@ export function supportElev(st, out, P) {
     s.append(sv("line", { x1: X(xmin), y1: Y(zg), x2: X(xmax), y2: Y(zg), stroke: P.ink, "stroke-width": 2 }))
     ;(out.draw.models || []).forEach((m) => { const cxm = m.cx || 0; conc(s, X(cxm - m.B / 2), Y(-st.hp), m.B * k, m.t * k, P); m.peds.forEach((p) => conc(s, X(cxm + p.x - st.pbx / 2), Y(0), st.pbx * k, st.hp * k, P)) })
   }
-  // batang
-  M.elems.forEach((e) => { const a = M.nodes[e.i], b = M.nodes[e.j]; if (e.z1 != null && e.z1 <= 1e-9 && pile) return; s.append(sv("line", { x1: X(a.x), y1: Y(a.z), x2: X(b.x), y2: Y(b.z), stroke: P.steel, "stroke-width": e.mem.startsWith("c") ? 7 : 6, "stroke-linecap": "round" })) })
+  // batang; DXF: satu bidang per batang selebar tinggi profil, layar: garis tebal per elemen
+  if (cad) {
+    const mem = new Map()
+    M.elems.forEach((e) => { if (e.z1 != null && e.z1 <= 1e-9 && pile) return; const a = M.nodes[e.i], b = M.nodes[e.j]; if (!mem.has(e.mem)) mem.set(e.mem, [a]); mem.get(e.mem).push(b) })
+    for (const [id, p] of mem) s.append(sv("line", { x1: X(p[0].x), y1: Y(p[0].z), x2: X(p[p.length - 1].x), y2: Y(p[p.length - 1].z), stroke: P.steel, "stroke-width": (id.startsWith("c") ? seen(G.col, true) : seen(G.beam)) * k, "data-w": 1 }))
+  } else M.elems.forEach((e) => { const a = M.nodes[e.i], b = M.nodes[e.j]; if (e.z1 != null && e.z1 <= 1e-9 && pile) return; s.append(sv("line", { x1: X(a.x), y1: Y(a.z), x2: X(b.x), y2: Y(b.z), stroke: P.steel, "stroke-width": e.mem.startsWith("c") ? 7 : 6, "stroke-linecap": "round" })) })
   // diagram momen (gaya ujung lokal → momen dalam, digambar tegak lurus batang)
-  if (gov) {
+  if (gov && !cad) {
     let mx = 1e-9
     M.elems.forEach((e, q) => { const f = gov.c.vec.slice(lay.ef + 6 * q, lay.ef + 6 * q + 6); mx = Math.max(mx, Math.abs(f[2]), Math.abs(f[5])) })
     const sc = 0.55 * k / mx
@@ -161,7 +168,7 @@ export function supportElev(st, out, P) {
       const f = gov.c.vec.slice(lay.ef + 6 * q, lay.ef + 6 * q + 6), a = M.nodes[e.i], b = M.nodes[e.j], Le = Math.hypot(b.x - a.x, b.z - a.z), nx = -(b.z - a.z) / Le, nz = (b.x - a.x) / Le
       const mi = -f[2], mj = f[5]
       const pts = [[X(a.x), Y(a.z)], [X(a.x) + nx * mi * sc, Y(a.z) - nz * mi * sc], [X(b.x) + nx * mj * sc, Y(b.z) - nz * mj * sc], [X(b.x), Y(b.z)]]
-      path(s, "M" + pts.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" L") + " Z", { fill: P.arw, opacity: 0.22, stroke: P.arw, "stroke-width": 1.2, class: "dz-fade" })
+      path(s, "M" + pts.map((p) => p.map((v) => v.toFixed(PX.d)).join(",")).join(" L") + " Z", { fill: P.arw, opacity: 0.22, stroke: P.arw, "stroke-width": 1.2, class: "dz-fade" })
     })
     let best = null
     M.elems.forEach((e, q) => { const f = gov.c.vec.slice(lay.ef + 6 * q, lay.ef + 6 * q + 6); for (const [m, n] of [[Math.abs(f[2]), e.i], [Math.abs(f[5]), e.j]]) if (!best || m > best.m) best = { m, n } })
@@ -169,9 +176,9 @@ export function supportElev(st, out, P) {
   }
   // pipa
   const levels = M.levels
-  ;(st.pipes || []).forEach((p, i) => { const z = levels.length === 2 && p.tier === 2 ? levels[1] : levels[0], x = !goal && !(G.aL > 0 || G.aR > 0) ? 0 : p.x, r = Math.max(pipeR(p) * k, 7); pipeGlyph(s, X(x), Y(z) - 4 - r, r, Math.max(p.OD / 2000 * k, 6), P); T(s, X(x), Y(z) - 10 - 2 * r, `${i + 1}`, { c: P.ink, fs: 11, b: true, a: "middle" }) })
+  ;(st.pipes || []).forEach((p, i) => { const z = levels.length === 2 && p.tier === 2 ? levels[1] : levels[0], x = !goal && !(G.aL > 0 || G.aR > 0) ? 0 : p.x, up = cad ? (M.beams.length ? seen(G.beam) / 2 * k : 0) : 4, r = lim(P, pipeR(p) * k, 7); pipeGlyph(s, X(x), Y(z) - up - r, r, lim(P, p.OD / 2000 * k, 6), P); T(s, X(x), Y(z) - 10 - 2 * r, `${i + 1}`, { c: P.ink, fs: 11, b: true, a: "middle" }) })
   // penanda las sambungan
-  const wl = out.draw.welds || []
+  const wl = cad ? [] : out.draw.welds || []
   wl.forEach((it) => {
     const c = M.cols[it.ci], z = it.kind === "bp" ? 0 : it.tier === 2 && M.levels.length === 2 ? M.levels[1] : M.levels[0], x = X(c.x), y = Y(z)
     const tri = (cx, cy, dx, dy) => fw(s, [[cx, cy], [cx + dx, cy], [cx, cy + dy]], P)
@@ -219,7 +226,7 @@ export function legProfile(out, P) {
     s.append(sv("line", { x1: mid, y1: Zr(0), x2: mid, y2: Zr(zMax), stroke: P.line, "stroke-width": 1 }))
     for (let q = 0; q <= 4; q++) T(s, x0 + 6, Zr(zMax * q / 4) + 4, nf(zMax * q / 4, 1), { c: P.mut, fs: 10 })
     const pts = pm.uH.z.map((z, i) => [z, vals[i]]).filter(([z]) => z >= 0 && z <= zMax)
-    path(s, pts.map(([z, v], i) => `${i ? "L" : "M"}${(mid + v * kx).toFixed(1)},${Zr(z).toFixed(1)}`).join(" "), { stroke: col, "stroke-width": 3, class: "dz-draw", pathLength: 1 })
+    path(s, pts.map(([z, v], i) => `${i ? "L" : "M"}${(mid + v * kx).toFixed(PX.d)},${Zr(z).toFixed(PX.d)}`).join(" "), { stroke: col, "stroke-width": 3, class: "dz-draw", pathLength: 1 })
     let im = 0; pts.forEach(([, v], i) => { if (Math.abs(v) > Math.abs(pts[im][1])) im = i })
     T(s, mid, top + 6, `${L("maks", "max")} ${nf(Math.abs(pts[im][1]), 1)} ${unit}`, { c: col, fs: 11, b: true, a: "middle" })
   }

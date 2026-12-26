@@ -2,7 +2,7 @@
 // Analisis & desain ada di gedung.js (bpLayout → penyaluran beban sel 0,1 m → BP tumpuan sederhana → reaksi ke balok induk).
 import { L, nf, barA } from "./core.js"
 import { sv } from "./ui.js"
-import { root, T, R, path } from "./draw.js"
+import { root, T, R, path, PX, lim, scaled } from "./draw.js"
 import { gridL, gridN, bayLab } from "./gedung.js"
 import { eqCol } from "./gedung_ui.js"
 import { barKgM } from "./mto.js"
@@ -15,7 +15,7 @@ const ANG = "L50.50.5"
 // ---------------------------------------------------------------- lapisan denah: BP (garis putus = di bawah pelat) + void (silang)
 export function bpVoidLayer(s, o, P, X, Y, k, opt = {}) {
   if (!o.BPL || (!o.BPL.lines.length && !o.BPL.voids.length)) return
-  const w = Math.max(o.BP.b / 1000 * k, 3)
+  const w = lim(P, o.BP.b / 1000 * k, 3)
   o.BPL.lines.forEach((q) => {
     const r = q.dir === "x" ? R(s, X(q.s0), Y(q.c) - w / 2, q.L * k, w, P.conc, P.concD, { sw: 0.9 }) : R(s, X(q.c) - w / 2, Y(q.s0 + q.L), w, q.L * k, P.conc, P.concD, { sw: 0.9 })
     r.setAttribute("stroke-dasharray", "5 3")
@@ -118,7 +118,8 @@ export function bpDetail(o, s, P) {
   const hMax = Math.max(...webs.map((w) => w.h)), zTray = -hMax - 0.42, zmin = zTray - 0.2, zmax = 1.35
   const k = Math.min(600 / (umax - umin), 440 / (zmax - zmin)), ox = 40 - umin * k + (600 - (umax - umin) * k) / 2, oy = 72 + zmax * k
   const U = (u) => ox + u * k, Z = (z) => oy - z * k
-  const poly = (pts, fill, stroke, sw = 1.1) => path(s0, "M" + pts.map(([u, z]) => `${U(u).toFixed(1)} ${Z(z).toFixed(1)}`).join(" L") + " Z", { fill, stroke, "stroke-width": sw })
+  const rb = (db, r) => (P.cad ? db / 2000 * k : r), ri = (r) => (P.cad ? r + 0.004 * k : 4)   // jari-jari & letak batang: sebenarnya di DXF
+  const poly = (pts, fill, stroke, sw = 1.1) => path(s0, "M" + pts.map(([u, z]) => `${U(u).toFixed(PX.d)} ${Z(z).toFixed(PX.d)}`).join(" L") + " Z", { fill, stroke, "stroke-width": sw })
   // pelat + badan balok (dua potong, dipisah void)
   const piece = (a, b) => {
     const pts = [[a, 0], [b, 0]], inW = webs.filter((w) => w.c > a - 1e-6 && w.c < b + 1e-6).sort((p, q) => q.c - p.c)
@@ -138,11 +139,12 @@ export function bpDetail(o, s, P) {
     const x1 = U(w.c - w.w / 2 + 0.04), x2 = U(w.c + w.w / 2 - 0.04), y1 = Z(-0.04), y2 = Z(-w.h + 0.04)
     path(s0, `M${x1} ${y1} H${x2} V${y2} H${x1} Z`, { stroke: rc, "stroke-width": 1.1 })
     const r = w.bp ? bpR : null, nb = r ? Math.min(r.bot.n, 5) : 3, nt = r ? Math.min(r.top.n, 4) : 2
-    for (let i = 0; i < nb; i++) s0.append(sv("circle", { cx: x1 + 4 + i * (x2 - x1 - 8) / Math.max(nb - 1, 1), cy: y2 - 4, r: 2.6, fill: rc }))
-    for (let i = 0; i < nt; i++) s0.append(sv("circle", { cx: x1 + 4 + i * (x2 - x1 - 8) / Math.max(nt - 1, 1), cy: y1 + 4, r: 2.6, fill: rc }))
+    const rB = rb(r ? r.bot.db : 16, 2.6), rT = rb(r ? r.top.db : 16, 2.6), iB = ri(rB), iT = ri(rT)
+    for (let i = 0; i < nb; i++) s0.append(sv("circle", { cx: x1 + iB + i * (x2 - x1 - 2 * iB) / Math.max(nb - 1, 1), cy: y2 - iB, r: rB, fill: rc }))
+    for (let i = 0; i < nt; i++) s0.append(sv("circle", { cx: x1 + iT + i * (x2 - x1 - 2 * iT) / Math.max(nt - 1, 1), cy: y1 + iT, r: rT, fill: rc }))
   }
   // tulangan tepi (sisi tanpa BP): titik di pelat dekat tepi void
-  sup.forEach((sp, i) => { if (sp.kind === "bp") return; const u = i ? vl[1] + 0.06 : vl[0] - 0.06; for (const z of [-cv - 0.012, -ts + cv + 0.012]) s0.append(sv("circle", { cx: U(u), cy: Z(z), r: 2.4, fill: rc })) })
+  sup.forEach((sp, i) => { if (sp.kind === "bp") return; const u = i ? vl[1] + 0.06 : vl[0] - 0.06; for (const z of [-cv - 0.012, -ts + cv + 0.012]) s0.append(sv("circle", { cx: U(u), cy: Z(z), r: rb(12, 2.4), fill: rc })) })
   // siku bingkai void
   for (const [u, sg] of [[vl[0], 1], [vl[1], -1]]) path(s0, `M${U(u) - sg * 0.05 * k} ${Z(0)} H${U(u)} V${Z(-0.05)}`, { stroke: P.steel, "stroke-width": 2.4 })
   // panel: rangka dasar (kanal) + badan (dipotong)
@@ -200,7 +202,9 @@ export function bpDetail(o, s, P) {
   // ---------------- denah void (kanan): arah panjang void vertikal
   const px0 = 680, py0 = 82, pW = 280, pH = 380
   const a0 = Math.min(webs[0].c - webs[0].w / 2, ed[0]) - 0.35, a1 = Math.max(webs[1].c + webs[1].w / 2, ed[1]) + 0.35, b0 = pl[0] - 0.75, b1 = pl[1] + 0.75
-  const k2 = Math.min(pW / (a1 - a0), pH / (b1 - b0)), cx = px0 + pW / 2, X2 = (u) => cx + (u - (a0 + a1) / 2) * k2, Y2 = (l) => py0 + 20 + (b1 - l) * k2
+  const k2 = Math.min(pW / (a1 - a0), pH / (b1 - b0))
+  scaled(s0, k, { t: L("Potongan void kabel & balok dudukan panel", "Section: cable void & panel support beam"), v: [{ x0: px0 - 30, y0: 40, y1: py0 + pH + 60, u: k2, t: L("Denah void & tulangan tepi", "Void plan & edge bars") }] })
+  const cx = px0 + pW / 2, X2 = (u) => cx + (u - (a0 + a1) / 2) * k2, Y2 = (l) => py0 + 20 + (b1 - l) * k2
   R(s0, X2(a0), Y2(b1), (a1 - a0) * k2, (b1 - b0) * k2, P.concL, "none", { op: 0.8 })
   for (const w of webs) { const r = R(s0, X2(w.c - w.w / 2), Y2(b1), w.w * k2, (b1 - b0) * k2, P.conc, P.concD, { sw: 0.9 }); r.setAttribute("stroke-dasharray", "5 3") }
   // panel (garis titik), void, siku

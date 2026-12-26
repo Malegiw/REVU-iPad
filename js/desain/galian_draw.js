@@ -2,7 +2,7 @@
 // sketsa parameter, model 3D (tanah asli, platform rencana berwarna galian/timbunan, lereng tepi).
 import { L, nf, toDisp, uName } from "./core.js"
 import { sv } from "./ui.js"
-import { root, T, palette } from "./draw.js"
+import { root, T, palette, PX, scaled } from "./draw.js"
 import { lineChart } from "./chart.js"
 import { Scene } from "./view3d.js"
 
@@ -20,8 +20,8 @@ const niceTicks = (lo, hi, n = 5) => {
   return out
 }
 const halo = (s, x, y, txt, P, o = {}) => s.append(sv("text", { x, y, fill: o.c || P.ink, "font-size": ((o.fs || 10.5) * 1.18).toFixed(1), "font-weight": o.b ? 700 : 400, "text-anchor": o.a || "middle", "font-family": "Helvetica, Arial, sans-serif", stroke: P.bg, "stroke-width": 3.5, "stroke-linejoin": "round", "paint-order": "stroke" }, txt))
-const poly = (s, pts, o) => s.append(sv("polygon", { points: pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" "), ...o }))
-const pl = (s, pts, o) => s.append(sv("polyline", { points: pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" "), fill: "none", ...o }))
+const poly = (s, pts, o) => s.append(sv("polygon", { points: pts.map((p) => `${p[0].toFixed(PX.d)},${p[1].toFixed(PX.d)}`).join(" "), ...o }))
+const pl = (s, pts, o) => s.append(sv("polyline", { points: pts.map((p) => `${p[0].toFixed(PX.d)},${p[1].toFixed(PX.d)}`).join(" "), fill: "none", ...o }))
 
 // ---------------------------------------------------------------- peta galian / timbunan
 export function planMap(R, P, o = {}) {
@@ -30,10 +30,11 @@ export function planMap(R, P, o = {}) {
   const s = root(W, H, P, L("Peta kedalaman galian dan timbunan", "Cut and fill depth map"))
   const ox = 74, oy = 64, X = (x) => ox + x * k, Y = (y) => oy + ph - y * k
   T(s, 24, 32, L("Peta galian / timbunan — kedalaman di titik grid (+ galian, − timbunan)", "Cut / fill map — depth at grid nodes (+ cut, − fill)"), { c: P.ink, fs: 13, b: true })
+  scaled(s, k, { cap: L("Denah grid elevasi, garis nol & garis potongan", "Level grid, zero line & section lines"), lay: { line: "GRID", acc: "ANOTASI", "*": "TANAH" } })
   const hAbs = Math.max(Math.abs(R.hMax), Math.abs(R.hMin), 0.05), cC = cutC(P), fC = fillC(P)
   for (const c of R.cells) {
     const col = c.hm >= 0 ? mix(P.bg, cC, 0.14 + 0.66 * c.hm / hAbs) : mix(P.bg, fC, 0.14 + 0.66 * -c.hm / hAbs)
-    s.append(sv("rect", { x: X(c.i * dx), y: Y((c.j + 1) * dy), width: dx * k, height: dy * k, fill: col, stroke: P.line, "stroke-width": 0.8 }))
+    s.append(sv("rect", { x: X(c.i * dx), y: Y((c.j + 1) * dy), width: dx * k, height: dy * k, fill: P.cad ? "none" : col, stroke: P.line, "stroke-width": 0.8 }))
   }
   s.append(sv("rect", { x: ox, y: oy, width: pw, height: ph, fill: "none", stroke: P.ink, "stroke-width": 1.6 }))
   for (const g of R.zero) s.append(sv("line", { x1: X(g[0]), y1: Y(g[1]), x2: X(g[2]), y2: Y(g[3]), stroke: P.ink, "stroke-width": 2.2, "stroke-dasharray": "6 4" }))
@@ -54,7 +55,7 @@ export function planMap(R, P, o = {}) {
   T(s, 20, oy - 12, `y (${uM()})`, { c: P.ink, fs: 10.5 })
   // legenda
   const lx = ox, ly = H - 52
-  for (let q = 0; q < 10; q++) {
+  if (!P.cad) for (let q = 0; q < 10; q++) {
     s.append(sv("rect", { x: lx + q * 14, y: ly, width: 14, height: 12, fill: mix(P.bg, fC, 0.8 - q * 0.07), stroke: "none" }))
     s.append(sv("rect", { x: lx + 160 + q * 14, y: ly, width: 14, height: 12, fill: mix(P.bg, cC, 0.17 + q * 0.07), stroke: "none" }))
   }
@@ -86,10 +87,11 @@ function sectionPanel(s, R, P, ax, idx, oy, H, W, lab) {
   const pad = Math.max(0.3, (zHi - zLo) * 0.15); zLo -= pad; zHi += pad
   const m = { l: 74, r: 24, t: 34, b: 34 }, pw = W - m.l - m.r, ph = H - m.t - m.b, kx = pw / (u1 - u0)
   const veMax = (ph / (zHi - zLo)) / kx, VE = [1, 2, 2.5, 5, 10, 20, 25, 50, 100]
-  let ve = 1; for (const v of VE) if (v <= veMax) ve = v
+  let ve = 1; if (!P.cad) for (const v of VE) if (v <= veMax) ve = v
   const ky = kx * ve, zc = (zLo + zHi) / 2
   const X = (u) => m.l + (u - u0) * kx, Y = (z) => oy + m.t + ph / 2 - (z - zc) * ky
-  T(s, 24, oy + 22, `${lab} — ${ax === "x" ? `y = ${nf(Ld(idx * I.dy), 1)}` : `x = ${nf(Ld(idx * I.dx), 1)}`} ${uM()} · ${L("skala tegak", "vertical scale")} ×${nf(ve, ve % 1 ? 1 : 0)}`, { c: P.ink, fs: 12.5, b: true })
+  if (P.cad) { if (s.cad) s.cad.v.push({ y0: oy - 5, u: kx, t: lab }); else scaled(s, kx, { v: [], t: lab, lay: { "*": "TANAH", acc: "MUKA", line: "GRID" } }) }
+  T(s, 24, oy + 22, `${lab} — ${ax === "x" ? `y = ${nf(Ld(idx * I.dy), 1)}` : `x = ${nf(Ld(idx * I.dx), 1)}`} ${uM()}${P.cad ? "" : ` · ${L("skala tegak", "vertical scale")} ×${nf(ve, ve % 1 ? 1 : 0)}`}`, { c: P.ink, fs: 12.5, b: true })
   // grid elevasi
   for (const z of niceTicks(Y(zHi) < oy + m.t ? zc - ph / 2 / ky : zLo, zc + ph / 2 / ky, 4)) {
     const y = Y(z); if (y < oy + m.t - 2 || y > oy + m.t + ph + 2) continue

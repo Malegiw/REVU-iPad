@@ -1,12 +1,12 @@
 // Gambar SVG modul Gedung Control Room: denah struktur, potongan melintang & memanjang, denah rangka atap, selubung momen, detail penampang, sketsa.
 import { L, nf } from "./core.js"
 import { sv } from "./ui.js"
-import { palette, root, T, R, path, dim } from "./draw.js"
+import { palette, root, T, R, path, dim, PX, lim, scaled } from "./draw.js"
 import { gridL, gridN, cName } from "./gedung.js"
 import { secOf } from "./pipesup.js"
 import { bpVoidLayer } from "./gedung_bp.js"
 
-const pts = (a) => a.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")
+const pts = (a) => a.map(([x, y]) => `${x.toFixed(PX.d)},${y.toFixed(PX.d)}`).join(" ")
 const bubble = (s, x, y, t, P) => { s.append(sv("circle", { cx: x, cy: y, r: 12, fill: P.bg, stroke: P.ink, "stroke-width": 1.4 })); T(s, x, y + 1, t, { c: P.ink, fs: 10.5, b: true, a: "middle", base: "middle" }) }
 const gl = (s, d, P) => path(s, d, { stroke: P.mut, "stroke-width": 0.9, "stroke-dasharray": "12 4 2 4" })
 const ln = (s, x1, y1, x2, y2, c, w = 1.5, o = {}) => s.append(sv("line", { x1, y1, x2, y2, stroke: c, "stroke-width": w, "stroke-linecap": "round", ...o }))
@@ -20,7 +20,8 @@ export function planDraw(o, P) {
   const W = 980, H = 700, s = root(W, H, P, L("Denah struktur lantai", "Floor framing plan"))
   const { X: XS, Y: YS, Lx, Ly, C, B1, B2, sx, sy } = o
   const k = Math.min((W - 250) / Lx, (H - 270) / Ly), x0 = 130 + (W - 250 - Lx * k) / 2, yb = H - 100 - (H - 270 - Ly * k) / 2
-  const X = (x) => x0 + x * k, Y = (y) => yb - y * k, mm = (v) => Math.max(v / 1000 * k, 3)
+  const X = (x) => x0 + x * k, Y = (y) => yb - y * k, mm = (v) => lim(P, v / 1000 * k, 3)
+  scaled(s, k)
   T(s, 20, 30, L(`Denah struktur lantai (+${nf(o.geo.hF, 2)} m) — kolom, balok, pelat`, `Floor framing plan (+${nf(o.geo.hF, 2)} m) — columns, beams, slab`), { c: P.ink, fs: 14, b: true })
   for (let i = 0; i < sx.length; i++) for (let j = 0; j < sy.length; j++) {
     R(s, X(XS[i]), Y(YS[j + 1]), sx[i] * k, sy[j] * k, P.concL, "none", { op: 0.75 })
@@ -57,7 +58,8 @@ export function planDraw(o, P) {
 export function sectionT(o, P, F, fd) {
   const W = 980, H = 640, G = o.geo, s = root(W, H, P, L("Potongan melintang", "Cross-section"))
   const Df = fd ? fd.Df : 1.5, ymin = -G.ov - 1.2, ymax = o.Ly + G.ov + 1.6, zmin = -Df - 0.4, zmax = G.zRidge + 0.7
-  const k = Math.min((W - 170) / (ymax - ymin), (H - 120) / (zmax - zmin)), X = (y) => 70 + (y - ymin) * k, Z = (z) => H - 50 - (z - zmin) * k, mm = (v) => Math.max(v / 1000 * k, 2.5)
+  const k = Math.min((W - 170) / (ymax - ymin), (H - 120) / (zmax - zmin)), X = (y) => 70 + (y - ymin) * k, Z = (z) => H - 50 - (z - zmin) * k, mm = (v) => lim(P, v / 1000 * k, 2.5)
+  scaled(s, k)
   const zr = (y) => G.hE + (o.Ly / 2 - Math.abs(y - o.Ly / 2)) * Math.tan(G.th * Math.PI / 180)
   T(s, 20, 30, L(`Potongan melintang — as ${gridN(F.k)} (rangka pemikul momen arah Y + kuda-kuda baja)`, `Cross-section — line ${gridN(F.k)} (Y moment frame + steel roof)`), { c: P.ink, fs: 14, b: true })
   hatchGround(s, X(ymin), X(ymax), Z(0), P)
@@ -82,12 +84,13 @@ export function sectionT(o, P, F, fd) {
   }
   // rafter, king post, gording, penutup atap
   const dR = secOf(o.inp.rafSec).d / 1000, ys = [-G.ov, o.Ly / 2, o.Ly + G.ov]
-  path(s, `M${pts(ys.map((y) => [X(y), Z(zr(y) + dR / 2)]))}`, { stroke: P.steel, "stroke-width": Math.max(dR * k, 4), "stroke-linejoin": "round" })
-  G.posts.forEach((j) => { const y = o.Y[j]; ln(s, X(y), Z(G.hE), X(y), Z(zr(y)), P.steel, Math.max(secOf(o.inp.kpSec).d / 1000 * k * 0.6, 3)) })
+  path(s, `M${pts(ys.map((y) => [X(y), Z(zr(y) + dR / 2)]))}`, { stroke: P.steel, "stroke-width": lim(P, dR * k, 4), "stroke-linejoin": "round", "data-w": 1 })
+  G.posts.forEach((j) => { const y = o.Y[j]; ln(s, X(y), Z(G.hE), X(y), Z(zr(y)), P.steel, P.cad ? secOf(o.inp.kpSec).d / 1000 * k : Math.max(secOf(o.inp.kpSec).d / 1000 * k * 0.6, 3), { "data-w": 1 }) })
   const cs = Math.cos(G.th * Math.PI / 180), dp = 0.15, step = o.inp.pSp * cs
   for (const side of [-1, 1]) for (let y = -G.ov + 0.1; y <= o.Ly / 2 - 0.05; y += step) {
     const yy = side < 0 ? y : o.Ly - y, zz = zr(yy) + dR
-    R(s, X(yy) - 3, Z(zz + dp), 6, dp * k, P.steel, "none")
+    const wp = P.cad ? 0.05 * k : 6
+    R(s, X(yy) - wp / 2, Z(zz + dp), wp, dp * k, P.steel, "none")
   }
   path(s, `M${pts(ys.map((y) => [X(y), Z(zr(y) + dR + dp + 0.03)]))}`, { stroke: P.acc, "stroke-width": 2 })
   // dimensi
@@ -113,7 +116,8 @@ export function sectionT(o, P, F, fd) {
 export function sectionL(o, P, F, fd) {
   const W = 980, H = 560, G = o.geo, s = root(W, H, P, L("Potongan memanjang", "Longitudinal section"))
   const Df = fd ? fd.Df : 1.5, xmin = -1.2, xmax = o.Lx + 1.6, zmin = -Df - 0.4, zmax = G.zRidge + 0.6
-  const k = Math.min((W - 170) / (xmax - xmin), (H - 110) / (zmax - zmin)), X = (x) => 70 + (x - xmin) * k, Z = (z) => H - 46 - (z - zmin) * k, mm = (v) => Math.max(v / 1000 * k, 2.5)
+  const k = Math.min((W - 170) / (xmax - xmin), (H - 110) / (zmax - zmin)), X = (x) => 70 + (x - xmin) * k, Z = (z) => H - 46 - (z - zmin) * k, mm = (v) => lim(P, v / 1000 * k, 2.5)
+  scaled(s, k)
   const edge = F.k === 0 || F.k === o.ny
   T(s, 20, 30, L(`Potongan memanjang — as ${gridL(F.k)} (rangka pemikul momen arah X)`, `Longitudinal section — line ${gridL(F.k)} (X moment frame)`), { c: P.ink, fs: 14, b: true })
   hatchGround(s, X(xmin), X(xmax), Z(0), P)
@@ -149,6 +153,7 @@ export function sectionL(o, P, F, fd) {
 export function roofPlan(o, P) {
   const W = 980, H = 640, G = o.geo, s = root(W, H, P, L("Denah rangka atap", "Roof framing plan"))
   const y0 = -G.ov, y1 = o.Ly + G.ov, k = Math.min((W - 250) / o.Lx, (H - 210) / (y1 - y0)), x0 = 130 + (W - 250 - o.Lx * k) / 2, yb = H - 96 - (H - 210 - (y1 - y0) * k) / 2
+  scaled(s, k)
   const X = (x) => x0 + x * k, Y = (y) => yb - (y - y0) * k, I = o.inp
   T(s, 20, 30, L("Denah rangka atap — rafter, gording, trekstang, ikatan angin", "Roof framing plan — rafters, purlins, sag rods, bracing"), { c: P.ink, fs: 14, b: true })
   R(s, X(0), Y(y1), o.Lx * k, (y1 - y0) * k, P.concL, P.line, { op: 0.45, sw: 1 })
@@ -211,12 +216,13 @@ export function secDraw(o, P, typ) {
   const mx = Math.max(...items.map((i) => Math.max(i.b, i.h))), k = Math.min(150 / mx, (cw - 40) / mx)
   T(s, 20, 30, L("Detail penampang (tipikal, penentu tiap kelompok)", "Section details (typical, governing per group)"), { c: P.ink, fs: 14, b: true })
   const cov = o.inp.cov
+  scaled(s, k * 1000)
   items.forEach((it, n) => {
     const cx = cw * n + cw / 2, cy = 70 + 150 / 2 + 20, w = it.b * k, h = it.h * k, x0 = cx - w / 2, y0 = cy - h / 2
     R(s, x0, y0, w, h, P.conc, P.ink, { sw: 1.6 })
     const ds = it.col ? o.colDes[0].st[0].ds : it.r.st.ds, c = (cov + ds / 2) * k
     R(s, x0 + c, y0 + c, w - 2 * c, h - 2 * c, "none", P.steel, { sw: 1.4, rx: 3 })
-    const bar = (x, y, d) => s.append(sv("circle", { cx: x, cy: y, r: Math.max(d / 2 * k, 2.4), fill: P.reb }))
+    const bar = (x, y, d) => s.append(sv("circle", { cx: x, cy: y, r: lim(P, d / 2 * k, 2.4), fill: P.reb }))
     if (it.col) {
       const dbC = o.inp.dbC
       o.bars.forEach((b) => bar(cx + b.x * k, cy - b.y * k, dbC))

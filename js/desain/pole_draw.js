@@ -2,7 +2,7 @@
 // denah lintasan (span, sudut, resultan tegangan, arah angin, guy & angkur). Warna eksplisit supaya ikut ke PDF.
 import { L, nf, uName, toDisp } from "./core.js"
 import { sv } from "./ui.js"
-import { palette, root, T, R, path, arrow, dim } from "./draw.js"
+import { palette, root, T, R, path, arrow, dim, PX, scaled } from "./draw.js"
 import { poleH, spans, guyGeom, wireSets } from "./pole.js"
 
 const W = 620
@@ -10,7 +10,7 @@ const m2 = (v) => `${nf(v, 2)} m`
 function dl(s, x1, y1, x2, y2, label, P, o = {}) {
   const vert = Math.abs(x2 - x1) < 1e-6, g = sv("g")
   g.append(sv("line", { x1, y1, x2, y2, stroke: P.mut, "stroke-width": 1.3 }))
-  const ah = (x, y, a) => g.append(sv("polygon", { points: [[x, y], [x - 8 * Math.cos(a - 0.35), y - 8 * Math.sin(a - 0.35)], [x - 8 * Math.cos(a + 0.35), y - 8 * Math.sin(a + 0.35)]].map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" "), fill: P.mut }))
+  const ah = (x, y, a) => g.append(sv("polygon", { points: [[x, y], [x - 8 * Math.cos(a - 0.35), y - 8 * Math.sin(a - 0.35)], [x - 8 * Math.cos(a + 0.35), y - 8 * Math.sin(a + 0.35)]].map((p) => p.map((v) => v.toFixed(PX.d)).join(",")).join(" "), fill: P.mut }))
   const a = Math.atan2(y2 - y1, x2 - x1)
   ah(x2, y2, a); ah(x1, y1, a + Math.PI)
   s.append(g)
@@ -129,7 +129,8 @@ export function poleElevation(s0, out, P) {
   const Wd = 980, Hd = 780, s = root(Wd, Hd, P, L("Elevasi power pole, guy, tiang dan profil lateral", "Power pole elevation, guy, pile and lateral profiles"))
   const H = poleH(s0), g = guyGeom(s0), top = 84, depth = Math.max(Lp + 1.5, 4)
   const ky = (Hd - top - 40) / (H + depth), Y = (z) => top + (H - z) * ky
-  const x0 = 20, x1 = 600, px = g.on ? 240 : 290
+  const x0 = 20, x1 = 600, px = g.on ? 240 : 290, cad = !!P.cad
+  if (cad) scaled(s, ky, { cap: L("Elevasi pole, guy, tiang & profil tanah", "Pole, guy, pile & soil profile elevation") })
   // tanah
   const bands = []
   layers.forEach((ly) => { const b = bands[bands.length - 1]; if (b && b.type === ly.type) { b.cu += ly.cu * ly.h; b.phi += ly.phi * ly.h; b.h += ly.h } else bands.push({ type: ly.type, h: ly.h, cu: ly.cu * ly.h, phi: ly.phi * ly.h }) })
@@ -145,16 +146,20 @@ export function poleElevation(s0, out, P) {
   if (gwt < depth) { const yw = Y(-gwt); s.append(sv("line", { x1: x0, y1: yw, x2: x1, y2: yw, stroke: P.water, "stroke-width": 2, "stroke-dasharray": "8 6", class: "dz-flow-line" })); T(s, x1 - 8, yw - 6, L("MAT", "GWT"), { c: P.water, fs: 11, b: true, a: "end" }) }
   // tiang & pole
   const isH = s0.type === "helical"
-  R(s, px - 7, Y(s0.hs), 14, (s0.hs + Lp) * ky, P.steel, null, { cls: "dz-grow" })
-  R(s, px - 5, Y(H), 10, s0.Lpole * ky, P.steel, null)
+  const wT = cad ? (isH ? s0.ds : s0.D) / 1000 * ky : 14, wP = cad ? s0.Dp / 1000 * ky : 10
+  R(s, px - wT / 2, Y(s0.hs), wT, (s0.hs + Lp) * ky, P.pile || P.steel, null, { cls: "dz-grow" })
+  R(s, px - wP / 2, Y(H), wP, s0.Lpole * ky, P.steel, null)
   s.append(sv("line", { x1: px - 12, y1: Y(s0.hs), x2: px + 12, y2: Y(s0.hs), stroke: P.bad, "stroke-width": 2 }))
   if (isH) (s0.helices || []).forEach((d, i) => { const zz = s0.zTip - i * s0.ratio * d / 1000, y = Y(-zz); s.append(sv("ellipse", { cx: px, cy: y, rx: Math.max(16, d / 14), ry: 5, fill: "none", stroke: P.steel, "stroke-width": 3, transform: `rotate(-8 ${px} ${y})` })) })
   // cross-arm, isolator, kawat
   const ya = Y(s0.zPh)
+  if (cad) { s.append(sv("line", { x1: px - 24, y1: ya, x2: px + 70, y2: ya, stroke: P.mut, "stroke-width": 1 })); T(s, px + 26, ya - 6, `${L("cross-arm / konduktor", "cross-arm / conductor")} +${nf(s0.zPh, 2)}`, { c: P.mut, fs: 11 }) }
+  else {
   s.append(sv("line", { x1: px - 70, y1: ya, x2: px + 70, y2: ya, stroke: P.steel, "stroke-width": 6, "stroke-linecap": "round" }))
   ;[-60, -24, 54].forEach((dx) => insul(s, px + dx, ya - 5, P, s0.fn !== "tangent"))
-  if (s0.sw) s.append(sv("circle", { cx: px, cy: Y(s0.zSw), r: 4, fill: P.ink }))
-  if ((s0.nR || 0) > 0) R(s, px + 8, Y(s0.zR), 5, s0.zR * ky, P.concD, null)
+  }
+  if (s0.sw && !cad) s.append(sv("circle", { cx: px, cy: Y(s0.zSw), r: 4, fill: P.ink }))
+  if ((s0.nR || 0) > 0 && !cad) R(s, px + 8, Y(s0.zR), 5, s0.zR * ky, P.concD, null)
   // guy + angkur
   const an = A.an
   if (g.on) {
@@ -168,7 +173,7 @@ export function poleElevation(s0, out, P) {
   }
   // beban (kombinasi ASD penentu lateral)
   const gv = A.wL || A.asd[0]
-  if (gv) {
+  if (gv && !cad) {
     arrow(s, px - 140, ya + 14, px - 76, ya + 14, P.arw, 3.5, "dz-bob-x"); T(s, px - 144, ya + 34, L("angin + T kawat", "wind + wire T"), { c: P.arw, fs: 11, b: true })
     T(s, x0, 52, `${L("Reaksi muka tanah", "Ground-line reactions")} ${gv.c.id}: P ${nf(toDisp("F", gv.g.P), 1)} ${uName("F")} · H ${nf(toDisp("F", gv.H), 2)} ${uName("F")} · M ${nf(toDisp("M", gv.M), 1)} ${uName("M")}`, { c: P.mut, fs: 12, b: true })
   }
@@ -177,6 +182,7 @@ export function poleElevation(s0, out, P) {
   dim(s, x0 + 14, Y(0), x0 + 14, Y(-Lp), `${isH ? "zTip" : "L"} = ${nf(Lp, 2)} m`, P, 0, true)
   T(s, x0, 30, `${L("Power pole", "Power pole")} ${s0.ptype ? "Type " + s0.ptype : ""} · Ø${nf(s0.Dp, 1)} × ${nf(s0.tp, 2)} · ${isH ? L("tiang helical", "helical pile") + " Ø" + nf(s0.ds, 1) : L("tiang pipa", "pipe pile") + " Ø" + nf(s0.D, 1)} · ${g.on ? L("dengan guy", "guyed") : L("tanpa guy", "unguyed")}`, { c: P.ink, fs: 14, b: true })
   // profil (kanan): defleksi layan & momen LRFD di bawah muka tanah
+  if (cad) return s
   const pr = out.draw.prof
   if (pr) {
     const gx0 = 630, gx1 = Wd - 16, zMax = Math.min(Lp, Math.max(5 * (A.pm.Lf || 1), 6)), kz = (Hd - top - 70) / zMax, Zr = (zz) => top + 36 + zz * kz, half = (gx1 - gx0 - 16) / 2
@@ -188,8 +194,8 @@ export function poleElevation(s0, out, P) {
       for (let q = 0; q <= 4; q++) T(s, x + 4, Zr(zMax * q / 4) + 4, nf(zMax * q / 4, 1), { c: P.mut, fs: 10 })
       const pts = pr.z.map((zz, i) => [zz, vals[i]]).filter(([zz]) => zz >= -1e-9 && zz <= zMax)
       if (!pts.length) return
-      const d = pts.map(([zz, v], i) => `${i ? "L" : "M"}${(mid + v * kx).toFixed(1)},${Zr(zz).toFixed(1)}`).join(" ")
-      path(s, d + ` L${mid},${Zr(pts[pts.length - 1][0]).toFixed(1)} L${mid},${Zr(pts[0][0]).toFixed(1)} Z`, { fill: col, opacity: 0.16, stroke: "none", class: "dz-fade" })
+      const d = pts.map(([zz, v], i) => `${i ? "L" : "M"}${(mid + v * kx).toFixed(PX.d)},${Zr(zz).toFixed(PX.d)}`).join(" ")
+      path(s, d + ` L${mid},${Zr(pts[pts.length - 1][0]).toFixed(PX.d)} L${mid},${Zr(pts[0][0]).toFixed(PX.d)} Z`, { fill: col, opacity: 0.16, stroke: "none", class: "dz-fade" })
       path(s, d, { stroke: col, "stroke-width": 3, "stroke-linejoin": "round", class: "dz-draw", pathLength: 1 })
       let im = 0; pts.forEach(([, v], i) => { if (Math.abs(v) > Math.abs(pts[im][1])) im = i })
       s.append(sv("circle", { cx: mid + pts[im][1] * kx, cy: Zr(pts[im][0]), r: 5, fill: col, class: "dz-pulse" }))
