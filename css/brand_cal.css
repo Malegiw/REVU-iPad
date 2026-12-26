@@ -8,8 +8,6 @@
 }
 :root[data-theme="dark"] { --yc-edge: rgb(255 255 255 / 0.12); }
 :root[data-scheme="poppy"] { --yc-t1: #241010; --yc-t2: #090303; --yc-soil: rgb(190 221 243 / 0.16); --yc-line: rgb(190 221 243 / 0.36); --yc-cap: rgb(228 240 249 / 0.9); --yc-pile: rgb(228 240 249 / 0.55); --yc-acc: #E5483F; --yc-d1: #FFD3CC; --yc-d2: #CF2F2E; }
-:root[data-scheme="coral"] { --yc-t1: #3A3940; --yc-t2: #1B1A1F; --yc-soil: rgb(255 255 255 / 0.1); --yc-acc: #FF6A47; --yc-d1: #FFC9B8; --yc-d2: #F8502C; }
-:root[data-scheme="onyx"] { --yc-t1: #18181A; --yc-t2: #000000; --yc-edge: rgb(214 235 253 / 0.22); --yc-soil: rgb(59 158 255 / 0.12); --yc-line: rgb(240 240 240 / 0.3); --yc-cap: rgb(240 240 240 / 0.88); --yc-pile: rgb(240 240 240 / 0.5); --yc-acc: #3B9EFF; --yc-d1: #CFE7FF; --yc-d2: #3B9EFF; }
 
 /* ---------------------------------------------------------------- lambang */
 .yc-logo { width: 40px; height: 40px; flex: 0 0 40px; }

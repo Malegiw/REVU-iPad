@@ -3,6 +3,12 @@ import { L, nf, ndu, uName, toDisp } from "./core.js"
 import { sv } from "./ui.js"
 import { pedPoly } from "./footing.js"
 
+// [terang, gelap] per gaya; bg = --color-paper gaya itu
+const SCHEME = {
+  poppy: [{ bg: "#E4F0F9", ink: "#0E0707", mut: "#4D5A66", line: "#B4CADB", grid: "#D2E4F1" }, { bg: "#0B0707", ink: "#F2F7FB", mut: "#9EABB6", line: "#34393F", grid: "#1A1D22", fill: "#151011" }],
+  beton: [{ bg: "#E0DEDA", ink: "#111114", mut: "#45423E", line: "#B3B0AA", grid: "#D0CDC8", conc: "#B4AFA6", concD: "#77716A", concL: "#CFCBC4", ok: "#00552D", bad: "#86060E" }, { bg: "#292A2D", ink: "#F1EEEA", mut: "#B4B1AB", line: "#505257", grid: "#34363A", fill: "#333438" }],
+  matcha: [{ bg: "#FFFFFF", ink: "#3E481D", mut: "#536326", line: "#CDD6BB", grid: "#E9EDDC" }, { bg: "#1A1C14", ink: "#CDD8B9", mut: "#A8B585", line: "#444B31", grid: "#262A1B", fill: "#1E2016" }],
+}
 export function palette(mode) {
   const dark = mode !== "print" && document.documentElement.dataset.theme === "dark"
   // dark: true di palet gelap (dipakai pemanggil untuk memilih warna kontras). Latar layar terang mengikuti kertas lembar
@@ -10,10 +16,9 @@ export function palette(mode) {
   const P = dark
     ? { dark: true, bg: "#161311", ink: "#EFECE8", mut: "#A29E98", line: "#3D3935", conc: "#5B6570", concD: "#8A939C", concL: "#46505A", steel: "#9BC7D6", clay: "#6E5440", sand: "#857245", fillS: "#6B6656", water: "#5FB0E8", liq: "#2C6AA3", liqT: "#4E8FCC", acc: "#E3A857", ok: "#4cc27a", bad: "#ff8a7a", wind: "#7CC7E8", arw: "#F59E5B", grid: "#22303D", reb: "#ff9b8a", fill: "#1A2633", machine: "#6F8FAF", machine2: "#4D6A86" }
     : { dark: false, bg: mode === "print" ? "#FAF9F7" : "#FAF9F6", ink: "#211C17", mut: "#68625C", line: "#D4D0CB", conc: "#CFC9BE", concD: "#8F887D", concL: "#E4DFD6", steel: "#3F5A75", clay: "#C9A586", sand: "#E9D9AE", fillS: "#D3CBB8", water: "#3D8FD1", liq: "#5E9BD3", liqT: "#87B6E2", acc: "#D18A2E", ok: "#1a7f37", bad: "#b42318", wind: "#2F7FA8", arw: "#C2410C", grid: "#E7E3DB", reb: "#B42318", fill: "#FFFFFF", machine: "#4A6078", machine2: "#27323F" }
-  // gaya Raven & Poppy: latar, tinta, dan garis mengikuti kertas tema (cetak/PDF tetap palet biasa)
-  if (mode !== "print" && document.documentElement.dataset.scheme === "poppy")
-    Object.assign(P, dark ? { bg: "#0B0707", ink: "#F2F7FB", mut: "#9EABB6", line: "#34393F", grid: "#1A1D22", fill: "#151011" }
-      : { bg: "#E4F0F9", ink: "#0E0707", mut: "#4D5A66", line: "#B4CADB", grid: "#D2E4F1" })
+  // gaya lain: latar, tinta, dan garis mengikuti kertas tema (cetak/PDF tetap palet biasa)
+  const sk = mode !== "print" && SCHEME[document.documentElement.dataset.scheme]
+  if (sk) Object.assign(P, sk[dark ? 1 : 0])
   return P
 }
 const FONT = "Helvetica, Arial, sans-serif"

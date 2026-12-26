@@ -1,0 +1,81 @@
+/* Gaya Matcha & Krem. Palet dan sudut diadaptasi dari tema "Matcha" milik Astryx (github.com/meta/astryx, MIT, lisensi di js/vendor/LICENSE-astryx.txt):
+   alas krem, kartu putih bersudut 18 px, tinta hijau lumut, tombol pil; gelap = arang zaitun dengan tinta hijau muda.
+   Yang disesuaikan: judul memakai DM Sans tebal (tema aslinya memakai huruf sambung, sulit dibaca di judul teknis), kartu berisi tabel tetap 18 px (bukan 42 px),
+   dan teks gelap satu tingkat lebih terang supaya angka lebih jelas. Semua teks ≥ 4,5:1.
+   Huruf: DM Sans (SIL OFL 1.1), disimpan lokal. Dimuat setelah primer.css, hanya berlaku saat <html data-scheme="matcha">. */
+
+@font-face { font-family: "DM Sans"; font-style: normal; font-weight: 100 1000; font-display: swap; src: url("../assets/fonts/dm-sans-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
+/* ---------------------------------------------------------------- token: terang */
+:root[data-scheme="matcha"] {
+  --font-sys: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-body: var(--font-sys); --font-outlier: var(--font-sys); --font-display: var(--font-sys);
+  --display-weight: 600; --tracking-display: -0.02em;
+  --radius-box: 18px; --radius-ctl: 12px; --radius-sm: 6px; --radius-lg: 24px;
+
+  --page: #F0F0E0;
+  --color-paper: #FFFFFF; --color-paper-2: #F7F7EE; --color-paper-3: #E9EDDC;
+  --color-ink: #3E481D; --color-ink-2: #4C5924; --color-muted: #536326;
+  --color-rule: #DCE3CE; --color-rule-2: rgb(62 72 29 / 0.1); --color-rule-strong: rgb(62 72 29 / 0.5);
+  --color-grid: rgb(62 72 29 / 0.05); --color-grid-2: rgb(62 72 29 / 0.1);
+  --color-accent: #3E481D; --color-accent-ink: #FFFFFF; --color-focus: #3E481D;
+  --color-cta: #3E481D; --color-cta-2: #4C5924; --color-cta-ink: #FFFFFF;
+  --color-hover: rgb(62 72 29 / 0.06); --color-select: rgb(62 72 29 / 0.11);
+  --color-ok: #2F7000; --color-bad: #B10000; --color-warn: #755B00;
+  --color-ok-bg: rgb(77 153 0 / 0.13); --color-bad-bg: rgb(253 0 0 / 0.08); --color-warn-bg: rgb(242 192 0 / 0.2);
+  --color-scrim: rgb(62 72 29 / 0.45);
+  --color-sheet: #FFFFFF; --color-sheet-2: #F7F7EE;
+  --color-mark: rgb(242 192 0 / 0.36); --color-mark-2: rgb(77 153 0 / 0.16); --color-mark-line: #707E46;
+  --wm-1: #3E481D; --wm-2: #707E46; --wm-3: #A8BF6A; --wm-4: #4C5924;
+  --wm-d1: #4C5924; --wm-d2: #3E481D; --wm-d3: #2B3214; --wm-d4: #1A1C14;
+  --wm-shadow: rgb(62 72 29 / 0.2);
+
+  --c-btn: #FFFFFF; --c-btn-hover: #F0F0E0; --c-btn-active: #E4E8D4;
+  --c-btn-border: #B7C29E; --c-btn-shadow: 0 0 0 0 transparent; --c-btn-inset: inset 0 0 0 0 transparent;
+  --c-track: #E9EDDC; --c-knob: #FFFFFF; --c-knob-border: #7C8A54; --c-track-hover: #DCE3CE;
+  --c-input: #FFFFFF; --c-input-border: #A3AF87; --c-box-head: #F7F7EE;
+  --c-counter: #E4E8D4; --c-navbar: #707E46; --c-overlay: #FFFFFF;
+  --c-shadow-overlay: 0 4px 6px rgb(62 72 29 / 0.1), 0 12px 24px rgb(62 72 29 / 0.15);
+
+  --yc-t1: #4C5924; --yc-t2: #2B3214; --yc-soil: rgb(240 240 224 / 0.18); --yc-line: rgb(240 240 224 / 0.36); --yc-cap: rgb(240 240 224 / 0.92); --yc-pile: rgb(240 240 224 / 0.56);
+  --yc-acc: #F2C000; --yc-d1: #FFE08B; --yc-d2: #D1A500;
+  --cf-t1: #4C5924; --cf-t2: #2B3214; --cf-line: rgb(240 240 224 / 0.42); --cf-line-hi: #FFFFFF; --cf-acc: #F2C000;
+}
+/* ---------------------------------------------------------------- token: gelap */
+:root[data-scheme="matcha"][data-theme="dark"] {
+  --page: #12140E;
+  --color-paper: #1A1C14; --color-paper-2: #1E2016; --color-paper-3: #2A2E1D;
+  --color-ink: #CDD8B9; --color-ink-2: #C0CBA9; --color-muted: #A8B585;
+  --color-rule: rgb(192 203 169 / 0.18); --color-rule-2: rgb(192 203 169 / 0.1); --color-rule-strong: rgb(192 203 169 / 0.42);
+  --color-grid: rgb(192 203 169 / 0.05); --color-grid-2: rgb(192 203 169 / 0.1);
+  --color-accent: #C0CBA9; --color-accent-ink: #2B3214; --color-focus: #C0CBA9;
+  --color-cta: #C0CBA9; --color-cta-2: #CDD8B9; --color-cta-ink: #2B3214;
+  --color-hover: rgb(192 203 169 / 0.07); --color-select: rgb(192 203 169 / 0.13);
+  --color-ok: #80D43A; --color-bad: #FF7A7A; --color-warn: #F6D066;
+  --color-ok-bg: rgb(109 191 42 / 0.13); --color-bad-bg: rgb(255 92 92 / 0.13); --color-warn-bg: rgb(246 208 102 / 0.13);
+  --color-scrim: rgb(0 0 0 / 0.6);
+  --color-mark: rgb(246 208 102 / 0.32); --color-mark-2: rgb(168 191 106 / 0.2); --color-mark-line: #A8BF6A;
+  --wm-1: #92AF6A; --wm-2: #A8BF6A; --wm-3: #F0F0E0; --wm-4: #707E46;
+  --wm-shadow: rgb(0 0 0 / 0.45);
+
+  --c-btn: #23261A; --c-btn-hover: #2A2E1D; --c-btn-active: #343A24;
+  --c-btn-border: #5A6440; --c-track: #12140E; --c-knob: #2F3421; --c-knob-border: #7A894F; --c-track-hover: #23261A;
+  --c-input: #12140E; --c-input-border: #5A6440; --c-box-head: #1E2016;
+  --c-counter: rgb(192 203 169 / 0.15); --c-navbar: #A8BF6A; --c-overlay: #1E2016;
+  --c-shadow-overlay: 0 0 0 1px rgb(192 203 169 / 0.14), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  --yc-edge: rgb(192 203 169 / 0.2); --cf-edge: rgb(192 203 169 / 0.2);
+}
+
+/* ---------------------------------------------------------------- alas krem, kartu putih */
+@media screen { :root[data-scheme="matcha"] body { background: var(--page); } }
+:root[data-scheme="matcha"] :is(.card, .dz-sec, .dz-card, .dz-hero, .rt-hero, details.layer, details.more, .hm-tb, .hm-fix, .hm-regwrap, .hm-stats, .hm-flow, .hm-install, .metrics, .dz-expbox) { background-color: var(--color-paper); }
+:root[data-scheme="matcha"] .dz-status { box-shadow: 0 calc(var(--space-xs) * -1) 0 0 var(--page); }
+:root[data-scheme="matcha"] h1, :root[data-scheme="matcha"] h2 { font-weight: 600; }
+
+/* ---------------------------------------------------------------- tombol pil; segmen: sudut dalam = sudut luar */
+:root[data-scheme="matcha"] :is(.pri, .btn, .ghost, .hm-btn, .hm-go, .dz-go, .dz-x, .dz-add, .dz-filter, .gd-undo, .sv-b, .rt-btn, .rt-x, .rt-copy, .rt-more, .rt-drop-go, .pj-apply, .tb, .cmd-trig) { border-radius: 999px; }
+:root[data-scheme="matcha"] :is(.pri, .btn, .hm-btn.pri, .rt-btn.pri, .rt-drop-go, .pj-apply) { border-color: transparent; box-shadow: none; }
+:root[data-scheme="matcha"] .dz-exp .dz-btn.ghost { border-radius: 0; }
+:root[data-scheme="matcha"] .dz-edit :is(input, select) { border-radius: 8px; }
+:root[data-scheme="matcha"] main a:not([class]) { color: var(--color-ink); }
+:root[data-scheme="matcha"] :focus-visible { outline-color: var(--color-focus); }

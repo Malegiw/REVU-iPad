@@ -6,7 +6,6 @@
 /* Hallmark · answered F7 · one hairline box per role; roles differ by radius step (box 14 / control 10 / tag 6 / chip pill) and by graphite fill, never by shadow */
 /* Hallmark · waive 2b · one warm metal ramp from four tokens, hues within 40 degrees · the user asked for the YMD-CAL wordmark in 3D with a moving elegant gradient; all other text stays solid ink */
 @import url("./tokens.css");
-@import url("./fonts.css");
 @import url("./base.css");
 
 /* YMD-CAL (iPad offline) · lembar gambar kerja. Target sentuh minimal 44 px. */
