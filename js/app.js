@@ -25,7 +25,7 @@ const SHELL = {
   offlineOk: { id: "Siap offline", en: "Offline ready" }, newVer: { id: "Versi baru siap.", en: "A new version is ready." }, reload: { id: "Muat ulang", en: "Reload" },
   load: { id: "Memuat…", en: "Loading…" }, fail: { id: "Gagal memuat. Periksa sambungan lalu coba lagi.", en: "Could not load. Check the connection and try again." },
   themeTip: { id: "Tema: otomatis / terang / gelap", en: "Theme: auto / light / dark" },
-  skinTip: { id: "Gaya tampilan: Stone & Ink / Raven & Poppy / Koral & Grafit / Onyx & Perak", en: "Style: Stone & Ink / Raven & Poppy / Coral & Graphite / Onyx & Silver" }, skinNow: { id: "Gaya tampilan: ", en: "Style: " },
+  skinTip: { id: "Gaya tampilan: Stone & Ink / Raven & Poppy / Beton & Jingga / Matcha & Krem", en: "Style: Stone & Ink / Raven & Poppy / Concrete & Orange / Matcha & Cream" }, skinNow: { id: "Gaya tampilan: ", en: "Style: " },
   cmd: { id: "Cari…", en: "Search…" }, cmdAria: { id: "Palet perintah: cari halaman, modul & aksi", en: "Command palette: search pages, modules & actions" },
   cmdPh: { id: "Cari halaman, modul Desain, dokumen RTS, aksi…", en: "Search pages, design modules, RTS documents, actions…" }, cmdEmpty: { id: "Tidak ada yang cocok", en: "No matches" },
   gPages: { id: "Halaman", en: "Pages" }, gRts: { id: "Code Finding", en: "Code Finding" }, gAct: { id: "Aksi", en: "Actions" }, gRecent: { id: "Terakhir dipakai", en: "Recently used" }, gDocs: { id: "Dokumen RTS", en: "RTS documents" },
@@ -70,13 +70,15 @@ const THEME_ICO = {
   dark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg>',
 }
 let theme = store.get("ymd.theme", "auto")                 // auto | light | dark
-// gaya tampilan: stone = Stone & Ink, poppy = Raven & Poppy, coral = Koral & Grafit (css/coral.css), onyx = Onyx & Perak (css/onyx.css)
-const SKIN_NAME = { stone: "Stone & Ink", poppy: "Raven & Poppy", coral: "Koral & Grafit", onyx: "Onyx & Perak" }
-let skin = store.get("ymd.skin", "stone"); if (!SKIN_NAME[skin]) skin = "stone"
+// gaya tampilan: stone = Stone & Ink, poppy = Raven & Poppy, beton = Beton & Jingga (css/beton.css), matcha = Matcha & Krem (css/matcha.css)
+const SKINS = { stone: ["Stone & Ink", "Stone & Ink"], poppy: ["Raven & Poppy", "Raven & Poppy"], beton: ["Beton & Jingga", "Concrete & Orange"], matcha: ["Matcha & Krem", "Matcha & Cream"] }
+const skinName = (k) => SKINS[k][lang === "en" ? 1 : 0]
+// pilihan lama (dihapus Des 2026) pindah ke penggantinya; hanya dibaca, tidak ditulis ulang, karena kunci ini dipakai bersama YMD-RTS di alamat yang sama
+const SKIN_OLD = { coral: "beton", onyx: "matcha" }
+let skin = store.get("ymd.skin", "stone"); skin = SKIN_OLD[skin] || skin; if (!Object.hasOwn(SKINS, skin)) skin = "stone"
 const SKIN_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5" fill="currentColor"/></svg>'
-const PAPER = { stone: ["#FAF9F6", "#161311"], poppy: ["#E4F0F9", "#0B0707"], coral: ["#FFFFFF", "#141317"], onyx: ["#FFFFFF", "#000000"] }      // warna bilah status = kertas tiap tema (terang, gelap)
-// Onyx & Perak berwatak gelap: "otomatis" selalu gelap; "terang" tetap bisa dipilih
-const dark = () => theme === "dark" || (theme === "auto" && (skin === "onyx" || matchMedia("(prefers-color-scheme: dark)").matches))
+const PAPER = { stone: ["#FAF9F6", "#161311"], poppy: ["#E4F0F9", "#0B0707"], beton: ["#E0DEDA", "#292A2D"], matcha: ["#FFFFFF", "#1A1C14"] }      // warna bilah status = kertas tiap tema (terang, gelap)
+const dark = () => theme === "dark" || (theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches)
 function applyTheme() {
   const de = document.documentElement
   de.dataset.theme = dark() ? "dark" : "light"
@@ -84,7 +86,7 @@ function applyTheme() {
   const tb = $("#btnTheme"); tb.innerHTML = THEME_ICO[theme] || THEME_ICO.auto
   tb.title = S("themeTip"); tb.setAttribute("aria-label", S("themeTip") + " (" + theme + ")")
   const sb = $("#btnSkin"); sb.innerHTML = SKIN_ICO
-  sb.title = S("skinTip"); sb.setAttribute("aria-label", S("skinTip") + " (" + SKIN_NAME[skin] + ")")
+  sb.title = S("skinTip"); sb.setAttribute("aria-label", S("skinTip") + " (" + skinName(skin) + ")")
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = PAPER[skin][dark() ? 1 : 0] })
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (theme === "auto") { applyTheme(); route() } })
@@ -167,7 +169,7 @@ async function home(app, my) {
 // ---------------------------------------------------------------- tombol
 $("#btnLang").onclick = () => { lang = lang === "id" ? "en" : "id"; store.set("ymd.lang", lang); route() }
 $("#btnTheme").onclick = () => { theme = { auto: "light", light: "dark", dark: "auto" }[theme]; store.set("ymd.theme", theme); route() }
-$("#btnSkin").onclick = () => { const ks = Object.keys(SKIN_NAME); skin = ks[(ks.indexOf(skin) + 1) % ks.length]; store.set("ymd.skin", skin); route(); toast(S("skinNow") + SKIN_NAME[skin]) }
+$("#btnSkin").onclick = () => { const ks = Object.keys(SKINS); skin = ks[(ks.indexOf(skin) + 1) % ks.length]; store.set("ymd.skin", skin); route(); toast(S("skinNow") + skinName(skin)) }
 addEventListener("hashchange", route)
 
 // ---------------------------------------------------------------- palet perintah (⌘K / Ctrl+K atau tombol cari di kepala)
@@ -179,7 +181,7 @@ function cmdItems(q) {
   ;[["cari", "search", "Cari pasal", "Search clauses"], ["param", "list", "Parameter kunci", "Key parameters"], ["cek", "check", "Kepatuhan", "Compliance"], ["pustaka", "book", "Pustaka dokumen", "Document library"]]
     .forEach(([id, ic, li, le]) => out.push({ id: "r:" + id, group: S("gRts"), label: `Code Finding · ${lang === "en" ? le : li}`, icon: ico(ic), keys: "rts rokan technical standard code finding", run: () => go("#/rts/" + id) }))
   ;[["auto", "tAuto"], ["light", "tLight"], ["dark", "tDark"]].forEach(([k, n]) => out.push({ id: "t:" + k, group: S("gAct"), label: `${S("aTheme")}: ${S(n)}`, hint: theme === k ? S("now") : "", icon: ico("sun"), keys: "theme tema mode", run: () => { theme = k; store.set("ymd.theme", theme); route() } }))
-  Object.entries(SKIN_NAME).forEach(([k, n]) => out.push({ id: "s:" + k, group: S("gAct"), label: `${S("aSkin")}: ${n}`, hint: skin === k ? S("now") : "", icon: ico("edit"), keys: "skin gaya style warna color", run: () => { skin = k; store.set("ymd.skin", skin); route() } }))
+  Object.keys(SKINS).map((k) => [k, skinName(k)]).forEach(([k, n]) => out.push({ id: "s:" + k, group: S("gAct"), label: `${S("aSkin")}: ${n}`, hint: skin === k ? S("now") : "", icon: ico("edit"), keys: "skin gaya style warna color", run: () => { skin = k; store.set("ymd.skin", skin); route() } }))
   ;[["id", "Bahasa Indonesia"], ["en", "English"]].forEach(([k, n]) => out.push({ id: "l:" + k, group: S("gAct"), label: `${S("aLang")}: ${n}`, hint: lang === k ? S("now") : "", icon: ico("info"), keys: "language bahasa", run: () => { lang = k; store.set("ymd.lang", lang); route() } }))
   ;[[true, "on"], [false, "off"]].forEach(([v, n]) => out.push({ id: "snd:" + n, group: S("gAct"), label: `${S("aSound")}: ${S(n)}`, hint: soundOn() === v ? S("now") : "", icon: ico("speaker"), keys: "sound suara bunyi audio sfx", run: () => { setSound(v); toast(`${S("aSound")}: ${S(n)}`) } }))
   out.push({ id: "a:print", group: S("gAct"), label: S("aPrint"), icon: ico("print"), keys: "print cetak pdf", run: () => setTimeout(() => print(), 60) })

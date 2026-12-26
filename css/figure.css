@@ -21,8 +21,6 @@
 .rt-hero.has-fig > .rt-hero-tx { grid-column: 1; grid-row: 1; }
 .rt-hero.has-fig > .hl-fig { grid-column: 2; grid-row: 1; align-self: center; margin-block: calc(-1 * var(--space-sm)); color: inherit; scale: 1.14; }
 .rt-hasq .rt-hero.has-fig, .rt-nodocs .rt-hero.has-fig { grid-template-columns: minmax(0, 1fr); }
-:root[data-scheme="coral"] .rt-hero .hl-fig { --hl-bg: var(--coral-deep); }
-:root[data-scheme="onyx"] .rt-hero .hl-fig { --hl-bg: color-mix(in oklab, var(--color-paper-3) 55%, var(--color-paper)); }
 @media (max-width: 760px) {
   .rt-hero.has-fig { grid-template-columns: minmax(0, 1fr); }
   .rt-hero.has-fig > .hl-fig { display: none; }

@@ -1,0 +1,91 @@
+/* Gaya Beton & Jingga. Token diadaptasi dari tema "Formwork" milik Hallmark (github.com/nutlope/hallmark, MIT, lisensi di js/vendor/LICENSE-hallmark.txt):
+   kertas beton abu hangat berbutir halus, tinta hampir hitam, sisi siku seperti cor di papan lurus, satu jingga pengaman untuk aksi utama.
+   Yang disesuaikan untuk app hitungan: kartu memakai pelat yang lebih terang supaya angka dan warna status terbaca di lapangan (semua teks ≥ 4,5:1),
+   huruf besar hanya untuk judul halaman (judul bagian dan tombol sering memuat satuan: kN, mm, kPa), bayangan keras hanya di kartu judul.
+   Huruf: Oswald 700 (judul halaman) dan Archivo (teks), SIL OFL 1.1, disimpan lokal. Dimuat setelah primer.css, hanya berlaku saat <html data-scheme="beton">. */
+
+@font-face { font-family: "Oswald"; font-style: normal; font-weight: 700; font-display: swap; src: url("../assets/fonts/oswald-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Archivo"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("../assets/fonts/archivo-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
+/* ---------------------------------------------------------------- token: terang (beton cor) */
+:root[data-scheme="beton"] {
+  --font-sys: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-body: var(--font-sys); --font-outlier: var(--font-sys);
+  --font-display: "Oswald", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --display-weight: 700; --tracking-display: -0.005em;
+  --radius-box: 0px; --radius-ctl: 0px; --radius-sm: 0px; --radius-lg: 0px;
+
+  --page: #C0BDB8; --cast-deep: #A72900; --cast-edge: rgb(17 17 20 / 0.62); --cast-shadow: #111114;
+  --color-paper: #E0DEDA; --color-paper-2: #D5D2CE; --color-paper-3: #C7C4BE;
+  --color-ink: #111114; --color-ink-2: #2A2926; --color-muted: #45423E;
+  --color-rule: rgb(17 17 20 / 0.28); --color-rule-2: rgb(17 17 20 / 0.15); --color-rule-strong: rgb(17 17 20 / 0.6);
+  --color-grid: rgb(17 17 20 / 0.05); --color-grid-2: rgb(17 17 20 / 0.1);
+  --color-accent: #111114; --color-accent-ink: #F5F3F0; --color-focus: #A72900;
+  --color-cta: #F65311; --color-cta-2: #E84B06; --color-cta-ink: #111114;
+  --color-hover: rgb(17 17 20 / 0.07); --color-select: rgb(17 17 20 / 0.13);
+  --color-ok: #00552D; --color-bad: #86060E; --color-warn: #6E4000;
+  --color-ok-bg: rgb(0 87 46 / 0.12); --color-bad-bg: rgb(151 9 17 / 0.1); --color-warn-bg: rgb(222 160 30 / 0.3);
+  --color-scrim: rgb(17 17 20 / 0.5);
+  --color-sheet: #FBFAF8; --color-sheet-2: #EFEDE9;
+  --color-mark: rgb(246 83 17 / 0.34); --color-mark-2: rgb(246 83 17 / 0.2); --color-mark-line: #A72900;
+  --wm-1: #2A2926; --wm-2: #A72900; --wm-3: #F65311; --wm-4: #6E1F05;
+  --wm-d1: #45423E; --wm-d2: #33312D; --wm-d3: #22201E; --wm-d4: #111114;
+  --wm-shadow: rgb(17 17 20 / 0.24);
+
+  --c-btn: #D5D2CE; --c-btn-hover: #CBC8C3; --c-btn-active: #BDBAB4;
+  --c-btn-border: rgb(17 17 20 / 0.5); --c-btn-shadow: 0 0 0 0 transparent; --c-btn-inset: inset 0 0 0 0 transparent;
+  --c-track: #CBC8C3; --c-knob: #F5F3F0; --c-knob-border: #111114; --c-track-hover: #BDBAB4;
+  --c-input: #F5F3F0; --c-input-border: rgb(17 17 20 / 0.5); --c-box-head: #D0CDC8;
+  --c-counter: rgb(17 17 20 / 0.13); --c-navbar: #F65311; --c-overlay: #E8E6E2;
+  --c-shadow-overlay: 6px 6px 0 0 rgb(17 17 20 / 0.85);
+
+  --yc-t1: #2A2926; --yc-t2: #111114; --yc-soil: rgb(224 222 218 / 0.2); --yc-line: rgb(224 222 218 / 0.36); --yc-cap: rgb(224 222 218 / 0.92); --yc-pile: rgb(224 222 218 / 0.56);
+  --yc-acc: #FF621A; --yc-d1: #FFC7A8; --yc-d2: #F65311;
+  --cf-t1: #2A2926; --cf-t2: #111114; --cf-line: rgb(224 222 218 / 0.42); --cf-line-hi: #F5F3F0; --cf-acc: #FF621A;
+}
+/* ---------------------------------------------------------------- token: gelap (cor malam) */
+:root[data-scheme="beton"][data-theme="dark"] {
+  --page: #1D1E21; --cast-deep: #B53700; --cast-edge: rgb(241 238 234 / 0.3); --cast-shadow: #0B0B0D;
+  --color-paper: #292A2D; --color-paper-2: #333438; --color-paper-3: #3E4044;
+  --color-ink: #F1EEEA; --color-ink-2: #DAD7D2; --color-muted: #B4B1AB;
+  --color-rule: rgb(241 238 234 / 0.2); --color-rule-2: rgb(241 238 234 / 0.11); --color-rule-strong: rgb(241 238 234 / 0.45);
+  --color-grid: rgb(241 238 234 / 0.05); --color-grid-2: rgb(241 238 234 / 0.1);
+  --color-accent: #F1EEEA; --color-accent-ink: #1D1E21; --color-focus: #FF8047;
+  --color-cta: #FF621A; --color-cta-2: #FF7A38; --color-cta-ink: #111114;
+  --color-hover: rgb(241 238 234 / 0.07); --color-select: rgb(241 238 234 / 0.13);
+  --color-ok: #72D699; --color-bad: #FB9890; --color-warn: #F2C86C;
+  --color-ok-bg: rgb(114 214 153 / 0.12); --color-bad-bg: rgb(251 152 144 / 0.13); --color-warn-bg: rgb(242 200 108 / 0.13);
+  --color-scrim: rgb(0 0 0 / 0.62);
+  --color-mark: rgb(255 98 26 / 0.36); --color-mark-2: rgb(255 98 26 / 0.2); --color-mark-line: #FF8047;
+  --wm-1: #FF621A; --wm-2: #FF8E5C; --wm-3: #F1EEEA; --wm-4: #B53700;
+  --wm-d1: #6E1F05; --wm-d2: #521704; --wm-d3: #380F02; --wm-d4: #200801;
+  --wm-shadow: rgb(0 0 0 / 0.5);
+
+  --c-btn: #36383C; --c-btn-hover: #404246; --c-btn-active: #4A4C51;
+  --c-btn-border: rgb(241 238 234 / 0.3); --c-track: #1D1E21; --c-knob: #404246; --c-knob-border: rgb(241 238 234 / 0.55); --c-track-hover: #333438;
+  --c-input: #151618; --c-input-border: rgb(241 238 234 / 0.32); --c-box-head: #333438;
+  --c-counter: rgb(241 238 234 / 0.15); --c-navbar: #FF621A; --c-overlay: #2E2F33;
+  --c-shadow-overlay: 0 0 0 1px rgb(241 238 234 / 0.24), 6px 6px 0 0 #0B0B0D;
+  --yc-edge: rgb(241 238 234 / 0.24); --cf-edge: rgb(241 238 234 / 0.24);
+}
+
+/* ---------------------------------------------------------------- bahan: beton berbutir di alas halaman, pelat di atasnya */
+@media screen { :root[data-scheme="beton"] body { background: var(--page) url("../assets/beton-butir.png") 0 0 / 128px 128px; } }
+:root[data-scheme="beton"] .top { border-bottom: 3px solid var(--color-ink); }
+:root[data-scheme="beton"] :is(.card, .dz-sec, .dz-card, .dz-hero, .rt-hero, details.layer, details.more, .hm-tb, .hm-fix, .hm-regwrap, .hm-stats, .hm-flow, .hm-install, .metrics, .dz-expbox) { background-color: var(--color-paper); border-color: var(--cast-edge); }
+:root[data-scheme="beton"] :is(.dz-hero, .hm-tb) { border: 3px solid var(--color-ink); box-shadow: 6px 6px 0 var(--cast-shadow); }
+:root[data-scheme="beton"] .dz-status { box-shadow: 0 calc(var(--space-xs) * -1) 0 0 var(--page); }
+:root[data-scheme="beton"][data-theme="dark"] :is(.dz-hero, .hm-tb) { border-color: var(--color-rule-strong); }
+
+/* ---------------------------------------------------------------- huruf: judul halaman kapital sempit */
+:root[data-scheme="beton"] h1:not(.wm) { font-family: var(--font-display); font-weight: 700; font-size: 2.125rem; line-height: 1.1; text-transform: uppercase; }
+:root[data-scheme="beton"] h2 { font-weight: 700; }
+:root[data-scheme="beton"] .dz-side h2 { font-weight: 600; }
+
+/* ---------------------------------------------------------------- tombol utama: terangkat di atas sisi keras, turun saat ditekan */
+:root[data-scheme="beton"] :is(.pri, .btn, .hm-btn.pri, .rt-btn.pri, .rt-drop-go, .pj-apply) { border: 1px solid var(--cast-deep); box-shadow: 0 3px 0 var(--cast-deep); font-weight: 600; }
+:root[data-scheme="beton"] :is(.pri, .btn, .hm-btn.pri, .rt-btn.pri, .rt-drop-go, .pj-apply):not(:disabled):active { transform: translateY(3px); box-shadow: 0 0 0 var(--cast-deep) !important; }
+:root[data-scheme="beton"] .dz-pill, :root[data-scheme="beton"] :is(.dz-chip, .dz-card-codes span, .badge, .rt-cat, .chip, .dz-badge) { border-radius: 0 !important; }
+:root[data-scheme="beton"] main a:not([class]) { color: var(--color-ink); text-decoration-color: var(--color-cta); text-decoration-thickness: 2px; }
+:root[data-scheme="beton"] :focus-visible { outline-color: var(--color-focus); }
+@media (prefers-reduced-motion: reduce) { :root[data-scheme="beton"] :is(.pri, .btn):not(:disabled):active { transform: none; } }

@@ -335,7 +335,7 @@ const footer = () => el("p", "dz-foot", `© ${AUTHOR}. YMD-CAL ${L("adalah pemba
 // ---------------------------------------------------------------- sidebar modul (gaya NavList GitHub + pola bencho.dev "collapsing sidebar")
 const SIDE_KEY = "ymd.dz.side"
 const sideMini = () => { try { return localStorage.getItem(SIDE_KEY) === "mini" } catch (e) { return false } }
-const SIDE_GRP = [[L("Pondasi", "Foundations"), ["tiang", "tangki", "vessel", "dinamis", "trafo", "pole", "pipesup"]], [L("Struktur", "Structures"), ["gedung", "rangka", "sambungan", "angin"]], [L("Sipil", "Civil"), ["galian", "dinding", "tanggul", "jalan", "drainase"]]]
+const SIDE_GRP = () => [[L("Pondasi", "Foundations"), ["tiang", "tangki", "vessel", "dinamis", "trafo", "pole", "pipesup"]], [L("Struktur", "Structures"), ["gedung", "rangka", "sambungan", "angin"]], [L("Sipil", "Civil"), ["galian", "dinding", "tanggul", "jalan", "drainase"]]]
 function sideNav(mod, lay) {
   const side = el("nav", "dz-side"); side.setAttribute("aria-label", L("Modul Desain", "Design modules"))
   const top = el("div", "dz-side-top")
@@ -344,7 +344,7 @@ function sideNav(mod, lay) {
   const paint = () => { const m = lay.classList.contains("mini"); fold.replaceChildren(ico(m ? "chevR" : "chevL")); fold.title = m ? L("Bentangkan daftar modul", "Expand module list") : L("Lipat jadi ikon", "Collapse to icons"); fold.setAttribute("aria-label", fold.title); fold.setAttribute("aria-expanded", String(!m)) }
   fold.onclick = () => { lay.classList.toggle("mini"); try { localStorage.setItem(SIDE_KEY, lay.classList.contains("mini") ? "mini" : "full") } catch (e) { /* tanpa penyimpanan */ } paint() }
   paint(); top.append(hub, fold); side.append(top)
-  for (const [g, ids] of SIDE_GRP) {
+  for (const [g, ids] of SIDE_GRP()) {
     side.append(el("h2", null, g)); const ul = el("ul")
     for (const id of ids) {
       const m = MODS.find((x) => x.id === id); if (!m) continue

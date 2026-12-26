@@ -2,6 +2,7 @@
 import { soilFigure } from "../js/figure_soil.js"
 import { setLabel } from "../js/icons.js"
 import { calEmblem, mountCalBrand, CAL_BRAND, PILES } from "../js/brand_cal.js"
+import { palette } from "../js/desain/draw.js"
 import { emblem, mountBrand, BRAND, LINES } from "../js/brand.js"
 
 export async function run({ check }) {
@@ -34,4 +35,16 @@ export async function run({ check }) {
   truthy("penampang tanah: tanpa lapisan → disembunyikan", soilFigure({ layers: [] }, null, t).hidden)
   const lb = setLabel(document.createElement("button"), "📋 Tempel dari Excel")
   truthy("label tombol: simbol di depan → ikon, teks tetap", !!lb.querySelector("svg.ico") && lb.textContent === "Tempel dari Excel" && setLabel(document.createElement("i"), "Biasa").innerHTML === "Biasa")
+  // gaya tampilan: latar gambar = kertas gaya itu di CSS (terang & gelap), jadi gambar menyatu dengan kartunya
+  const de = document.documentElement, bak = [de.dataset.scheme, de.dataset.theme]
+  for (const [sk, f] of [["poppy", "tokens"], ["beton", "beton"], ["matcha", "matcha"]]) {
+    const css = await (await fetch(`../css/${f}.css`)).text(), dif = []
+    for (const th of ["light", "dark"]) {
+      const at = css.indexOf(`:root[data-scheme="${sk}"]${th === "dark" ? '[data-theme="dark"]' : ""} {`), want = (css.slice(at).match(/--color-paper: (#\w{6})/) || [])[1]
+      de.dataset.scheme = sk; de.dataset.theme = th
+      const got = palette().bg; if (at < 0 || got !== want) dif.push(`${th}: gambar ${got} ≠ CSS ${want}`)
+    }
+    check(`gaya ${sk}: latar gambar sama dengan kertas`, dif)
+  }
+  ;["scheme", "theme"].forEach((k, i) => { if (bak[i] === undefined) delete de.dataset[k]; else de.dataset[k] = bak[i] })
 }

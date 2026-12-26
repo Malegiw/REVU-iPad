@@ -480,9 +480,3 @@ mark.rt-val[role=button]:focus-visible { outline: 2px solid var(--color-focus); 
 .rt-hero .cf-hero .cf-logo { width: 46px; height: 46px; flex-basis: 46px; }
 .rt-hero .cf-hero .bt b { font-size: 1.5rem; }
 .rt-hero .cf-hero .bt small { display: block; }
-:root[data-scheme="coral"] .rt-hero .cf-find { color: inherit; }
-:root[data-scheme="coral"] .rt-hero .cf-code { color: color-mix(in srgb, currentColor 78%, transparent); }
-/* di kartu utama berwarna (gaya Koral): tulisan, keterangan & sorotan Code Finding ikut warna teks kartu */
-:root[data-scheme="coral"] .rt-hero .cf-code .cf-ch, :root[data-scheme="coral"] .rt-hero .cf-hero .bt small { color: color-mix(in srgb, currentColor 82%, transparent); }
-:root[data-scheme="coral"] .rt-hero .cf-hl { background: color-mix(in srgb, currentColor 18%, transparent); border-bottom-color: currentColor; }
-:root[data-scheme="coral"] .rt-hero .cf-by, :root[data-scheme="coral"] .rt-hero .cf-by-n { color: inherit; }
