@@ -1,16 +1,20 @@
 // Simpan perhitungan: salinan bernama dari seluruh pekerjaan (data proyek "ymd.project.v1" + masukan Desain "ymd.desain.v1"),
 // daftar simpanan (buka / unduh / hapus), cadangan otomatis sebelum membuka simpanan lain, serta unduh/buka file .json untuk pindah perangkat.
+// Paket proyek (paket.js) memuat semuanya dalam satu file; Bandingkan (banding.js) menunjukkan beda dua simpanan.
 // Masukan tetap tersimpan otomatis di iPad (localStorage) setiap kali diubah; simpanan bernama adalah titik pulih yang bisa dibuka lagi kapan saja.
 import { L, stamp } from "./desain/core.js"
 import { el } from "./desain/ui.js"
 import { ico } from "./icons.js"
+import { RTS_KEY, loadPins } from "./desain/rtsreq.js"
+import { shareFile } from "./rts_viewer.js"
+import { isSnap, isPack, packOf, parseFile, readPack, planPack, mergeList, mergePins, MAX_FILE } from "./paket.js"
 
 const KEY = "ymd.saved.v1", CUR = "ymd.saved.cur", AUTO = "ymd.saved.auto"
 const KP = "ymd.project.v1", KD = "ymd.desain.v1"
 const get = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null") } catch (e) { return null } }
 const put = (k, v) => { localStorage.setItem(k, JSON.stringify(v)) }           // dapat melempar QuotaExceededError
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
-export const isSnap = (o) => !!(o && typeof o === "object" && o.P && typeof o.P === "object" && o.S && typeof o.S === "object")
+export { isSnap }
 
 export const saveList = () => { const a = get(KEY); return Array.isArray(a) ? a.filter(isSnap) : [] }
 export const curId = () => { try { return localStorage.getItem(CUR) || "" } catch (e) { return "" } }
@@ -47,10 +51,7 @@ export const fileName = (e) => {
 }
 // baca file .json: satu simpanan YMD-CAL (atau cadangan mentah { P, S }) → entri baru di daftar
 export function importText(txt, fallbackName) {
-  let o
-  // kunci prototipe dibuang saat membaca file dari luar (tidak pernah dipakai app)
-  try { o = JSON.parse(txt, (k, v) => (k === "__proto__" || k === "constructor" || k === "prototype" ? undefined : v)) } catch (e) { throw new Error(L("File bukan JSON yang valid.", "The file is not valid JSON.")) }
-  if (!isSnap(o)) throw new Error(L("File ini bukan simpanan YMD-CAL (tidak ada data proyek & desain).", "This file is not a YMD-CAL save (no project & design data)."))
+  const o = typeof txt === "string" ? parseFile(txt) : txt
   const list = saveList()
   let nm = String(o.name || fallbackName || L("Impor", "Imported")).trim()
   if (list.some((x) => x.name.toLowerCase() === nm.toLowerCase())) nm += " " + L("(impor)", "(imported)")
@@ -58,6 +59,29 @@ export function importText(txt, fallbackName) {
   list.unshift(e)
   put(KEY, list)
   return e
+}
+// ---------------------------------------------------------------- paket proyek
+export const packNow = (name, mod, snap) => packOf({ name, mod, snap, saves: saveList(), pins: loadPins(), cur: curId() })
+export const packName = (p) => fileName({ name: "Paket " + (p.proj || p.name), ts: p.ts })
+// mode "open": pekerjaan paket menggantikan pekerjaan saat ini (disalin dulu ke Cadangan otomatis) dan parameter RTS ikut digabung;
+// mode "add": pekerjaan paket & simpanannya hanya ditambahkan ke daftar. Bila penyimpanan penuh, semua kunci dikembalikan seperti semula.
+export function applyPack(pack, mode, snapNow) {
+  const keys = [KEY, CUR, AUTO, KP, KD, RTS_KEY], bak = keys.map((k) => localStorage.getItem(k))
+  try {
+    const list = saveList(), plan = planPack(pack, list, mode !== "open"), R = { ...plan, pins: 0 }
+    if (plan.add.length || plan.upd.length) put(KEY, mergeList(list, plan))
+    if (mode === "open") {
+      if (snapNow) put(AUTO, { id: "auto", name: L("Cadangan otomatis", "Automatic backup"), mod: pack.mod, ts: Date.now(), before: pack.name, proj: (snapNow.P.info && snapNow.P.info.name) || "", P: snapNow.P, S: snapNow.S })
+      put(KP, pack.P); put(KD, pack.S); setCur(pack.cur)
+      const o = get(RTS_KEY) || {}, m = mergePins(loadPins(), pack.pins, (o.del && o.del.pins) || {})
+      if (m.n) put(RTS_KEY, { ...o, pins: m.pins })
+      R.pins = m.n
+    }
+    return R
+  } catch (e) {
+    keys.forEach((k) => localStorage.removeItem(k)); keys.forEach((k, i) => { if (bak[i] != null) localStorage.setItem(k, bak[i]) })
+    throw e
+  }
 }
 const dl = (name, text) => {
   const a = el("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = name
@@ -97,6 +121,33 @@ export function openPanel(o) {
   document.body.append(sh); document.documentElement.classList.add("rt-lock")
   const msg = el("p", "sv-msg"); msg.setAttribute("role", "status"); msg.setAttribute("aria-live", "polite")
   const say = (t, bad) => { msg.textContent = t; msg.className = "sv-msg" + (bad ? " bad" : " ok") }
+  const full = (e) => (quota(e) ? L("Penyimpanan iPad penuh; tidak ada yang diubah. Hapus simpanan lama lalu coba lagi.", "iPad storage is full; nothing was changed. Delete old saves and try again.") : e.message)
+  // isi paket ditampilkan dulu; baru diterapkan setelah pengguna memilih
+  function preview(pk) {
+    body.textContent = ""; say("")
+    const list = saveList(), a = planPack(pk, list), b = planPack(pk, list, true), nP = Object.keys(pk.pins).length
+    const cnt = (r) => [r.add.length ? L(`${r.add.length} baru`, `${r.add.length} new`) : "", r.upd.length ? L(`${r.upd.length} lebih baru dari yang di sini`, `${r.upd.length} newer than here`) : "", r.same ? L(`${r.same} sudah ada`, `${r.same} already here`) : "", r.old ? L(`${r.old} lebih lama, dilewati`, `${r.old} older, skipped`) : ""].filter(Boolean).join(", ")
+    const box = el("section", "sv-pack"), dt = el("dl", "sv-pdl")
+    const soils = Array.isArray(pk.P.soils) ? pk.P.soils.length : 1
+    ;[[L("Pekerjaan utama", "Main work"), [pk.proj || pk.name, pk.mod ? o.modTitle(pk.mod, pk) : "", L(`${soils} titik tanah`, `${soils} soil points`)].filter(Boolean).join(", ")],
+      [L("Dibuat", "Created"), when(pk.ts)],
+      [L("Simpanan bernama", "Named saves"), pk.saves.length ? cnt(a) : L("tidak ada", "none")],
+      [L("Parameter RTS", "RTS parameters"), nP ? L(`${nP} nilai`, `${nP} values`) : L("tidak ada", "none")],
+      ...(pk.bad ? [[L("Dilewati", "Skipped"), L(`${pk.bad} simpanan rusak`, `${pk.bad} damaged saves`)]] : [])].forEach(([k, v]) => dt.append(el("dt", null, k), el("dd", null, v)))
+    const go = (mode) => { try {
+      const r = applyPack(pk, mode, mode === "open" ? o.snap() : null)
+      if (mode === "open") { close(); o.onOpen(pk) }
+      else { draw(); say(r.add.length || r.upd.length ? L(`✓ ${r.add.length} simpanan ditambahkan, ${r.upd.length} diperbarui.`, `✓ ${r.add.length} saves added, ${r.upd.length} updated.`) : L("Semua isi paket sudah ada di sini.", "Everything in the pack is already here.")) }
+    } catch (e) { say(full(e), true) } }
+    const act = (cls, b1, s1, fn) => { const bt = el("button", "dz-btn sv-pbtn" + cls); bt.type = "button"; const t = el("span"); t.append(el("b", null, b1), el("small", null, s1)); bt.append(t); bt.onclick = fn; return bt }
+    const bs = el("div", "sv-pact")
+    bs.append(act(" pri", L("Buka di sini", "Open here"), L("Mengganti pekerjaan saat ini, yang disalin dulu ke Cadangan otomatis. Simpanan yang sudah ada tidak dihapus.", "Replaces the current work, which is first copied to Automatic backup. Existing saves are not deleted."), () => go("open")),
+      act("", L("Tambah simpanan saja", "Add saves only"), b.add.length || b.upd.length ? L(`Pekerjaan saat ini tetap. ${b.add.length + b.upd.length} simpanan masuk ke daftar.`, `The current work stays. ${b.add.length + b.upd.length} saves go into the list.`) : L("Pekerjaan saat ini tetap; semua simpanan paket sudah ada.", "The current work stays; all saves in the pack are already here."), () => go("add")),
+      act("", L("Batal", "Cancel"), L("Tidak ada yang diubah.", "Nothing is changed."), () => draw()))
+    box.append(el("h3", "sv-ph", `${L("Paket proyek", "Project pack")} “${pk.name}”`), dt, bs, msg)
+    body.append(box); body.scrollTop = 0
+    bs.firstChild.focus({ preventScroll: true })
+  }
 
   function draw() {
     body.textContent = ""
@@ -129,15 +180,21 @@ export function openPanel(o) {
     const fin = el("input"); fin.type = "file"; fin.accept = ".json,application/json"; fin.hidden = true
     fin.onchange = () => {
       const f = fin.files && fin.files[0]; if (!f) return
+      fin.value = ""
+      if (f.size > MAX_FILE) return say(L("File terlalu besar untuk simpanan YMD-CAL.", "The file is too large for a YMD-CAL save."), true)
       const rd = new FileReader()
-      rd.onload = () => { try { const e = importText(String(rd.result), f.name.replace(/\.json$/i, "")); draw(); say(L(`✓ Diimpor: “${e.name}”. Ketuk Buka untuk memuatnya.`, `✓ Imported: “${e.name}”. Tap Open to load it.`)) } catch (e) { say(quota(e) ? L("Penyimpanan iPad penuh.", "iPad storage is full.") : e.message, true) } }
+      rd.onload = () => { try { const raw = parseFile(String(rd.result)); if (isPack(raw)) return preview(readPack(raw)); const e = importText(raw, f.name.replace(/\.json$/i, "")); draw(); say(L(`✓ Diimpor: “${e.name}”. Ketuk Buka untuk memuatnya.`, `✓ Imported: “${e.name}”. Tap Open to load it.`)) } catch (e) { say(quota(e) ? L("Penyimpanan iPad penuh.", "iPad storage is full.") : e.message, true) } }
       rd.onerror = () => say(L("File tidak dapat dibaca.", "The file could not be read."), true)
       rd.readAsText(f)
     }
     fr.append(mk("download", L("Unduh file (.json)", "Download file (.json)"), L("pekerjaan saat ini → Files / AirDrop / email", "current work → Files / AirDrop / email"), () => {
       const s = o.snap(), nm = inp.value.trim() || o.defName(), e = { name: nm, mod: o.mod, ts: Date.now(), proj: (s.P.info && s.P.info.name) || "", P: s.P, S: s.S }
       dl(fileName(e), fileOf(e)); say(L(`✓ File diunduh: ${fileName(e)}`, `✓ File downloaded: ${fileName(e)}`))
-    }), mk("upload", L("Buka file…", "Open file…"), L("muat simpanan .json dari perangkat lain", "load a .json save from another device"), () => fin.click()), fin)
+    }), mk("upload", L("Buka file…", "Open file…"), L("simpanan atau paket proyek (.json) dari perangkat lain", "a save or project pack (.json) from another device"), () => fin.click()),
+      mk("project", L("Kirim paket proyek", "Send project pack"), L(`semua sekaligus: pekerjaan ini, ${saveList().length} simpanan, parameter RTS`, `everything at once: this work, ${saveList().length} saves, RTS parameters`), () => {
+        const s = o.snap(), p = packNow(s.P.info && s.P.info.name ? s.P.info.name : o.defName(), o.mod, s), nm = packName(p)
+        shareFile(new Blob([JSON.stringify(p)], { type: "application/json" }), nm, "application/json"); say(L(`✓ Paket dibuat: ${nm}`, `✓ Pack created: ${nm}`))
+      }), fin)
     body.append(fr)
     // daftar
     const list = saveList(), ab = autoBackup()
@@ -154,7 +211,7 @@ export function openPanel(o) {
       acts.append(btn("open", "open", L("Buka", "Open"), (bt) => {
         if (!armO) { armO = true; bt.classList.add("arm"); bt.lastChild.textContent = L("Ganti data?", "Replace data?"); say(L("Membuka akan mengganti data proyek & masukan saat ini (disalin dulu ke Cadangan otomatis). Ketuk lagi untuk membuka.", "Opening replaces the current project data & inputs (copied to Automatic backup first). Tap again to open."), false); return }
         try { openSave(e, o.snap()); close(); o.onOpen(e) } catch (x) { say(quota(x) ? L("Penyimpanan iPad penuh.", "iPad storage is full.") : x.message, true) }
-      }), btn("", "download", L("Unduh", "Download"), () => dl(fileName(e), fileOf(e))))
+      }), ...(o.compare ? [btn("", "split", L("Bandingkan", "Compare"), () => { close(); o.compare(e.id) })] : []), btn("", "download", L("Unduh", "Download"), () => dl(fileName(e), fileOf(e))))
       if (!auto) acts.append(btn("del", "trash", L("Hapus", "Delete"), (bt) => {
         if (!armD) { armD = true; bt.classList.add("arm"); bt.lastChild.textContent = L("Yakin?", "Sure?"); return }
         delSave(e.id); draw(); say(L(`Dihapus: “${e.name}”`, `Deleted: “${e.name}”`))
