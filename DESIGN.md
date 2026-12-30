@@ -5,7 +5,7 @@ The locked system. Every screen reads this first and all screens share it. Chang
 ## System
 - Genre: modern-minimal, surface mode Operate (a working tool; the subject lends palette, density and one signature, never the layout or the controls).
 - Shape: app screen. Top bar, routes Beranda, Alur Migas, Tanah, Gempa, Desain + 16 modules, Laporan, Code Finding (the RTS tab).
-- Four styles, one structure. A style changes colour tokens and corner radii only. Layout, type, spacing, control height, icons and states are the same in all four.
+- Four styles, one structure. A style changes tokens only: colour, typeface, corners and the few material tokens listed below. Layout, type scale, spacing, control height, icons and states are the same in all four.
 - One stylesheet: `css/ymd.css`. Never add a second override layer. Tokens sit in the `:root` blocks at the top; no loose colour, font, radius or shadow below them.
 
 ## World
@@ -15,24 +15,27 @@ The engineer's own section drawing: ground, soil layers, a water line, and found
 `js/section.js` draws the project's reference bore log to scale at the top of Beranda: layers with their hatch, N-SPT, water level, and each calculator's foundation at its real width and depth. A foundation that does not pass is red and named; a tap opens its calculator. It is the one bright element of the app and appears on Beranda only. It draws the user's data and nothing else.
 
 ## The four styles
-Ids and storage stay as they were (`ymd.skin`, `data-scheme` on `<html>`; `stone` has no attribute), only names and looks changed.
+Storage stays as it was (`ymd.skin`, `data-scheme` on `<html>`; `stone` has no attribute). `beton` and `matcha` were added in December 2026; a saved `coral` reads as `beton` and `onyx` as `matcha` (`SKIN_OLD` in `js/app.js`). The stored value is only read, never rewritten, because YMD-RTS shares the key.
 
-| Id | Name (ID / EN) | Surface | Accent | Radii (box / control) |
-|---|---|---|---|---|
-| `coral` (default) | Beton & Petrol / Concrete & Petrol | white sheets on concrete grey | petrol `oklch(39% 0.072 205)` | 12 / 8 |
-| `stone` | Kertas & Tinta / Paper & Ink | one white sheet, ink lines, soil in greys | ink | 2 / 2 |
-| `poppy` | Kalkir & Sepia / Tracing & Sepia | milky tracing paper | sepia `oklch(39% 0.066 46)` | 4 / 4 |
-| `onyx` | Aspal & Kuning / Asphalt & Yellow | asphalt header, light or black ground | road-marking yellow `oklch(87% 0.175 98)` | 16 / 12 |
+| Id | Name (ID / EN) | Surface | Accent | Face | Radii (box / control / button) |
+|---|---|---|---|---|---|
+| `beton` (default) | Beton & Jingga / Concrete & Orange | concrete plate `#E0DEDA` on a speckled concrete page `#C0BDB8` | safety orange `#F65311` | Archivo, page titles in Oswald capitals | 0 / 0 / 0 |
+| `stone` | Kertas & Tinta / Paper & Ink | one white sheet, ink lines, soil in greys | ink | Sofia Sans | 2 / 2 / 2 |
+| `poppy` | Kalkir & Sepia / Tracing & Sepia | milky tracing paper | sepia `oklch(39% 0.066 46)` | Sofia Sans | 4 / 4 / 4 |
+| `matcha` | Matcha & Krem / Matcha & Cream | white cards on cream `#F0F0E0` | moss green `#3E481D` | DM Sans | 18 / 12 / pill |
 
-- Each style has a light and a dark sheet (`ymd.theme`: auto, light, dark). In `onyx`, auto is always dark.
-- Token roles: `--page`, `--card`, `--well`, `--pop` (surfaces); `--ink`, `--ink-2`, `--ink-3` (text); `--line`, `--line-2` (region, control); `--accent`, `--accent-2` (fill, hover), `--on-accent`, `--accent-ink` (accent as text or line), `--accent-soft` (selected ground), `--accent-edge` (button border: yellow on white needs a dark one); `--ok`, `--warn`, `--bad` with `-soft`; `--head*` (top bar); `--mark-*` (emblem); `--soil-*`, `--water` (section only).
-- Text is 4.5:1 or better on its surface in all eight themes; control borders and the water line 3:1.
-- Drawings and charts follow the style on screen (`palette()` in `js/desain/draw.js`); PDF and print always use the print palette.
+- Each style has a light and a dark sheet (`ymd.theme`: auto, light, dark); auto follows the system in all four.
+- **Beton & Jingga** (tokens adapted from the Hallmark theme *Formwork*, MIT, `js/vendor/LICENSE-hallmark.txt`). Its material exceptions, allowed here only: the speck grain on the page (`assets/beton-butir.png`), capitals for page titles only (section titles, buttons and labels carry units such as kN and mm, so they stay in sentence case), the 3px frame with a hard 6px shadow on the soil section and on dialogs, and the hard edge under the primary button that it presses into. Orange is a fill or a bar, never text: as text on the page it reaches only 3.8:1, so `--accent-ink` is the ink. Checkboxes use the ink too (`--check`), so a long list does not turn orange.
+- **Matcha & Krem** (palette and radii adapted from the Astryx theme *Matcha*, MIT, `js/vendor/LICENSE-astryx.txt`). Buttons are pills, fields 12px, cards 18px. The theme's cursive headings are not used.
+- Token roles: `--page`, `--card`, `--well`, `--pop`, `--field` (surfaces); `--ink`, `--ink-2`, `--ink-3` (text); `--line`, `--line-2` (region, control); `--accent`, `--accent-2` (fill, hover), `--on-accent`, `--accent-ink` (accent as text or line), `--accent-soft` (selected ground), `--accent-edge` (button border); `--check`, `--on-check`; `--ok`, `--warn`, `--bad` with `-soft`; `--head*` (top bar, `--head-bar` for the current page, `--head-w` for its rule); `--mark-*` (emblem); `--soil-*`, `--water` (section only).
+- Material tokens a style may set: `--font`, `--font-head`, `--font-title`, `--title-w`, `--title-case`, `--page-img`, `--frame`, `--frame-drop`, `--btn-drop`, `--btn-push`, `--r-*`. Print resets them.
+- Text is 4.5:1 or better on its surface in all eight themes, soil labels included; control borders and the water line 3:1.
+- Drawings and charts follow the style on screen (`palette()` in `js/desain/draw.js`); PDF and print always use the print palette, DXF the `cad` palette.
 
 ## Type
-- Sofia Sans for text and figures, Sofia Sans Semi Condensed for headings (OFL 1.1, `assets/fonts/`, Latin and Greek, bundled so the app stays offline).
+- Kertas & Tinta and Kalkir & Sepia: Sofia Sans for text and figures, Sofia Sans Semi Condensed for headings. Beton & Jingga: Archivo, with Oswald 700 for page titles. Matcha & Krem: DM Sans. All OFL 1.1 in `assets/fonts/`, bundled so the app stays offline; a style loads only its own faces.
 - Scale: 13, 15, 16 (body and controls), 18, 22, 28, 36 px as `--t-xs` to `--t-3xl`. Weights 400, 500 and 600.
-- Figures use `tabular-nums`. Sentence case everywhere; never tracked capitals.
+- Figures use `tabular-nums`. Sentence case everywhere, except page titles in Beton & Jingga; never tracked capitals.
 
 ## Space, controls, corners
 - 4px grid: `--s-1` 4, `--s-2` 8, `--s-3` 12, `--s-4` 16, `--s-5` 24, `--s-6` 32, `--s-7` 48. Gutter 24px, 16px on phones. Content is capped at 1360px and the top bar lines up with it.
@@ -70,7 +73,7 @@ Ids and storage stay as they were (`ymd.skin`, `data-scheme` on `<html>`; `stone
 - Phone (390): one column, technical drawings scroll sideways at a readable size, the nav scrolls to the active tab. The page itself never scrolls sideways.
 
 ## Do-nots
-A second stylesheet, a glow, gradient text, a stack of pills, a card in a card, a coloured surface, an eyebrow label, the soil section as decoration elsewhere, or a style that changes the layout.
+A second stylesheet, a glow, gradient text, a stack of pills, a card in a card, a coloured surface, an eyebrow label, the soil section as decoration elsewhere, a style that changes the layout, or grain, capitals and hard shadows outside Beton & Jingga.
 
 ## Relation to YMD-RTS
 The sister app (repo `Malegiw/YMD-RTS`) still uses the earlier stylesheets. Shared scripts stay identical (see CLAUDE.md); the stylesheets no longer are.

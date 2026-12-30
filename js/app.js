@@ -31,7 +31,7 @@ const SHELL = {
   gPages: { id: "Halaman", en: "Pages" }, gRts: { id: "Code Finding", en: "Code Finding" }, gAct: { id: "Aksi", en: "Actions" }, gRecent: { id: "Terakhir dipakai", en: "Recently used" }, gDocs: { id: "Dokumen RTS", en: "RTS documents" },
   gF: { id: "Desain: pondasi", en: "Design: foundations" }, gS: { id: "Desain: struktur", en: "Design: structures" }, gC: { id: "Desain: sipil", en: "Design: civil" },
   kNav: { id: "pilih", en: "move" }, kOpen: { id: "buka", en: "open" }, kClose: { id: "tutup", en: "close" }, now: { id: "aktif", en: "current" },
-  aTheme: { id: "Tema", en: "Theme" }, aSkin: { id: "Gaya tampilan", en: "Style" }, aLang: { id: "Bahasa", en: "Language" }, aPrint: { id: "Cetak halaman ini", en: "Print this page" },
+  aTheme: { id: "Tema", en: "Theme" }, aSkin: { id: "Gaya tampilan", en: "Style" }, aLang: { id: "Bahasa", en: "Language" }, aPrint: { id: "Cetak halaman ini", en: "Print this page" }, aSaves: { id: "Simpanan & paket proyek", en: "Saves & project pack" },
   aSound: { id: "Suara antarmuka", en: "Interface sounds" }, on: { id: "hidup", en: "on" }, off: { id: "mati", en: "off" },
   tAuto: { id: "otomatis", en: "auto" }, tLight: { id: "terang", en: "light" }, tDark: { id: "gelap", en: "dark" }, rtsAsk: { id: "Cari di RTS", en: "Search RTS" },
   disc: { id: "Alat bantu desain & pembanding; angka bawaan hanya contoh umum. Ikuti Design Basis dan kode yang berlaku.", en: "Design aid & cross-check; default values are general examples. Follow the Design Basis and governing codes." },
@@ -70,16 +70,15 @@ const THEME_ICO = {
   dark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg>',
 }
 let theme = store.get("ymd.theme", "auto")                 // auto | light | dark
-// gaya tampilan (css/ymd.css). Kunci lama dipertahankan supaya pilihan yang tersimpan tetap terbaca; hanya nama dan rupanya yang baru.
-const SKINS = { coral: ["Beton & Petrol", "Concrete & Petrol"], stone: ["Kertas & Tinta", "Paper & Ink"], poppy: ["Kalkir & Sepia", "Tracing & Sepia"], onyx: ["Aspal & Kuning", "Asphalt & Yellow"] }
+// gaya tampilan (token di css/ymd.css): beton = Beton & Jingga (bawaan), stone = Kertas & Tinta, poppy = Kalkir & Sepia, matcha = Matcha & Krem
+const SKINS = { beton: ["Beton & Jingga", "Concrete & Orange"], stone: ["Kertas & Tinta", "Paper & Ink"], poppy: ["Kalkir & Sepia", "Tracing & Sepia"], matcha: ["Matcha & Krem", "Matcha & Cream"] }
 const skinName = (k) => SKINS[k][lang === "en" ? 1 : 0]
-let skin = store.get("ymd.skin", "coral"); if (!SKINS[skin]) skin = "coral"
-// sekali saja: tampilkan gaya bawaan walau gaya lain pernah dipilih (bisa diganti lagi lewat tombol gaya)
-if (store.get("ymd.skin.coral", "") !== "1") { skin = "coral"; store.set("ymd.skin", skin); store.set("ymd.skin.coral", "1") }
+// pilihan lama (dihapus Des 2026) pindah ke penggantinya; hanya dibaca, tidak ditulis ulang, karena kunci ini dipakai bersama YMD-RTS di alamat yang sama
+const SKIN_OLD = { coral: "beton", onyx: "matcha" }
+let skin = store.get("ymd.skin", "beton"); skin = SKIN_OLD[skin] || skin; if (!Object.hasOwn(SKINS, skin)) skin = "beton"
 const SKIN_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5" fill="currentColor"/></svg>'
-const PAPER = { stone: ["#FCFCFC", "#100F0E"], poppy: ["#EAEBE8", "#14110E"], coral: ["#FCFDFD", "#161A1B"], onyx: ["#161615", "#0A0A09"] }      // warna bilah status = --head tiap tema (terang, gelap)
-// Aspal & Kuning: "otomatis" selalu gelap; "terang" tetap bisa dipilih
-const dark = () => theme === "dark" || (theme === "auto" && (skin === "onyx" || matchMedia("(prefers-color-scheme: dark)").matches))
+const PAPER = { beton: ["#E0DEDA", "#292A2D"], stone: ["#FCFCFC", "#100F0E"], poppy: ["#EAEBE8", "#14110E"], matcha: ["#FFFFFF", "#1A1C14"] }      // warna bilah status = --head tiap tema (terang, gelap)
+const dark = () => theme === "dark" || (theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches)
 function applyTheme() {
   const de = document.documentElement
   de.dataset.theme = dark() ? "dark" : "light"
@@ -186,6 +185,7 @@ function cmdItems(q) {
   Object.keys(SKINS).forEach((k) => out.push({ id: "s:" + k, group: S("gAct"), label: `${S("aSkin")}: ${skinName(k)}`, hint: skin === k ? S("now") : "", icon: ico("edit"), keys: "skin gaya style warna color", run: () => { skin = k; store.set("ymd.skin", skin); route() } }))
   ;[["id", "Bahasa Indonesia"], ["en", "English"]].forEach(([k, n]) => out.push({ id: "l:" + k, group: S("gAct"), label: `${S("aLang")}: ${n}`, hint: lang === k ? S("now") : "", icon: ico("info"), keys: "language bahasa", run: () => { lang = k; store.set("ymd.lang", lang); route() } }))
   ;[[true, "on"], [false, "off"]].forEach(([v, n]) => out.push({ id: "snd:" + n, group: S("gAct"), label: `${S("aSound")}: ${S(n)}`, hint: soundOn() === v ? S("now") : "", icon: ico("speaker"), keys: "sound suara bunyi audio sfx", run: () => { setSound(v); toast(`${S("aSound")}: ${S(n)}`) } }))
+  out.push({ id: "a:saves", group: S("gAct"), label: S("aSaves"), icon: ico("save"), keys: "simpan save paket pack bandingkan compare cadangan backup pindah perangkat", run: () => import("./desain_ui.js").then((d) => d.openSaves(lang)) })
   out.push({ id: "a:print", group: S("gAct"), label: S("aPrint"), icon: ico("print"), keys: "print cetak pdf", run: () => setTimeout(() => print(), 60) })
   RDOCS.forEach((d) => out.push({ id: "doc:" + d.id, group: S("gDocs"), label: `${d.docNo}${d.title ? ", " + d.title : ""}`, hint: d.file ? "PDF" : "", icon: ico("book"), keys: `${d.fileName} rts dokumen document`, run: () => openRtsDoc(d) }))
   if (q) out.push({ id: "", group: S("gRts"), label: `${S("rtsAsk")}: “${q}”`, icon: ico("search"), always: true, run: () => {

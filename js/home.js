@@ -82,13 +82,14 @@ export function mountHome(app, ctx) {
       capt.textContent = L(`Penampang tanah ${ds.name}. Lebar dan kedalaman dasar pondasi sesuai skala; ketuk pondasi untuk membuka kalkulatornya.`, `Soil section at ${ds.name}. Foundation width and base depth are to scale; tap a foundation to open its calculator.`) + (failing.length ? " " + L(`Merah: ${failing.join(", ")} belum memenuhi.`, `Red: ${failing.join(", ")} not passing.`) : "")
     } else sect.remove()
     const sMax = D.mods.filter((m) => m.settle).reduce((a, m) => (!a || m.settle.s > a.settle.s ? m : a), null)
-    const cell = (k, v) => { const d = el("div"); d.append(el("dt", null, k), el("dd", null, v)); cells.append(d) }
+    const cell = (k, v) => { const d = el("div"); d.append(el("dt", null, k), el("dd", null, v)); cells.append(d); return d.lastChild }
     cell(L("Dokumen", "Document"), D.project.doc || L("belum diisi", "not set"))
     cell(L("Pemeriksaan OK", "Checks OK"), `${nChk - nBad} ${L("dari", "of")} ${nChk}`)
     if (sMax) cell(L("Penurunan terbesar", "Largest settlement"), `${nf(sMax.settle.s, 1)} ${L("dari izin", "of")} ${nf(sMax.settle.allow, 0)} mm`)
     cell(L("Kelas situs", "Site class"), `${D.ss.cls}, SDS ${nf(D.sp.SDS, 3)}`)
     cell(L("Angin", "Wind"), `${nf(D.site.V, 0)} m/s, ${L("eksposur", "exposure")} ${D.site.exp}`)
-    cell(L("Kode acuan", "Codes"), D.codes.replace(/ · /g, ", "))
+    // tiap nama kode utuh dalam satu baris ("ACI 318-19" tidak terpotong di tanda hubung)
+    const code = D.codes.split(" · "); cell(L("Kode acuan", "Codes"), "").append(...code.flatMap((c, i) => [el("span", "hm-code", c + (i < code.length - 1 ? "," : "")), " "]))
     // register
     const rows = D.mods.map((m) => ({ ok: m.ok, ur: ratio(m), tr: row(m, L) }))
     const st = D.mods.filter((m) => m.settle), w = st.reduce((a, m) => (!a || m.settle.s / m.settle.allow > a.settle.s / a.settle.allow ? m : a), null)

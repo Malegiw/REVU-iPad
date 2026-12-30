@@ -3,7 +3,7 @@
 import { L, nf, chk } from "./core.js"
 import { el, sv, parseNum, fmtIn } from "./ui.js"
 import { analyzeDrain, MATS, section, manning, normalDepth, sizeOptions, G } from "./drainase.js"
-import { root, T, dim, path, palette } from "./draw.js"
+import { root, T, dim, path, palette, scaled } from "./draw.js"
 import { mtoBag } from "./mto.js"
 import { fig3d } from "./view3d.js"
 import { nameCells } from "../icons.js"
@@ -145,6 +145,7 @@ function netDraw(res, P) {
 function xsDraw(r, I, P) {
   const W = 960, H = 470, s = root(W, H, P, L("Potongan melintang saluran", "Channel cross-section")), sg = r.s, t = I.tl
   const Bt = sg.b + 2 * sg.m * sg.H + 2 * t, k = Math.min(400 / Math.max(Bt, 0.3), 290 / (sg.H + t)), cx = 320, yTop = 110, Y = (y) => yTop + (sg.H - y) * k, X = (x) => cx + x * k
+  scaled(s, k)
   T(s, 24, 34, `${L("Ruas", "Segment")} ${sg.id} → ${sg.to} · ${MAT_SHORT()[sg.mat] || sg.mat} · n ${nf(r.n, 3)}`, { c: P.ink, fs: 13, b: true })
   const hb = sg.b / 2, top = hb + sg.m * sg.H
   // tanah & lapisan

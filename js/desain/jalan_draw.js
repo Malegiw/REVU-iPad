@@ -2,14 +2,14 @@
 // kolom susunan lapis, kurva ESAL kumulatif, denah sambungan perkerasan kaku, model 3D ruas jalan dengan potongan bertangga.
 import { L, nf, toDisp, uName } from "./core.js"
 import { sv } from "./ui.js"
-import { root, T, palette } from "./draw.js"
+import { root, T, palette, PX, scaled } from "./draw.js"
 import { lineChart } from "./chart.js"
 import { Scene } from "./view3d.js"
 
 const Lm = (v) => toDisp("m", v), Lmm = (v) => toDisp("mm", v), uM = () => uName("m"), uMM = () => uName("mm")
 export const fT = (mm) => `${nf(Lmm(mm), uMM() === "mm" ? 0 : 1)} ${uMM()}`
 const fLm = (m) => `${nf(Lm(m), 2)} ${uM()}`
-const poly = (s, pts, o) => s.append(sv("polygon", { points: pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" "), ...o }))
+const poly = (s, pts, o) => s.append(sv("polygon", { points: pts.map((p) => `${p[0].toFixed(PX.d)},${p[1].toFixed(PX.d)}`).join(" "), ...o }))
 const halo = (s, x, y, txt, P, o = {}) => s.append(sv("text", { x, y, fill: o.c || P.ink, "font-size": ((o.fs || 10.5) * 1.18).toFixed(1), "font-weight": o.b ? 700 : 400, "text-anchor": o.a || "middle", "font-family": "Helvetica, Arial, sans-serif", stroke: P.bg, "stroke-width": 3.5, "stroke-linejoin": "round", "paint-order": "stroke" }, txt))
 
 // warna lapis (2D & 3D)
@@ -51,12 +51,13 @@ export function xsGeom(I, Lys) {
 
 // ---------------------------------------------------------------- potongan melintang
 export function xsec(R, I, Lys, P, o = {}) {
-  const C = layerCols(P), G = xsGeom(I, Lys), W = 960, ve = 3
+  const C = layerCols(P), G = xsGeom(I, Lys), W = 960, ve = P.cad ? 1 : 3
   const kx = (W - 60) / (2 * G.Xo), ky = kx * ve, H = Math.round(70 + (0.25 - G.zBot) * ky + (o.sk ? 20 : 70))
   const s = root(W, H, P, L("Potongan melintang tipikal jalan", "Typical road cross-section"))
   const X = (x) => W / 2 + x * kx, Y = (z) => 64 - z * ky
+  if (P.cad) scaled(s, kx, { lay: { "*": "LAPIS" } })
   const pp = (pts) => pts.map(([x, z]) => [X(x), Y(z)])
-  T(s, 24, 30, `${L("Potongan melintang tipikal", "Typical cross-section")} · ${L("skala tegak", "vertical scale")} ×${ve}`, { c: P.ink, fs: 13, b: true })
+  T(s, 24, 30, `${L("Potongan melintang tipikal", "Typical cross-section")}${P.cad ? "" : ` · ${L("skala tegak", "vertical scale")} ×${ve}`}`, { c: P.ink, fs: 13, b: true })
   poly(s, pp(G.sg), { fill: C.sg, stroke: P.concD, "stroke-width": 0.8 })
   poly(s, pp(G.sg), { fill: s.hatch, stroke: "none", opacity: 0.6 })
   // rumput di tanah asli luar
@@ -133,6 +134,7 @@ export function esalChart(Tr, P) {
 export function jointPlan(R, I, P) {
   const W = 960, nS = 5, Ls = nS * I.Ljt, Bw = I.lanes * I.wl, k = Math.min((W - 140) / Ls, 220 / Bw), H = Bw * k + 130
   const s = root(W, H, P, L("Denah sambungan perkerasan kaku", "Rigid pavement joint layout"))
+  scaled(s, k, { lay: { "*": "LAPIS", steel: "TULANGAN", bad: "TULANGAN" } })
   const ox = 70, oy = 60, X = (x) => ox + x * k, Y = (y) => oy + y * k
   T(s, 24, 30, L("Denah sambungan: melintang dengan dowel, memanjang dengan tie bar", "Joint layout: transverse with dowels, longitudinal with tie bars"), { c: P.ink, fs: 13, b: true })
   s.append(sv("rect", { x: X(0), y: Y(0), width: Ls * k, height: Bw * k, fill: layerCols(P).slab, stroke: P.ink, "stroke-width": 1.4 }))

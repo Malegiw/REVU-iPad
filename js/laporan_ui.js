@@ -37,6 +37,9 @@ export function mountLaporan(box, ctx) {
     if (!box.isConnected) return
     drawStatus(); drawOpts()
     exportBar(expBox, () => compose(P, built), { project: P.info })
+    const pk = el("button", "sv-b pj-pack"); pk.type = "button"; pk.append(ico("save"), el("span", null, L("Simpanan & paket proyek", "Saves & project pack")))
+    pk.onclick = () => import("./desain_ui.js").then((d) => d.openSaves(ctx.lang))
+    const pw = el("div", "pj-packrow"); pw.append(pk, el("span", "dz-note", L("Kirim seluruh proyek dalam satu file, atau bandingkan dua simpanan.", "Send the whole project in one file, or compare two saves."))); expBox.append(pw)
     reveal(box)
   }, 30)
   function drawStatus() {

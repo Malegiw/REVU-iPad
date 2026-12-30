@@ -2,14 +2,14 @@
 // bentuk deformasi (layan), peta rasio kapasitas, dan model 3D (rangka di bidang x–z, profil I sumbu kuat di bidang rangka).
 import { L, nf, toDisp, uName } from "./core.js"
 import { sv } from "./ui.js"
-import { root, T, dim, arrow } from "./draw.js"
+import { root, T, dim, arrow, PX, scaled } from "./draw.js"
 import { Scene } from "./view3d.js"
 
 const FONT = "Helvetica, Arial, sans-serif"
-const halo = (s, x, y, txt, P, o = {}) => s.append(sv("text", { x: x.toFixed(1), y: y.toFixed(1), fill: o.c || P.ink, "font-size": ((o.fs || 11) * 1.18).toFixed(1), "font-weight": o.b ? 700 : 400, "text-anchor": o.a || "middle", "dominant-baseline": o.base || "auto", "font-family": FONT, stroke: P.bg, "stroke-width": 4, "stroke-linejoin": "round", "paint-order": "stroke" }, txt))
-const ln = (s, x1, y1, x2, y2, c, w = 1.2, o = {}) => s.append(sv("line", { x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1), stroke: c, "stroke-width": w, "stroke-linecap": "round", ...(o.dash ? { "stroke-dasharray": o.dash } : {}), ...(o.op != null ? { opacity: o.op } : {}) }))
-const poly = (s, pts, o) => s.append(sv("polygon", { points: pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" "), ...o }))
-const pl = (s, pts, o) => s.append(sv("polyline", { points: pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" "), fill: "none", "stroke-linejoin": "round", ...o }))
+const halo = (s, x, y, txt, P, o = {}) => s.append(sv("text", { x: x.toFixed(PX.d), y: y.toFixed(PX.d), fill: o.c || P.ink, "font-size": ((o.fs || 11) * 1.18).toFixed(1), "font-weight": o.b ? 700 : 400, "text-anchor": o.a || "middle", "dominant-baseline": o.base || "auto", "font-family": FONT, stroke: P.bg, "stroke-width": 4, "stroke-linejoin": "round", "paint-order": "stroke" }, txt))
+const ln = (s, x1, y1, x2, y2, c, w = 1.2, o = {}) => s.append(sv("line", { x1: x1.toFixed(PX.d), y1: y1.toFixed(PX.d), x2: x2.toFixed(PX.d), y2: y2.toFixed(PX.d), stroke: c, "stroke-width": w, "stroke-linecap": "round", ...(o.dash ? { "stroke-dasharray": o.dash } : {}), ...(o.op != null ? { opacity: o.op } : {}) }))
+const poly = (s, pts, o) => s.append(sv("polygon", { points: pts.map((p) => `${p[0].toFixed(PX.d)},${p[1].toFixed(PX.d)}`).join(" "), ...o }))
+const pl = (s, pts, o) => s.append(sv("polyline", { points: pts.map((p) => `${p[0].toFixed(PX.d)},${p[1].toFixed(PX.d)}`).join(" "), fill: "none", "stroke-linejoin": "round", ...o }))
 const fF = (v, d = 1) => nf(toDisp("F", v), d), fM = (v, d = 1) => nf(toDisp("M", v), d), fW = (v, d = 1) => nf(toDisp("W", v), d)
 const lenTxt = (v) => `${nf(toDisp("m", v), uName("m") === "m" ? 2 : 1)} ${uName("m")}`
 
@@ -69,7 +69,7 @@ function frameBase(s, M, X, Y, P, o = {}) {
   })
   for (const m of M.mems) {
     const a = M.nodes[m.i], b = M.nodes[m.j], d = scrDir(m)
-    const hinge = (x, y, sg) => s.append(sv("circle", { cx: (x + sg * d.ex * 9).toFixed(1), cy: (y + sg * d.ey * 9).toFixed(1), r: 4.2, fill: P.bg, stroke: P.ink, "stroke-width": 1.4 }))
+    const hinge = (x, y, sg) => s.append(sv("circle", { cx: (x + sg * d.ex * 9).toFixed(PX.d), cy: (y + sg * d.ey * 9).toFixed(PX.d), r: 4.2, fill: P.bg, stroke: P.ink, "stroke-width": 1.4 }))
     if (m.rel === "i" || m.rel === "both") hinge(X(a.x), Y(a.y), 1)
     if (m.rel === "j" || m.rel === "both") hinge(X(b.x), Y(b.y), -1)
   }
@@ -82,7 +82,7 @@ function dims(s, M, X, Y, P, yb, xl) {
   const cx = chain(ux), cy = chain(uy)
   for (let i = 1; i < cx.length; i++) if (cx[i] - cx[i - 1] > 1e-6) dim(s, X(cx[i - 1]), yb, X(cx[i]), yb, lenTxt(cx[i] - cx[i - 1]), P, 0)
   for (let i = 1; i < cy.length; i++) if (cy[i] - cy[i - 1] > 1e-6) {
-    const ym = ((Y(cy[i - 1]) + Y(cy[i])) / 2).toFixed(1), xt = (xl + 16).toFixed(1)
+    const ym = ((Y(cy[i - 1]) + Y(cy[i])) / 2).toFixed(PX.d), xt = (xl + 16).toFixed(PX.d)
     dim(s, xl, Y(cy[i - 1]), xl, Y(cy[i]), "", P, 0, true)
     s.append(sv("text", { x: xt, y: ym, fill: P.mut, "font-size": "13.0", "text-anchor": "middle", "font-family": FONT, transform: `rotate(-90 ${xt} ${ym})` }, lenTxt(cy[i] - cy[i - 1])))
   }
@@ -103,10 +103,11 @@ export function frameModel(M, P, o = {}) {
   const pad = small ? { l: 40, r: 40, t: 34, b: 40 } : { l: 110, r: 80, t: 120, b: 120 }
   const tf = xform(M.nodes, W, pad, small ? 240 : 400, small ? 420 : 720), { H, X, Y } = tf
   const s = root(W, H, P, L("Model rangka & beban", "Frame model & loads"))
-  if (!small) T(s, 20, 30, L("Model rangka & beban kerja (tanpa faktor)", "Frame model & working loads (unfactored)"), { c: P.ink, fs: 14, b: true })
+  if (!small) T(s, 20, 30, P.cad ? L("Rangka: garis as batang, simpul & tumpuan", "Frame: member centrelines, nodes & supports") : L("Model rangka & beban kerja (tanpa faktor)", "Frame model & working loads (unfactored)"), { c: P.ink, fs: 14, b: true })
   const CC = CASE_C(P)
+  if (P.cad) scaled(s, tf.k, { cap: L("Garis as rangka baja & tumpuan", "Steel frame centrelines & supports") })
   // beban merata (dikelompokkan per batang & arah)
-  if (!small) {
+  if (!small && !P.cad) {
     const byM = new Map()
     for (const [cs, ld] of Object.entries(M.cases)) for (const u of ld.udl || []) {
       if (u.sw) continue
@@ -166,7 +167,7 @@ export function frameModel(M, P, o = {}) {
     dims(s, M, X, Y, P, tf.Y(tf.y0) + 58, X(tf.x1) + 48)
     const secs = [[L("Balok", "Beams"), M.secB, M.mems.some((m) => m.typ === "beam" || m.typ === "cant")], [L("Kolom", "Columns"), M.secC, M.mems.some((m) => m.typ === "col")], [L("Bresing", "Braces"), M.secR, M.mems.some((m) => m.typ === "brace")]].filter((x) => x[2])
     T(s, 20, H - 34, secs.map(([a, b]) => `${a}: ${b}`).join("   ·   ") + `   ·   ${M.grade}`, { c: P.ink, fs: 12, b: true })
-    T(s, 20, H - 15, L("Beban kerja per kasus: D mati · L hidup · W angin · E gempa (berat sendiri profil ditambahkan otomatis ke D)", "Working loads per case: D dead · L live · W wind · E seismic (member self-weight added to D automatically)"), { c: P.mut, fs: 11 })
+    if (!P.cad) T(s, 20, H - 15, L("Beban kerja per kasus: D mati · L hidup · W angin · E gempa (berat sendiri profil ditambahkan otomatis ke D)", "Working loads per case: D dead · L live · W wind · E seismic (member self-weight added to D automatically)"), { c: P.mut, fs: 11 })
   }
   return s
 }

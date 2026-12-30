@@ -1,8 +1,9 @@
 // Semula dibuat oleh ipad_build.py; daftar berkas & VERSION diperbarui untuk YMD-CAL (lihat README). Menyimpan semua berkas supaya app jalan tanpa internet; versi baru menunggu sampai pengguna menekan Muat ulang.
-const VERSION = "8410228292"
+const VERSION = "86d4ce35b0"
 const CACHE = "ymd-ipad-" + VERSION
 const FILES = [
  "./",
+ "assets/beton-butir.png",
  "assets/flowd_10_cloud.svg",
  "assets/flowd_10_cloud_en.svg",
  "assets/flowd_10_dark.svg",
@@ -51,6 +52,9 @@ const FILES = [
  "assets/flowd_9_cloud_en.svg",
  "assets/flowd_9_dark.svg",
  "assets/flowd_9_dark_en.svg",
+ "assets/fonts/archivo-latin-wght-normal.woff2",
+ "assets/fonts/dm-sans-latin-wght-normal.woff2",
+ "assets/fonts/oswald-latin-700-normal.woff2",
  "assets/fonts/sofia-sans-greek-wght-normal.woff2",
  "assets/fonts/sofia-sans-latin-wght-normal.woff2",
  "assets/fonts/sofia-sans-semi-condensed-greek-wght-normal.woff2",
@@ -84,6 +88,7 @@ const FILES = [
  "icons/logo.svg",
  "index.html",
  "js/app.js",
+ "js/banding.js",
  "js/bank_ui.js",
  "js/bencho.js",
  "js/brand.js",
@@ -101,6 +106,7 @@ const FILES = [
  "js/desain/dinding_out.js",
  "js/desain/drainase.js",
  "js/desain/draw.js",
+ "js/desain/dxf.js",
  "js/desain/dynamic.js",
  "js/desain/footing.js",
  "js/desain/frame2d.js",
@@ -172,6 +178,7 @@ const FILES = [
  "js/home.js",
  "js/icons.js",
  "js/laporan_ui.js",
+ "js/paket.js",
  "js/penurunan.js",
  "js/penurunan_ui.js",
  "js/pj_ui.js",

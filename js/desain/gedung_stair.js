@@ -6,7 +6,7 @@
 // Hasil: pemeriksaan, tabel desain, lembar hitung, MTO tulangan dari takeoff (bukan rasio kg/m³), gambar detail potongan & denah.
 import { L, nf, chk, barA, GAMMA_C } from "./core.js"
 import { sv } from "./ui.js"
-import { root, T, R, path } from "./draw.js"
+import { root, T, R, path, PX, scaled } from "./draw.js"
 
 const QFIN = 1.2, QLL = 4.79, COV = 40, COVB = 40, BLW = 0.25, CLW = 0.25
 const ln = (s, x1, y1, x2, y2, c, w = 1.2, o = {}) => s.append(sv("line", { x1, y1, x2, y2, stroke: c, "stroke-width": w, "stroke-linecap": "round", ...o }))
@@ -181,7 +181,7 @@ export function stairDetail(o, s, A, D, P) {
   const u0 = tw / 2, u1 = u0 + D.Ld, uE = u1 + Gg, umin = -1.1, umax = uE + 0.9, zmin = -D.ft.Dfs - 0.15, zmax = hF + 1.45
   const k = Math.min(600 / (umax - umin), 420 / (zmax - zmin)), ox = 40 - umin * k, oy = 70 + zmax * k
   const U = (u) => ox + u * k, Z = (z) => oy - z * k
-  const poly = (pts, fill, stroke, o2 = {}) => path(s0, "M" + pts.map(([u, z]) => `${U(u).toFixed(1)} ${Z(z).toFixed(1)}`).join(" L") + " Z", { fill, stroke, "stroke-width": o2.sw || 1.1, ...(o2.op != null ? { opacity: o2.op } : {}) })
+  const poly = (pts, fill, stroke, o2 = {}) => path(s0, "M" + pts.map(([u, z]) => `${U(u).toFixed(PX.d)} ${Z(z).toFixed(PX.d)}`).join(" L") + " Z", { fill, stroke, "stroke-width": o2.sw || 1.1, ...(o2.op != null ? { opacity: o2.op } : {}) })
   // tanah
   ln(s0, U(umin), Z(0), U(umax), Z(0), P.ink, 1.2)
   for (let u = umin + 0.1; u < umax; u += 0.18) { if (Math.abs(u - (u1 - CLW / 2)) < D.ft.Bf / 2 + 0.1 || (u > uE - D.base.Bs - 0.05 && u < uE + 0.12)) continue; ln(s0, U(u), Z(0), U(u - 0.1), Z(0) + 7, P.mut, 0.7) }
@@ -213,15 +213,15 @@ export function stairDetail(o, s, A, D, P) {
   const uT = u1 + 0.3 * W.l
   path(s0, `M${U(u1 - 0.55)} ${Z(hF - cv)} L${U(u1)} ${Z(hF - cv)} L${U(uT)} ${Z(zt(uT))}`, { stroke: rc, "stroke-width": 1.4 })
   path(s0, `M${U(uE - 0.3 * W.l)} ${Z(zt(uE - 0.3 * W.l))} L${U(uE - 0.18)} ${Z(zt(uE - 0.18))} l0 ${0.25 * k}`, { stroke: rc, "stroke-width": 1.4 })
-  for (let u = u1 + 0.1; u < uE - 0.1; u += Math.max(W.sD / 1000 * ca, 0.12)) s0.append(sv("circle", { cx: U(u), cy: Z(zb(u)) - 3.2, r: 1.7, fill: rc }))
+  for (let u = u1 + 0.1; u < uE - 0.1; u += Math.max(W.sD / 1000 * ca, 0.12)) s0.append(sv("circle", { cx: U(u), cy: Z(zb(u)) - (P.cad ? 0.012 * k : 3.2), r: P.cad ? 0.005 * k : 1.7, fill: rc }))
   path(s0, `M${U(u0 - 0.12)} ${Z(hF - tL + cv)} L${U(u1 - 0.06)} ${Z(hF - tL + cv)} l0 ${-(B.h / 1000 - tL) * k * 0.6}`, { stroke: rc, "stroke-width": 1.8 })
   path(s0, `M${U(-0.25)} ${Z(hF - 0.12)} l${0.0} ${-0.0} L${U(-0.25)} ${Z(hF - cv)} L${U(u0 + 0.35 * D.Ld)} ${Z(hF - cv)}`, { stroke: rc, "stroke-width": 1.4 })
-  for (let u = u0 + 0.12; u < u1 - 0.25; u += Math.max(Ln.sD / 1000, 0.15)) s0.append(sv("circle", { cx: U(u), cy: Z(hF - tL + cv) - 3.2, r: 1.7, fill: rc }))
+  for (let u = u0 + 0.12; u < u1 - 0.25; u += Math.max(Ln.sD / 1000, 0.15)) s0.append(sv("circle", { cx: U(u), cy: Z(hF - tL + cv) - (P.cad ? 0.012 * k : 3.2), r: P.cad ? 0.005 * k : 1.7, fill: rc }))
   { // penampang balok bordes (terpotong): sengkang + 3 bawah / 2 atas
-    const x1 = U(u1 - BLW + 0.04), x2 = U(u1 - 0.04), y1 = Z(hF - 0.04), y2 = Z(hF - B.h / 1000 + 0.04)
+    const x1 = U(u1 - BLW + 0.04), x2 = U(u1 - 0.04), y1 = Z(hF - 0.04), y2 = Z(hF - B.h / 1000 + 0.04), rb = P.cad ? 0.0065 * k : 2.4, ib = P.cad ? rb + 0.005 * k : 4     // D13
     path(s0, `M${x1} ${y1} H${x2} V${y2} H${x1} Z`, { stroke: rc, "stroke-width": 1.1 })
-    for (let i = 0; i < Math.min(B.nb, 4); i++) s0.append(sv("circle", { cx: x1 + 4 + i * (x2 - x1 - 8) / Math.max(Math.min(B.nb, 4) - 1, 1), cy: y2 - 4, r: 2.4, fill: rc }))
-    for (const xx of [x1 + 4, x2 - 4]) s0.append(sv("circle", { cx: xx, cy: y1 + 4, r: 2.4, fill: rc }))
+    for (let i = 0; i < Math.min(B.nb, 4); i++) s0.append(sv("circle", { cx: x1 + ib + i * (x2 - x1 - 2 * ib) / Math.max(Math.min(B.nb, 4) - 1, 1), cy: y2 - ib, r: rb, fill: rc }))
+    for (const xx of [x1 + ib, x2 - ib]) s0.append(sv("circle", { cx: xx, cy: y1 + ib, r: rb, fill: rc }))
   }
   // railing
   if (s.rail !== false) {
@@ -263,7 +263,9 @@ export function stairDetail(o, s, A, D, P) {
   T(s0, U(umin) + 4, 62, L("POTONGAN A–A (sumbu tangga)", "SECTION A–A (stair centreline)"), { c: P.ink, fs: 10, b: true })
   // ---------------- denah (kanan): arah naik ke pintu, dinding di atas
   const px0 = 690, py0 = 82, pW = 260, pH = 430, mW = D.w + 0.9, mH = D.Ld + Gg + 0.9
-  const k2 = Math.min(pW / mW, pH / mH), cx = px0 + pW / 2, X2 = (v) => cx + v * k2, Y2 = (d) => py0 + 18 + (d + 0.2) * k2   // v: melintang (0 = sumbu), d: dari as dinding
+  const k2 = Math.min(pW / mW, pH / mH)
+  scaled(s0, k, { t: L("Potongan tangga & bordes", "Stair & landing section"), v: [{ x0: px0 - 30, y0: 40, y1: Hd - 170, u: k2, t: L("Denah tangga & bordes", "Stair & landing plan") }] })
+  const cx = px0 + pW / 2, X2 = (v) => cx + v * k2, Y2 = (d) => py0 + 18 + (d + 0.2) * k2   // v: melintang (0 = sumbu), d: dari as dinding
   ln(s0, X2(-D.w / 2 - 0.45), Y2(0), X2(D.w / 2 + 0.45), Y2(0), P.mut, 0.7, { "stroke-dasharray": "12 4 2 4" })
   R(s0, X2(-D.w / 2 - 0.45), Y2(-tw / 2), (D.w + 0.9) * k2, tw * k2, P.line, P.mut, { sw: 0.8 })
   R(s0, X2(-x.q.w / 2), Y2(-tw / 2), x.q.w * k2, tw * k2, P.bg, "none")

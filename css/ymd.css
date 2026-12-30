@@ -6,14 +6,18 @@
   Aturan pendek: warna, huruf, jarak, dan sudut hanya lewat token; jarak kelipatan 4px; kontrol sebaris sama tinggi;
   sudut dalam = sudut luar dikurangi jarak; transisi hanya warna, opacity, transform; tanpa lembar timpaan kedua.
   Kredit: audit unslop oleh Damir Sokolovsky (@heydamir), CC BY 4.0; ritme kontrol dan sudut mengikuti prinsip Astryx (Meta, MIT);
+  token Beton & Jingga diadaptasi dari tema Formwork (Hallmark, MIT, js/vendor/LICENSE-hallmark.txt); palet Matcha & Krem dari tema Matcha (Astryx, MIT, js/vendor/LICENSE-astryx.txt);
   figur garis isometrik dari Hairline (Lucas Marques, MIT, js/vendor/hairline.mjs).
 */
 
-/* ---------------------------------------------------------------- huruf: Sofia Sans (OFL 1.1, assets/fonts/OFL.txt), lokal supaya jalan offline */
+/* ---------------------------------------------------------------- huruf (OFL 1.1, assets/fonts/OFL.txt), lokal supaya jalan offline: Sofia Sans untuk Kertas & Tinta dan Kalkir & Sepia, Archivo + Oswald untuk Beton & Jingga, DM Sans untuk Matcha & Krem */
 @font-face { font-family: "Sofia Sans"; font-style: normal; font-weight: 300 800; font-display: swap; src: url("../assets/fonts/sofia-sans-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2212, U+2215; }
 @font-face { font-family: "Sofia Sans"; font-style: normal; font-weight: 300 800; font-display: swap; src: url("../assets/fonts/sofia-sans-greek-wght-normal.woff2") format("woff2"); unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF; }
 @font-face { font-family: "Sofia Sans Semi Condensed"; font-style: normal; font-weight: 300 800; font-display: swap; src: url("../assets/fonts/sofia-sans-semi-condensed-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2212, U+2215; }
 @font-face { font-family: "Sofia Sans Semi Condensed"; font-style: normal; font-weight: 300 800; font-display: swap; src: url("../assets/fonts/sofia-sans-semi-condensed-greek-wght-normal.woff2") format("woff2"); unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF; }
+@font-face { font-family: "Archivo"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("../assets/fonts/archivo-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Oswald"; font-style: normal; font-weight: 700; font-display: swap; src: url("../assets/fonts/oswald-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "DM Sans"; font-style: normal; font-weight: 100 1000; font-display: swap; src: url("../assets/fonts/dm-sans-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
 /* ---------------------------------------------------------------- token struktur (sama di semua gaya) */
 :root {
@@ -27,7 +31,11 @@
   --gutter: 24px; --wide: 1360px;
   --ctl: 40px; --ctl-in: 36px; --track-pad: 2px;
 
-  --r-box: 10px; --r-ctl: 8px; --r-sm: 6px; --r-xs: 4px;
+  --r-box: 10px; --r-ctl: 8px; --r-sm: 6px; --r-xs: 4px; --r-btn: var(--r-ctl);
+  /* bahan yang dipilih tiap gaya: huruf judul halaman, isian, butir alas, garis kepala, bingkai penampang, tepi tombol utama */
+  --font-title: var(--font-head); --title-w: 600; --title-case: none;
+  --field: var(--card); --check: var(--accent); --on-check: var(--on-accent); --page-img: none; --head-bar: var(--head-on); --head-w: 1px;
+  --frame: 1px solid var(--line); --frame-drop: none; --btn-drop: none; --btn-push: 0px;
 
   --ease: cubic-bezier(0.2, 0, 0, 1); --d-1: 120ms; --d-2: 200ms; --d-3: 420ms;
   --z-raise: 1; --z-stick: 10; --z-tabs: 14; --z-top: 20; --z-sheet: 60; --z-view: 70; --z-toast: 90;
@@ -69,33 +77,37 @@
   --soil-clay: oklch(38% 0.003 100); --soil-silt: oklch(33% 0.003 100); --soil-sand: oklch(26% 0.002 100); --soil-gravel: oklch(30% 0.003 100); --soil-line: oklch(78% 0.003 100); --water: oklch(84% 0.003 100);
 }
 
-/* ---------------------------------------------------------------- gaya 2 (id: coral, bawaan): Beton & Petrol. Lembar putih di meja beton, tindakan biru petrol */
-:root[data-scheme="coral"] {
-  --page: oklch(95.2% 0.003 200); --card: oklch(99.4% 0.001 200); --well: oklch(92% 0.004 200); --pop: oklch(99.6% 0.001 200);
-  --ink: oklch(23% 0.012 215); --ink-2: oklch(39% 0.012 215); --ink-3: oklch(47% 0.012 215);
-  --line: oklch(88% 0.004 210); --line-2: oklch(61% 0.01 210); --hover: oklch(30% 0.04 210 / 0.05); --press: oklch(30% 0.04 210 / 0.1);
-  --accent: oklch(39% 0.072 205); --accent-2: oklch(33% 0.062 205); --on-accent: oklch(98.5% 0.006 200); --accent-ink: oklch(39% 0.072 205); --accent-soft: oklch(92.5% 0.022 200);
-  --focus: oklch(55% 0.11 210);
-  --ok: oklch(45% 0.12 148); --ok-soft: oklch(94.5% 0.035 150); --warn: oklch(49% 0.11 65); --warn-soft: oklch(95% 0.045 82);
-  --bad: oklch(50% 0.19 27); --bad-soft: oklch(95% 0.024 25); --on-bad: oklch(99% 0.004 30);
-  --head: oklch(99.4% 0.001 200); --head-ink: oklch(23% 0.012 215); --head-ink-2: oklch(43% 0.012 215); --head-on: oklch(39% 0.072 205); --head-line: oklch(88% 0.004 210); --head-hover: oklch(30% 0.04 210 / 0.06);
-  --scrim: oklch(23% 0.02 215 / 0.42); --shade: 0 2px 4px oklch(23% 0.02 215 / 0.08), 0 16px 40px oklch(23% 0.02 215 / 0.18);
-  --mark-tile: oklch(39% 0.072 205); --mark-ink: oklch(98.5% 0.006 200); --mark-soil: oklch(98.5% 0.006 200 / 0.16); --mark-hit: oklch(88% 0.09 195);
-  --r-box: 12px; --r-ctl: 8px; --r-sm: 6px; --r-xs: 4px;
-  --soil-clay: oklch(74% 0.055 50); --soil-silt: oklch(81% 0.035 75); --soil-sand: oklch(89% 0.055 88); --soil-gravel: oklch(79% 0.012 80); --soil-line: oklch(38% 0.03 55); --water: oklch(42% 0.1 240);
+/* ---------------------------------------------------------------- gaya 2 (id: beton, bawaan): Beton & Jingga. Pelat beton di alas berbutir, sisi siku, satu jingga pengaman untuk tindakan utama dan menu aktif */
+:root[data-scheme="beton"] {
+  --font: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Arial, sans-serif; --font-head: var(--font);
+  --font-title: "Oswald", "Archivo", "Arial Narrow", Arial, sans-serif; --title-w: 700; --title-case: uppercase;
+  --page: oklch(79.9% 0.008 81); --page-img: url("../assets/beton-butir.png") 0 0 / 128px 128px; --card: oklch(90.1% 0.006 85); --well: oklch(84.6% 0.008 81); --pop: oklch(92.5% 0.006 85); --field: oklch(96.5% 0.005 78);
+  --ink: oklch(17.9% 0.006 286); --ink-2: oklch(28.1% 0.006 92); --ink-3: oklch(38.1% 0.008 75);
+  --line: oklch(17.9% 0.006 286 / 0.28); --line-2: oklch(17.9% 0.006 286 / 0.55); --hover: oklch(17.9% 0.006 286 / 0.07); --press: oklch(17.9% 0.006 286 / 0.13);
+  --accent: oklch(65.96% 0.2094 38.1); --accent-2: oklch(62.77% 0.2032 38); --on-accent: oklch(17.9% 0.006 286); --accent-ink: oklch(17.9% 0.006 286); --accent-soft: oklch(82.1% 0.009 85); --accent-edge: oklch(48% 0.168 35.2);
+  --focus: oklch(48% 0.168 35.2);
+  --ok: oklch(39.47% 0.0985 154.5); --ok-soft: oklch(84.2% 0.016 145); --warn: oklch(41.8% 0.093 66); --warn-soft: oklch(84.8% 0.059 85);
+  --bad: oklch(39.3% 0.156 26.8); --bad-soft: oklch(84.8% 0.018 30); --on-bad: oklch(96.5% 0.005 78);
+  --head: oklch(90.1% 0.006 85); --head-ink: oklch(17.9% 0.006 286); --head-ink-2: oklch(38.1% 0.008 75); --head-on: oklch(17.9% 0.006 286); --head-bar: oklch(65.96% 0.2094 38.1); --head-line: oklch(17.9% 0.006 286); --head-w: 3px; --head-hover: oklch(17.9% 0.006 286 / 0.07);
+  --scrim: oklch(17.9% 0.006 286 / 0.5); --shade: 0 0 0 1px oklch(17.9% 0.006 286), 6px 6px 0 oklch(17.9% 0.006 286 / 0.85);
+  --mark-tile: oklch(17.9% 0.006 286); --mark-ink: oklch(96.5% 0.005 78); --mark-soil: oklch(96.5% 0.005 78 / 0.18); --mark-hit: oklch(69.2% 0.205 40.5);
+  --check: var(--accent-ink); --on-check: var(--card); --r-box: 0px; --r-ctl: 0px; --r-sm: 0px; --r-xs: 0px;
+  --frame: 3px solid oklch(17.9% 0.006 286); --frame-drop: 6px 6px 0 oklch(17.9% 0.006 286); --btn-drop: 0 3px 0 oklch(48% 0.168 35.2); --btn-push: 3px;
+  --soil-clay: oklch(72% 0.052 52); --soil-silt: oklch(79.1% 0.039 69); --soil-sand: oklch(85.8% 0.052 87); --soil-gravel: oklch(79.1% 0.011 77); --soil-line: oklch(27.5% 0.029 55); --water: oklch(36% 0.101 254.3);
 }
-:root[data-scheme="coral"][data-theme="dark"] {
-  --page: oklch(17.5% 0.006 215); --card: oklch(21.5% 0.007 215); --well: oklch(26% 0.008 215); --pop: oklch(25% 0.008 215);
-  --ink: oklch(94% 0.004 200); --ink-2: oklch(82% 0.007 205); --ink-3: oklch(72% 0.009 205);
-  --line: oklch(32% 0.008 215); --line-2: oklch(56% 0.012 210); --hover: oklch(94% 0.02 200 / 0.06); --press: oklch(94% 0.02 200 / 0.12);
-  --accent: oklch(79% 0.085 198); --accent-2: oklch(86% 0.07 198); --on-accent: oklch(19% 0.03 210); --accent-ink: oklch(82% 0.08 198); --accent-soft: oklch(32% 0.04 205);
-  --focus: oklch(82% 0.1 198);
-  --ok: oklch(80% 0.14 152); --ok-soft: oklch(29% 0.045 155); --warn: oklch(83% 0.12 78); --warn-soft: oklch(31% 0.045 75);
-  --bad: oklch(77% 0.12 25); --bad-soft: oklch(30% 0.06 25); --on-bad: oklch(19% 0.03 25);
-  --head: oklch(21.5% 0.007 215); --head-ink: oklch(94% 0.004 200); --head-ink-2: oklch(77% 0.008 205); --head-on: oklch(82% 0.08 198); --head-line: oklch(32% 0.008 215); --head-hover: oklch(94% 0.02 200 / 0.08);
-  --scrim: oklch(8% 0.01 215 / 0.6); --shade: 0 0 0 1px oklch(94% 0.02 200 / 0.1), 0 20px 48px oklch(0% 0 0 / 0.5);
-  --mark-tile: oklch(79% 0.085 198); --mark-ink: oklch(19% 0.03 210); --mark-soil: oklch(19% 0.03 210 / 0.16); --mark-hit: oklch(30% 0.06 210);
-  --soil-clay: oklch(43% 0.05 48); --soil-silt: oklch(41% 0.03 70); --soil-sand: oklch(49% 0.05 85); --soil-gravel: oklch(40% 0.012 80); --soil-line: oklch(84% 0.03 75); --water: oklch(78% 0.1 230);
+:root[data-scheme="beton"][data-theme="dark"] {
+  --page: oklch(23.5% 0.006 271); --card: oklch(28.5% 0.006 271); --well: oklch(34% 0.007 264); --pop: oklch(30.6% 0.007 275); --field: oklch(20% 0.004 264);
+  --ink: oklch(95% 0.006 75); --ink-2: oklch(88% 0.008 81); --ink-3: oklch(76.1% 0.009 85);
+  --line: oklch(95% 0.006 75 / 0.2); --line-2: oklch(95% 0.006 75 / 0.48); --hover: oklch(95% 0.006 75 / 0.07); --press: oklch(95% 0.006 75 / 0.13);
+  --accent: oklch(69.2% 0.205 40.5); --accent-2: oklch(72.5% 0.18 44); --on-accent: oklch(17.9% 0.006 286); --accent-ink: oklch(95% 0.006 75); --accent-soft: oklch(39.8% 0.009 268); --accent-edge: oklch(69.2% 0.205 40.5);
+  --focus: oklch(73.6% 0.17 43.3);
+  --ok: oklch(79.9% 0.129 155.3); --ok-soft: oklch(34.1% 0.028 167); --warn: oklch(85.1% 0.121 85); --warn-soft: oklch(36.4% 0.021 79);
+  --bad: oklch(78% 0.12 25); --bad-soft: oklch(35.1% 0.032 16); --on-bad: oklch(23.5% 0.006 271);
+  --head: oklch(28.5% 0.006 271); --head-ink: oklch(95% 0.006 75); --head-ink-2: oklch(76.1% 0.009 85); --head-on: oklch(95% 0.006 75); --head-bar: oklch(69.2% 0.205 40.5); --head-line: oklch(61% 0.006 85); --head-hover: oklch(95% 0.006 75 / 0.08);
+  --scrim: oklch(0% 0 0 / 0.62); --shade: 0 0 0 1px oklch(95% 0.006 75 / 0.24), 6px 6px 0 oklch(15.1% 0.004 286);
+  --mark-tile: oklch(69.2% 0.205 40.5); --mark-ink: oklch(17.9% 0.006 286); --mark-soil: oklch(17.9% 0.006 286 / 0.18); --mark-hit: oklch(17.9% 0.006 286);
+  --frame: 3px solid oklch(61% 0.006 85); --frame-drop: 6px 6px 0 oklch(15.1% 0.004 286); --btn-drop: 0 3px 0 oklch(51.9% 0.17 38);
+  --soil-clay: oklch(40.9% 0.044 48); --soil-silt: oklch(41.9% 0.026 65); --soil-sand: oklch(45.5% 0.043 84); --soil-gravel: oklch(41% 0.007 85); --soil-line: oklch(90.8% 0.023 76); --water: oklch(84% 0.074 245.7);
 }
 
 /* ---------------------------------------------------------------- gaya 3 (id: poppy): Kalkir & Sepia. Kalkir susu, garis dan tindakan tinta sepia */
@@ -127,33 +139,34 @@
   --soil-clay: oklch(41% 0.045 45); --soil-silt: oklch(37% 0.028 60); --soil-sand: oklch(46% 0.035 75); --soil-gravel: oklch(36% 0.014 65); --soil-line: oklch(81% 0.075 68); --water: oklch(86% 0.05 72);
 }
 
-/* ---------------------------------------------------------------- gaya 4 (id: onyx): Aspal & Kuning. Kepala aspal dan kuning marka jalan; "otomatis" selalu gelap */
-:root[data-scheme="onyx"] {
-  --page: oklch(93.5% 0.002 110); --card: oklch(99% 0.001 110); --well: oklch(90.2% 0.002 110); --pop: oklch(99.4% 0.001 110);
-  --ink: oklch(20% 0.003 110); --ink-2: oklch(37% 0.003 110); --ink-3: oklch(46% 0.003 110);
-  --line: oklch(85.5% 0.002 110); --line-2: oklch(62% 0.003 110); --hover: oklch(20% 0.003 110 / 0.06); --press: oklch(20% 0.003 110 / 0.12);
-  --accent: oklch(87% 0.175 98); --accent-2: oklch(82% 0.17 96); --on-accent: oklch(20% 0.01 100); --accent-ink: oklch(20% 0.003 110); --accent-soft: oklch(94% 0.075 100); --accent-edge: var(--accent-ink);
-  --focus: oklch(20% 0.003 110);
-  --ok: oklch(45% 0.12 150); --ok-soft: oklch(94.5% 0.035 150); --warn: oklch(50% 0.13 55); --warn-soft: oklch(94.5% 0.04 65);
-  --bad: oklch(50% 0.2 27); --bad-soft: oklch(95% 0.025 25); --on-bad: oklch(99% 0.004 30);
-  --head: oklch(20% 0.003 110); --head-ink: oklch(96% 0.002 110); --head-ink-2: oklch(80% 0.002 110); --head-on: oklch(87% 0.175 98); --head-line: oklch(20% 0.003 110); --head-hover: oklch(96% 0.002 110 / 0.12);
-  --scrim: oklch(10% 0 0 / 0.5); --shade: 0 2px 4px oklch(20% 0 0 / 0.1), 0 16px 40px oklch(20% 0 0 / 0.22);
-  --mark-tile: oklch(87% 0.175 98); --mark-ink: oklch(20% 0.01 100); --mark-soil: oklch(20% 0.01 100 / 0.16); --mark-hit: oklch(20% 0.01 100);
-  --r-box: 16px; --r-ctl: 12px; --r-sm: 8px; --r-xs: 4px;
-  --soil-clay: oklch(72% 0.03 55); --soil-silt: oklch(79% 0.018 75); --soil-sand: oklch(87% 0.03 90); --soil-gravel: oklch(77% 0.006 90); --soil-line: oklch(30% 0.01 80); --water: oklch(41% 0.1 240);
+/* ---------------------------------------------------------------- gaya 4 (id: matcha): Matcha & Krem. Kartu putih di alas krem, tinta hijau lumut, sudut besar, tombol pil */
+:root[data-scheme="matcha"] {
+  --font: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Arial, sans-serif; --font-head: var(--font);
+  --page: oklch(95.1% 0.021 107); --card: oklch(100% 0 90); --well: oklch(91.5% 0.03 117); --pop: oklch(100% 0 90);
+  --ink: oklch(38.2% 0.066 120); --ink-2: oklch(44% 0.078 121); --ink-3: oklch(47.2% 0.088 122);
+  --line: oklch(90.5% 0.029 122); --line-2: oklch(60.9% 0.078 121); --hover: oklch(38.2% 0.066 120 / 0.06); --press: oklch(38.2% 0.066 120 / 0.12);
+  --accent: oklch(38.2% 0.066 120); --accent-2: oklch(44% 0.078 121); --on-accent: oklch(100% 0 90); --accent-ink: oklch(38.2% 0.066 120); --accent-soft: oklch(90.4% 0.034 120);
+  --focus: oklch(56.8% 0.081 121);
+  --ok: oklch(48.3% 0.147 137); --ok-soft: oklch(94.8% 0.027 130); --warn: oklch(48.4% 0.099 89); --warn-soft: oklch(95.9% 0.05 95);
+  --bad: oklch(47.7% 0.196 29.2); --bad-soft: oklch(95.6% 0.022 18); --on-bad: oklch(100% 0 90);
+  --head: oklch(100% 0 90); --head-ink: oklch(38.2% 0.066 120); --head-ink-2: oklch(47.2% 0.088 122); --head-on: oklch(38.2% 0.066 120); --head-bar: oklch(56.8% 0.081 121); --head-line: oklch(90.5% 0.029 122); --head-hover: oklch(38.2% 0.066 120 / 0.07);
+  --scrim: oklch(38.2% 0.066 120 / 0.45); --shade: 0 4px 8px oklch(38.2% 0.066 120 / 0.1), 0 16px 32px oklch(38.2% 0.066 120 / 0.15);
+  --mark-tile: oklch(38.2% 0.066 120); --mark-ink: oklch(100% 0 90); --mark-soil: oklch(100% 0 90 / 0.18); --mark-hit: oklch(82.87% 0.1693 89.7);
+  --r-box: 18px; --r-ctl: 12px; --r-sm: 8px; --r-xs: 6px; --r-btn: 999px;
+  --soil-clay: oklch(81.9% 0.045 74); --soil-silt: oklch(85.8% 0.045 87); --soil-sand: oklch(91.2% 0.051 94); --soil-gravel: oklch(85.2% 0.026 117); --soil-line: oklch(38.2% 0.066 120); --water: oklch(41% 0.082 241.9);
 }
-:root[data-scheme="onyx"][data-theme="dark"] {
-  --page: oklch(14.5% 0.002 110); --card: oklch(19.5% 0.003 110); --well: oklch(24.5% 0.003 110); --pop: oklch(24% 0.003 110);
-  --ink: oklch(95.5% 0.003 110); --ink-2: oklch(83% 0.003 110); --ink-3: oklch(71% 0.003 110);
-  --line: oklch(30% 0.003 110); --line-2: oklch(56% 0.004 110); --hover: oklch(95% 0.003 110 / 0.07); --press: oklch(95% 0.003 110 / 0.13);
-  --accent: oklch(89% 0.175 100); --accent-2: oklch(94% 0.14 102); --on-accent: oklch(18% 0.01 100); --accent-ink: oklch(89% 0.175 100); --accent-soft: oklch(33% 0.045 100); --accent-edge: var(--accent);
-  --focus: oklch(89% 0.175 100);
-  --ok: oklch(80% 0.16 152); --ok-soft: oklch(27.5% 0.05 152); --warn: oklch(78% 0.14 58); --warn-soft: oklch(30% 0.055 55);
-  --bad: oklch(74% 0.15 25); --bad-soft: oklch(29% 0.07 25); --on-bad: oklch(17% 0.03 25);
-  --head: oklch(14.5% 0.002 110); --head-ink: oklch(95.5% 0.003 110); --head-ink-2: oklch(78% 0.003 110); --head-on: oklch(89% 0.175 100); --head-line: oklch(30% 0.003 110); --head-hover: oklch(95% 0.003 110 / 0.1);
-  --scrim: oklch(5% 0 0 / 0.65); --shade: 0 0 0 1px oklch(95% 0.003 110 / 0.12), 0 20px 48px oklch(0% 0 0 / 0.6);
-  --mark-tile: oklch(89% 0.175 100); --mark-ink: oklch(18% 0.01 100); --mark-soil: oklch(18% 0.01 100 / 0.16); --mark-hit: oklch(18% 0.01 100);
-  --soil-clay: oklch(38% 0.03 50); --soil-silt: oklch(34% 0.016 70); --soil-sand: oklch(43% 0.03 88); --soil-gravel: oklch(33% 0.005 90); --soil-line: oklch(82% 0.012 90); --water: oklch(76% 0.11 235);
+:root[data-scheme="matcha"][data-theme="dark"] {
+  --page: oklch(18.7% 0.012 123); --card: oklch(22.1% 0.015 119); --well: oklch(29.2% 0.03 119); --pop: oklch(23.8% 0.019 117); --field: oklch(18.7% 0.012 123);
+  --ink: oklch(86.6% 0.043 123); --ink-2: oklch(82.5% 0.048 122); --ink-3: oklch(75.1% 0.067 120);
+  --line: oklch(33.7% 0.034 122); --line-2: oklch(55.2% 0.06 122); --hover: oklch(82.5% 0.048 122 / 0.07); --press: oklch(82.5% 0.048 122 / 0.13);
+  --accent: oklch(82.5% 0.048 122); --accent-2: oklch(86.6% 0.043 123); --on-accent: oklch(30.2% 0.049 120); --accent-ink: oklch(86.6% 0.043 123); --accent-soft: oklch(33.6% 0.037 121);
+  --focus: oklch(82.5% 0.048 122);
+  --ok: oklch(78.73% 0.2007 134.1); --ok-soft: oklch(30.3% 0.051 132); --warn: oklch(87% 0.132 90); --warn-soft: oklch(31.9% 0.035 99);
+  --bad: oklch(73.5% 0.163 22); --bad-soft: oklch(28.7% 0.035 31); --on-bad: oklch(22.1% 0.015 119);
+  --head: oklch(22.1% 0.015 119); --head-ink: oklch(86.6% 0.043 123); --head-ink-2: oklch(75.1% 0.067 120); --head-on: oklch(86.6% 0.043 123); --head-bar: oklch(76.8% 0.114 121.5); --head-line: oklch(33.7% 0.034 122); --head-hover: oklch(82.5% 0.048 122 / 0.08);
+  --scrim: oklch(0% 0 0 / 0.6); --shade: 0 0 0 1px oklch(82.5% 0.048 122 / 0.14), 0 16px 40px oklch(0% 0 0 / 0.55);
+  --mark-tile: oklch(82.5% 0.048 122); --mark-ink: oklch(30.2% 0.049 120); --mark-soil: oklch(30.2% 0.049 120 / 0.18); --mark-hit: oklch(30.2% 0.049 120);
+  --soil-clay: oklch(38% 0.042 80); --soil-silt: oklch(38% 0.044 99); --soil-sand: oklch(41.6% 0.05 101); --soil-gravel: oklch(35.8% 0.029 121); --soil-line: oklch(90.4% 0.037 117); --water: oklch(83.1% 0.069 233);
 }
 
 /* jari di layar sentuh: kontrol 44px, isian 16px supaya Safari tidak memperbesar halaman */
@@ -163,13 +176,13 @@
 /* ================================================================ dasar */
 *, *::before, *::after { box-sizing: border-box; }
 html { overflow-x: clip; background: var(--page); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-color: var(--line-2) transparent; scroll-padding-top: calc(var(--hh, 64px) + var(--s-4)); }
-body { overflow-x: clip; margin: 0; min-height: 100vh; background: var(--page); color: var(--ink); font: 400 var(--t-md)/1.5 var(--font); caret-color: var(--accent-ink); -webkit-font-smoothing: antialiased; }
+body { overflow-x: clip; margin: 0; min-height: 100vh; background: var(--page) var(--page-img); color: var(--ink); font: 400 var(--t-md)/1.5 var(--font); caret-color: var(--accent-ink); -webkit-font-smoothing: antialiased; }
 ::selection { background: var(--accent-soft); color: var(--ink); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 main { max-width: var(--wide); margin: 0 auto; padding: var(--s-5) max(var(--gutter), env(safe-area-inset-right)) var(--s-7) max(var(--gutter), env(safe-area-inset-left)); outline: none; }
 a { color: var(--accent-ink); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 h1, h2, h3, h4 { margin: 0; font-family: var(--font-head); font-weight: 600; line-height: 1.2; overflow-wrap: break-word; min-width: 0; text-wrap: balance; font-synthesis: none; }
-h1 { font-size: var(--t-2xl); }
+h1 { font-family: var(--font-title); font-size: var(--t-2xl); font-weight: var(--title-w); text-transform: var(--title-case); }
 h2 { font-size: var(--t-xl); }
 h3 { font-size: var(--t-lg); margin: var(--s-5) 0 var(--s-2); }
 h4 { font-size: var(--t-md); margin: var(--s-5) 0 var(--s-2); }
@@ -191,7 +204,7 @@ code, samp, .mono { font-family: var(--font-mono); font-size: 0.9em; }
 kbd, .kbd, .rt-kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 var(--s-1); font: 500 var(--t-xs)/1 var(--font); color: var(--ink-3); border: 1px solid var(--line); border-radius: var(--r-xs); }
 
 /* ================================================================ kepala app */
-.top { position: sticky; top: 0; z-index: var(--z-top); display: flex; align-items: center; gap: var(--s-2) var(--s-4); min-height: 64px; --edge: calc(50% - var(--wide) / 2 + var(--gutter)); padding: var(--s-2) max(var(--gutter), var(--edge), env(safe-area-inset-right)) var(--s-2) max(var(--gutter), var(--edge), env(safe-area-inset-left)); padding-top: calc(var(--s-2) + env(safe-area-inset-top)); background: var(--head); color: var(--head-ink); border-bottom: 1px solid var(--head-line); }
+.top { position: sticky; top: 0; z-index: var(--z-top); display: flex; align-items: center; gap: var(--s-2) var(--s-4); min-height: 64px; --edge: calc(50% - var(--wide) / 2 + var(--gutter)); padding: var(--s-2) max(var(--gutter), var(--edge), env(safe-area-inset-right)) var(--s-2) max(var(--gutter), var(--edge), env(safe-area-inset-left)); padding-top: calc(var(--s-2) + env(safe-area-inset-top)); background: var(--head); color: var(--head-ink); border-bottom: var(--head-w) solid var(--head-line); }
 .top :focus-visible { outline-color: var(--head-on); }
 .brand { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; color: inherit; text-decoration: none; flex: none; }
 .brand small { display: none; }
@@ -206,9 +219,9 @@ nav.nav a { position: relative; display: inline-flex; align-items: center; min-h
 nav.nav a:hover { color: var(--head-ink); background: var(--head-hover); }
 nav.nav a::after { content: ""; position: absolute; left: var(--s-3); right: var(--s-3); bottom: 0; height: 2px; background: transparent; }
 nav.nav a.on { color: var(--head-on); font-weight: 600; }
-nav.nav a.on::after { background: var(--head-on); }
+nav.nav a.on::after { background: var(--head-bar); }
 .tools { display: flex; align-items: center; gap: var(--s-1); flex: none; }
-.tb, .cmd-trig { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-width: var(--ctl); height: var(--ctl); min-height: var(--ctl); padding: 0 var(--s-2); border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--head-ink-2); font: 600 var(--t-sm)/1 var(--font); cursor: pointer; transition: color var(--d-1) var(--ease), background-color var(--d-1) var(--ease); }
+.tb, .cmd-trig { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-width: var(--ctl); height: var(--ctl); min-height: var(--ctl); padding: 0 var(--s-2); border: 0; border-radius: var(--r-btn); background: transparent; color: var(--head-ink-2); font: 600 var(--t-sm)/1 var(--font); cursor: pointer; transition: color var(--d-1) var(--ease), background-color var(--d-1) var(--ease); }
 .tb:hover, .cmd-trig:hover { background: var(--head-hover); color: var(--head-ink); }
 .tb svg, .cmd-trig svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .cmd-trig span, .cmd-trig kbd { display: none; }
@@ -229,13 +242,14 @@ nav.nav a.on::after { background: var(--head-on); }
 button { color: inherit; font: 500 var(--t-md)/1.25 var(--font); cursor: pointer; }
 .btn, .pri, .ghost, .hm-btn, .dz-x, .dz-add, .dz-filter, .gd-undo, .sv-b, .rt-btn, .rt-x, .rt-copy, .rt-more, .rt-drop-go, .rt-vshare, .rt-facet, .pj-apply, .sld-cancel, .dz-save,
 .ymd-flow :is(.tour, .nav, .x, .vplay, .vstop, .vdl), .ymd-flow .calc button {
-  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: var(--ctl); padding: 0 var(--s-4); border: 1px solid var(--line-2); border-radius: var(--r-ctl); background: var(--card); color: var(--ink);
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: var(--ctl); padding: 0 var(--s-4); border: 1px solid var(--line-2); border-radius: var(--r-btn); background: var(--card); color: var(--ink);
   font: 500 var(--t-md)/1.2 var(--font); text-align: center; text-decoration: none; cursor: pointer; transition: background-color var(--d-1) var(--ease), border-color var(--d-1) var(--ease), color var(--d-1) var(--ease);
 }
 :is(.ghost, .hm-btn, .dz-x, .dz-add, .dz-filter, .gd-undo, .sv-b, .rt-btn, .rt-x, .rt-copy, .rt-more, .rt-facet, .sld-cancel, .dz-save, .ymd-flow .nav, .ymd-flow .x, .ymd-flow .vstop, .ymd-flow .vdl):hover:not(:disabled) { background: linear-gradient(var(--hover), var(--hover)) var(--card); }
 :is(.ghost, .hm-btn, .dz-x, .dz-add, .dz-filter, .gd-undo, .sv-b, .rt-btn, .rt-x, .rt-copy, .rt-more, .rt-facet, .sld-cancel, .dz-save, .ymd-flow .nav, .ymd-flow .x, .ymd-flow .vstop, .ymd-flow .vdl):active:not(:disabled) { background: linear-gradient(var(--press), var(--press)) var(--card); }
-.btn, .pri, .hm-btn.pri, .rt-btn.pri, .rt-drop-go, .rt-vshare, .pj-apply, .sv-b.open, .ymd-flow :is(.tour, .vplay), .ymd-flow .calc button { background: var(--accent); border-color: var(--accent-edge); color: var(--on-accent); font-weight: 600; }
-:is(.btn, .pri, .hm-btn.pri, .rt-btn.pri, .rt-drop-go, .rt-vshare, .pj-apply, .sv-b.open, .ymd-flow .tour, .ymd-flow .vplay, .ymd-flow .calc button):is(:hover, :active):not(:disabled) { background: var(--accent-2); border-color: var(--accent-edge); color: var(--on-accent); }
+.btn, .pri, .hm-btn.pri, .rt-btn.pri, .rt-drop-go, .rt-vshare, .pj-apply, .dz-save.on, .ymd-flow :is(.tour, .vplay), .ymd-flow .calc button { background: var(--accent); border-color: var(--accent-edge); color: var(--on-accent); font-weight: 600; box-shadow: var(--btn-drop); }
+:is(.btn, .pri, .hm-btn.pri, .rt-btn.pri, .rt-drop-go, .rt-vshare, .pj-apply, .dz-save.on, .ymd-flow .tour, .ymd-flow .vplay, .ymd-flow .calc button):is(:hover, :active):not(:disabled) { background: var(--accent-2); border-color: var(--accent-edge); color: var(--on-accent); }
+:is(.btn, .pri, .hm-btn.pri, .rt-btn.pri, .rt-drop-go, .pj-apply, .dz-save.on, .ymd-flow .tour, .ymd-flow .vplay, .ymd-flow .calc button):active:not(:disabled) { transform: translateY(var(--btn-push)); box-shadow: none; }
 .dz-add, .rt-more { border-style: dashed; }
 .dz-add.ghost, .dz-add.on { border-style: solid; }
 .dz-add.on, .pj-soilbar .dz-add.on, .dz-filter.on, .rt-facet.on, .gd-chip.on { background: var(--accent-soft); border-color: var(--accent-ink); color: var(--accent-ink); }
@@ -276,7 +290,7 @@ button:disabled, .btn[aria-disabled="true"], input:disabled, select:disabled { o
 
 /* ================================================================ isian */
 input, select, textarea { font: inherit; color: inherit; }
-input[type=text], input[type=number], input[type=search], input:not([type]), select, textarea { width: 100%; min-height: var(--ctl); padding: 0 var(--s-3); border: 1px solid var(--line-2); border-radius: var(--r-ctl); background-color: var(--card); color: var(--ink); font-size: var(--t-md); transition: border-color var(--d-1) var(--ease); }
+input[type=text], input[type=number], input[type=search], input:not([type]), select, textarea { width: 100%; min-height: var(--ctl); padding: 0 var(--s-3); border: 1px solid var(--line-2); border-radius: var(--r-ctl); background-color: var(--field); color: var(--ink); font-size: var(--t-md); transition: border-color var(--d-1) var(--ease); }
 textarea { padding: var(--s-2) var(--s-3); line-height: 1.5; resize: vertical; }
 select { padding-right: var(--s-6); -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M4.4 6.2 8 9.8l3.6-3.6' fill='none' stroke='%23808080' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; background-size: 16px 16px; }
 input[type=search]::-webkit-search-cancel-button { display: none; }
@@ -303,7 +317,7 @@ input.bad { outline: 2px solid var(--bad); outline-offset: -1px; }
 }
 .dz-f.chk, .chk { flex-direction: row; display: flex; align-items: center; gap: var(--s-3); min-height: var(--ctl); font-size: var(--t-sm); font-weight: 500; }
 /* angka + satuan dalam satu kotak */
-.dz-in-row, .dz-fi { display: flex; align-items: stretch; min-height: var(--ctl); border: 1px solid var(--line-2); border-radius: var(--r-ctl); background: var(--card); transition: border-color var(--d-1) var(--ease); }
+.dz-in-row, .dz-fi { display: flex; align-items: stretch; min-height: var(--ctl); border: 1px solid var(--line-2); border-radius: var(--r-ctl); background: var(--field); transition: border-color var(--d-1) var(--ease); }
 .dz-in-row:hover, .dz-fi:hover { border-color: var(--ink-3); }
 .dz-in-row input[type], .dz-in-row input, .dz-fi input { flex: 1; min-width: 0; min-height: calc(var(--ctl) - 2px); border: 0; background: transparent; outline: none; font-variant-numeric: tabular-nums; }
 .dz-in-row input:focus-visible, .dz-fi input:focus-visible { outline: none; }
@@ -313,12 +327,12 @@ input.bad { outline: 2px solid var(--bad); outline-offset: -1px; }
 .dz-fi input { width: 56px; min-height: calc(var(--ctl-in) - 2px); padding: 0 var(--s-1) 0 var(--s-2); font-size: var(--t-sm); }
 .dz-fi span { padding: 0 var(--s-2) 0 0; }
 /* centang dan pilihan bulat */
-input[type=checkbox], input[type=radio] { -webkit-appearance: none; appearance: none; position: relative; flex: none; display: inline-grid; place-content: center; width: 22px; height: 22px; margin: 0; border: 1.5px solid var(--line-2); border-radius: var(--r-xs); background: var(--card); cursor: pointer; vertical-align: middle; transition: border-color var(--d-1) var(--ease), background-color var(--d-1) var(--ease); }
+input[type=checkbox], input[type=radio] { -webkit-appearance: none; appearance: none; position: relative; flex: none; display: inline-grid; place-content: center; width: 22px; height: 22px; margin: 0; border: 1.5px solid var(--line-2); border-radius: var(--r-xs); background: var(--field); cursor: pointer; vertical-align: middle; transition: border-color var(--d-1) var(--ease), background-color var(--d-1) var(--ease); }
 input[type=radio] { border-radius: 50%; }
 input[type=checkbox]:hover, input[type=radio]:hover { border-color: var(--ink-3); }
-input[type=checkbox]::after { content: ""; width: 12px; height: 9px; background: var(--on-accent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 8'%3E%3Cpath d='M1 4.2 4 7l6-6' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 8'%3E%3Cpath d='M1 4.2 4 7l6-6' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; opacity: 0; transition: opacity var(--d-1) var(--ease); }
-input[type=radio]::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--on-accent); opacity: 0; transition: opacity var(--d-1) var(--ease); }
-input[type=checkbox]:checked, input[type=radio]:checked { background: var(--accent); border-color: var(--accent-ink); }
+input[type=checkbox]::after { content: ""; width: 12px; height: 9px; background: var(--on-check); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 8'%3E%3Cpath d='M1 4.2 4 7l6-6' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 8'%3E%3Cpath d='M1 4.2 4 7l6-6' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; opacity: 0; transition: opacity var(--d-1) var(--ease); }
+input[type=radio]::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--on-check); opacity: 0; transition: opacity var(--d-1) var(--ease); }
+input[type=checkbox]:checked, input[type=radio]:checked { background: var(--check); border-color: var(--accent-ink); }
 input[type=checkbox]:checked::after, input[type=radio]:checked::after { opacity: 1; }
 @media (pointer: coarse) { .chk input, .dz-f.chk input { width: 24px; height: 24px; } }
 
@@ -333,8 +347,8 @@ summary::-webkit-details-marker { display: none; }
 .dz-sec > summary, .dz-steps > summary { gap: var(--s-3); min-height: 56px; margin: 0 calc(-1 * var(--s-4)); padding: var(--s-2) var(--s-4); border-radius: var(--r-box); font-family: var(--font-head); font-size: var(--t-lg); line-height: 1.25; transition: background-color var(--d-1) var(--ease); }
 :is(.dz-sec, .dz-steps, .dz-tdet, .rt-doc, .hm-install, .dz-cgrp) > summary:hover { background: var(--hover); }
 /* tanda lipat: satu bentuk untuk semua kartu lipat */
-:is(.dz-sec, .dz-steps, .dz-tdet, .hm-install, .hm-pass, .dz-cgrp) > summary::after, .ymd-flow .diag summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 var(--s-1) 0 auto; border-right: 1.5px solid var(--ink-3); border-bottom: 1.5px solid var(--ink-3); transform: translateY(-2px) rotate(45deg); transition: transform var(--d-2) var(--ease); }
-:is(.dz-sec, .dz-steps, .dz-tdet, .hm-install, .hm-pass, .dz-cgrp):not([open]) > summary::after, .ymd-flow .diag details:not([open]) > summary::after { transform: rotate(-45deg); }
+:is(.dz-sec, .dz-steps, .dz-tdet, .hm-install, .hm-pass, .dz-cgrp, .bd-mod) > summary::after, .ymd-flow .diag summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 var(--s-1) 0 auto; border-right: 1.5px solid var(--ink-3); border-bottom: 1.5px solid var(--ink-3); transform: translateY(-2px) rotate(45deg); transition: transform var(--d-2) var(--ease); }
+:is(.dz-sec, .dz-steps, .dz-tdet, .hm-install, .hm-pass, .dz-cgrp, .bd-mod):not([open]) > summary::after, .ymd-flow .diag details:not([open]) > summary::after { transform: rotate(-45deg); }
 .dz-ico, .dz-settle-ic, .pj-link-ic, .pj-case-ic, .pj-chk-ic, .hm-ic { display: grid; place-items: center; flex: none; width: 24px; height: 24px; color: var(--ink-3); }
 .dz-ico .ico, .dz-settle-ic .ico, .pj-link-ic .ico, .pj-case-ic .ico, .pj-chk-ic .ico, .hm-ic .ico { width: 20px; height: 20px; }
 .dz-badge { margin-left: auto; color: var(--ink-3); font: 400 var(--t-sm)/1.35 var(--font); font-variant-numeric: tabular-nums; text-align: right; }
@@ -454,7 +468,7 @@ dialog.cmd.out::backdrop { animation: fade var(--d-1) var(--ease) reverse both; 
 .tst-toast[data-kind="success"] .tst-icon { color: var(--ok); }
 .tst-toast:is([data-kind="warning"], [data-kind="error"]) .tst-icon { color: var(--bad); }
 .tst-text { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.tst-act { flex: none; min-height: var(--ctl-in); padding: 0 var(--s-3); border: 0; border-radius: var(--r-ctl); background: var(--accent); color: var(--on-accent); font-size: var(--t-sm); font-weight: 600; }
+.tst-act { flex: none; min-height: var(--ctl-in); padding: 0 var(--s-3); border: 0; border-radius: var(--r-btn); background: var(--accent); color: var(--on-accent); font-size: var(--t-sm); font-weight: 600; }
 .tst-x { flex: none; width: var(--ctl-in); height: var(--ctl-in); display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-ctl); background: none; color: var(--ink-3); }
 .tst-x:hover { background: var(--hover); color: var(--ink); }
 .pm-skel { display: grid; gap: var(--s-3); padding: var(--s-2) 0; }
@@ -488,7 +502,7 @@ dialog.cmd.out::backdrop { animation: fade var(--d-1) var(--ease) reverse both; 
 .dz-hero p { color: var(--ink-2); }
 /* blok judul halaman: judul dan satu kalimat, lalu data lembar dalam satu baris; di Tanah penampang titik di kanan */
 .pj-hero { display: grid; gap: var(--s-4); }
-.pj-cells { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-6); margin: 0; }
+.pj-cells { display: flex; flex-wrap: wrap; align-content: flex-start; gap: var(--s-3) var(--s-6); margin: 0; }
 .pj-cells dt { color: var(--ink-3); font-size: var(--t-xs); }
 .pj-cells dd { margin: 0; font-size: var(--t-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
 .pj-hero.has-fig { grid-template-columns: minmax(0, 1fr) 200px; grid-template-rows: auto 1fr; column-gap: var(--s-6); }
@@ -512,7 +526,7 @@ dialog.cmd.out::backdrop { animation: fade var(--d-1) var(--ease) reverse both; 
 .hm-head h1 { font-size: var(--t-3xl); }
 .hm-lede { margin-top: var(--s-1); color: var(--ink-2); font-size: var(--t-lg); }
 .hm-cta { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-.hm-site { margin: 0 0 var(--s-6); border: 1px solid var(--line); border-radius: var(--r-box); background: var(--card); overflow: clip; }
+.hm-site { margin: 0 0 var(--s-6); border: var(--frame); border-radius: var(--r-box); background: var(--card); box-shadow: var(--frame-drop); overflow: clip; }
 .hm-sect { min-height: 360px; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
 .hm-sect svg { display: block; }
 .hm-sect:has(.err) { min-height: 0; padding: 0 var(--s-4); }
@@ -521,7 +535,8 @@ dialog.cmd.out::backdrop { animation: fade var(--d-1) var(--ease) reverse both; 
 @media (max-width: 62rem) { .hm-cells { grid-template-columns: repeat(3, minmax(0, auto)); } }
 @media (max-width: 44rem) { .hm-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .hm-cells dt { color: var(--ink-3); font-size: var(--t-xs); }
-.hm-cells dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hm-code { white-space: nowrap; }
+.hm-cells dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-wrap: balance; }
 /* penampang: satu satuan gambar = satu piksel, skala mendatar = skala tegak */
 .sx-t { fill: var(--ink); font: 500 13px var(--font); }
 .sx-t.b { font-weight: 600; }
@@ -732,6 +747,13 @@ table.dz-cmb td.dz-gv { white-space: nowrap; }
 .dz-cgh { gap: var(--s-3); margin: 0 calc(-1 * var(--s-4)); padding: var(--s-1) var(--s-4); }
 .dz-cgh b { flex: 1; min-width: 0; font-weight: 600; }
 .dz-cgn { color: var(--ink-3); font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+@media (max-width: 44rem) {
+  /* nama kelompok dan hasilnya di baris pertama, jumlah dan UR di baris kedua */
+  .dz-cgrp > .dz-cgh { display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; gap: var(--s-half) var(--s-3); padding-block: var(--s-2); }
+  .dz-cgh > b { grid-area: 1 / 1; overflow-wrap: anywhere; } .dz-cgh > .dz-pill { grid-area: 1 / 2; justify-self: end; }
+  .dz-cgh > .dz-cgn { grid-area: 2 / 1; } .dz-cgh > .dz-ur { grid-area: 2 / 2; justify-self: end; }
+  .dz-cgrp > .dz-cgh::after { grid-area: 1 / 3; margin: 0; justify-self: end; }
+}
 .dz-chk { display: grid; grid-template-columns: 24px minmax(0, 1fr) 184px 104px 96px; align-items: center; gap: var(--s-1) var(--s-3); padding: var(--s-3) 0; border-top: 1px solid var(--line); }
 .dz-chk-h { padding: var(--s-1) 0; border-top: 0; color: var(--ink-3); font: 600 var(--t-xs)/1.3 var(--font-head); }
 .dz-chk-h > :last-child { justify-self: end; }
@@ -744,6 +766,7 @@ table.dz-cmb td.dz-gv { white-space: nowrap; }
 .dz-urc .dz-bar { margin-top: var(--s-1); }
 .dz-stat { justify-self: end; }
 .dz-tag, .dz-kind, .pj-tag, .sb-tag, .rt-cov, .rt-dsc { flex: none; padding: 0 var(--s-1); border-radius: var(--r-xs); background: var(--well); color: var(--ink-2); font: 500 var(--t-xs)/1.5 var(--font); white-space: nowrap; }
+.dz-sub2 .dz-tag { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .dz-chk.bad .dz-no { background: var(--bad); color: var(--on-bad); }
 @media (max-width: 48rem) {
   .dz-chk { grid-template-columns: 24px minmax(0, 1fr) auto; }
@@ -818,6 +841,9 @@ table.dz-cmb td.dz-gv { white-space: nowrap; }
 .dz-exp-h b, .dz-exp-h h3 { margin: 0; font-family: var(--font-head); font-size: var(--t-lg); font-weight: 600; }
 .dz-exp-h :is(small, span) { color: var(--ink-3); font-size: var(--t-sm); }
 .dz-exp, .sv-files { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(216px, 100%), 1fr)); gap: var(--s-3); }
+.dz-exp.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 62rem) { .dz-exp.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 26rem) { .dz-exp.n4 { grid-template-columns: minmax(0, 1fr); } }
 .dz-btn { display: flex; align-items: center; justify-content: flex-start; gap: var(--s-3); width: 100%; min-height: 56px; margin: 0; padding: var(--s-2) var(--s-4); border: 1px solid var(--line-2); border-radius: var(--r-ctl); background: var(--card); color: var(--ink); text-align: left; font-weight: 400; transition: background-color var(--d-1) var(--ease), border-color var(--d-1) var(--ease); }
 .dz-btn:hover { background: linear-gradient(var(--hover), var(--hover)) var(--card); }
 .dz-btn b { display: block; font-weight: 600; line-height: 1.3; }
@@ -853,6 +879,57 @@ table.dz-cmb td.dz-gv { white-space: nowrap; }
 .sv-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .sv-b { padding: 0 var(--s-3); font-size: var(--t-sm); }
 .sv-b .ico { width: 16px; height: 16px; }
+.sv-files > .sv-fbtn:nth-of-type(3) { grid-column: 1 / -1; }
+.pj-packrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin-top: var(--s-3); }
+.pj-packrow .dz-note { flex: 1 1 240px; margin: 0; }
+/* isi paket proyek, dibaca dulu sebelum diterapkan */
+.sv-pack { display: grid; gap: var(--s-3); }
+.sv-ph { margin: 0; font-size: var(--t-md); overflow-wrap: anywhere; }
+.sv-pdl { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 0; border-top: 1px solid var(--line); font-size: var(--t-sm); }
+.sv-pdl > * { margin: 0; padding: var(--s-2) 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.sv-pdl dt { padding-right: var(--s-4); color: var(--ink-3); }
+.sv-pact { display: grid; gap: var(--s-2); }
+.sv-pbtn.pri { background: var(--accent); border-color: var(--accent-edge); color: var(--on-accent); }
+.sv-pbtn.pri:hover { background: var(--accent-2); }
+.sv-pbtn.pri small { color: inherit; }
+/* bandingkan dua simpanan: A, B, lalu bedanya per modul */
+.rt-pan.bd-pan { width: min(980px, 100%); }
+.bd-bar { display: flex; align-items: flex-end; gap: var(--s-2); }
+.bd-pick { flex: 1 1 0; display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; color: var(--ink-3); font-size: var(--t-xs); }
+.bd-pick select { min-width: 0; text-overflow: ellipsis; }
+.bd-swap { flex: none; width: var(--ctl); padding: 0; }
+.bd-swap .ico { transform: rotate(90deg); }
+.bd-body { min-height: min(320px, 50vh); }
+.bd-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); }
+.bd-sum { font-weight: 600; }
+.bd-mod { border-top: 1px solid var(--line); }
+.bd-mod > summary { flex-wrap: wrap; gap: var(--s-1) var(--s-2); min-height: 52px; padding: var(--s-1) 0; font-weight: 400; }
+.bd-mod > summary b { font-weight: 600; }
+.bd-mod > summary:has(.bd-ur)::after { margin-left: 0; }
+.bd-ic { display: grid; place-items: center; width: 24px; height: 24px; color: var(--ink-3); }
+.bd-ic .ico { width: 20px; height: 20px; }
+.bd-n { color: var(--ink-3); font-size: var(--t-sm); }
+.bd-ur { margin-left: auto; color: var(--ink-3); font-size: var(--t-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bd-ur b { color: var(--ink); }
+.bd-pan b.uwarn { color: var(--warn); }
+.bd-pan b.ubad { color: var(--bad); }
+.bd-t small { font-weight: 400; }
+.bd-t td { overflow-wrap: anywhere; }
+.bd-t :is(th, td):first-child { width: 40%; }
+@media (max-width: 44rem) {
+  .bd-t thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bd-t, .bd-t tbody { display: block; }
+  .bd-t tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-1) var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--line); }
+  .bd-t.num tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bd-t tr:last-child { border-bottom: 0; }
+  .bd-pan .bd-t td { display: block; width: auto; padding: 0; border: 0; text-align: left; }
+  .bd-pan .bd-t td:first-child { grid-column: 1 / -1; width: auto; font-weight: 600; }
+  .bd-t td[data-l]::before { content: attr(data-l) " "; color: var(--ink-3); font-size: var(--t-xs); font-weight: 400; }
+  .bd-mod > summary { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 0 var(--s-2); }
+  .bd-mod > summary > :is(b, .bd-n, .bd-ur) { grid-column: 2; margin: 0; }
+  .bd-mod > summary > .bd-ic { grid-row: 1; }
+  .bd-mod > summary::after { grid-column: 3; grid-row: 1; }
+}
 .gd-row, .gd-pre, .gd-prebar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); }
 .gd-ed { display: grid; gap: var(--s-4); margin: var(--s-3) 0 var(--s-4); }
 .gd-ax { padding-top: var(--s-3); border-top: 1px solid var(--line); }
@@ -901,6 +978,7 @@ table.dz-cmb td.dz-gv { white-space: nowrap; }
 .sb-tx b { font-weight: 600; }
 .sb-tx b .ico { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; }
 .sb-tx small { color: var(--ink-3); }
+.sb-pt.on .sb-tx small { color: var(--ink-2); }
 /* simbol denah: bor = lingkaran bersilang, sondir = segitiga */
 .sb-mk { position: relative; flex: none; width: 16px; height: 16px; color: var(--ink-2); }
 .sb-mk.bh { border: 1.5px solid currentColor; border-radius: 50%; }
@@ -1433,10 +1511,10 @@ mark.rt-val { padding: 0 var(--s-1); border-radius: 2px; background: none; color
 }
 @media print {
   :root, :root[data-scheme], :root[data-theme="dark"], :root[data-scheme][data-theme="dark"] {
-    color-scheme: light; --page: oklch(100% 0 0); --card: oklch(100% 0 0); --well: oklch(96% 0 0); --ink: oklch(15% 0 0); --ink-2: oklch(30% 0 0); --ink-3: oklch(42% 0 0); --line: oklch(80% 0 0); --line-2: oklch(60% 0 0);
+    color-scheme: light; --page: oklch(100% 0 0); --page-img: none; --field: oklch(100% 0 0); --frame: 1px solid var(--line); --frame-drop: none; --btn-drop: none; --card: oklch(100% 0 0); --well: oklch(96% 0 0); --ink: oklch(15% 0 0); --ink-2: oklch(30% 0 0); --ink-3: oklch(42% 0 0); --line: oklch(80% 0 0); --line-2: oklch(60% 0 0);
     --accent-ink: oklch(15% 0 0); --accent-soft: oklch(93% 0 0); --ok: oklch(42% 0.11 150); --ok-soft: oklch(100% 0 0); --bad: oklch(48% 0.19 27); --bad-soft: oklch(100% 0 0); --warn: oklch(48% 0.11 65); --warn-soft: oklch(100% 0 0);
   }
-  .top, .tst, .cmd-trig, .btns, .ghost, .linkbar, .stickybar, .hm-cta, .hm-flow, .hm-install, .pj-steps, .pj-next, .dz-tools, .dz-form, .dz-switch, .dz-crumb, .dz-expbox, .dz-filter, .dz-kseg, .dz-figtabs, details.dz-sec, .dz-save, .dz-tools-r, .dz-side, .v3d-bar, .v3d-hint, .sld-arm, .rt-sheet, .rt-drop, .rt-q, .rt-facets, .rt-tabs-wrap, .rt-view, .rt-seg, .rt-more, .rt-chev, .rt-libtools, .rt-viewer, .rt-scope { display: none !important; }
+  .pj-packrow, .top, .tst, .cmd-trig, .btns, .ghost, .linkbar, .stickybar, .hm-cta, .hm-flow, .hm-install, .pj-steps, .pj-next, .dz-tools, .dz-form, .dz-switch, .dz-crumb, .dz-expbox, .dz-filter, .dz-kseg, .dz-figtabs, details.dz-sec, .dz-save, .dz-tools-r, .dz-side, .v3d-bar, .v3d-hint, .sld-arm, .rt-sheet, .rt-drop, .rt-q, .rt-facets, .rt-tabs-wrap, .rt-view, .rt-seg, .rt-more, .rt-chev, .rt-libtools, .rt-viewer, .rt-scope { display: none !important; }
   .dz-layout { display: block !important; }
   .dz-status { position: static; }
   .dz-cgrp, .dz-metric, .dz-fig, .dz-tdet, .rt-hit, tr { break-inside: avoid; }

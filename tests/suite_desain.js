@@ -38,6 +38,8 @@ import { runMod, costOk, parseMoney } from "../js/desain_ui.js"
 import { planPoly as fPoly, pedArea as fPedA } from "../js/desain/footing.js"
 import { hashText, sentences, stageTexts } from "../js/voice.js"
 import * as sim from "../js/simpan.js"
+import * as pkt from "../js/paket.js"
+import * as bdg from "../js/banding.js"
 import * as dr from "../js/desain/drainase.js"
 import * as mDr from "../js/desain/m_drainase.js"
 import * as v3 from "../js/desain/view3d.js"
@@ -718,7 +720,7 @@ export async function run({ check }) {
   }
 
   // ---- simpan perhitungan (localStorage; kunci asli dipulihkan setelah uji)
-  const keep = Object.fromEntries(["ymd.saved.v1", "ymd.saved.cur", "ymd.saved.auto", "ymd.project.v1", "ymd.desain.v1"].map((k) => [k, localStorage.getItem(k)]))
+  const keep = Object.fromEntries(["ymd.saved.v1", "ymd.saved.cur", "ymd.saved.auto", "ymd.project.v1", "ymd.desain.v1", "ymd.rts.v1"].map((k) => [k, localStorage.getItem(k)]))
   try {
     ;["ymd.saved.v1", "ymd.saved.cur", "ymd.saved.auto"].forEach((k) => localStorage.removeItem(k))
     const snapA = { P: { info: { name: "Uji" }, soil: { layers: [1] } }, S: { m: { vessel: { Dp: 2 } } } }, snapB = { P: { info: { name: "Uji" } }, S: { m: { vessel: { Dp: 2.6 } } } }
@@ -736,6 +738,51 @@ export async function run({ check }) {
     sim.delSave(imp.id)
     truthy("hapus: entri hilang dari daftar", sim.saveList().length === 2 && !sim.saveList().some((x) => x.id === imp.id))
     truthy("nama file unduhan aman: YMD-CAL_<nama>_YYYYMMDD-HHMM.json", /^YMD-CAL_GB-02_\d{8}-\d{4}\.json$/.test(sim.fileName(e2)))
+    // ---- paket proyek (satu file: pekerjaan + semua simpanan + parameter RTS)
+    localStorage.setItem("ymd.rts.v1", JSON.stringify({ tab: "cari", pins: { conc: { txt: "30 MPa", num: 30, src: "uji", at: 100 }, cover: { txt: "75 mm", num: 75, src: "uji", at: 500 } } }))
+    const work = { P: { info: { name: "Lapangan Uji" }, soil: { layers: [1] } }, S: { m: { vessel: { Dp: 4 } } } }
+    const pj = JSON.parse(JSON.stringify(sim.packNow("Paket uji", "vessel", work)))
+    truthy("paket: memuat pekerjaan, semua simpanan & parameter RTS; tetap terbaca sebagai simpanan biasa", pkt.isPack(pj) && sim.isSnap(pj) && pj.saves.length === 2 && Object.keys(pj.pins).length === 2 && pj.S.m.vessel.Dp === 4 && /^YMD-CAL_Paket_Lapangan_Uji_\d{8}-\d{4}\.json$/.test(sim.packName(pj)))
+    const same0 = pkt.planPack(pkt.readPack(pj), sim.saveList())
+    truthy("paket dibuka di perangkat asal: semua simpanan dikenali sama, tidak ada salinan ganda", same0.same === 2 && !same0.add.length && !same0.upd.length)
+    // perangkat lain: satu simpanan lama, satu bernama sama tapi beda isi
+    const idA = pj.saves[0].id, idB = pj.saves[1].id, nmB = pj.saves[1].name
+    const list2 = [{ id: idA, name: pj.saves[0].name, mod: "", ts: pj.saves[0].ts - 1000, P: { info: {} }, S: { m: {} } }, { id: "lain1", name: nmB.toUpperCase(), mod: "", ts: 5, P: { info: {} }, S: { m: { x: 1 } } }]
+    const pl = pkt.planPack(pkt.readPack(pj), list2, true), ml = pkt.mergeList(list2, pl)
+    truthy("paket digabung: yang lebih baru menggantikan, yang baru ditambah, tidak ada yang dihapus", pl.upd.length === 1 && pl.upd[0].id === idA && pl.add.length === 2 && ml.length === 4 && ml.some((x) => x.id === "lain1") && ml.find((x) => x.id === idA).ts === pj.saves[0].ts)
+    truthy("paket: nama kembar diberi akhiran", new Set(ml.map((x) => x.name.toLowerCase())).size === 4 && /\((paket|pack)\)$/.test(ml.find((x) => x.id === idB).name))
+    localStorage.setItem("ymd.saved.v1", JSON.stringify(list2)); localStorage.setItem("ymd.desain.v1", JSON.stringify({ m: { vessel: { Dp: 1 } } }))
+    localStorage.setItem("ymd.rts.v1", JSON.stringify({ tab: "cari", pins: { conc: { txt: "35 MPa", num: 35, src: "uji", at: 200 } } }))
+    const r1 = sim.applyPack(pkt.readPack(pj), "add")
+    truthy("paket, tambah simpanan saja: pekerjaan saat ini & parameter RTS tetap", r1.add.length === 2 && JSON.parse(localStorage.getItem("ymd.desain.v1")).m.vessel.Dp === 1 && JSON.parse(localStorage.getItem("ymd.rts.v1")).pins.conc.num === 35 && sim.saveList().length === 4)
+    const r2 = sim.applyPack(pkt.readPack(pj), "open", { P: { info: { name: "Kini" } }, S: { m: { vessel: { Dp: 1 } } } }), rp = JSON.parse(localStorage.getItem("ymd.rts.v1"))
+    truthy("paket, buka di sini: pekerjaan diganti, yang lama masuk cadangan otomatis", JSON.parse(localStorage.getItem("ymd.desain.v1")).m.vessel.Dp === 4 && sim.autoBackup().S.m.vessel.Dp === 1 && sim.saveList().length === 4)
+    truthy("paket: parameter RTS yang lebih baru menang, isi tab RTS lain tidak berubah", r2.pins === 1 && rp.pins.conc.num === 35 && rp.pins.cover.num === 75 && rp.tab === "cari")
+    // file dari luar: id, nama, waktu, dan nilai aneh dibersihkan
+    const ev = pkt.readPack(pkt.parseFile('{"kind":"pack","P":{"info":{"name":"X"}},"S":{"__proto__":{"a":1}},"name":7,"mod":"../x","ts":"kemarin","cur":"zz","pins":{"conc":{"txt":"' + "9".repeat(500) + '","num":"abc"},"b":5},"saves":[{"id":"<img>","name":"' + "n".repeat(300) + '","ts":-1,"mod":4,"P":{},"S":{}},{"id":"aaaa","P":1},null]}'))
+    truthy("paket dari luar dibersihkan: id, nama, modul, waktu, parameter; simpanan rusak dilewati", ev.name === "X" && ev.mod === "" && ev.ts === 1 && ev.cur === "" && ev.saves.length === 1 && ev.bad === 2 && /^[a-z0-9]+$/.test(ev.saves[0].id) && ev.saves[0].name.length === 80 && ev.saves[0].mod === "" && ev.pins.conc.num === null && ev.pins.conc.txt.length === 120 && !ev.pins.b && !("a" in ev.S))
+    // penyimpanan penuh: tidak ada yang berubah setengah jalan
+    const bf = ["ymd.saved.v1", "ymd.saved.cur", "ymd.saved.auto", "ymd.project.v1", "ymd.desain.v1", "ymd.rts.v1"].map((k) => localStorage.getItem(k)), set0 = Storage.prototype.setItem
+    let nSet = 0, threw = false
+    Storage.prototype.setItem = function (k, v) { if (++nSet === 3) throw new DOMException("penuh", "QuotaExceededError"); return set0.call(this, k, v) }
+    try { sim.applyPack({ ...pkt.readPack(pj), S: { m: { vessel: { Dp: 99 } } }, saves: [] }, "open", work) } catch (e) { threw = e.name === "QuotaExceededError" } finally { Storage.prototype.setItem = set0 }
+    truthy("paket saat penyimpanan penuh: semua dikembalikan seperti semula", threw && ["ymd.saved.v1", "ymd.saved.cur", "ymd.saved.auto", "ymd.project.v1", "ymd.desain.v1", "ymd.rts.v1"].every((k, i) => localStorage.getItem(k) === bf[i]))
+    // ---- bandingkan dua simpanan
+    ;["ymd.project.v1", "ymd.desain.v1", "ymd.rts.v1"].forEach((k) => localStorage.removeItem(k))
+    const DU = await import("../js/desain_ui.js"), PR = await import("../js/project.js"), cp = (x) => JSON.parse(JSON.stringify(x)), cA = { S: DU.loadDesign(), P: PR.projLoad() }, cB = cp(cA)
+    const eq = bdg.compare(cp(cA), cp(cA))
+    truthy("bandingkan: simpanan yang sama → tanpa perbedaan", !eq.shared.length && eq.mods.length === DU.MODS.length && eq.mods.every((m) => !m.changed) && eq.worse === 0 && eq.fixed === 0)
+    cB.S.m.dinding.Hr = 5; cB.S.m.dinding.dim = "man"; cB.S.m.dinding.B = 1.6; cB.S.m.dinding.Bg = 9; cB.S.cost = { cur: "Rp", r: {}, oh: 0, ppn: 0 }
+    const bd = bdg.compare(cp(cA), cp(cB)), dw = bd.mods.find((m) => m.id === "dinding"), qB = DU.runMod(DU.MODS.find((m) => m.id === "dinding"), cp(cB.S.m.dinding), DU.designCtx(cB.S, cB.P, cB.S.cmb.dinding, cB.S.m.dinding))
+    truthy("bandingkan: hanya modul yang diubah yang berbeda; UR B = hasil hitung modul", bd.mods.filter((m) => m.changed).map((m) => m.id).join() === "dinding" && dw.ur[1] === Math.max(...qB.checks.filter((c) => !c.info).map((c) => c.ur)) && dw.bad[1] === qB.checks.filter((c) => !c.ok && !c.info).length && dw.bad[1] > 0 && bd.worse > 0)
+    truthy("bandingkan: masukan berlabel + satuan; isian yang tidak dipakai (gravitasi) dilewati", dw.inputs.some((x) => /Hr/.test(x.lab) && x.a === "3 m" && x.b === "5 m") && dw.inputs.length === 3 && !dw.inputs.some((x) => /9 m/.test(x.b)), JSON.stringify(dw.inputs))
+    truthy("bandingkan: pemeriksaan tidak OK di B ditaruh paling atas; selisih material ada", dw.checks[0].b && !dw.checks[0].b.ok && dw.qty.some((q) => q[0] === "conc" && q[2] !== q[1]))
+    cB.P.seis.Ss = 1.2; cB.S.m.dinding = cp(cA.S.m.dinding)
+    const bs = bdg.compare(cp(cA), cp(cB))
+    truthy("bandingkan: data proyek (Ss) berubah → modul bergempa ikut berubah", bs.shared.length === 1 && bs.shared[0].a === "0.8" && bs.shared[0].b === "1.2" && bs.mods.find((m) => m.id === "vessel").changed && !bs.mods.find((m) => m.id === "drainase").changed)
+    const prs = bdg.pairChecks([{ grp: "g", item: "Lentur — D13-200", ur: 1 }, { grp: "g", item: "Geser", ur: 1 }], [{ grp: "g", item: "Lentur — D16-100", ur: 2 }, { grp: "h", item: "Geser", ur: 1 }])
+    truthy("bandingkan: pemeriksaan dengan tulangan berbeda tetap berpasangan, kelompok lain tidak", prs.length === 3 && prs.some(([a, b]) => a && b && b.ur === 2) && prs.filter(([a, b]) => !a || !b).length === 2)
+    truthy("ringkasan bandingkan memuat modul & UR", /UR \d/.test(bdg.compareText(bd, "A", "B")) && bdg.compareText(bd, "A", "B").startsWith("A → B"))
   } finally {
     for (const [k, v] of Object.entries(keep)) { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v) }
   }

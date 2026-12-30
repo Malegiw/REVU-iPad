@@ -26,7 +26,7 @@ Terpasang untuk Claude lewat `.claude/settings.json` (marketplace plugin) dan `.
 | Referensi | Bentuk | Kapan dipakai |
 |---|---|---|
 | [Hallmark](https://github.com/nutlope/hallmark) | plugin `hallmark@hallmark` | Audit atau desain ulang halaman bila pengguna menyebut Hallmark (`/hallmark audit <path>`). `DESIGN.md` adalah sistem yang dikunci baginya. |
-| [Unslop](https://github.com/heydamir/unslop) | plugin `unslop@heydamir` | Merapikan tampilan yang terasa buatan AI. Untuk app ini selalu mode polish: pertahankan empat gaya (Beton & Petrol, Kertas & Tinta, Kalkir & Sepia, Aspal & Kuning) dan merek YMD-CAL. |
+| [Unslop](https://github.com/heydamir/unslop) | plugin `unslop@heydamir` | Merapikan tampilan yang terasa buatan AI. Untuk app ini selalu mode polish: pertahankan empat gaya (Beton & Jingga, Kertas & Tinta, Kalkir & Sepia, Matcha & Krem) dan merek YMD-CAL. |
 | [Hairline](https://github.com/lucasmarkes/hairline) | skill `hairline-create`, `hairline-adopt` | Membuat figur garis isometrik yang menjawab pointer. Pustakanya sudah disalin ke `js/vendor/hairline.mjs` (MIT). |
 | [Astryx](https://github.com/meta/astryx) | plugin `astryx@astryx` | Hanya referensi pola komponen dan token. App ini vanilla JS tanpa build: jangan tambahkan paket `@astryxdesign/*`, jangan jalankan `astryx init`. |
 | [21st.dev](https://21st.dev) | plugin `21st@21st-dev` (MCP `https://21st.dev/api/mcp`, masuk lewat OAuth di `/mcp`) | Mencari inspirasi komponen. Hasilnya React/Tailwind: terjemahkan ke HTML, CSS, dan JS vanilla di sini, jangan tambahkan React atau Tailwind. |

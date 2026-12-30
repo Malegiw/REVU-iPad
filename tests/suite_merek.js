@@ -2,6 +2,7 @@
 import { soilFigure } from "../js/figure_soil.js"
 import { setLabel } from "../js/icons.js"
 import { calEmblem, mountCalBrand, CAL_BRAND, PILES } from "../js/brand_cal.js"
+import { palette } from "../js/desain/draw.js"
 import { emblem, mountBrand, BRAND, LINES } from "../js/brand.js"
 
 export async function run({ check }) {
@@ -34,4 +35,19 @@ export async function run({ check }) {
   truthy("penampang tanah: tanpa lapisan → disembunyikan", soilFigure({ layers: [] }, null, t).hidden)
   const lb = setLabel(document.createElement("button"), "📋 Tempel dari Excel")
   truthy("label tombol: simbol di depan → ikon, teks tetap", !!lb.querySelector("svg.ico") && lb.textContent === "Tempel dari Excel" && setLabel(document.createElement("i"), "Biasa").innerHTML === "Biasa")
+  // gaya tampilan: latar gambar = warna kartu gaya itu di css/ymd.css (terang & gelap), jadi gambar menyatu dengan kartunya
+  const de = document.documentElement, bak = [de.dataset.scheme, de.dataset.theme], css = await (await fetch("../css/ymd.css")).text()
+  const cx = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true })
+  const px = (c) => { cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3) }
+  for (const sk of ["beton", "stone", "poppy", "matcha"]) {
+    const dif = []
+    for (const th of ["light", "dark"]) {
+      const sel = ":root" + (sk === "stone" ? "" : `[data-scheme="${sk}"]`) + (th === "dark" ? '[data-theme="dark"]' : "") + " {\n  --page:", at = css.indexOf(sel) >= 0 ? css.indexOf(sel) : css.indexOf(sel.replace("  --page:", ""))
+      const want = (css.slice(at).match(/--card: (oklch\([^)]*\))/) || [])[1]
+      de.dataset.scheme = sk; de.dataset.theme = th
+      const got = palette().bg; if (at < 0 || !want || px(got).some((v, i) => Math.abs(v - px(want)[i]) > 1)) dif.push(`${th}: gambar ${got} ≠ CSS ${want}`)
+    }
+    check(`gaya ${sk}: latar gambar sama dengan warna kartu`, dif)
+  }
+  ;["scheme", "theme"].forEach((k, i) => { if (bak[i] === undefined) delete de.dataset[k]; else de.dataset[k] = bak[i] })
 }

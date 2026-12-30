@@ -67,9 +67,13 @@ function withBank(P, s) {
   return P
 }
 export function projLoad() {
-  const d = baseDefaults()
   let s = null
   try { s = JSON.parse(localStorage.getItem(KEY) || "null") } catch (e) { s = null }
+  return projFrom(s)
+}
+// data proyek lengkap dari isi tersimpan s (pekerjaan saat ini atau sebuah simpanan)
+export function projFrom(s) {
+  const d = baseDefaults()
   if (!s || typeof s !== "object") {
     // migrasi sekali dari state Desain lama (proyek & data gempa)
     try {
