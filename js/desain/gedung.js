@@ -38,11 +38,11 @@ export function eqLayout(list, sx, sy, X, Y, B1, B2, warn = []) {
     if (!(e.kg > 0) || !(e.L > 0) || !(e.D > 0)) return
     const [bi, bj] = String(e.bay || "0,0").split(",").map((v) => parseInt(v, 10) || 0), i = clamp(bi, 0, sx.length - 1), j = clamp(bj, 0, sy.length - 1)
     const nm = e.nm || K[e.k] || L("Peralatan", "Equipment")
-    if (i !== bi || j !== bj) warn.push(L(`Peralatan "${nm}": panel lantai di luar grid — dipindah ke ${bayLab(i, j)}.`, `Equipment "${nm}": floor bay outside the grid — moved to ${bayLab(i, j)}.`))
+    if (i !== bi || j !== bj) warn.push(L(`Peralatan "${nm}": panel lantai di luar grid, dipindah ke ${bayLab(i, j)}.`, `Equipment "${nm}": floor bay outside the grid, moved to ${bayLab(i, j)}.`))
     const gx = B1.b / 2000 + 0.1, gy = B2.b / 2000 + 0.1, rx = e.rot === "y"
     let a = rx ? e.D : e.L, b = rx ? e.L : e.D
     const aMax = Math.max(sx[i] - 2 * gx, 0.2), bMax = Math.max(sy[j] - 2 * gy, 0.2)
-    if (a > aMax + 1e-9 || b > bMax + 1e-9) { warn.push(L(`Peralatan "${nm}" (${nf(a, 2)} × ${nf(b, 2)} m) lebih besar dari ruang bebas panel ${bayLab(i, j)} — tapak dibatasi ${nf(Math.min(a, aMax), 2)} × ${nf(Math.min(b, bMax), 2)} m; bagi menjadi beberapa baris atau putar arahnya.`, `Equipment "${nm}" (${nf(a, 2)} × ${nf(b, 2)} m) exceeds the clear area of bay ${bayLab(i, j)} — footprint limited to ${nf(Math.min(a, aMax), 2)} × ${nf(Math.min(b, bMax), 2)} m; split into rows or rotate it.`)); a = Math.min(a, aMax); b = Math.min(b, bMax) }
+    if (a > aMax + 1e-9 || b > bMax + 1e-9) { warn.push(L(`Peralatan "${nm}" (${nf(a, 2)} × ${nf(b, 2)} m) lebih besar dari ruang bebas panel ${bayLab(i, j)}: tapak dibatasi ${nf(Math.min(a, aMax), 2)} × ${nf(Math.min(b, bMax), 2)} m; bagi menjadi beberapa baris atau putar arahnya.`, `Equipment "${nm}" (${nf(a, 2)} × ${nf(b, 2)} m) exceeds the clear area of bay ${bayLab(i, j)}: footprint limited to ${nf(Math.min(a, aMax), 2)} × ${nf(Math.min(b, bMax), 2)} m; split into rows or rotate it.`)); a = Math.min(a, aMax); b = Math.min(b, bMax) }
     const pos = e.pos || "c"
     const x0 = pos === "x0" ? X[i] + gx : pos === "x1" ? X[i + 1] - gx - a : X[i] + (sx[i] - a) / 2
     const y0 = pos === "y0" ? Y[j] + gy : pos === "y1" ? Y[j + 1] - gy - b : Y[j] + (sy[j] - b) / 2
@@ -66,8 +66,8 @@ export function bpLayout(EQ, g, warn = []) {
     const lo = dir === "x" ? Y[j] : X[i], hi = dir === "x" ? Y[j + 1] : X[i + 1], mb = (dir === "x" ? B2.b : B1.b) / 1000, near = (mb + bw) / 2 + 0.05
     for (const e of list) {
       const ed = dir === "x" ? [e.y0, e.y1] : [e.x0, e.x1], dep = ed[1] - ed[0]
-      if (dep < bw + 0.15 - 1e-9) { e.vd = false; warn.push(L(`Panel "${e.nm}": tebal tapak ${nf(dep, 2)} m terlalu kecil untuk void di antara dua balok dudukan (perlu ≥ b BP + 150 mm) — panel dianggap duduk di pelat tanpa void; pakai kotak kabel / trench.`, `Panel "${e.nm}": footprint depth ${nf(dep, 2)} m is too small for a void between two support beams (needs ≥ BP width + 150 mm) — panel treated as sitting on the slab without a void; use a cable box / trench.`)); continue }
-      if ((e.a >= e.b ? "x" : "y") !== dir) warn.push(L(`Panel "${e.nm}" melintang terhadap arah BP di panel lantai ${bayLab(i, j)} (BP mengikuti panel terberat) — panel duduk di BP pada sisi pendeknya.`, `Panel "${e.nm}" lies across the BP direction in bay ${bayLab(i, j)} (BPs follow the heaviest panel) — the panel sits on BPs at its short sides.`))
+      if (dep < bw + 0.15 - 1e-9) { e.vd = false; warn.push(L(`Panel "${e.nm}": tebal tapak ${nf(dep, 2)} m terlalu kecil untuk void di antara dua balok dudukan (perlu ≥ b BP + 150 mm), panel dianggap duduk di pelat tanpa void; pakai kotak kabel / trench.`, `Panel "${e.nm}": footprint depth ${nf(dep, 2)} m is too small for a void between two support beams (needs ≥ BP width + 150 mm), panel treated as sitting on the slab without a void; use a cable box / trench.`)); continue }
+      if ((e.a >= e.b ? "x" : "y") !== dir) warn.push(L(`Panel "${e.nm}" melintang terhadap arah BP di panel lantai ${bayLab(i, j)} (BP mengikuti panel terberat): panel duduk di BP pada sisi pendeknya.`, `Panel "${e.nm}" lies across the BP direction in bay ${bayLab(i, j)} (BPs follow the heaviest panel): the panel sits on BPs at its short sides.`))
       e.dir = dir
       e.sup = ed.map((c) => {
         if (c - lo <= near) return { kind: "main", side: dir === "x" ? "b" : "l", c: lo }
@@ -90,7 +90,7 @@ export function bpLayout(EQ, g, warn = []) {
     q.at = q.dir === "x" ? L(`as ${gridN(q.i)}–${gridN(q.i + 1)} · ${nf(q.c - Y[q.j], 2)} m dari as ${gridL(q.j)}`, `lines ${gridN(q.i)}–${gridN(q.i + 1)} · ${nf(q.c - Y[q.j], 2)} m from line ${gridL(q.j)}`) : L(`as ${gridL(q.j)}–${gridL(q.j + 1)} · ${nf(q.c - X[q.i], 2)} m dari as ${gridN(q.i)}`, `lines ${gridL(q.j)}–${gridL(q.j + 1)} · ${nf(q.c - X[q.i], 2)} m from line ${gridN(q.i)}`)
   })
   voids.forEach((v) => { for (const q of lines) if (q.p === v.p && q.dir === v.dir && q.c > (v.dir === "x" ? v.y0 : v.x0) - bw / 2 + 1e-6 && q.c < (v.dir === "x" ? v.y1 : v.x1) + bw / 2 - 1e-6 && !q.eq.includes(v.n))
-    warn.push(L(`${q.id} memotong void panel "${v.nm}" — atur ulang letak panel di ${bayLab(v.i, v.j)}.`, `${q.id} cuts through the void of panel "${v.nm}" — rearrange the panels in ${bayLab(v.i, v.j)}.`)) })
+    warn.push(L(`${q.id} memotong void panel "${v.nm}": atur ulang letak panel di ${bayLab(v.i, v.j)}.`, `${q.id} cuts through the void of panel "${v.nm}": rearrange the panels in ${bayLab(v.i, v.j)}.`)) })
   const pts = { T: X.map(() => sy.map(() => [])), G: Y.map(() => sx.map(() => [])) }
   lines.forEach((q) => { if (q.dir === "x") { pts.T[q.i][q.j].push(q.c - Y[q.j]); pts.T[q.i + 1][q.j].push(q.c - Y[q.j]) } else { pts.G[q.j][q.i].push(q.c - X[q.i]); pts.G[q.j + 1][q.i].push(q.c - X[q.i]) } })
   const cellBays = new Set([...lines.map((q) => q.p), ...voids.map((v) => v.p)])
@@ -107,8 +107,8 @@ export function openLayout(list, nx, ny, sx, sy, Hup, warn = []) {
     const bay = clamp(Math.round(q.bay || 0), 0, spans.length - 1), Ls = spans[bay], d0 = OP0[q.k] || OP0.d1
     let w = q.w > 0 ? q.w : d0.w, h = q.h > 0 ? q.h : d0.h
     const sill = Math.max(q.sill ?? d0.sill, 0), clear = Ls - 0.6
-    if (n * w > clear + 1e-9) { warn.push(L(`Bukaan ${K[q.k] || ""} di ${sideLab(side, nx, ny)}: ${n} × ${nf(w, 2)} m melebihi bentang bersih ${nf(clear, 2)} m — lebar dibatasi.`, `Opening ${K[q.k] || ""} on ${sideLab(side, nx, ny)}: ${n} × ${nf(w, 2)} m exceeds the clear span ${nf(clear, 2)} m — width limited.`)); w = clear / n }
-    if (sill + h > Hup + 1e-9) { warn.push(L(`Bukaan ${K[q.k] || ""} di ${sideLab(side, nx, ny)}: ambang + tinggi ${nf(sill + h, 2)} m melebihi tinggi dinding bersih ${nf(Hup, 2)} m — tinggi dibatasi.`, `Opening ${K[q.k] || ""} on ${sideLab(side, nx, ny)}: sill + height ${nf(sill + h, 2)} m exceeds the clear wall height ${nf(Hup, 2)} m — height limited.`)); h = Math.max(Hup - sill, 0.2) }
+    if (n * w > clear + 1e-9) { warn.push(L(`Bukaan ${K[q.k] || ""} di ${sideLab(side, nx, ny)}: ${n} × ${nf(w, 2)} m melebihi bentang bersih ${nf(clear, 2)} m, lebar dibatasi.`, `Opening ${K[q.k] || ""} on ${sideLab(side, nx, ny)}: ${n} × ${nf(w, 2)} m exceeds the clear span ${nf(clear, 2)} m, width limited.`)); w = clear / n }
+    if (sill + h > Hup + 1e-9) { warn.push(L(`Bukaan ${K[q.k] || ""} di ${sideLab(side, nx, ny)}: ambang + tinggi ${nf(sill + h, 2)} m melebihi tinggi dinding bersih ${nf(Hup, 2)} m, tinggi dibatasi.`, `Opening ${K[q.k] || ""} on ${sideLab(side, nx, ny)}: sill + height ${nf(sill + h, 2)} m exceeds the clear wall height ${nf(Hup, 2)} m, height limited.`)); h = Math.max(Hup - sill, 0.2) }
     const s0 = (side === "S" || side === "N" ? sx : sy).slice(0, bay).reduce((a, v) => a + v, 0), pitch = Ls / n
     const at = Array.from({ length: n }, (_, k) => s0 + pitch * (k + 0.5))
     out.push({ idx, k: q.k, nm: K[q.k] || q.k, side, bay, n, w, h, sill, A: n * w * h, at, door: q.k === "d1" || q.k === "d2" })
@@ -137,9 +137,9 @@ export function cProps(k, Fy) {
 // ---------------------------------------------------------------- gempa: kategori risiko, sistem, KDS, ELF
 export const RISK = { I: { Ie: 1.0, da: 0.020 }, II: { Ie: 1.0, da: 0.020 }, III: { Ie: 1.25, da: 0.015 }, IV: { Ie: 1.5, da: 0.010 } }
 export const SYS = () => ({
-  smf: { R: 8, O: 3, Cd: 5.5, max: "F", nm: L("SRPMK — rangka beton pemikul momen khusus", "Special RC moment frame (SMF)"), tbl: "C.5" },
-  imf: { R: 5, O: 3, Cd: 4.5, max: "C", nm: L("SRPMM — rangka beton pemikul momen menengah", "Intermediate RC moment frame (IMF)"), tbl: "C.6" },
-  omf: { R: 3, O: 3, Cd: 2.5, max: "B", nm: L("SRPMB — rangka beton pemikul momen biasa", "Ordinary RC moment frame (OMF)"), tbl: "C.7" } })
+  smf: { R: 8, O: 3, Cd: 5.5, max: "F", nm: L("SRPMK: rangka beton pemikul momen khusus", "Special RC moment frame (SMF)"), tbl: "C.5" },
+  imf: { R: 5, O: 3, Cd: 4.5, max: "C", nm: L("SRPMM: rangka beton pemikul momen menengah", "Intermediate RC moment frame (IMF)"), tbl: "C.6" },
+  omf: { R: 3, O: 3, Cd: 2.5, max: "B", nm: L("SRPMB: rangka beton pemikul momen biasa", "Ordinary RC moment frame (OMF)"), tbl: "C.7" } })
 export function sdcOf(SDS, SD1, S1, rc) {
   const iv = rc === "IV"
   if (S1 >= 0.75) return iv ? "F" : "E"
@@ -322,8 +322,8 @@ export function analyzeBuilding(s, ctx) {
   const warn = [], checks = [], steps = []
   // ---- geometri
   const sx = parseSpans(s.sx), sy = parseSpans(s.sy)
-  if (!sx.length) { sx.push(4); warn.push(L("Bentang arah X tidak terbaca — dipakai 4 m.", "X spans not readable — 4 m used.")) }
-  if (!sy.length) { sy.push(5); warn.push(L("Bentang arah Y tidak terbaca — dipakai 5 m.", "Y spans not readable — 5 m used.")) }
+  if (!sx.length) { sx.push(4); warn.push(L("Bentang arah X tidak terbaca: dipakai 4 m.", "X spans not readable: 4 m used.")) }
+  if (!sy.length) { sy.push(5); warn.push(L("Bentang arah Y tidak terbaca: dipakai 5 m.", "Y spans not readable: 5 m used.")) }
   const nx = sx.length, ny = sy.length, X = [0], Y = [0]
   sx.forEach((v) => X.push(X[X.length - 1] + v)); sy.forEach((v) => Y.push(Y[Y.length - 1] + v))
   const Lx = X[nx], Ly = Y[ny], nCol = (nx + 1) * (ny + 1)
@@ -895,9 +895,9 @@ export function analyzeBuilding(s, ctx) {
     agg(chk(g, L("Vs ≤ 0,66√fc'·bw·d (penampang cukup)", "Vs ≤ 0.66√fc'·bw·d (section adequate)"), "SNI 2847 §22.5.1.2", Math.max((r.Ve / 0.75 - r.Vc0), 0), r.VsMax, "F", { d: 1, note: loc }), `${g}|vsmax`)
     if (r.tor) {
       if (r.tor.need) {
-        agg(chk(g, L(`Torsi kompatibilitas Tu = min(Tu hitung; φTcr) — tulangan torsi At/s + Al (${nf(r.tor.Al, 0)} mm²)`, `Compatibility torsion Tu = min(Tu calc; φTcr) — torsion steel At/s + Al (${nf(r.tor.Al, 0)} mm²)`), "SNI 2847 §22.7.3.2, §22.7.6", r.tor.Tu, r.tor.phiTcr, "M", { d: 2, note: loc }), `${g}|tor`)
+        agg(chk(g, L(`Torsi kompatibilitas Tu = min(Tu hitung; φTcr): tulangan torsi At/s + Al (${nf(r.tor.Al, 0)} mm²)`, `Compatibility torsion Tu = min(Tu calc; φTcr): torsion steel At/s + Al (${nf(r.tor.Al, 0)} mm²)`), "SNI 2847 §22.7.3.2, §22.7.6", r.tor.Tu, r.tor.phiTcr, "M", { d: 2, note: loc }), `${g}|tor`)
         agg(chk(g, L("Penampang geser + torsi √(v² + vt²) ≤ φ(vc + 0,66√fc')", "Shear + torsion section √(v² + vt²) ≤ φ(vc + 0.66√fc')"), "SNI 2847 §22.7.7.1", r.tor.vComb, r.tor.vLim, "MPa", { d: 3, note: loc }), `${g}|torsec`)
-      } else agg(chk(g, L("Torsi Tu ≤ φTth — boleh diabaikan", "Torsion Tu ≤ φTth — may be neglected"), "SNI 2847 §22.7.1.1", r.tor.Tu, r.tor.phiTth, "M", { d: 2, note: loc }), `${g}|tor`)
+      } else agg(chk(g, L("Torsi Tu ≤ φTth: boleh diabaikan", "Torsion Tu ≤ φTth: may be neglected"), "SNI 2847 §22.7.1.1", r.tor.Tu, r.tor.phiTth, "M", { d: 2, note: loc }), `${g}|tor`)
     }
     if (r.defl) {
       agg(chk(g, L("Lendutan seketika beban hidup ≤ ℓ/360", "Immediate live-load deflection ≤ ℓ/360"), "SNI 2847 Tabel 24.2.2", r.defl.dL, r.defl.limL, "mm", { d: 1, note: loc + " · " + L("layan", "service") }), `${g}|dl`)
@@ -964,7 +964,7 @@ export function analyzeBuilding(s, ctx) {
     agg(chk(gBP, L("Spasi sengkang ≤ d/2 (≤ d/4 bila Vs > 0,33√fc'·b·d)", "Stirrup spacing ≤ d/2 (≤ d/4 if Vs > 0.33√fc'·b·d)"), "SNI 2847 §9.7.6.2.2", r.st.s, r.st.smax, "mm", { d: 0, note: loc }), `${gBP}|s`)
     agg(chk(gBP, L("Vs ≤ 0,66√fc'·b·d (penampang cukup)", "Vs ≤ 0.66√fc'·b·d (section adequate)"), "SNI 2847 §22.5.1.2", Math.max(r.Vu / 0.75 - r.Vc, 0), r.VsMax, "F", { d: 1, note: loc }), `${gBP}|vsmax`)
     agg(chk(gBP, L("Lendutan seketika beban hidup ≤ ℓ/360", "Immediate live-load deflection ≤ ℓ/360"), "SNI 2847 Tabel 24.2.2", r.defl.dL, r.defl.limL, "mm", { d: 2, note: loc + " · " + L("layan", "service") }), `${gBP}|dl`)
-    agg(chk(gBP, L("Lendutan jangka panjang λΔD + ΔL ≤ ℓ/480 (menumpu panel — pintu & busbar sejajar)", "Long-term deflection λΔD + ΔL ≤ ℓ/480 (supports panels — doors & busbars aligned)"), "SNI 2847 Tabel 24.2.2, §24.2.4", r.defl.dLT, r.defl.limLT, "mm", { d: 2, note: loc + " · " + L("layan", "service") }), `${gBP}|dlt`)
+    agg(chk(gBP, L("Lendutan jangka panjang λΔD + ΔL ≤ ℓ/480 (menumpu panel: pintu & busbar sejajar)", "Long-term deflection λΔD + ΔL ≤ ℓ/480 (supports panels: doors & busbars aligned)"), "SNI 2847 Tabel 24.2.2, §24.2.4", r.defl.dLT, r.defl.limLT, "mm", { d: 2, note: loc + " · " + L("layan", "service") }), `${gBP}|dlt`)
     agg(chk(gBP, L("Tinggi h ≥ ℓ/16·(0,4 + fy/700) (tumpuan sederhana; bila kurang, lendutan dihitung di atas)", "Depth h ≥ ℓ/16·(0.4 + fy/700) (simply supported; if less, deflection is computed above)"), "SNI 2847 Tabel 9.3.1.1", BP.h, r.hmin, "mm", { mode: "ge", d: 0, note: loc, info: BP.h < r.hmin }), `${gBP}|hmin`)
   }
   // ---- void kabel: lebar bersih & tulangan tambahan tepi bukaan (tulangan terputus ditambahkan di sisi bukaan, ½ tiap sisi — SNI 2847 §8.5.4.2)
@@ -1099,7 +1099,7 @@ export function analyzeBuilding(s, ctx) {
     const sumC = lev === "f" ? 2 * mnc : mnc, exempt = lev === "e" && c.PmaxE < AgC * fc / 10 / 1000
     scwb.push({ c: c.lab, dir, lev, sumB, sumC, exempt, ratio: sumC / Math.max(1.2 * sumB, 1e-9) })
   }
-  const gC = L(`Kolom ${C.b}×${C.h} — ${nb} D${dbC} (LRFD)`, `Column ${C.b}×${C.h} — ${nb} D${dbC} (LRFD)`)
+  const gC = L(`Kolom ${C.b}×${C.h}: ${nb} D${dbC} (LRFD)`, `Column ${C.b}×${C.h}: ${nb} D${dbC} (LRFD)`)
   const cw = cols.reduce((a, b) => (b.w.ur > a.w.ur ? b : a))
   checks.push(chk(gC, L(`Interaksi P–Mx–My (biaksial, δs ${nf(Math.max(QS.Y[0].ds, QS.Y[1].ds, QS.X[0].ds, QS.X[1].ds), 3)}): M/φMn(P, θ) ≤ 1`, `P–Mx–My interaction (biaxial, δs ${nf(Math.max(QS.Y[0].ds, QS.Y[1].ds, QS.X[0].ds, QS.X[1].ds), 3)}): M/φMn(P, θ) ≤ 1`), "SNI 2847 §22.4, §6.6.4.6", cw.w.ur, 1, "", { note: `${cw.lab} · ${cw.w.st ? L("tingkat atas", "upper storey") : L("tingkat bawah", "lower storey")} · ${cw.w.cb}`, d: 3 }))
   checks.push(chk(gC, L(`Rasio tulangan ρ ≥ 1 % (${nf(rhoC * 100, 2)} %)`, `Steel ratio ρ ≥ 1 % (${nf(rhoC * 100, 2)} %)`), "SNI 2847 §10.6.1.1 / §18.7.4.1", rhoC, 0.01, "", { mode: "ge", d: 4 }))
@@ -1112,13 +1112,13 @@ export function analyzeBuilding(s, ctx) {
     const sw2 = scwb.filter((x) => !x.exempt).reduce((a, b) => (!a || b.ratio < a.ratio ? b : a), null)
     if (sw2) checks.push(chk(gC, L("Kolom kuat – balok lemah ΣMnc ≥ 1,2·ΣMnb (termasuk tulangan pelat dalam be)", "Strong column – weak beam ΣMnc ≥ 1.2·ΣMnb (incl. slab bars within be)"), "SNI 2847 §18.7.3.2", sw2.sumC, 1.2 * sw2.sumB, "M", { mode: "ge", d: 1, note: `${sw2.c} · ${sw2.dir} · ${sw2.lev === "f" ? L("joint lantai", "floor joint") : L("joint ring", "ring joint")}` }))
     const ex = scwb.filter((x) => x.exempt)
-    if (ex.length) checks.push(chk(gC, L("Joint puncak (kolom tidak menerus) Pu < Ag·fc'/10 — dikecualikan dari ΣMnc ≥ 1,2ΣMnb", "Top joint (discontinuous column) Pu < Ag·fc'/10 — exempt from ΣMnc ≥ 1.2ΣMnb"), "SNI 2847 §18.7.3.2", Math.max(...cols.map((c) => c.PmaxE)), AgC * fc / 10 / 1000, "F", { d: 1, info: true }))
+    if (ex.length) checks.push(chk(gC, L("Joint puncak (kolom tidak menerus) Pu < Ag·fc'/10: dikecualikan dari ΣMnc ≥ 1,2ΣMnb", "Top joint (discontinuous column) Pu < Ag·fc'/10: exempt from ΣMnc ≥ 1.2ΣMnb"), "SNI 2847 §18.7.3.2", Math.max(...cols.map((c) => c.PmaxE)), AgC * fc / 10 / 1000, "F", { d: 1, info: true }))
     for (const st of [0, 1]) {
       const wv = colDes.map((c) => ({ c, x: c.st[st] })).reduce((a, b) => (Math.max(b.x.VeY / b.x.phiVnY, b.x.VeX / b.x.phiVnX) > Math.max(a.x.VeY / a.x.phiVnY, a.x.VeX / a.x.phiVnX) ? b : a))
       const x = wv.x, yG = x.VeY / x.phiVnY >= x.VeX / x.phiVnX
       const sn2 = st ? L("tingkat atas", "upper storey") : L("tingkat bawah (kolom pendek)", "lower storey (short column)")
       const e = yG ? x.eY : x.eX
-      checks.push(chk(gC, L(`Geser kapasitas Ve = (Mpr,a + Mpr,b)/ℓu, ${sn2} ℓu ${nf(x.lu, 2)} m — sengkang ${nfX}kaki D${x.ds}-${x.sLo}`, `Capacity shear Ve = (Mpr,t + Mpr,b)/ℓu, ${sn2} ℓu ${nf(x.lu, 2)} m — hoops ${nfX}-leg D${x.ds}-${x.sLo}`), "SNI 2847 §18.7.6.1", yG ? x.VeY : x.VeX, yG ? x.phiVnY : x.phiVnX, "F",
+      checks.push(chk(gC, L(`Geser kapasitas Ve = (Mpr,a + Mpr,b)/ℓu, ${sn2} ℓu ${nf(x.lu, 2)} m: sengkang ${nfX}kaki D${x.ds}-${x.sLo}`, `Capacity shear Ve = (Mpr,t + Mpr,b)/ℓu, ${sn2} ℓu ${nf(x.lu, 2)} m: hoops ${nfX}-leg D${x.ds}-${x.sLo}`), "SNI 2847 §18.7.6.1", yG ? x.VeY : x.VeX, yG ? x.phiVnY : x.phiVnX, "F",
         { d: 1, note: `${wv.c.lab} · ${yG ? "Y" : "X"} · Mpr,c ${nf(e.Mc, 0)} · M ${L("atas", "top")} ${nf(e.top, 0)} / ${L("bawah", "bot.")} ${nf(e.bot, 0)} kN·m${e.lim ? L(" (dibatasi ΣMpr balok di joint §18.7.6.1.1)", " (limited by ΣMpr of beams at joint §18.7.6.1.1)") : ""}${x.Vc0 > 0 ? "" : " · Vc = 0"}` }))
       checks.push(chk(gC, L(`Vs ≤ 0,66√fc'·b·d (${sn2})`, `Vs ≤ 0.66√fc'·b·d (${sn2})`), "SNI 2847 §22.5.1.2", Math.max(x.VeY / 0.75 - x.Vc0, x.VeX / 0.75 - x.Vc0), Math.min(x.VsMaxY, x.VsMaxX), "F", { d: 1, note: wv.c.lab }))
       checks.push(chk(gC, L(`Kekangan Ash ≥ maks(0,3(Ag/Ach−1); 0,09)·s·bc·fc'/fyt (${sn2})`, `Confinement Ash ≥ max(0.3(Ag/Ach−1); 0.09)·s·bc·fc'/fyt (${sn2})`), "SNI 2847 §18.7.5.4", Math.min(x.AshY / x.AshReqY, x.AshX / x.AshReqX), 1, "", { mode: "ge", d: 3, note: `s ${x.sLo} mm · ℓo ${x.full ? L("seluruh tinggi", "full height") : nf(x.lo, 0) + " mm"}` }))
@@ -1134,7 +1134,7 @@ export function analyzeBuilding(s, ctx) {
   }
 
   // ================================================================ ATAP BAJA
-  const gR = L(`Atap baja — rafter ${secOf(s.rafSec).nm} (AISC 360 LRFD)`, `Steel roof — rafter ${secOf(s.rafSec).nm} (AISC 360 LRFD)`)
+  const gR = L(`Atap baja: rafter ${secOf(s.rafSec).nm} (AISC 360 LRFD)`, `Steel roof: rafter ${secOf(s.rafSec).nm} (AISC 360 LRFD)`)
   const rafSec = secOf(s.rafSec), kpSec = secOf(s.kpSec), Fy = s.sFy
   let rw = null, pw = null, rdef = null
   for (const F of TF) for (const m of F.mem) {
@@ -1170,7 +1170,7 @@ export function analyzeBuilding(s, ctx) {
     }
   }
   if (rw) {
-    checks.push(chk(gR, L(`Rafter: interaksi H1-1 (${rw.hog ? "momen negatif — flens bawah tekan, Lb = jarak pengaku/fly brace" : "momen positif — flens atas tertahan gording"})`, `Rafter: H1-1 interaction (${rw.hog ? "negative moment — bottom flange in compression, Lb = fly-brace spacing" : "positive moment — top flange braced by purlins"})`), "AISC 360 H1, E3, F2, G2", rw.ur, 1, "", { note: `${L("as", "line")} ${gridN(rw.F.k)} · ${rw.cb}`, d: 3 }))
+    checks.push(chk(gR, L(`Rafter: interaksi H1-1 (${rw.hog ? "momen negatif: flens bawah tekan, Lb = jarak pengaku/fly brace" : "momen positif: flens atas tertahan gording"})`, `Rafter: H1-1 interaction (${rw.hog ? "negative moment: bottom flange in compression, Lb = fly-brace spacing" : "positive moment: top flange braced by purlins"})`), "AISC 360 H1, E3, F2, G2", rw.ur, 1, "", { note: `${L("as", "line")} ${gridN(rw.F.k)} · ${rw.cb}`, d: 3 }))
     if (rdef) checks.push(chk(gR, L(`Lendutan rafter (${rdef.nm}) ≤ ℓ/${rdef.div}${rdef.m.cant ? L(" (kantilever: ℓ = 2Lc)", " (cantilever: ℓ = 2Lc)") : ""}`, `Rafter deflection (${rdef.nm}) ≤ ℓ/${rdef.div}${rdef.m.cant ? " (cantilever: ℓ = 2Lc)" : ""}`), "SNI 1727 Lamp. C / IBC Tabel 1604.3", rdef.val, rdef.lim, "mm", { d: 1, note: `${L("as", "line")} ${gridN(rdef.F.k)} · ${L("layan", "service")}` }))
     checks.push(chk(gR, L("Kelangsingan rafter KL/r ≤ 200", "Rafter slenderness KL/r ≤ 200"), "AISC 360 E2", Math.max(...TF[0].mem.filter((m) => m.g === "raf").map((m) => m.L * 1000)) / rp.rx, 200, "", { d: 1 }))
   }

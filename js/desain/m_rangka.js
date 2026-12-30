@@ -105,7 +105,7 @@ export function buildModel(s) {
     for (const r of rowsOf(s.nLoads)) {
       const n = ids.get(str(r.node)), c = CASES.includes(r.c) ? r.c : "D"
       if (!(Math.abs(num(r.Fx)) + Math.abs(num(r.Fy)) + Math.abs(num(r.M)) > 0)) continue
-      if (n === undefined) { warn.push(`${L("Beban simpul", "Nodal load")} ${str(r.id)}: ${L("simpul", "node")} "${str(r.node)}" ${L("tidak ada — diabaikan", "not found — ignored")}`); continue }
+      if (n === undefined) { warn.push(`${L("Beban simpul", "Nodal load")} ${str(r.id)}: ${L("simpul", "node")} "${str(r.node)}" ${L("tidak ada: diabaikan", "not found: ignored")}`); continue }
       cases[c].nodal.push({ n, Fx: num(r.Fx), Fy: -num(r.Fy), M: num(r.M) })
     }
   }
@@ -115,7 +115,7 @@ export function buildModel(s) {
     const c = CASES.includes(r.c) ? r.c : "D", w = num(r.w), P = num(r.P)
     if (!(Math.abs(w) + Math.abs(P) > 0)) continue
     const k = mIdx.get(str(r.mem))
-    if (k === undefined) { warn.push(`${L("Beban batang", "Member load")} ${str(r.id)}: ${L("batang", "member")} "${str(r.mem)}" ${L("tidak ada di model ini — diabaikan", "not in this model — ignored")}`); continue }
+    if (k === undefined) { warn.push(`${L("Beban batang", "Member load")} ${str(r.id)}: ${L("batang", "member")} "${str(r.mem)}" ${L("tidak ada di model ini: diabaikan", "not in this model: ignored")}`); continue }
     const lat = r.dir === "x"
     if (w) cases[c].udl.push({ m: k, wx: lat ? w : 0, wy: lat ? 0 : -w })
     if (P) cases[c].pt.push({ m: k, a: Math.max(num(r.a), 0), Px: lat ? P : 0, Py: lat ? 0 : -P })
@@ -127,7 +127,7 @@ export function buildModel(s) {
     if (!(m.L > 1e-6)) throw new Error(`${L("Batang", "Member")} ${m.id}: ${L("panjang nol", "zero length")}`)
     m.sec = m.typ === "col" ? s.secC : m.typ === "brace" ? s.secR : s.secB; m.S = secOf(m.sec)
   }
-  for (const q of cases.W.pt.concat(cases.D.pt, cases.L.pt, cases.E.pt)) if (q.a > mems[q.m].L) warn.push(`${L("Beban titik di batang", "Point load on member")} ${mems[q.m].id}: a > L — ${L("dipindah ke ujung j", "moved to end j")}`)
+  for (const q of cases.W.pt.concat(cases.D.pt, cases.L.pt, cases.E.pt)) if (q.a > mems[q.m].L) warn.push(`${L("Beban titik di batang", "Point load on member")} ${mems[q.m].id}: a > L, ${L("dipindah ke ujung j", "moved to end j")}`)
   if (s.sw) mems.forEach((m, k) => cases.D.udl.push({ m: k, wx: 0, wy: -m.S.kgm * 9.81e-3, sw: true }))
   return { tpl: s.tpl, nodes, mems, cases, warn, secB: s.secB, secC: s.secC, secR: s.secR, grade: (STEEL[s.grade] || STEEL.BJ41).nm }
 }
@@ -173,7 +173,7 @@ function an(nodes, mems, ld, o) {
   try { return analyze(nodes, mems, ld, o) } catch (e) {
     let mech = !o.pd
     if (o.pd) { try { analyze(nodes, mems, ld, { ...o, pd: false }) } catch { mech = true } }
-    throw new Error(mech ? L("Struktur tidak stabil (mekanisme): periksa tumpuan dan sendi batang — goyangan atau rotasi bebas tidak tertahan.", "Unstable structure (mechanism): check supports and member hinges — free sway or rotation is not restrained.")
+    throw new Error(mech ? L("Struktur tidak stabil (mekanisme): periksa tumpuan dan sendi batang, goyangan atau rotasi bebas tidak tertahan.", "Unstable structure (mechanism): check supports and member hinges, free sway or rotation is not restrained.")
       : L("Struktur tidak stabil pada analisis orde-2: beban tekan mendekati/melampaui beban tekuk rangka. Perbesar profil kolom, jepit dasar, atau tambah bresing.", "Unstable in the second-order analysis: compression approaches/exceeds the frame buckling load. Enlarge the columns, fix the bases or add bracing."))
   }
 }
@@ -400,7 +400,7 @@ export function run(s) {
   M.mems.forEach((m) => { const x = bySec.get(m.sec) || { L: 0, kgm: m.S.kgm, n: 0 }; x.L += m.L; x.n++; bySec.set(m.sec, x) })
   let kgTot = 0
   const mto = mtoBag()
-  for (const [sec, x] of bySec) { const kg = x.L * x.kgm; kgTot += kg; mto.add("steel", `${L("Profil", "Section")} ${sec} — ${(STEEL[s.grade] || STEEL.BJ41).nm}`, `${x.n} ${L("batang", "members")} · Σ ${nf(x.L, 2)} m × ${nf(x.kgm, 1)} kg/m`, kg, "kg", { n: x.n }) }
+  for (const [sec, x] of bySec) { const kg = x.L * x.kgm; kgTot += kg; mto.add("steel", `${L("Profil", "Section")} ${sec}: ${(STEEL[s.grade] || STEEL.BJ41).nm}`, `${x.n} ${L("batang", "members")} · Σ ${nf(x.L, 2)} m × ${nf(x.kgm, 1)} kg/m`, kg, "kg", { n: x.n }) }
   mto.add("steel", L("Pelat sambung, pengaku & baut (≈ 8 % berat profil)", "Connection plates, stiffeners & bolts (≈ 8 % of section weight)"), L("perkiraan awal", "preliminary allowance"), kgTot * 0.08, "kg")
   // ---- simpangan & lendutan maks.
   const dfs = DF.map((d, k) => (d ? { k, u: d.DL / d.limDL, r: d.DL / M.mems[k].L, cant: d.cant } : null)).filter(Boolean)
@@ -437,17 +437,17 @@ export function run(s) {
   tables.push({ title: L("Amplop gaya dalam batang (terfaktor, orde-2)", "Member internal force envelope (factored, second-order)"), cols: [L("Batang", "Member"), L("Profil", "Section"), `L (${uLen()})`, `N ${L("tarik", "tens.")} (${uF()})`, `N ${L("tekan", "comp.")} (${uF()})`, `|V| (${uF()})`, `M+ (${uM()})`, `M− (${uM()})`],
     rows: M.mems.map((m, k) => { const e = ENV[k]; return [m.id, m.sec, dm(m.L), dF(Math.max(0, ...e.mx.N)), dF(Math.max(0, ...e.mn.N.map((v) => -v))), dF(Math.max(...e.mx.V.map(Math.abs), ...e.mn.V.map(Math.abs))), dM(Math.max(0, ...e.mx.M)), dM(Math.min(0, ...e.mn.M))] }), dec: [null, null, 2, 1, 1, 1, 1, 1], align: ["l", "l", "r", "r", "r", "r", "r", "r"] })
   // ---- tabel cek batang
-  tables.push({ title: L("Pemeriksaan kekuatan batang (AISC 360-22 LRFD) — kombinasi penentu", "Member strength checks (AISC 360-22 LRFD) — governing combination"), cols: [L("Batang", "Member"), L("Kombinasi", "Combination"), `Pr (${uF()})`, `Pc (${uF()})`, `Lb (${uLen()})`, "Cb", "B1", `Mr (${uM()})`, `φMn (${uM()})`, `Vr (${uF()})`, `φVn (${uF()})`, "UR"],
+  tables.push({ title: L("Pemeriksaan kekuatan batang (AISC 360-22 LRFD): kombinasi penentu", "Member strength checks (AISC 360-22 LRFD): governing combination"), cols: [L("Batang", "Member"), L("Kombinasi", "Combination"), `Pr (${uF()})`, `Pc (${uF()})`, `Lb (${uLen()})`, "Cb", "B1", `Mr (${uM()})`, `φMn (${uM()})`, `Vr (${uF()})`, `φVn (${uF()})`, "UR"],
     rows: M.mems.map((m, k) => { const r = MR[k]; return { cells: [m.id, r.cb.id, dF(r.compr ? -r.Pr : r.Pr), dF(r.Pc), dm(CAP[k].Lb), r.gs.Cb, r.B1, dM(r.gs.Mr), dM(r.gs.fl.phiMn), dF(r.Vr), dF(CAP[k].shr.phiVn), urMem[k]], cls: urMem[k] > 1 ? "bad" : "" } }), dec: [null, null, 1, 1, 2, 2, 2, 1, 1, 1, 1, 2], align: ["l", "l", "r", "r", "r", "r", "r", "r", "r", "r", "r", "r"] })
   // ---- reaksi
   const rcRows = []
   for (const { n, i } of sups) for (const c of CASES) if (RC[c]) { const q = RC[c][i]; rcRows.push([n.id, CS()[c], dF(q[0]), dF(q[1]), dM(q[2])]) }
-  tables.push({ title: L("Reaksi tumpuan per kasus beban (tanpa faktor, orde-1) — untuk desain pondasi", "Support reactions per load case (unfactored, first-order) — for foundation design"), cols: [L("Tumpuan", "Support"), L("Kasus", "Case"), `Rx (${uF()})`, `Ry ↑ (${uF()})`, `M (${uM()})`], rows: rcRows, dec: [null, null, 1, 1, 1], align: ["l", "l", "r", "r", "r"] })
+  tables.push({ title: L("Reaksi tumpuan per kasus beban (tanpa faktor, orde-1): untuk desain pondasi", "Support reactions per load case (unfactored, first-order): for foundation design"), cols: [L("Tumpuan", "Support"), L("Kasus", "Case"), `Rx (${uF()})`, `Ry ↑ (${uF()})`, `M (${uM()})`], rows: rcRows, dec: [null, null, 1, 1, 1], align: ["l", "l", "r", "r", "r"] })
   const envR = sups.map(({ n, i }) => {
     const pick = (f, sg) => SR.reduce((a, sr) => { const v = sr.r.R[i][f]; return !a || sg * v > sg * a.v ? { v, id: sr.cb.id } : a }, null)
     return { n, ryMax: pick(1, 1), ryMin: pick(1, -1), rx: SR.reduce((a, sr) => { const v = sr.r.R[i][0]; return !a || Math.abs(v) > Math.abs(a.v) ? { v, id: sr.cb.id } : a }, null), mm: SR.reduce((a, sr) => { const v = sr.r.R[i][2]; return !a || Math.abs(v) > Math.abs(a.v) ? { v, id: sr.cb.id } : a }, null) }
   })
-  tables.push({ title: L("Reaksi tumpuan terfaktor — amplop (orde-2, DAM)", "Factored support reactions — envelope (second-order, DAM)"), cols: [L("Tumpuan", "Support"), `Ry ${L("maks.", "max")} (${uF()})`, L("kombinasi", "comb."), `Ry ${L("min.", "min")} (${uF()})`, L("kombinasi", "comb."), `|Rx| ${L("maks.", "max")} (${uF()})`, `|M| ${L("maks.", "max")} (${uM()})`],
+  tables.push({ title: L("Reaksi tumpuan terfaktor: amplop (orde-2, DAM)", "Factored support reactions: envelope (second-order, DAM)"), cols: [L("Tumpuan", "Support"), `Ry ${L("maks.", "max")} (${uF()})`, L("kombinasi", "comb."), `Ry ${L("min.", "min")} (${uF()})`, L("kombinasi", "comb."), `|Rx| ${L("maks.", "max")} (${uF()})`, `|M| ${L("maks.", "max")} (${uM()})`],
     rows: envR.map((e) => ({ cells: [e.n.id, dF(e.ryMax.v), e.ryMax.id, dF(e.ryMin.v), e.ryMin.id, dF(Math.abs(e.rx.v)), dM(Math.abs(e.mm.v))], cls: e.ryMin.v < -1e-6 ? "bad" : "" })), dec: [null, 1, null, 1, null, 1, 1], align: ["l", "r", "l", "r", "l", "r", "r"] })
   // ---- perpindahan layan
   if (M.tpl === "frame" || M.tpl === "custom") {
@@ -457,25 +457,25 @@ export function run(s) {
   // ---- langkah hitung batang penentu
   const S = gm.S, comp = gc.comp, fl = gr.gs.fl, sh = gc.shr
   const isI = S.kind === "I"
-  steps.push({ h: `${L("Tekan (E3/E4/E7) —", "Compression (E3/E4/E7) —")} ${gm.id} · ${gm.sec}`, rows: [
+  steps.push({ h: `${L("Tekan (E3/E4/E7):", "Compression (E3/E4/E7):")} ${gm.id} · ${gm.sec}`, rows: [
     ["Lcx · Lcy", L("K = 1 (DAM) · panjang tak terkekang", "K = 1 (DAM) · unbraced length"), `${nf(gc.Lcx, 2)} · ${nf(gc.Lcy, 2)} m`, `Lc/r = ${nf(comp.lam, 1)} (${comp.mode})`],
     ["Fe", comp.mode === "z" ? "(π²·E·Cw/Lcz² + G·J)/(Ix + Iy)" : "π²·E/(Lc/r)²", `E ${nf(E_ST, 0)}`, `${nf(comp.Fe, 1)} MPa`],
     ["Fcr", "Fy/Fe ≤ 2,25 → 0,658^(Fy/Fe)·Fy ; > 2,25 → 0,877·Fe", `Fy/Fe = ${nf(Fy / comp.Fe, 3)}`, `${nf(comp.Fcr, 1)} MPa`],
     ["Ae", comp.slender ? L("lebar efektif E7", "E7 effective width") : L("tak langsing: Ae = Ag", "nonslender: Ae = Ag"), `Ag ${nf(S.A, 0)} mm²`, `${nf(comp.Ae, 0)} mm²`],
     ["φPn", "0,90·Fcr·Ae", "", `${nf(dF(comp.phiPn), 1)} ${uF()}`],
   ] })
-  steps.push({ h: `${L("Lentur", "Flexure")} (${isI ? "F2/F3" : S.kind === "box" ? "F7" : "F8"}) — ${gm.id} · ${gr.cb.id}`, rows: [
+  steps.push({ h: `${L("Lentur", "Flexure")} (${isI ? "F2/F3" : S.kind === "box" ? "F7" : "F8"}): ${gm.id} · ${gr.cb.id}`, rows: [
     ...(isI ? [["Lp", "1,76·ry·√(E/Fy)", `ry ${nf(S.ry, 1)} mm`, `${nf(fl.Lp / 1000, 2)} m`], ["Lr", "1,95·rts·E/(0,7Fy)·√(J·c/(Sx·ho) + √(…))", `rts ${nf(S.rts, 1)} mm`, `${nf(fl.Lr / 1000, 2)} m`]] : []),
     ["Lb · Cb", "12,5·Mmax/(2,5Mmax + 3MA + 4MB + 3MC)", `${L("segmen", "segment")} ${gr.gs.j + 1}/${gc.nseg}`, `${nf(gc.Lb, 2)} m · ${nf(gr.gs.Cb, 2)}`],
     ["Mp", "Fy·Zx", `Zx ${nf(S.Zx / 1e3, 0)}·10³ mm³`, `${nf(dM(fl.Mp), 1)} ${uM()}`],
     ["φMn", `0,90·Mn (${fl.ls}, ${fl.cls})`, "", `${nf(dM(fl.phiMn), 1)} ${uM()}`],
   ] })
-  steps.push({ h: `${L("Geser (G) —", "Shear (G) —")} ${gm.id}`, rows: [
+  steps.push({ h: `${L("Geser (G):", "Shear (G):")} ${gm.id}`, rows: [
     ["Aw", isI ? "d·tw" : S.kind === "box" ? "2·h·t" : "Ag/2", "", `${nf(sh.Aw ?? S.A / 2, 0)} mm²`],
     ["φVn", `φ·0,6·Fy·Aw·Cv (φ ${nf(sh.phi, 2)}, Cv ${nf(sh.Cv, 2)})`, "", `${nf(dF(sh.phiVn), 1)} ${uF()}`],
     ["Vr / φVn", "", `${nf(dF(gr.Vr), 1)} / ${nf(dF(sh.phiVn), 1)}`, nf(gr.urV, 3)],
   ] })
-  steps.push({ h: `${L("Interaksi (H1) & P-δ (B1) —", "Interaction (H1) & P-δ (B1) —")} ${gm.id} · ${gr.cb.id}`, rows: [
+  steps.push({ h: `${L("Interaksi (H1) & P-δ (B1):", "Interaction (H1) & P-δ (B1):")} ${gm.id} · ${gr.cb.id}`, rows: [
     ...(gr.compr ? [["τb", "αPr/Pns ≤ 0,5 → 1 ; > 0,5 → 4(αPr/Pns)(1 − αPr/Pns)", `Pr ${nf(dF(gr.Pr), 1)} ${uF()}`, nf(gr.tau, 3)],
       ["Pe1", "π²·(0,8·τb·EI)/Lc1²", `Lc1 ${nf(gc.Lcx, 2)} m`, isFinite(gr.Pe1) ? `${nf(dF(gr.Pe1), 0)} ${uF()}` : "∞"],
       ["Cm · B1", "0,6 − 0,4·M1/M2 (1,0 bila ada beban melintang) · Cm/(1 − Pr/Pe1) ≥ 1", "", `${nf(gr.Cm, 2)} · ${nf(gr.B1, 3)}`]] : []),
@@ -485,26 +485,26 @@ export function run(s) {
   ] })
   // ---- gambar
   const envOf = (key) => ENV.map((e) => ({ s: e.s, max: e.mx[key], min: e.mn[key] }))
-  drawings.push({ make: (md) => frameModel(M, P0(md)), cap: `${L("Gambar 1 — Model rangka, tumpuan & beban kerja per kasus", "Figure 1 — Frame model, supports & working loads per case")}` })
-  drawings.push({ make: (md) => frameDiag(M, envOf("M"), "M", P0(md)), cap: L("Gambar 2 — Amplop momen lentur (semua kombinasi kekuatan, orde-2)", "Figure 2 — Bending moment envelope (all strength combinations, second-order)") })
-  drawings.push({ make: (md) => frameDiag(M, envOf("V"), "V", P0(md)), cap: L("Gambar 3 — Amplop gaya geser", "Figure 3 — Shear force envelope") })
+  drawings.push({ make: (md) => frameModel(M, P0(md)), cap: `${L("Gambar 1: Model rangka, tumpuan & beban kerja per kasus", "Figure 1: Frame model, supports & working loads per case")}` })
+  drawings.push({ make: (md) => frameDiag(M, envOf("M"), "M", P0(md)), cap: L("Gambar 2: Amplop momen lentur (semua kombinasi kekuatan, orde-2)", "Figure 2: Bending moment envelope (all strength combinations, second-order)") })
+  drawings.push({ make: (md) => frameDiag(M, envOf("V"), "V", P0(md)), cap: L("Gambar 3: Amplop gaya geser", "Figure 3: Shear force envelope") })
   const hasN = ENV.some((e) => e.mx.N.some((v) => Math.abs(v) > 1e-6) || e.mn.N.some((v) => Math.abs(v) > 1e-6))
   let fg = 4
-  if (hasN) drawings.push({ make: (md) => frameDiag(M, envOf("N"), "N", P0(md)), cap: L(`Gambar ${fg++} — Amplop gaya aksial`, `Figure ${fg - 1} — Axial force envelope`) })
+  if (hasN) drawings.push({ make: (md) => frameDiag(M, envOf("N"), "N", P0(md)), cap: L(`Gambar ${fg++}: Amplop gaya aksial`, `Figure ${fg - 1}: Axial force envelope`) })
   // deformasi: kombinasi angin layan bila ada, else D + L
   const dv = SV.W.length ? SV.W.reduce((a, b) => (Math.max(...M.nodes.map((_, i) => Math.abs(b.r.u[3 * i]))) > Math.max(...M.nodes.map((_, i) => Math.abs(a.r.u[3 * i]))) ? b : a)) : { id: "D + L", ...SV.DL }
   const defs = M.mems.map((_, k) => sampleMem(dv.r.mem[k], 24))
   const dk = dfMax ? dfMax.k : -1, defl = dk >= 0 && SV.W.length === 0 ? { k: dk, s: DF[dk].at, v: DF[dk].DL } : null
-  drawings.push({ make: (md) => frameDef(M, defs, dv.r.u, P0(md), { combo: dv.id, defl }), cap: `${L(`Gambar ${fg} — Bentuk deformasi layan:`, `Figure ${fg} — Service deformed shape:`)} ${dv.id}` })
-  drawings.push({ make: (md) => frameUR(M, urMem, P0(md)), cap: L(`Gambar ${fg + 1} — Peta rasio kapasitas batang`, `Figure ${fg + 1} — Member capacity ratio map`) })
+  drawings.push({ make: (md) => frameDef(M, defs, dv.r.u, P0(md), { combo: dv.id, defl }), cap: `${L(`Gambar ${fg}: Bentuk deformasi layan:`, `Figure ${fg}: Service deformed shape:`)} ${dv.id}` })
+  drawings.push({ make: (md) => frameUR(M, urMem, P0(md)), cap: L(`Gambar ${fg + 1}: Peta rasio kapasitas batang`, `Figure ${fg + 1}: Member capacity ratio map`) })
   const nb3 = M.tpl === "frame" && s.pipes ? 3 : 1
-  drawings.push(fig3d(() => frame3d(M, { urs: urMem, pipes: M.tpl === "frame" && !!s.pipes, nb: nb3, bs: num(s.bs, 6) }), `${L("Gambar", "Figure")} ${fg + 2} — ${L("Model 3D rangka baja (label: batang · UR)", "3D steel frame model (labels: member · UR)")}`, { id: "rk3d", tab: "3D" }))
+  drawings.push(fig3d(() => frame3d(M, { urs: urMem, pipes: M.tpl === "frame" && !!s.pipes, nb: nb3, bs: num(s.bs, 6) }), `${L("Gambar", "Figure")} ${fg + 2}: ${L("Model 3D rangka baja (label: batang · UR)", "3D steel frame model (labels: member · UR)")}`, { id: "rk3d", tab: "3D" }))
   // ---- catatan
   notes.push(L("Analisis: metode kekakuan langsung 2D, orde-2 P-Δ dengan matriks kekakuan geometrik konsisten (iterasi sampai gaya aksial konvergen). Metode Analisis Langsung (AISC 360-22 Bab C): EA dan EI direduksi 0,8, EI juga dikali τb (iterasi), beban notional 0,002·Yi di setiap simpul yang bebas bergoyang dan dikerjakan di semua kombinasi; panjang tekuk dalam bidang memakai K = 1.", "Analysis: 2D direct stiffness method, second-order P-Δ with consistent geometric stiffness (iterated until axial forces converge). Direct Analysis Method (AISC 360-22 Ch. C): EA and EI reduced by 0.8, EI also multiplied by τb (iterated), notional loads 0.002·Yi at every node free to sway and applied in all combinations; in-plane buckling length uses K = 1."),
     L("Efek P-δ di dalam batang diperhitungkan dengan B1 = Cm/(1 − Pr/Pe1) pada momen hasil analisis (konservatif, karena elemen tunggal sudah memuat sebagian P-δ). Batang dianggap tertahan arah keluar bidang di kedua ujungnya; balok punya pengaku lateral antara sesuai masukan. Sambungan, pelat dasar dan angkur dihitung di modul Sambungan Baja memakai reaksi di tabel.", "P-δ within members is covered by B1 = Cm/(1 − Pr/Pe1) on the analysis moments (conservative, since the single element already carries part of P-δ). Members are assumed braced out-of-plane at both ends; beams have intermediate lateral braces as entered. Design connections, base plates and anchors in the Steel Connections module using the reactions table."),
     L("Kombinasi kekuatan SNI 1727:2020 Ps. 2.3.1 (= ASCE 7-16): 1,4D; 1,2D + 1,6L; 1,2D + 1,0L ± 1,0W; 0,9D ± 1,0W; 1,2D + 1,0L ± 1,0E; 0,9D ± 1,0E (W dan E di sini sudah tingkat kekuatan). Layan: D + L dan L untuk lendutan, D + 0,5L ± 0,7W untuk simpangan angin, Cd·δe/Ie untuk simpangan gempa.", "Strength combinations per ASCE 7-16 §2.3.1: 1.4D; 1.2D + 1.6L; 1.2D + 1.0L ± 1.0W; 0.9D ± 1.0W; 1.2D + 1.0L ± 1.0E; 0.9D ± 1.0E (W and E entered at strength level). Service: D + L and L for deflection, D + 0.5L ± 0.7W for wind drift, Cd·δe/Ie for seismic drift."))
-  if (R.sway && maxRatio > 2.5) notes.push(L("Δ₂/Δ₁ > 2,5: rangka sangat fleksibel terhadap goyangan — pertimbangkan dasar jepit, profil kolom lebih kaku, atau bresing.", "Δ₂/Δ₁ > 2.5: the frame is very sway-flexible — consider fixed bases, stiffer columns or bracing."))
+  if (R.sway && maxRatio > 2.5) notes.push(L("Δ₂/Δ₁ > 2,5: rangka sangat fleksibel terhadap goyangan, pertimbangkan dasar jepit, profil kolom lebih kaku, atau bresing.", "Δ₂/Δ₁ > 2.5: the frame is very sway-flexible, consider fixed bases, stiffer columns or bracing."))
   for (const w of M.warn) notes.push(`⚠ ${w}`)
-  return { mto, title: `${L("Analisis Struktur Baja", "Steel Structure Analysis")} — ${tplName}`, file: `Rangka_${M.tpl}`, sub: `${sub} · ${bad ? `${bad} ${L("pemeriksaan tidak OK", "checks not OK")}` : L("semua OK", "all OK")}`,
+  return { mto, title: `${L("Analisis Struktur Baja", "Steel Structure Analysis")}: ${tplName}`, file: `Rangka_${M.tpl}`, sub: `${sub}, ${bad ? `${bad} ${L("pemeriksaan tidak OK", "checks not OK")}` : L("semua OK", "all OK")}`,
     refs: codes, metrics, checks, kv, tables, notes, drawings, cases: {}, combos: [], steps, govTxt: `${gm.id} · ${gr.cb.id}` }
 }

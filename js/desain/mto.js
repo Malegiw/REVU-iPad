@@ -108,7 +108,7 @@ export function pileMto(bag, P, n, lab = "", nm) {
   }
   if (P.kind === "helical") {
     const kgS = pipeKgM(P.ds, P.ts) * P.L * n, tH = P.tH || 12.7
-    bag.add("pile", `${ttl} helical — shaft Ø${nf(P.ds, 1)} × ${nf(P.ts, 2)} mm${sfx(lab)}`, `${n} × ${nf(P.L, 2)} m`, kgS, "kg", { n })
+    bag.add("pile", `${ttl} helical: shaft Ø${nf(P.ds, 1)} × ${nf(P.ts, 2)} mm${sfx(lab)}`, `${n} × ${nf(P.L, 2)} m`, kgS, "kg", { n })
     const kgH = (P.helices || []).reduce((a, Dh) => a + RHO_ST * Math.PI / 4 * ((Dh / 1000) ** 2 - (P.ds / 1000) ** 2) * tH / 1000, 0) * n
     bag.add("pile", `${L("Pelat helix", "Helix plates")} t ${nf(tH, 1)} mm${sfx(lab)}`, `${(P.helices || []).join("/")} mm × ${n}`, kgH, "kg", { n: (P.helices || []).length * n })
     bag.add("misc", `${L("Panjang tiang total", "Total pile length")}${sfx(lab)}`, `${ttl} helical`, P.L * n, "m")
@@ -124,7 +124,7 @@ export const pileOf = (I) => (I.pk === "helical" ? { kind: "helical", ds: I.pD, 
 // ---------------------------------------------------------------- baja struktur (panjang × berat per meter) & luas cat
 export function steelMember(bag, nm, spec, kgM, len, n, perim, lab) {
   bag.add("steel", `${nm}${sfx(lab)}`, `${spec} · ${n} × ${nf(len, 2)} m · ${nf(kgM, 1)} kg/m`, kgM * len * n, "kg", { n })
-  if (perim > 0) bag.add("misc", `${L("Luas cat / coating", "Paint / coating area")} — ${nm.toLowerCase()}${sfx(lab)}`, L("keliling × panjang", "perimeter × length"), perim * len * n, "m²")
+  if (perim > 0) bag.add("misc", `${L("Luas cat / coating", "Paint / coating area")}: ${nm.toLowerCase()}${sfx(lab)}`, L("keliling × panjang", "perimeter × length"), perim * len * n, "m²")
 }
 export function weldMto(bag, nm, Lw, w, n = 1) {
   if (!(Lw > 0) || !(n > 0)) return
@@ -152,13 +152,13 @@ export function rebarByDia(items, W = W0) {
 }
 // nama baris ringkasan per material & kuncinya (dipakai juga untuk harga satuan)
 const totSub = (x) => { const TL = TAGL(); return x.item ? x.item : x.tag ? TL[x.tag] : x.grp === "weld" ? (x.unit === "kg" ? L("logam las", "weld metal") : L("panjang", "length")) : x.grp === "misc" ? ({ "m²": L("luas cat / coating", "paint / coating area"), m: L("panjang (tiang / kawat)", "length (piles / wire)"), "m³": L("timbunan / kerikil", "fill / gravel"), set: L("perlengkapan", "fittings") })[x.unit] || "" : x.grp === "pile" && x.unit === "m³" ? L("beton tiang bor", "bored pile concrete") : "" }
-export const totLabel = (x) => { const s = totSub(x); return `${GRP()[x.grp]}${s ? " — " + s : ""}` }
+export const totLabel = (x) => { const s = totSub(x); return `${GRP()[x.grp]}${s ? ": " + s : ""}` }
 export const totKey = (x) => `${x.grp}|${x.unit}|${x.tag || ""}|${x.item || ""}`
 export function mtoTables(mto, W = W0, ttl = "", C = null) {
   if (!mto || !mto.items || !mto.items.length) return []
   const G = GRP(), TL = TAGL(), order = Object.keys(G)
   const its = [...mto.items].sort((a, b) => order.indexOf(a.grp) - order.indexOf(b.grp))
-  const det = { mto: true, title: `${L("MTO — rincian material", "MTO — material breakdown")}${ttl}`, cols: ["#", L("Kelompok", "Group"), L("Item", "Item"), L("Spesifikasi / rincian", "Specification / breakdown"), L("Bersih", "Net"), L("Satuan", "Unit"), L("Susut %", "Waste %"), L("Total", "Total")],
+  const det = { mto: true, title: `${L("MTO: rincian material", "MTO: material breakdown")}${ttl}`, cols: ["#", L("Kelompok", "Group"), L("Item", "Item"), L("Spesifikasi / rincian", "Specification / breakdown"), L("Bersih", "Net"), L("Satuan", "Unit"), L("Susut %", "Waste %"), L("Total", "Total")],
     rows: its.map((it, i) => { const w = it.wk ? (W[it.wk] ?? W0[it.wk] ?? 0) : 0; return [i + 1, G[it.grp], it.item, it.spec, +it.qty.toFixed(UN[it.unit] ?? 2), it.unit, w, +(it.qty * (1 + w / 100)).toFixed(UN[it.unit] ?? 2)] }),
     dec: [0, null, null, null, 2, null, 0, 2], align: ["r", "l", "l", "l", "r", "l", "r", "r"], note: mto.notes && mto.notes.length ? mto.notes.join(" ") : undefined }
   const tot = mtoTotals(its, W).sort((a, b) => order.indexOf(a.grp) - order.indexOf(b.grp)), dia = rebarByDia(its, W), rows = []
@@ -167,7 +167,7 @@ export function mtoTables(mto, W = W0, ttl = "", C = null) {
     rows.push([totLabel(x), x.unit, +x.net.toFixed(UN[x.unit] ?? 2), +x.gross.toFixed(UN[x.unit] ?? 2)])
     if (x.grp === "rebar" && x.unit === "kg") dia.forEach((d) => rows.push([`   · D${d.db}`, "kg", +d.net.toFixed(1), +d.gross.toFixed(1)]))
   }
-  const sum = { mto: true, title: `${L("MTO — ringkasan per material", "MTO — summary by material")}${ttl}`, cols: [L("Material", "Material"), L("Satuan", "Unit"), L("Bersih", "Net"), L("Total + susut", "Total + waste")], rows, dec: [null, null, 2, 2], align: ["l", "l", "r", "r"] }
+  const sum = { mto: true, title: `${L("MTO: ringkasan per material", "MTO: summary by material")}${ttl}`, cols: [L("Material", "Material"), L("Satuan", "Unit"), L("Bersih", "Net"), L("Total + susut", "Total + waste")], rows, dec: [null, null, 2, 2], align: ["l", "l", "r", "r"] }
   const ct = C ? costTable(mto, W, C, ttl) : null
   return ct ? [sum, ct, det] : [sum, det]
 }
@@ -196,7 +196,7 @@ export function costTable(mto, W, C, ttl = "") {
   if (+C.ppn > 0) rows.push([`PPN ${pc(C.ppn)} %`, "", "", "", Math.round(cr.ppn)])
   rows.push({ cells: [L("TOTAL ESTIMASI", "ESTIMATE TOTAL"), "", "", "", Math.round(cr.total)], cls: "tot" })
   const miss = cr.missing.map((r) => r.lab)
-  return { mto: true, cost: true, title: `${L("Estimasi biaya — BOQ berharga", "Cost estimate — priced BOQ")}${ttl}`,
+  return { mto: true, cost: true, title: `${L("Estimasi biaya: BOQ berharga", "Cost estimate: priced BOQ")}${ttl}`,
     cols: [L("Pekerjaan / material", "Work / material"), L("Satuan", "Unit"), L("Volume (+ susut)", "Quantity (+ waste)"), `${L("Harga satuan", "Unit rate")} (${cur})`, `${L("Jumlah", "Amount")} (${cur})`],
     rows, dec: [null, null, 2, "g0", "g0"], align: ["l", "l", "r", "r", "r"],
     note: [L("Harga satuan dari isian pengguna (bukan harga resmi). Verifikasi dengan HSPK / harga kontrak proyek.", "Unit rates are user input (not official prices). Verify against the project's rate schedule / contract prices."),

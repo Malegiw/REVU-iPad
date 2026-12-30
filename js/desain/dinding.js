@@ -180,8 +180,8 @@ export function analyzeWall(I) {
     E = { kh, kv, psi, KE, dK, dP, yE, lim: mo.lim, ge, Hp, Pqe: fqE * (r.q || 0) * Hp * (1 - kv) * KE, fqE }
     add("E", "ΔPAE·cos (Mononobe–Okabe)", 0, dP * ca, xB(yE), yE)
     add("E", "ΔPAE·sin", dP * sa, 0, xB(yE), yE)
-    G.pcs.forEach((pc) => add("E", `${L("Inersia", "Inertia")} kh·W — ${pc.lab}`, 0, kh * pc.W, pc.x, pc.y, { pc: pc.nm }))
-    fill.forEach((f) => add("E", `${L("Inersia", "Inertia")} kh·W — ${f.lab}`, 0, kh * f.W, f.x, f.y, { fill: f.nm }))
+    G.pcs.forEach((pc) => add("E", `${L("Inersia", "Inertia")} kh·W: ${pc.lab}`, 0, kh * pc.W, pc.x, pc.y, { pc: pc.nm }))
+    fill.forEach((f) => add("E", `${L("Inersia", "Inertia")} kh·W: ${f.lab}`, 0, kh * f.W, f.x, f.y, { fill: f.nm }))
     if (E.Pqe > 0) { add("Le", L("Beban merata saat gempa (lateral)", "Seismic-case surcharge (lateral)"), 0, E.Pqe * ca, xB(Hp / 2), Hp / 2); add("Le", L("Beban merata saat gempa (vertikal)", "Seismic-case surcharge (vertical)"), E.Pqe * sa, 0, xB(Hp / 2), Hp / 2) }
   }
   // tahanan pasif di depan (Rankine, abaikan pIgn teratas), sampai dasar kunci geser
@@ -352,7 +352,7 @@ export function sizeCant(I0) {
         if (Rk.cases.every((c) => c.okSL && stab(c))) return { g: gk, R: Rk, found: true, gov: L(`geser → kunci geser ${nfx(hk)} m`, `sliding → shear key ${hk.toFixed(1)} m`) }
       }
     }
-    return { g, R: g ? run(g) : null, found: false, gov: L("tidak tercapai pada B ≤ 2,5H — periksa data tanah / beban", "not reached at B ≤ 2.5H — check soil / loads") }
+    return { g, R: g ? run(g) : null, found: false, gov: L("tidak tercapai pada B ≤ 2,5H; periksa data tanah / beban", "not reached at B ≤ 2.5H; check soil / loads") }
   }
   const t0 = up05(H / 10), th = { tb: Math.max(0.3, t0), tbs: Math.max(0.25, t0), tt: Math.min(Math.max(0.2, t0), 0.25) }
   let res = null
@@ -377,7 +377,7 @@ export function sizeGrav(I0) {
     try { R = analyzeWall({ ...I0, g, fd: { ...I0.fd, qa: I0.fd.qaFn ? I0.fd.qaFn(g.B, g.Df) : I0.fd.qa } }) } catch (e) { continue }
     if (R.cases.every((c) => c.ok) && secOk(R)) return { g, R, gov: L("stabilitas & tegangan penampang", "stability & section stresses") }
   }
-  return { g, R, gov: L("tidak tercapai pada B ≤ 2H — periksa data tanah / beban", "not reached at B ≤ 2H — check soil / loads") }
+  return { g, R, gov: L("tidak tercapai pada B ≤ 2H; periksa data tanah / beban", "not reached at B ≤ 2H; check soil / loads") }
 }
 export function secOk(R) {
   if (!R.sec) return true

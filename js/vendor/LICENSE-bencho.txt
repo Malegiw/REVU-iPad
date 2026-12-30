@@ -1,6 +1,6 @@
 Blok bencho.dev yang dipakai YMD-RTS
 ====================================
-js/bencho.js dan css/bencho.css adalah tulisan ulang (vanilla JS, tanpa React/framer-motion) dari blok GRATIS
+js/bencho.js dan gayanya (css/ymd.css di YMD-CAL, css/bencho.css di YMD-RTS) adalah tulisan ulang (vanilla JS, tanpa React/framer-motion) dari blok GRATIS
 bencho.dev: Slide to confirm, Context meter, Stacked bars, Toast stack, dan sebagian suara di sounds/sounds.ts
 (glint, clack, toss, landed, wisp, buzz, tick). Sumber: https://github.com/cabralorenzo/bencho
 Tidak ada blok Pro, nama/logo Bencho, foto, atau suara cuelume (Beacon, Plop) yang dipakai.

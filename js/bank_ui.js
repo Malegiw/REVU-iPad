@@ -4,6 +4,7 @@
 import { setLabel } from "./icons.js"
 import { L, nf, toDisp, uName } from "./desain/core.js"
 import { el, field, sv } from "./desain/ui.js"
+import { mark } from "./icons.js"
 import { root, T } from "./desain/draw.js"
 import { siteClass, shallowQa } from "./desain/soil.js"
 import { singlePile, effPile } from "./desain/deep.js"
@@ -59,10 +60,10 @@ export function bankBody(P, so, on) {
     b.setAttribute("aria-pressed", x === so ? "true" : "false")
     const mk = el("i", "sb-mk " + (isCpt(x) ? "cpt" : "bh")); mk.setAttribute("aria-hidden", "true")
     const tx = el("span", "sb-tx")
-    tx.append(el("b", null, x.name + (x.id === P.soilRef ? " ★" : "")), el("small", null, `${isCpt(x) ? "CPT" : "N-SPT"} · ${nf(depthOf(x), 1)}\u00a0m · MAT\u00a0${nf(x.gwt, 1)}\u00a0m`))
+    tx.append(el("b", null, x.name + (x.id === P.soilRef ? " ★" : "")), el("small", null, `${isCpt(x) ? "CPT" : "N-SPT"}, ${nf(depthOf(x), 1)}\u00a0m, MAT\u00a0${nf(x.gwt, 1)}\u00a0m`))
     if (x.tpl) tx.append(el("small", "sb-tag", L("⚠︎ data contoh", "⚠︎ sample data")))
     const us = u.get(x.id)
-    if (us) tx.append(el("small", "sb-use", us.join(" · ")))
+    if (us) tx.append(el("small", "sb-use", us.join(", ")))
     b.append(mk, tx)
     b.onclick = () => on.pick(x.id)
     list.append(b)
@@ -87,8 +88,8 @@ export function bankBody(P, so, on) {
   box.append(list, bar)
   if (bulk.open && !full) box.append(bulkPanel(P, so, on))
   const kb = (projJSON(P).length / 1024)
-  box.append(el("p", "dz-note", L(`★ Titik acuan proyek dipakai tab Gempa (kelas situs otomatis), modul Desain yang memilih “titik acuan”, dan kasus manual penurunan. Tiap modul Desain bisa memilih titik lain di bagian Data tanah. Ketuk titik untuk membuka & mengisi datanya di bawah. ${P.soils.length}/${MAX_PTS} titik · ±${nf(kb, 0)} KB tersimpan di iPad.`,
-    `★ The project reference point feeds the Seismic tab (automatic site class), Design modules set to “reference point”, and manual settlement cases. Each Design module can pick another point in its Soil data section. Tap a point to open and fill its data below. ${P.soils.length}/${MAX_PTS} points · ≈${nf(kb, 0)} KB stored on the iPad.`)))
+  box.append(el("p", "dz-note", L(`★ Titik acuan proyek dipakai tab Gempa (kelas situs otomatis), modul Desain yang memilih “titik acuan”, dan kasus manual penurunan. Tiap modul Desain bisa memilih titik lain di bagian Data tanah. Ketuk titik untuk membuka & mengisi datanya di bawah. ${P.soils.length}/${MAX_PTS} titik, ±${nf(kb, 0)} KB tersimpan di iPad.`,
+    `★ The project reference point feeds the Seismic tab (automatic site class), Design modules set to “reference point”, and manual settlement cases. Each Design module can pick another point in its Soil data section. Tap a point to open and fill its data below. ${P.soils.length}/${MAX_PTS} points, ≈${nf(kb, 0)} KB stored on the iPad.`)))
   return box
 }
 function bulkPanel(P, so, on) {
@@ -110,7 +111,7 @@ function bulkPanel(P, so, on) {
     if (!(bulk.b >= bulk.a)) { msg.textContent = L("Nomor akhir harus ≥ nomor awal.", "The last number must be ≥ the first."); msg.classList.add("bad"); return }
     const r = addSoilRange(P, { prefix: bulk.prefix, from: bulk.a, to: Math.min(bulk.b, bulk.a + MAX_PTS), pad: +bulk.pad, test: bulk.test, from0: bulk.init === "copy" ? so : null })
     if (r.made.length) { P.soilEdit = r.made[0].id; bulk.open = false }
-    bulk.msg = L(`${r.made.length} titik dibuat${r.skip.length ? ` · ${r.skip.length} dilewati (nama sudah ada / bank penuh): ${r.skip.slice(0, 6).join(", ")}${r.skip.length > 6 ? "…" : ""}` : ""}.`, `${r.made.length} point(s) created${r.skip.length ? ` · ${r.skip.length} skipped (name exists / bank full): ${r.skip.slice(0, 6).join(", ")}${r.skip.length > 6 ? "…" : ""}` : ""}.`)
+    bulk.msg = L(`${r.made.length} titik dibuat${r.skip.length ? `, ${r.skip.length} dilewati (nama sudah ada / bank penuh): ${r.skip.slice(0, 6).join(", ")}${r.skip.length > 6 ? "…" : ""}` : ""}.`, `${r.made.length} point(s) created${r.skip.length ? `, ${r.skip.length} skipped (name exists / bank full): ${r.skip.slice(0, 6).join(", ")}${r.skip.length > 6 ? "…" : ""}` : ""}.`)
     on.changed(true)
   }
   msg.textContent = L("Titik baru berisi data contoh (ditandai ⚠︎) sampai lapisannya diisi / ditempel dari Excel. Nama yang sudah ada dilewati.", "New points hold sample data (marked ⚠︎) until their layers are entered / pasted from Excel. Existing names are skipped.")
@@ -180,7 +181,7 @@ export function planDraw(P, Pp, hiId) {
   const sc = Math.min(pw / (x1 - x0), 440 / (y1 - y0)), ph = (y1 - y0) * sc, H = Math.round(Math.max(ph, 160) + m.t + m.b)
   const cx = m.l + (pw - (x1 - x0) * sc) / 2, X = (v) => cx + (v - x0) * sc, Y = (v) => m.t + (y1 - v) * sc
   const s = root(W, H, Pp, L("Denah titik penyelidikan", "Investigation point plan"))
-  T(s, 16, 28, `${L("Denah titik penyelidikan", "Investigation point plan")} · ${pts.length} ${L("titik berkoordinat", "points with coordinates")}`, { c: Pp.ink, fs: 14, b: true })
+  T(s, 16, 28, `${L("Denah titik penyelidikan", "Investigation point plan")}, ${pts.length} ${L("titik berkoordinat", "points with coordinates")}`, { c: Pp.ink, fs: 14, b: true })
   const st = niceStep(Math.max(x1 - x0, y1 - y0), 5)
   for (let v = Math.ceil(x0 / st) * st; v <= x1; v += st) { s.append(sv("line", { x1: X(v), x2: X(v), y1: m.t, y2: m.t + (y1 - y0) * sc, stroke: Pp.grid })); T(s, X(v), m.t + (y1 - y0) * sc + 16, nf(v, st < 1 ? 1 : 0), { c: Pp.mut, fs: 9.5, a: "middle" }) }
   for (let v = Math.ceil(y0 / st) * st; v <= y1; v += st) { s.append(sv("line", { x1: cx, x2: cx + (x1 - x0) * sc, y1: Y(v), y2: Y(v), stroke: Pp.grid })); T(s, cx - 6, Y(v) + 4, nf(v, st < 1 ? 1 : 0), { c: Pp.mut, fs: 9.5, a: "end" }) }
@@ -202,7 +203,7 @@ export function planDraw(P, Pp, hiId) {
   T(s, m.l + 18, lg, L("Bor N-SPT", "SPT borehole"), { c: Pp.ink, fs: 10.5 })
   s.append(sv("path", { d: `M${m.l + 136},${lg - 11} L${m.l + 142},${lg + 1} L${m.l + 130},${lg + 1} Z`, fill: Pp.bg, stroke: Pp.ink, "stroke-width": 1.6 }))
   T(s, m.l + 148, lg, L("Sondir CPT", "CPT"), { c: Pp.ink, fs: 10.5 })
-  T(s, m.l + 250, lg, L("★ titik acuan · koordinat dalam m", "★ reference point · coordinates in m"), { c: Pp.mut, fs: 10.5 })
+  T(s, m.l + 250, lg, L("★ titik acuan, koordinat dalam m", "★ reference point, coordinates in m"), { c: Pp.mut, fs: 10.5 })
   return s
 }
 
@@ -212,7 +213,7 @@ export function overlayDraw(P, Pp, hiId) {
   const real = P.soils.filter((x) => !x.tpl), shown = real.length ? real : P.soils, skip = P.soils.length - shown.length
   const spt = shown.filter((x) => !isCpt(x)), cpt = shown.filter(isCpt)
   const groups = [[spt, "N60", (l) => l.N60], [cpt, "qc (MPa)", (l) => l.qcE]].filter((g) => g[0].length)
-  T(s, 16, 28, `${L("Perbandingan profil", "Profile comparison")} · ${spt.length} ${L("bor", "boreholes")} · ${cpt.length} ${L("sondir", "CPT")}${skip ? ` · ${skip} ${L("titik data contoh tidak digambar", "sample-data points not drawn")}` : ""}`, { c: Pp.ink, fs: 14, b: true })
+  T(s, 16, 28, `${L("Perbandingan profil", "Profile comparison")}, ${spt.length} ${L("bor", "boreholes")}, ${cpt.length} ${L("sondir", "CPT")}${skip ? `, ${skip} ${L("titik data contoh tidak digambar", "sample-data points not drawn")}` : ""}`, { c: Pp.ink, fs: 14, b: true })
   const all = shown.map((so) => [so, dsOf(P, so)]), dmap = new Map(all)
   const depth = Math.ceil(Math.max(...all.map(([, d]) => d.depth), 5) / 5) * 5
   const top = 66, legH = 22 * Math.ceil(shown.length / 6), bot = H - 30 - legH, Y = (z) => top + z / depth * (bot - top)

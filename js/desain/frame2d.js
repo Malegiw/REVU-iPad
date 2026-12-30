@@ -124,7 +124,7 @@ export function analyze(nodes, mems, loads, opts = {}) {
     if (un.some((v) => !isFinite(v)) || Math.max(...un.map(Math.abs)) > 1e3) throw new Error("Struktur tidak stabil (P-Δ divergen): beban tekan melampaui beban tekuk rangka.")
     if (it > 0 && dN <= 1e-6 * Nref) { conv = true; break }
   }
-  if (!conv) throw new Error("Analisis P-Δ tidak konvergen — rangka mendekati beban tekuk.")
+  if (!conv) throw new Error("Analisis P-Δ tidak konvergen: rangka mendekati beban tekuk.")
   // gaya ujung akhir (dengan N iterasi terakhir)
   const res = mems.map((m, k) => {
     const e = ec[k], g = G[k], ul = mv(e.T, e.dofs.map((d) => u[d])), f = mv(e.kl, ul).map((v, i) => v + e.f[i])

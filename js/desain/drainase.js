@@ -41,7 +41,7 @@ export function normalDepth(Q, b, m, S, n) {
 export function network(segs) {
   const ids = segs.map((s) => String(s.id).trim())
   const dup = ids.find((x, i) => ids.indexOf(x) !== i)
-  if (dup) throw new Error(`Node hulu "${dup}" dipakai lebih dari satu ruas — tiap ruas harus punya node hulu sendiri / upstream node "${dup}" is used by more than one segment`)
+  if (dup) throw new Error(`Node hulu "${dup}" dipakai lebih dari satu ruas: tiap ruas harus punya node hulu sendiri / upstream node "${dup}" is used by more than one segment`)
   const ups = segs.map((s) => segs.map((u, j) => (String(u.to).trim() === String(s.id).trim() ? j : -1)).filter((j) => j >= 0))
   const order = [], mark = new Array(segs.length).fill(0)
   const visit = (i) => {

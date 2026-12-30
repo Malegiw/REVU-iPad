@@ -33,7 +33,7 @@ export function footingSteps(md, r, rc, prc, label = "") {
   if (gv) {
     const R = gv.R, pr = gv.pr, full = pr.mode === "full"
     const Sx = r.geo.Ixx / (Math.max(...r.geo.poly.map((q) => Math.abs(q[1])))), Sy = r.geo.Iyy / (Math.max(...r.geo.poly.map((q) => Math.abs(q[0]))))
-    out.push(sec(L("Tekanan tanah & stabilitas — kombinasi ASD penentu ", "Soil pressure & stability — governing ASD combination ") + gv.c.id + sfx, [
+    out.push(sec(L("Tekanan tanah & stabilitas: kombinasi ASD penentu ", "Soil pressure & stability: governing ASD combination ") + gv.c.id + sfx, [
       [L("Kombinasi", "Combination"), gv.c.formula, gv.c.name, gv.c.id],
       [L("Beban vertikal total di dasar", "Total vertical load at base"), "P = ΣPi + fD·W", `ΣPi + ${nf(gv.c.fD, 3)} × ${nf(toDisp("F", W.total), 1)}`, F(R.P)],
       [L("Momen di dasar (sumbu x)", "Base moment (x-axis)"), "Mx = ΣMx + ΣPi·yi + ΣVy·(t + h)", "", Mo(R.Mx)],
@@ -97,18 +97,18 @@ function seisRows(seis, W, h, lab) {
 // ---------------------------------------------------------------- vessel
 export function vesselSteps(I, meta, out) {
   const s = []
-  if (I.kind === "v") s.push(sec(L("Beban angin — SNI 1727:2020 Bab 29", "Wind load — SNI 1727:2020 Ch. 29"), windRows(I.wind, meta.De, Math.max(meta.z0, 0), I.H, meta.wind.Cf ?? meta.Cf, meta.wind.F, meta.wind.M)))
-  else s.push(sec(L("Beban angin — SNI 1727:2020 Bab 29", "Wind load — SNI 1727:2020 Ch. 29"), [
+  if (I.kind === "v") s.push(sec(L("Beban angin: SNI 1727:2020 Bab 29", "Wind load: SNI 1727:2020 Ch. 29"), windRows(I.wind, meta.De, Math.max(meta.z0, 0), I.H, meta.wind.Cf ?? meta.Cf, meta.wind.F, meta.wind.M)))
+  else s.push(sec(L("Beban angin: SNI 1727:2020 Bab 29", "Wind load: SNI 1727:2020 Ch. 29"), [
     [L("Angin melintang (bidang L × De)", "Transverse wind (L × De area)"), "F = Σ qz·G·Cf·L·Δz", `L = ${nf(meta.Ltot, 2)} m, De = ${nf(meta.De, 2)} m`, F(meta.wind.F, 2)],
     [L("Angin memanjang (ujung)", "Longitudinal wind (end)"), "Fl = qz·G·0,5·π·De²/4", "", F(meta.wind.Fl, 2)],
     [L("Kopel vertikal antar saddle", "Vertical couple between saddles"), "ΔP = F·hc/Ls", `${nf(toDisp("F", meta.wind.Fl), 2)} × ${nf(I.hc, 2)} / ${nf(I.Ls, 2)}`, F(meta.wind.Fl * I.hc / I.Ls, 2)],
     [L("Gesek termal saddle geser", "Sliding-saddle thermal friction"), "Ff = μ·(We + Wo)/2", `${nf(I.mu, 2)} × (${nf(toDisp("F", I.We), 1)} + ${nf(toDisp("F", I.Wo), 1)}) / 2`, F(meta.Ff, 2)]]))
-  s.push(sec(L("Beban gempa — SNI 1726:2019 §15.4", "Seismic load — SNI 1726:2019 §15.4"), seisRows(I.seis, I.We + I.Wo, I.kind === "v" ? I.hcg : I.hc, "We + Wo")))
+  s.push(sec(L("Beban gempa: SNI 1726:2019 §15.4", "Seismic load: SNI 1726:2019 §15.4"), seisRows(I.seis, I.We + I.Wo, I.kind === "v" ? I.hcg : I.hc, "We + Wo")))
   out.res.forEach(({ m: md, r }) => s.push(...footingSteps(md, r, { fc: I.fc, fy: I.fy, cover: I.cover, db: I.db }, { fc: I.fc, fy: I.fy, n: I.nBars, db: I.dbP }, md.label)))
   const w = out.anc.w
   if (w) {
     const ac = w.ac
-    s.push(sec(L("Baut angkur — ACI 318M-14 Bab 17", "Anchor bolts — ACI 318M-14 Ch. 17"), [
+    s.push(sec(L("Baut angkur: ACI 318M-14 Bab 17", "Anchor bolts: ACI 318M-14 Ch. 17"), [
       I.kind === "v" ? [L("Tarik per baut", "Tension per bolt"), "Tu = 4·Mu/(n·BCD) − Pu/n", `n ${I.nb}, BCD ${nf(I.BCD, 2)} m · ${w.c}`, F(Math.max(w.Tu, 0), 2)] : [L("Tarik per baut", "Tension per bolt"), "Tu = |Mx|/sb/(n/2) − Pu/n", `n ${I.nb}, sb ${nf(I.sb, 2)} m · ${w.c}`, F(Math.max(w.Tu, 0), 2)],
       [L("Geser per baut", "Shear per bolt"), "Vu = V/n", "", F(w.Vu, 2)],
       [L("Luas efektif ulir", "Effective thread area"), "Ase = 0,7854·(d − 0,9382·p)²", `M${I.bd}`, `${nf(ac.Ase, 1)} mm²`],
@@ -123,8 +123,8 @@ export function vesselSteps(I, meta, out) {
 
 // ---------------------------------------------------------------- trafo
 export function trafoSteps(I, meta, out) {
-  const s = [sec(L("Beban angin — badan trafo", "Wind load — transformer body"), windRows(I.wind, I.Bt, Math.max(I.hp + I.t - I.Df, 0), I.Ht, 1.4, meta.fx.F, meta.fx.M)),
-    sec(L("Beban gempa — peralatan kaku", "Seismic load — rigid equipment"), seisRows(I.seis, I.W, I.hcg, "W"))]
+  const s = [sec(L("Beban angin: badan trafo", "Wind load: transformer body"), windRows(I.wind, I.Bt, Math.max(I.hp + I.t - I.Df, 0), I.Ht, 1.4, meta.fx.F, meta.fx.M)),
+    sec(L("Beban gempa: peralatan kaku", "Seismic load: rigid equipment"), seisRows(I.seis, I.W, I.hcg, "W"))]
   s.push(...footingSteps(out.m, out.r, { fc: I.fc, fy: I.fy, cover: I.cover, db: I.db }, { fc: I.fc, fy: I.fy, n: I.nBars, db: I.dbP }))
   const Apit = I.Lpit * I.Bpit, Apl = I.Lp * I.Bp
   s.push(sec(L("Bak oli & dongkrak", "Oil pit & jacking"), [
@@ -243,7 +243,7 @@ export function tankSteps(I, T, out) {
   const pz = [R.punchCol, R.pad && R.pad.punch, R.punchPile].filter(Boolean)
   for (const p of pz) {
     const sq = p.circ ? L("D kepala tiang", "pile head D") : L("sisi persegi ekuivalen c", "equivalent square side c")
-    s.push(sec(`${L("Geser dua arah (pons)", "Two-way (punching) shear")} — ${p.lab}`, [
+    s.push(sec(`${L("Geser dua arah (pons)", "Two-way (punching) shear")}: ${p.lab}`, [
       [L("Beban terfaktor", "Factored load"), "Pu", p.combo || "", F(p.Pu)],
       [L("Tinggi efektif", "Effective depth"), "d", "", `${nf(p.d, 0)} mm`],
       [L("Keliling kritis", "Critical perimeter"), p.circ ? "b0 = π·(D + d) (" + L("tiang tepi: terpotong", "edge pile: truncated") + ")" : p.full ? "b0 = 4·(c + d)" : L("b0 = sisi penampang d/2 yang berada di dalam beton", "b0 = sides of the d/2 section inside the concrete"), `${sq} = ${nf((p.c || 0) * 1000, 0)} mm`, `${nf(p.b0, 0)} mm`],
@@ -277,7 +277,7 @@ export function pileSteps(I, R) {
   const g = R.govC
   if (g) {
     const Sx2 = R.piles.reduce((a, p) => a + p.x * p.x, 0)
-    s.push(sec(L("Reaksi tiang (pile cap kaku) — ", "Pile reactions (rigid cap) — ") + g.c.id, [
+    s.push(sec(L("Reaksi tiang (pile cap kaku): ", "Pile reactions (rigid cap): ") + g.c.id, [
       [L("Beban vertikal", "Vertical load"), "P = Pkolom + fD·Wcap", "", F(g.r.P)],
       [L("Momen di kepala tiang", "Moment at pile heads"), "My' = My + Vx·hc ; Mx' = Mx + Vy·hc", "", `${Mo(g.r.My)} ; ${Mo(g.r.Mx)}`],
       [L("Reaksi maks/min", "Max/min reaction"), "Pi = P/n ± My'·xi/Σx² ± Mx'·yi/Σy²", `n = ${R.n}, Σx² = ${nf(Sx2, 3)} m²`, `${F(g.r.max)} / ${F(g.r.min)}`],
@@ -293,7 +293,7 @@ export function pileSteps(I, R) {
     [L("Respons per 1 kN", "Response per 1 kN"), "y1, M1 (FE Winkler, kD = nh·z atau 67cu)", "", `${nf(R.uH.y0 * 1000, 4)} mm ; ${nf(R.uH.Mmax, 3)} kN·m`],
   ]))
   const ws = R.wS
-  s.push(sec(L("Struktur tiang — AISC 360-16", "Pile structure — AISC 360-16"), [
+  s.push(sec(L("Struktur tiang: AISC 360-16", "Pile structure: AISC 360-16"), [
     [L("Kelangsingan lokal", "Local slenderness"), "λ = D/t ; λp = 0,07E/Fy ; λr = 0,31E/Fy", `t ${L("efektif", "eff.")} = ${nf(R.tmm, 2)} mm`, `${nf(sec2.lam, 1)} (${sec2.fclass})`],
     [L("Modulus plastis", "Plastic modulus"), "Z = (D³ − Di³)/6", "", `${nf(sec2.Z / 1e3, 1)}×10³ mm³`],
     [L("Kuat lentur", "Flexural strength"), "φMn = 0,9·Fy·Z (kompak)", `0,9 × ${nf(I.Fy, 0)} × ${nf(sec2.Z / 1e3, 1)}e3`, Mo(sec2.phiMn)],

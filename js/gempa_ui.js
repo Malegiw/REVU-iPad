@@ -14,7 +14,7 @@ export function mountGempa(box, ctx) {
   const P = projLoad(), se = P.seis
   box.textContent = ""
   const inBox = el("div"), resBox = el("div"), expBox = el("div", "dz-expbox dz-in")
-  box.append(stepper("gempa", P), hero(L("Langkah 2 · data proyek", "Step 2 · project data"), L("Parameter Gempa", "Seismic Parameters"),
+  box.append(stepper("gempa", P), hero(L("Langkah 2, data proyek", "Step 2, project data"), L("Parameter Gempa", "Seismic Parameters"),
     L("Isi Ss dan S1 dari peta gempa. Kelas situs diambil dari data tanah atau dipilih manual; SDS, SD1, dan spektrumnya dipakai semua modul Desain.",
       "Enter Ss and S1 from the hazard map. Site class comes from the soil data or is chosen manually; SDS, SD1 and the spectrum feed every Design module."),
     [[L("Proyek", "Project"), P.info.name], [L("Peta", "Map"), "RSA Puskim"], [L("Kode acuan", "Codes"), "SNI 1726:2019, ASCE 7-16"], [L("Hasil", "Output"), L("Spektrum desain, KDS", "Design spectrum, SDC")]]), inBox, resBox, expBox, nextBtn("#/desain", L("Lanjut: desain pondasi", "Next: foundation design"), L("dangkal atau dalam, data tanah & gempa terpakai otomatis", "shallow or deep, soil & seismic data applied automatically")), footer())
@@ -29,7 +29,7 @@ export function mountGempa(box, ctx) {
       field({ k: "risk", type: "seg", lab: L("Kategori risiko (SNI 1726 Tabel 3)", "Risk category (SNI 1726 Table 3)"), opts: { I: "I", II: "II", III: "III", IV: "IV" }, obj: se, help: L("Fasilitas migas berbahaya/beracun umumnya III–IV.", "Hazardous O&G facilities are typically III–IV.") }, se, changed),
       field({ k: "clsMode", type: "seg", lab: L("Kelas situs", "Site class"), opts: { auto: L("Otomatis dari tab Tanah", "Auto from Soil tab"), manual: L("Manual", "Manual") }, obj: se, wide: true }, se, changed))
     if (se.clsMode === "manual") g.append(field({ k: "cls", type: "seg", lab: L("Kelas situs manual", "Manual site class"), opts: Object.fromEntries(SITES.map((x) => [x, x])), obj: se }, se, changed))
-    inBox.append(card("g-in", "🌐", L("Masukan gempa", "Seismic input"), `Ss ${nf(se.Ss, 2)} · S1 ${nf(se.S1, 2)}`, g))
+    inBox.append(card("g-in", "🌐", L("Masukan gempa", "Seismic input"), `Ss ${nf(se.Ss, 2)}, S1 ${nf(se.S1, 2)}`, g))
   }
   function drawResults() {
     const ss = seisSite(P), sp = ss.sp, out = buildOut(P, ss)
@@ -41,10 +41,10 @@ export function mountGempa(box, ctx) {
     })
     kpiFx(chips, "gempa")
     const sc = ss.sc, note = el("p", "dz-note")
-    note.innerHTML = ss.auto ? L(`Kelas situs <b>${esc(ss.cls)}</b> otomatis dari titik acuan ★ ${esc(P.soil.name)} (tab Tanah): ${esc(sc.why)}.${P.soils.length > 1 ? " Modul Desain yang memakai titik lain menghitung kelas situsnya dari titik itu." : ""}`, `Site class <b>${esc(ss.cls)}</b> automatic from reference point ★ ${esc(P.soil.name)} (Soil tab): ${esc(sc.why)}.${P.soils.length > 1 ? " Design modules using another point take the site class from that point." : ""}`) : L(`Kelas situs manual <b>${esc(ss.cls)}</b> (dari data tanah: ${esc(sc.cls)}, ${esc(sc.why)}).`, `Manual site class <b>${esc(ss.cls)}</b> (soil data gives ${esc(sc.cls)}, ${esc(sc.why)}).`)
-    if (ss.cls === "SE" && ss.Ss >= 1) note.innerHTML += " " + L("⚠︎ SE dengan Ss ≥ 1,0: SNI 1726 §6.10.1 mensyaratkan analisis respons spesifik situs, kecuali pengecualian berlaku.", "⚠︎ SE with Ss ≥ 1.0: SNI 1726 §6.10.1 requires a site-specific response analysis unless exceptions apply.")
+    note.innerHTML = ss.auto ? L(`Kelas situs <b>${esc(ss.cls)}</b> otomatis dari titik acuan ${esc(P.soil.name)} (tab Tanah): ${esc(sc.why)}.${P.soils.length > 1 ? " Modul Desain yang memakai titik lain menghitung kelas situsnya dari titik itu." : ""}`, `Site class <b>${esc(ss.cls)}</b> automatic from reference point ${esc(P.soil.name)} (Soil tab): ${esc(sc.why)}.${P.soils.length > 1 ? " Design modules using another point take the site class from that point." : ""}`) : L(`Kelas situs manual <b>${esc(ss.cls)}</b> (dari data tanah: ${esc(sc.cls)}, ${esc(sc.why)}).`, `Manual site class <b>${esc(ss.cls)}</b> (soil data gives ${esc(sc.cls)}, ${esc(sc.why)}).`)
+    if (ss.cls === "SE" && ss.Ss >= 1) note.innerHTML += " " + L("SE dengan Ss ≥ 1,0: SNI 1726 §6.10.1 mensyaratkan analisis respons spesifik situs, kecuali pengecualian berlaku.", "SE with Ss ≥ 1.0: SNI 1726 §6.10.1 requires a site-specific response analysis unless exceptions apply.")
     const stt = tableView({ title: out.steps[0].h, cols: [L("Besaran", "Quantity"), L("Rumus", "Formula"), L("Substitusi", "Substitution"), L("Hasil", "Result")], rows: out.steps[0].rows, align: ["l", "l", "l", "r"] }); stt.classList.add("dz-steptbl")
-    resBox.append(card("g-res", "📊", L("Parameter respons desain", "Design response parameters"), `${L("Kelas", "Class")} ${ss.cls} · KDS ${ss.SDC}`, [chips, note, stt]))
+    resBox.append(card("g-res", "📊", L("Parameter respons desain", "Design response parameters"), `${L("Kelas", "Class")} ${ss.cls}, KDS ${ss.SDC}`, [chips, note, stt]))
     const fig = el("figure", "dz-fig pj-fig"); fig.append(out.drawings[0].make("screen"))
     resBox.append(card("g-sp", "📈", L("Spektrum respons desain (SNI 1726:2019 §6.4)", "Design response spectrum (SNI 1726:2019 §6.4)"), null, [fig, tableView(out.tables[0])]))
     exportBar(expBox, () => last, { project: P.info })
@@ -68,16 +68,16 @@ function buildOut(P, ss) {
     [L("Kategori desain seismik", "Seismic design category"), L("Tabel 8 & 9 (kategori risiko " + ss.risk + ")", "Tables 8 & 9 (risk category " + ss.risk + ")"), `SDS ${nf(sp.SDS, 3)}, SD1 ${nf(sp.SD1, 3)}`, ss.SDC],
     [L("Faktor keutamaan", "Importance factor"), L("Tabel 4", "Table 4"), `${L("kategori", "category")} ${ss.risk}`, nf(ss.Ie, 2)],
   ]
-  const chart = (m) => { const Pp = palette(m); return lineChart(Pp, { title: `${L("Spektrum respons desain", "Design response spectrum")} · ${L("kelas", "class")} ${ss.cls}`, xLab: L("Perioda T (detik)", "Period T (s)"), yLab: "Sa (g)", xMin: 0, xMax: 4, yMin: 0,
+  const chart = (m) => { const Pp = palette(m); return lineChart(Pp, { title: `${L("Spektrum respons desain", "Design response spectrum")}, ${L("kelas", "class")} ${ss.cls}`, xLab: L("Perioda T (detik)", "Period T (s)"), yLab: "Sa (g)", xMin: 0, xMax: 4, yMin: 0,
     series: [{ c: Pp.acc, pts, fill: true, w: 3 }], vlines: [{ x: sp.T0, label: "T0" }, { x: sp.Ts, label: "Ts" }], hlines: [{ y: sp.SDS, label: `SDS = ${nf(sp.SDS, 3)}`, c: Pp.bad }], marks: [{ x: 1, y: sp.SD1, label: `SD1 = ${nf(sp.SD1, 3)}`, c: Pp.steel }] }) }
   return {
-    file: "Parameter_Gempa", suite: L("PARAMETER GEMPA", "SEISMIC PARAMETERS"), title: L("Parameter Gempa SNI 1726:2019", "Seismic Parameters SNI 1726:2019"), sub: `Ss ${nf(ss.Ss, 3)} g · S1 ${nf(ss.S1, 3)} g · ${L("kelas situs", "site class")} ${ss.cls} · ${L("kategori risiko", "risk category")} ${ss.risk} · KDS ${ss.SDC}`, refs: "SNI 1726:2019 §5–§6 · ASCE 7-16 Ch. 11 & 20",
+    file: "Parameter_Gempa", suite: L("PARAMETER GEMPA", "SEISMIC PARAMETERS"), title: L("Parameter Gempa SNI 1726:2019", "Seismic Parameters SNI 1726:2019"), sub: `Ss ${nf(ss.Ss, 3)} g, S1 ${nf(ss.S1, 3)} g, ${L("kelas situs", "site class")} ${ss.cls}, ${L("kategori risiko", "risk category")} ${ss.risk}, KDS ${ss.SDC}`, refs: "SNI 1726:2019 §5–§6, ASCE 7-16 Ch. 11 & 20",
     metrics: [{ lab: "SDS", val: sp.SDS, d: 3, unit: "g" }, { lab: "SD1", val: sp.SD1, d: 3, unit: "g" }, { lab: L("Kelas situs", "Site class"), val: ss.cls }, { lab: L("KDS", "SDC"), val: ss.SDC }, { lab: "Ie", val: ss.Ie, d: 2 }],
     checks: [], kv: [{ title: L("Masukan", "Input"), rows: [["Ss", ss.Ss, "g", 3], ["S1", ss.S1, "g", 3], ["TL", ss.TL, "s", 1], [L("Kategori risiko", "Risk category"), ss.risk], [L("Kelas situs", "Site class"), `${ss.cls}${ss.auto ? " (" + L("otomatis dari tab Tanah", "auto from Soil tab") + ")" : ""}`]] }],
     tables: [{ title: L("Ordinat spektrum desain", "Design spectrum ordinates"), cols: ["T (s)", "Sa (g)", L("Cabang", "Branch")], rows: Ts.map((T) => [T, SaAt(T), T < sp.T0 ? "0,4 + 0,6T/T0" : T <= sp.Ts ? "SDS" : T <= ss.TL ? "SD1/T" : "SD1·TL/T²"]), dec: [3, 3, null], align: ["r", "r", "l"] }],
     notes: [L("Ev = 0,2·SDS·D (kombinasi LRFD) dan Cs struktur nongedung/peralatan dihitung di tiap modul Desain dari SDS/SD1 ini dengan R & Ie peralatan.", "Ev = 0.2·SDS·D (LRFD combinations) and nonbuilding/equipment Cs are computed in each Design module from these SDS/SD1 with the equipment R & Ie."),
       L("Ie di tab ini (dari kategori risiko) adalah acuan; modul peralatan memakai Ie masing-masing (mis. API 650 Annex E, IEEE 693).", "Ie here (from the risk category) is a reference; equipment modules use their own Ie (e.g. API 650 Annex E, IEEE 693).")],
-    drawings: [{ make: chart, cap: L("Gambar 1 — Spektrum respons desain", "Figure 1 — Design response spectrum"), maxH: 300 }], steps: [{ h: L("Parameter respons desain", "Design response parameters"), rows: steps }], combos: [], cases: {},
+    drawings: [{ make: chart, cap: L("Gambar 1: Spektrum respons desain", "Figure 1: Design response spectrum"), maxH: 300 }], steps: [{ h: L("Parameter respons desain", "Design response parameters"), rows: steps }], combos: [], cases: {},
   }
 }
 export { RISK_IE }

@@ -247,7 +247,7 @@ export function analyzePile(I, combos) {
     checks.push(chk(gG, L("Jarak antar helix ≥ 3D (individual bearing)", "Helix spacing ≥ 3D (individual bearing)"), "ICC-ES AC358", I.ratio, 3, "D", { mode: "ge", d: 1 }))
     checks.push(chk(gG, L("Helix teratas ≥ 5D di bawah kepala (perilaku dalam)", "Top helix ≥ 5D below head (deep behaviour)"), "AC358 / Perko", ax.deep, 5, "D", { mode: "ge", d: 1 }))
   }
-  if (n > 1) checks.push(chk(gG, L("Jarak tiang ≥ 2,5D (praktik) — efisiensi & pemancangan", "Pile spacing ≥ 2.5D (practice) — efficiency & driving"), "SNI 8460 / AASHTO", sDs, 2.5, "D", { mode: "ge", d: 2 }))
+  if (n > 1) checks.push(chk(gG, L("Jarak tiang ≥ 2,5D (praktik): efisiensi & pemancangan", "Pile spacing ≥ 2.5D (practice): efficiency & driving"), "SNI 8460 / AASHTO", sDs, 2.5, "D", { mode: "ge", d: 2 }))
   // ---- struktur tiang (LRFD)
   const capS = pipeCapacity(Dmm, tmm, I.Fy, Kf * Le * 1000, Math.max(Le, 0.5) * 1000)
   const Pe = Math.PI ** 2 * EI / (Kf * Le) ** 2

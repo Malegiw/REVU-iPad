@@ -175,7 +175,7 @@ export async function openPdf(o) {
   // halaman saat ini dari posisi gulir
   let raf = 0
   sc.addEventListener("scroll", () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; const y = sc.scrollTop + sc.clientHeight * 0.35; let k = 0; while (k < pages.length - 1 && pages[k + 1].w.offsetTop <= y) k++; if (k + 1 !== cur) { cur = k + 1; showPage() } }) }, { passive: true })
-  function showPage() { if (document.activeElement !== pin) pin.value = String(cur); ts.textContent = `${L("halaman", "page")} ${cur} ${L("dari", "of")} ${doc.numPages}${o.page ? ` · ${L("pasal di hal.", "clause on p.")} ${o.page}` : ""}`; bPrev.disabled = cur <= 1; bNext.disabled = cur >= doc.numPages }
+  function showPage() { if (document.activeElement !== pin) pin.value = String(cur); ts.textContent = `${L("halaman", "page")} ${cur} ${L("dari", "of")} ${doc.numPages}${o.page ? `, ${L("pasal di hal.", "clause on p.")} ${o.page}` : ""}`; bPrev.disabled = cur <= 1; bNext.disabled = cur >= doc.numPages }
   function goTo(n, smooth) { n = Math.min(doc.numPages, Math.max(1, n)); cur = n; showPage(); sc.scrollTo({ top: pages[n - 1].w.offsetTop - 12, behavior: smooth && !reduced() ? "smooth" : "auto" }) }
   bPrev.onclick = () => goTo(cur - 1, true); bNext.onclick = () => goTo(cur + 1, true)
   pin.onfocus = () => pin.select()

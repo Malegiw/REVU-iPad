@@ -1,4 +1,4 @@
-// Kelompok uji figur Hairline (js/figure.js + js/vendor/hairline.mjs; berkas uji ini sama persis di YMD-RTS dan YMD-CAL):
+// Kelompok uji figur Hairline (js/figure.js + js/vendor/hairline.mjs; YMD-RTS memakai berkas yang sama kecuali alamat lembar gayanya):
 // pemasangan, label dua bahasa, peran ARIA, palet dari token, interaksi pointer, dan pembersihan figur yang lepas dari halaman.
 // Elemen uji dibuang lagi; bahasa <html> dikembalikan. Tidak menyentuh localStorage.
 import { figure, FIGURES, sweepFigures, liveFigures } from "../js/figure.js"
@@ -14,7 +14,7 @@ export async function run({ check }) {
   document.body.append(stage)
   const langWas = document.documentElement.lang
   // lembar gaya figur (halaman uji tidak memuatnya), dibuang lagi di akhir
-  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "../css/figure.css"
+  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "../css/ymd.css"
   await new Promise((r) => { css.onload = css.onerror = r; document.head.append(css) })
   try {
     truthy("tiga figur tersedia: loupe, riffle, terrain", ["loupe", "riffle", "terrain"].every((k) => typeof FIGURES[k]?.make === "function"))
@@ -36,7 +36,7 @@ export async function run({ check }) {
     const id = figure("loupe"); stage.append(id)
     truthy("label figur dua bahasa (EN/ID)", /^A loupe/.test(en.getAttribute("aria-label")) && /^Kaca pembesar/.test(id.getAttribute("aria-label")), en.getAttribute("aria-label") + " | " + id.getAttribute("aria-label"))
 
-    // palet dari token: --hairline-* terdefinisi di .hl-fig (css/figure.css), garis yang menyala = warna teks
+    // palet dari token: --hairline-* terdefinisi di .hl-fig (css/ymd.css), garis yang menyala = warna teks
     const cs = getComputedStyle(id)
     truthy("palet figur dari token tema (--hairline-plate / -hi / -edge)", cs.getPropertyValue("--hairline-plate").trim() !== "" && cs.getPropertyValue("--hairline-hi").trim() === "currentColor" && /color-mix/.test(cs.getPropertyValue("--hairline-edge")), cs.getPropertyValue("--hairline-plate"))
 

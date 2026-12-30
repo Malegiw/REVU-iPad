@@ -101,7 +101,7 @@ export function run(s, ctx) {
     ...(deep ? [DB.kv] : []),
   ]
   const tables = [
-    deep ? null : { title: L("Kombinasi ASD — tekanan & stabilitas", "ASD combinations — pressure & stability"), cols: [L("Kode", "Code"), L("Rumus", "Formula"), `P (${uF})`, "ex (m)", "ey (m)", `q ${L("maks", "max")} (${uQ})`, L("Kontak", "Contact"), "FS OT", "FS SL", "Status"],
+    deep ? null : { title: L("Kombinasi ASD: tekanan & stabilitas", "ASD combinations: pressure & stability"), cols: [L("Kode", "Code"), L("Rumus", "Formula"), `P (${uF})`, "ex (m)", "ey (m)", `q ${L("maks", "max")} (${uQ})`, L("Kontak", "Contact"), "FS OT", "FS SL", "Status"],
       rows: r.asd.map((a) => ({ cells: [a.c.id, a.c.formula, toDisp("F", a.R.P), a.pr.ex, a.pr.ey, toDisp("Q", a.pr.qmax), `${nf(a.pr.contact * 100, 0)}%`, a.fsOT, a.fsSL, a.ok ? "OK" : "NOT OK"], cls: a.ok ? "" : "bad" })), dec: [null, null, 1, 3, 3, 1, null, 2, 2, null], align: ["l", "l", "r", "r", "r", "r", "r", "r", "r", "l"] },
     { title: deep ? L("Desain pile cap (LRFD)", "Pile cap design (LRFD)") : L("Desain telapak (LRFD)", "Footing design (LRFD)"), cols: [L("Arah", "Direction"), `Mu+ (${uName("Mm")})`, `Mu− (${uName("Mm")})`, L("Bawah", "Bottom"), L("Atas", "Top"), `Vu (${uName("W")})`, `φVc (${uName("W")})`],
       rows: ["x", "y"].map((ax) => { const q = r.reinf[ax]; return [ax.toUpperCase(), toDisp("Mm", q.Mpos), toDisp("Mm", q.Mneg), q.bot.txt, q.top ? q.top.txt : "–", toDisp("W", q.Vu), toDisp("W", q.phiVc)] }), dec: [null, 1, 1, null, null, 1, 1], align: ["l", "r", "r", "l", "l", "r", "r"] },
@@ -110,14 +110,14 @@ export function run(s, ctx) {
   else if (stTable) tables.push(stTable)
   const notes = [
     L("Bak oli: volume bebas di atas kerikil + pori kerikil dikurangi plinth ≥ 110% volume oli + hujan rencana + air pemadam (IEEE 980). Pertimbangkan saluran ke oil–water separator.", "Oil pit: free volume above gravel + gravel voids minus plinth ≥ 110% oil + design rain + fire water (IEEE 980). Consider drainage to an oil–water separator."),
-    L("Gempa: peralatan kaku 0,3·SDS·Ie (SNI 1726 §15.4.2), Ie = 1,5 untuk gardu esensial; trafo harus diikat ke pelat tanam/stopper (IEEE 693) — gesek tidak diandalkan.", "Seismic: rigid equipment 0.3·SDS·Ie (SNI 1726 §15.4.2), Ie = 1.5 for essential substations; the transformer must be tied to embeds/stoppers (IEEE 693) — friction is not relied on."),
-    L("Dongkrak: dua dongkrak mengangkat satu ujung (W/2 per titik, faktor 1,4) — cek tumpu & pons di plinth; tempatkan titik dongkrak sesuai gambar vendor.", "Jacking: two jacks lift one end (W/2 per point, factor 1.4) — bearing & punching on the plinth; locate jacking points per vendor drawing."),
+    L("Gempa: peralatan kaku 0,3·SDS·Ie (SNI 1726 §15.4.2), Ie = 1,5 untuk gardu esensial; trafo harus diikat ke pelat tanam/stopper (IEEE 693): gesek tidak diandalkan.", "Seismic: rigid equipment 0.3·SDS·Ie (SNI 1726 §15.4.2), Ie = 1.5 for essential substations; the transformer must be tied to embeds/stoppers (IEEE 693): friction is not relied on."),
+    L("Dongkrak: dua dongkrak mengangkat satu ujung (W/2 per titik, faktor 1,4), cek tumpu & pons di plinth; tempatkan titik dongkrak sesuai gambar vendor.", "Jacking: two jacks lift one end (W/2 per point, factor 1.4), bearing & punching on the plinth; locate jacking points per vendor drawing."),
   ]
   notes.push(deep ? L("Pondasi dalam: telapak menjadi pile cap kaku di bawah plinth; kapasitas tiang dari data tanah.", "Deep foundation: the footing acts as a rigid pile cap under the plinth; pile capacity from the soil data.") : qaNote(qs))
-  const drawings = [{ make: (m) => trafoDraw(I, out, palette(m)), cap: L("Gambar 1 — Trafo, plinth, bak oli, dan telapak", "Figure 1 — Transformer, plinth, oil pit and footing") }]
-  if (deep) DB.drawings.forEach((d, i) => drawings.push({ ...d, cap: `${L("Gambar", "Figure")} ${i + 2} — ${d.cap}` }))
-  else drawings.push({ make: (m) => footingPlan(r, out.m, palette(m)), cap: L("Gambar 2 — Denah telapak dan tekanan tanah", "Figure 2 — Footing plan and soil pressure"), maxH: 300 })
-  drawings.push(fig3d(() => trafo3d(I, out), `${L("Gambar", "Figure")} ${drawings.length + 1} — ${L("Model 3D trafo, plinth, bak oli & pondasi", "3D model of the transformer, plinth, oil pit & foundation")}`, { id: "tf3d", tab: "3D" }))
+  const drawings = [{ make: (m) => trafoDraw(I, out, palette(m)), cap: L("Gambar 1: Trafo, plinth, bak oli, dan telapak", "Figure 1: Transformer, plinth, oil pit and footing") }]
+  if (deep) DB.drawings.forEach((d, i) => drawings.push({ ...d, cap: `${L("Gambar", "Figure")} ${i + 2}: ${d.cap}` }))
+  else drawings.push({ make: (m) => footingPlan(r, out.m, palette(m)), cap: L("Gambar 2: Denah telapak dan tekanan tanah", "Figure 2: Footing plan and soil pressure"), maxH: 300 })
+  drawings.push(fig3d(() => trafo3d(I, out), `${L("Gambar", "Figure")} ${drawings.length + 1}: ${L("Model 3D trafo, plinth, bak oli & pondasi", "3D model of the transformer, plinth, oil pit & foundation")}`, { id: "tf3d", tab: "3D" }))
   const ml = maxLoad(r.asd)
   const loadSub = `${L("trafo", "transformer")} ${nf(toDisp("F", I.W), 0)} + ${L("pondasi", "foundation")} ${nf(toDisp("F", r.W.total), 0)} ${uF} · ${L("angin", "wind")} ${nf(toDisp("F", Math.max(meta.fx.F, meta.fy.F)), 1)} · ${L("gempa", "seismic")} ${nf(toDisp("F", meta.Vs), 1)} ${uF}`
   const sp1 = deep ? (auto ? auto.sp1 : singlePile(I, ctx.soil, I.Df)) : null
@@ -133,6 +133,6 @@ export function run(s, ctx) {
   mto.add("form", L("Bekisting dinding bak oli (2 muka)", "Oil pit wall formwork (2 faces)"), "", 2 * 2 * (I.Lpit + I.Bpit + 2 * tw) * I.hpit, "m²")
   mto.add("misc", L("Kerikil bak oli", "Oil pit gravel"), `${L("tebal", "thickness")} ${nf(I.hg, 2)} m · n ${nf(I.por, 2)}`, Math.max(I.Lpit * I.Bpit - I.Lp * I.Bp, 0) * I.hg, "m³")
   mto.notes.push(MTO_NOTE(), L("Dinding bak oli diasumsikan tebal 0,20 m dengan tulangan minimum; sesuaikan dengan gambar.", "The oil pit wall is assumed 0.20 m thick with minimum reinforcement; adjust to the drawings."))
-  return { mto, nSup: 1, rbAuto: rbOf(r.reinf), file: "Pondasi_Trafo", title: L("Desain Pondasi Trafo Daya", "Power Transformer Foundation Design"), sub: `${deep ? L("Pondasi tiang · ", "Piled · ") : ""}${nf(I.mva, 0)} MVA · ${nf(toDisp("F", I.W), 0)} ${uF} · plinth ${nf(I.Lp, 2)} × ${nf(I.Bp, 2)} m · ${L("telapak", "footing")} ${nf(I.Lf, 2)} × ${nf(I.B, 2)} m`, refs: codes, metrics, checks: out.checks, kv, tables: tables.filter(Boolean), notes,
+  return { mto, nSup: 1, rbAuto: rbOf(r.reinf), file: "Pondasi_Trafo", title: L("Desain Pondasi Trafo Daya", "Power Transformer Foundation Design"), sub: `${deep ? L("Pondasi tiang, ", "Piled, ") : ""}${nf(I.mva, 0)} MVA, ${nf(toDisp("F", I.W), 0)} ${uF}, plinth ${nf(I.Lp, 2)} × ${nf(I.Bp, 2)} m, ${L("telapak", "footing")} ${nf(I.Lf, 2)} × ${nf(I.B, 2)} m`, refs: codes, metrics, checks: out.checks, kv, tables: tables.filter(Boolean), notes,
     drawings, cases, combos, out, settle, fdType: deep ? "deep" : "shallow", flow, steps: [flowStep(flow), ...(!deep && qs && qs.r ? [{ h: L("Daya dukung izin dari data tanah", "Allowable bearing from soil data"), rows: qs.r.rows }] : []), ...trafoSteps(I, meta, out), ...(deep ? DB.steps : [])] }
 }

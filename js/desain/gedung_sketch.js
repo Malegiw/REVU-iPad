@@ -115,7 +115,7 @@ function section(st, P, across) {
   const ua = -ext - 0.9, ub = Lh + ext + 1.3, za = -V.Df - 0.15, zb = V.zR + 0.35
   const k = Math.min((W - 220) / (ub - ua), (H - 110) / (zb - za)), u0 = 110 + (W - 220 - (ub - ua) * k) / 2 - ua * k, z0 = H - 62 - (H - 110 - (zb - za) * k) / 2 + za * k
   const U = (u) => u0 + u * k, Z = (z) => z0 - z * k
-  T(s, 16, 24, across ? L("Potongan I–I — melintang (bentang rafter, as Y)", "Section I–I — transverse (rafter span, Y lines)") : L("Potongan II–II — memanjang (searah bubungan, as X)", "Section II–II — longitudinal (along the ridge, X lines)"), { c: P.ink, fs: 12, b: true })
+  T(s, 16, 24, across ? L("Potongan I–I: melintang (bentang rafter, as Y)", "Section I–I: transverse (rafter span, Y lines)") : L("Potongan II–II: memanjang (searah bubungan, as X)", "Section II–II: longitudinal (along the ridge, X lines)"), { c: P.ink, fs: 12, b: true })
   // sorotan bentang
   spans.forEach((v, i) => { if (isF(ax, i)) R(s, U(ticks[i]), Z(V.zR), v * k, (V.zR + V.Df) * k, P.acc, "none", { op: 0.12 }) })
   // tanah
@@ -172,7 +172,7 @@ function elev(st, P) {
   const ua = -1.2, ub = G.Lx + 1.2, za = -0.6, zb = V.zR + 0.4
   const k = Math.min((W - 200) / (ub - ua), (H - 100) / (zb - za)), u0 = 100 + (W - 200 - (ub - ua) * k) / 2 - ua * k, z0 = H - 60 - (H - 100 - (zb - za) * k) / 2 + za * k
   const U = (u) => u0 + u * k, Z = (z) => z0 - z * k
-  T(s, 16, 24, L(`Tampak depan — dinding as ${gridL(0)} (pintu, jendela, tangga)`, `Front elevation — wall line ${gridL(0)} (doors, windows, stairs)`), { c: P.ink, fs: 12, b: true })
+  T(s, 16, 24, L(`Tampak depan: dinding as ${gridL(0)} (pintu, jendela, tangga)`, `Front elevation: wall line ${gridL(0)} (doors, windows, stairs)`), { c: P.ink, fs: 12, b: true })
   G.sx.forEach((v, i) => { if (isF("sx", i)) R(s, U(G.X[i]), Z(V.zR), v * k, V.zR * k, P.acc, "none", { op: 0.12 }) })
   ln(s, U(ua), Z(0), U(ub), Z(0), P.ink, 1.5); for (let u = ua; u < ub; u += 0.3) ln(s, U(u), Z(0), U(u) - 6, Z(0) + 6, P.mut, 0.7)
   R(s, U(0), Z(V.hE), G.Lx * k, V.hE * k, P.fill, P.ink, { sw: 1 })
@@ -198,7 +198,7 @@ function elev(st, P) {
   G.sx.forEach((v, i) => dimH(s, U(G.X[i]), U(G.X[i + 1]), Z(za) + 42, nf(v, 2), P, ["sx", i], isF("sx", i)))
   const ul = U(ub) - 30
   ;[[0, "±0,00"], [V.hF, `+${nf(V.hF, 2)}`], [V.hE, `+${nf(V.hE, 2)}`], [V.zR, `+${nf(V.zR, 2)}`]].forEach(([z, t]) => lvl(s, ul, Z(z), t, P))
-  if (!ops.length) T(s, U(G.Lx / 2), Z(V.hF + 1.2), L("(belum ada bukaan di as depan — isi di bagian Arsitektur)", "(no openings on the front line yet — add them under Architecture)"), { c: P.mut, fs: 9.5, a: "middle" })
+  if (!ops.length) T(s, U(G.Lx / 2), Z(V.hF + 1.2), L("(belum ada bukaan di as depan: isi di bagian Arsitektur)", "(no openings on the front line yet: add them under Architecture)"), { c: P.mut, fs: 9.5, a: "middle" })
   return s
 }
 

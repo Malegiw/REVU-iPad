@@ -29,7 +29,7 @@ export function planMap(R, P, o = {}) {
   const k = Math.min((W - 170) / R.Lx, 470 / R.Ly), pw = R.Lx * k, ph = R.Ly * k, H = ph + 168
   const s = root(W, H, P, L("Peta kedalaman galian dan timbunan", "Cut and fill depth map"))
   const ox = 74, oy = 64, X = (x) => ox + x * k, Y = (y) => oy + ph - y * k
-  T(s, 24, 32, L("Peta galian / timbunan — kedalaman di titik grid (+ galian, − timbunan)", "Cut / fill map — depth at grid nodes (+ cut, − fill)"), { c: P.ink, fs: 13, b: true })
+  T(s, 24, 32, L("Peta galian / timbunan: kedalaman di titik grid (+ galian, − timbunan)", "Cut / fill map: depth at grid nodes (+ cut, − fill)"), { c: P.ink, fs: 13, b: true })
   scaled(s, k, { cap: L("Denah grid elevasi, garis nol & garis potongan", "Level grid, zero line & section lines"), lay: { line: "GRID", acc: "ANOTASI", "*": "TANAH" } })
   const hAbs = Math.max(Math.abs(R.hMax), Math.abs(R.hMin), 0.05), cC = cutC(P), fC = fillC(P)
   for (const c of R.cells) {
@@ -91,7 +91,7 @@ function sectionPanel(s, R, P, ax, idx, oy, H, W, lab) {
   const ky = kx * ve, zc = (zLo + zHi) / 2
   const X = (u) => m.l + (u - u0) * kx, Y = (z) => oy + m.t + ph / 2 - (z - zc) * ky
   if (P.cad) { if (s.cad) s.cad.v.push({ y0: oy - 5, u: kx, t: lab }); else scaled(s, kx, { v: [], t: lab, lay: { "*": "TANAH", acc: "MUKA", line: "GRID" } }) }
-  T(s, 24, oy + 22, `${lab} — ${ax === "x" ? `y = ${nf(Ld(idx * I.dy), 1)}` : `x = ${nf(Ld(idx * I.dx), 1)}`} ${uM()}${P.cad ? "" : ` · ${L("skala tegak", "vertical scale")} ×${nf(ve, ve % 1 ? 1 : 0)}`}`, { c: P.ink, fs: 12.5, b: true })
+  T(s, 24, oy + 22, `${lab}: ${ax === "x" ? `y = ${nf(Ld(idx * I.dy), 1)}` : `x = ${nf(Ld(idx * I.dx), 1)}`} ${uM()}${P.cad ? "" : ` · ${L("skala tegak", "vertical scale")} ×${nf(ve, ve % 1 ? 1 : 0)}`}`, { c: P.ink, fs: 12.5, b: true })
   // grid elevasi
   for (const z of niceTicks(Y(zHi) < oy + m.t ? zc - ph / 2 / ky : zLo, zc + ph / 2 / ky, 4)) {
     const y = Y(z); if (y < oy + m.t - 2 || y > oy + m.t + ph + 2) continue

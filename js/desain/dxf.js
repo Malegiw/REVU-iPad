@@ -237,7 +237,7 @@ export function sheetsOf(d) {
   const s = make(d); if (!s) return []
   const P = palette("cad"), roles = new Map(); for (const k of Object.keys(ROLE)) if (typeof P[k] === "string" && P[k][0] === "#" && !roles.has(P[k].toUpperCase())) roles.set(P[k].toUpperCase(), k)
   if (P.fill === P.bg) roles.set(P.bg.toUpperCase(), "bg")
-  const c = s.cad, no = (d.cap.match(/^[^—]{0,24} — /) || [""])[0], cap = c.cap ? no + c.cap : d.cap, views = [{ u: c.u, t: c.t, items: [] }, ...(c.v || []).map((v) => ({ ...v, items: [] }))]
+  const c = s.cad, no = (d.cap.match(/^(?:Gambar|Figure) \d+(?::| —) /) || [""])[0], cap = c.cap ? no + c.cap : d.cap, views = [{ u: c.u, t: c.t, items: [] }, ...(c.v || []).map((v) => ({ ...v, items: [] }))]
   for (const it of hidden(collect(s, roles))) {
     let x, y
     if (it.t === "text") { x = it.x; y = it.y } else { const b = boxOf(it.subs.flatMap((q) => q.p)); x = (b[0] + b[2]) / 2; y = (b[1] + b[3]) / 2 }

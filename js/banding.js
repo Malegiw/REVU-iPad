@@ -151,7 +151,7 @@ export function openCompare(o) {
   const sel = {}
   for (const [k, lab] of [["a", L("A, sebelum", "A, before")], ["b", L("B, sesudah", "B, after")]]) {
     const w = el("label", "bd-pick"), s = el("select"); w.append(el("span", null, lab), s); sel[k] = s
-    src.forEach((e) => { const op = el("option", null, e.ts ? `${e.name} · ${stamp(new Date(e.ts))}` : e.name); op.value = e.id; s.append(op) })
+    src.forEach((e) => { const op = el("option", null, e.ts ? `${e.name}, ${stamp(new Date(e.ts))}` : e.name); op.value = e.id; s.append(op) })
     s.value = pick[k]; s.onchange = () => { pick[k] = s.value; run() }
     bar.append(w)
     if (k === "a") { const sw = el("button", "sv-b bd-swap"); sw.type = "button"; sw.append(ico("sort")); sw.setAttribute("aria-label", L("Tukar A dan B", "Swap A and B")); sw.onclick = () => { [pick.a, pick.b] = [pick.b, pick.a]; sel.a.value = pick.a; sel.b.value = pick.b; run() }; bar.append(sw) }
@@ -181,7 +181,7 @@ export function openCompare(o) {
       if (q.inputs.length) d.append(table(cIn, q.inputs.map((i) => [i.lab, i.a, i.b])))
       if (q.checks.length) {
         const st = (c) => { const b = el("b", c ? (c.ok ? urClass(c.ur) : "ubad") : "", urT(c)); if (c && !c.ok) b.append(el("small", null, " " + L("tidak OK", "not OK"))); return b }
-        const row = (c) => ({ cells: [c.grp && c.grp !== c.item ? `${c.item} · ${c.grp}` : c.item, st(c.a), st(c.b), c.a && c.b && isFinite(c.a.ur) && isFinite(c.b.ur) ? diffT(c.a.ur, c.b.ur, 3).split(" (")[0] : c.a ? L("hanya di A", "A only") : L("hanya di B", "B only")] })
+        const row = (c) => ({ cells: [c.grp && c.grp !== c.item ? `${c.item}, ${c.grp}` : c.item, st(c.a), st(c.b), c.a && c.b && isFinite(c.a.ur) && isFinite(c.b.ur) ? diffT(c.a.ur, c.b.ur, 3).split(" (")[0] : c.a ? L("hanya di A", "A only") : L("hanya di B", "B only")] })
         const cols = [L("Pemeriksaan (UR)", "Check (UR)"), "A", "B", L("Selisih", "Change")]
         d.append(table(cols, q.checks.slice(0, 12).map(row), "num"))
         if (q.checks.length > 12) { const more = el("button", "sv-b"); more.type = "button"; more.textContent = L(`Tampilkan ${q.checks.length - 12} pemeriksaan lain`, `Show ${q.checks.length - 12} more checks`); more.onclick = () => more.replaceWith(table(cols, q.checks.slice(12).map(row), "num")); d.append(more) }

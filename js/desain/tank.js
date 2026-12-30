@@ -134,7 +134,7 @@ function ringwall(I, T, combos) {
   out.push(chk("G", L("Keserasian tekanan ringwall/area dalam (operasi) ≈ 1 (beda penurunan)", "Ringwall/interior pressure compatibility (operating) ≈ 1 (differential settlement)"), "PIP STE03020 §4", Math.abs(ratio - 1), 0.5, "", { d: 2, info: true, note: `q_rw/q_in = ${ratio.toFixed(2)}` }))
   const noE = asd.filter((r) => !r.c.f.E)
   const upl = noE.reduce((a, r) => (r.lineMin < a.lineMin ? r : a), noE[0])
-  out.push(chk("G", L("Beban garis shell minimum (non-gempa) ≥ 0 — gempa dicek dengan rasio J", "Minimum shell line load (non-seismic) ≥ 0 — seismic checked by ratio J"), "API 650 §5.12", upl.lineMin, 0, "W", { mode: "ge", note: upl.c.id, d: 2 }))
+  out.push(chk("G", L("Beban garis shell minimum (non-gempa) ≥ 0: gempa dicek dengan rasio J", "Minimum shell line load (non-seismic) ≥ 0: seismic checked by ratio J"), "API 650 §5.12", upl.lineMin, 0, "W", { mode: "ge", note: upl.c.id, d: 2 }))
   out.push(chk("G", L("Lebar ringwall ≥ 300 mm", "Ringwall width ≥ 300 mm"), "PIP STE03020", b * 1000, 300, "mm", { mode: "ge", d: 0 }))
   // tarik melingkar: T = K(γ h²/2 + p h)·D/2, Tu = 1,6 T
   const pMax = Math.max(T.pOp, T.pTest)

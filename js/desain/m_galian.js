@@ -138,7 +138,7 @@ export function run(s) {
   const { R, secJ, secI } = compute(s), I = R.I, P0 = (m) => palette(m)
   const checks = [], tables = [], steps = [], notes = [], drawings = [], kv = [], metrics = []
   let fg = 0
-  const cap = (t) => `${L("Gambar", "Figure")} ${++fg} — ${t}`
+  const cap = (t) => `${L("Gambar", "Figure")} ${++fg}: ${t}`
   const vf = (v) => nf(v, 1), xy = (i, j) => `(${nf(Ld(i * I.dx), 1)}; ${nf(Ld(j * I.dy), 1)})`
 
   // pemeriksaan
